@@ -1,4 +1,4 @@
-"""`ExpressionTyper`: the type a walk rule gets for an expression, from slang's file record or the estimator."""
+"""`ExpressionTypeResolver`: the type a walk rule gets for an expression, from slang's file record or the estimator."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,9 +8,9 @@ from src.pkg.parser.file_width_record import WidthInputs, file_width_record
 from src.pkg.parser.parse import parse_file
 from src.pkg.parser.type_origin import TypeOrigin
 from src.pkg.semantic.expr_type import WidthDetermination
-from src.pkg.semantic.expression_typer import ExpressionTyper, TypedExpression, expression_typer_of
+from src.pkg.semantic.expression_type_resolver import ExpressionTypeResolver, TypedExpression, expression_type_resolver_of
 from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.semantic.width_resolver import WidthSource
+from src.pkg.semantic.width_source_resolver import WidthSource
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
@@ -56,8 +56,8 @@ def _typed(
     Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
     assert found, f"no node with text {snippet!r}"
     raw, scope = found[-1]  # the use comes after the declaration of the same name
-    typer = expression_typer_of(scope)
-    return typer.type_of(scope, raw, tree) if estimator is None else typer.type_of(scope, raw, tree, estimator)
+    resolver = expression_type_resolver_of(scope)
+    return resolver.type_of(scope, raw, tree) if estimator is None else resolver.type_of(scope, raw, tree, estimator)
 
 
 def test_a_name_has_the_width_slang_gives_it_and_says_where_it_came_from(tmp_path: Path) -> None:
@@ -126,5 +126,5 @@ def test_the_estimator_given_answers_where_the_record_does_not(tmp_path: Path) -
     assert (typed.width, typed.source) == (99, WidthSource.ESTIMATOR_DEFAULTS)
 
 
-def test_a_typer_without_a_record_says_so() -> None:
-    assert ExpressionTyper(None).has_record is False
+def test_a_type_resolver_without_a_record_says_so() -> None:
+    assert ExpressionTypeResolver(None).has_record is False

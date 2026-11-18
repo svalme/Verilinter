@@ -1,7 +1,7 @@
 """The one place a walk rule asks what type an expression has.
 
 A rule used to choose between the estimator and the file's width record itself, and each rule carried its own
-policy for the cases that need one. The typer holds that policy once:
+policy for the cases that need one. The type resolver holds that policy once:
 
 - a name, select, concatenation, cast or call has the width slang gives it; an operator expression is typed at the
   width its context wants, so its width stays the estimator's (IEEE 1800-2017 11.6.1);
@@ -26,7 +26,7 @@ from ..parser.syntax import (
 from ..parser.type_origin import TypeOrigin
 from .expr_type import ExprType, WidthDetermination
 from .scope import width_record_of
-from .width_resolver import Estimator, ResolvedWidth, WidthResolver, WidthSource
+from .width_source_resolver import Estimator, ResolvedWidth, WidthSourceResolver, WidthSource
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,7 @@ class TypedExpression:
         return self.type.signed
 
 
-class ExpressionTyper:
+class ExpressionTypeResolver:
     def __init__(self, record: object | None) -> None:
         self._record = record
 
@@ -57,7 +57,7 @@ class ExpressionTyper:
     def type_of(
         self, scope: object, expr: object, tree: object, estimator: Estimator = natural_expression_width_and_signed
     ) -> TypedExpression:
-        resolved = WidthResolver(self._record, estimator).resolve(scope, expr, tree)
+        resolved = WidthSourceResolver(self._record, estimator).resolve(scope, expr, tree)
         width = resolved.estimator_width
         source = WidthSource.ESTIMATOR_DEFAULTS if width is not None else WidthSource.UNKNOWN
         if resolved.source is WidthSource.ELABORATED and has_self_determined_type(expr):
@@ -80,6 +80,6 @@ def _determination(expr: object) -> WidthDetermination:
     return WidthDetermination.SELF if has_self_determined_type(expr) else WidthDetermination.CONTEXT
 
 
-def expression_typer_of(scope: object) -> ExpressionTyper:
-    """The typer of the file `scope` belongs to: slang's widths when the file has a record, else the estimator."""
-    return ExpressionTyper(width_record_of(scope))
+def expression_type_resolver_of(scope: object) -> ExpressionTypeResolver:
+    """The type resolver of the file `scope` belongs to: slang's widths when the file has a record, else the estimator."""
+    return ExpressionTypeResolver(width_record_of(scope))

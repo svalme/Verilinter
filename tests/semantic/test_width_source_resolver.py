@@ -6,7 +6,7 @@ from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.elaborated_widths import ElaboratedWidths
 from src.pkg.parser.parse import parse_file
 from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.semantic.width_resolver import ResolvedWidth, WidthResolver, WidthSource
+from src.pkg.semantic.width_source_resolver import ResolvedWidth, WidthSourceResolver, WidthSource
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
@@ -30,7 +30,7 @@ def _resolve(tmp_path: Path, text: str, snippet: str, with_record: bool = True, 
     Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
     assert found, f"no node with text {snippet!r}"
     raw, scope = found[0]
-    return WidthResolver(record).resolve(scope, raw, tree)
+    return WidthSourceResolver(record).resolve(scope, raw, tree)
 
 
 STRUCT_MEMBER = """

@@ -19,7 +19,7 @@ from ...parser.types import (
     SyntaxNode,
 )
 from ...semantic.expr_type import ExprType, WidthDetermination
-from ...semantic.expression_typer import expression_typer_of
+from ...semantic.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
@@ -114,7 +114,7 @@ def _target_width(target: object, ctx: "Context", tree: object) -> int | None:
     reference = getattr(target, "reference", None)
     if reference is None or getattr(target, "is_concatenated", False):
         return declared if isinstance(declared, int) else None
-    width, _signed = expression_typer_of(ctx.scope()).width_and_signed(ctx.scope(), reference, tree, lambda _scope, _expr, _tree: (declared, None))
+    width, _signed = expression_type_resolver_of(ctx.scope()).width_and_signed(ctx.scope(), reference, tree, lambda _scope, _expr, _tree: (declared, None))
     return width if isinstance(width, int) else None
 
 
@@ -143,7 +143,7 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     if lhs_symbol is None or right is None or lhs_width is None:
         return _store(None)
 
-    rhs_width, rhs_signed = expression_typer_of(ctx.scope()).width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
+    rhs_width, rhs_signed = expression_type_resolver_of(ctx.scope()).width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
     if not isinstance(rhs_width, int):
         return _store(None)
 
@@ -175,7 +175,7 @@ def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] 
     if has_explicit_signedness_cast(right) or is_sign_neutral_expression(right):
         return None
 
-    rhs_signed = expression_typer_of(ctx.scope()).width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)[1]
+    rhs_signed = expression_type_resolver_of(ctx.scope()).width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)[1]
     if rhs_signed is None:
         return None
 

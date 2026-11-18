@@ -36,7 +36,7 @@ class ResolvedWidth:
     origin: TypeOrigin | None = None  # how the type of a named constant came about, when slang had an entry
 
 
-class WidthResolver:
+class WidthSourceResolver:
     def __init__(self, record: ElaboratedWidths | None, estimator: Estimator = natural_expression_width_and_signed) -> None:
         self._record = record
         self._estimator = estimator
