@@ -378,8 +378,8 @@ test, run, or the code under test to pick up.
   the `tmp_path` fixture. Never `mkdir` under `tests/_tmp_*` by hand. An autouse
   fixture in `tests/conftest.py` removes every directory registered through
   `make_scratch` when the test ends, and clears the `_tmp_*` roots once at
-  session start so a crashed run cannot leave data behind. Windows read-only
-  flags are cleared during removal.
+  session start so a crashed run cannot leave data behind. A read-only flag
+  that blocks the removal of an entry is cleared first.
 - Nothing reads scratch directories after a test, because assertions run inside
   the test. To inspect them while debugging, run with `VERILINTER_KEEP_SCRATCH=1`;
   the next run without it removes them.

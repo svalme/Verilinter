@@ -22,7 +22,7 @@ _registered: list[Path] = []
 
 
 def _rmtree(path: Path) -> None:
-    """Remove a tree, clearing read-only flags that make Windows refuse deletion."""
+    """Remove a tree, clearing the read-only flag of an entry that blocks its deletion."""
 
     def _clear_and_retry(func, target, _exc) -> None:
         try:

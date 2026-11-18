@@ -24,11 +24,12 @@ collect_ignore_glob = ["_tmp_*"]
 if os.name == "nt":
     @pytest.fixture(name="tmp_path")
     def workspace_tmp_path() -> Path:
-        """Use inherited workspace permissions on Windows.
+        """Give each test a unique directory with the permissions of the tests folder.
 
-        Python 3.14/pytest's mode-0700 temporary directories can be inaccessible
-        to the sandbox account, even with --basetemp inside the workspace.
-        Keep each test isolated without requesting that restricted ACL.
+        pytest's default temporary directories are created readable by their owner
+        only, which a process running under another account cannot always open, even
+        with the base directory inside the workspace. Each test still gets its own
+        directory, removed when the test ends, without asking for that restriction.
         """
         root = (Path(__file__).parent / "_tmp_harness").resolve()
         path = root / f"pytest_{uuid.uuid4().hex}"
