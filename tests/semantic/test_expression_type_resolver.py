@@ -33,6 +33,7 @@ module top #(parameter N = 5, parameter logic [3:0] T = 4'd1)(
   assign o = N;
   assign o = T;
   assign o = 16'(c4);
+  assign o = 16'(c4) + c4;
 endmodule
 """
 
@@ -147,3 +148,28 @@ def test_an_operator_expression_that_is_an_operand_has_no_sign_of_its_own_from_s
 
 def test_a_name_that_is_an_operand_keeps_its_own_sign_from_slang(tmp_path: Path) -> None:
     assert _typed(tmp_path, "a[3:0]", operand_of_operator=True).signed is False
+
+
+def _natural(tmp_path: Path, snippet: str, with_record: bool = True):
+    path = tmp_path / "top.sv"
+    path.write_bytes(MODULE.encode("utf-8"))
+    tree = parse_file(path)
+    found: list[tuple[object, object]] = []
+
+    def on_node(vnode: object, ctx: object) -> None:
+        raw = getattr(vnode, "raw", None)
+        if raw is not None and str(raw).strip() == snippet:
+            found.append((raw, ctx.scope()))
+
+    table = SymbolTable()
+    table.set_current_file(str(path))
+    table.set_width_record(file_width_record(path, WidthInputs((), "run")) if with_record else None)
+    Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
+    raw, scope = found[-1]
+    return expression_type_resolver_of(scope).natural_width_and_signed(scope, raw, tree)
+
+
+def test_the_capacity_of_arithmetic_is_built_from_the_widths_slang_gives_its_operands(tmp_path: Path) -> None:
+    # the estimator does not size a cast, so without the record the sum has no capacity
+    assert _natural(tmp_path, "16'(c4) + c4")[0] == 16
+    assert _natural(tmp_path, "16'(c4) + c4", with_record=False)[0] is None

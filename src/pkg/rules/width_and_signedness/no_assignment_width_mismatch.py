@@ -24,6 +24,7 @@ from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
 from ..rule_runner import rule_runner
+from .operand import target_width
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -107,17 +108,6 @@ def _check_selects(node: object, scope: object, ctx: "Context", tree: object) ->
     return None
 
 
-def _target_width(target: object, ctx: "Context", tree: object) -> int | None:
-    """The width of the written reference: slang's width for it when the file has a record (it knows the element
-    of a typedef'd array, which the symbol's own declaration does not), else the width the target's symbol gives."""
-    declared = getattr(target, "bit_width", None)
-    reference = getattr(target, "reference", None)
-    if reference is None or getattr(target, "is_concatenated", False):
-        return declared if isinstance(declared, int) else None
-    width, _signed = expression_type_resolver_of(ctx.scope()).width_and_signed(ctx.scope(), reference, tree, lambda _scope, _expr, _tree: (declared, None))
-    return width if isinstance(width, int) else None
-
-
 def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     """Return `(lhs_width, rhs_width)` when a simple assignment's recoverable
     right-hand-side width is known and differs from its target's declared
@@ -139,7 +129,7 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
         return res
 
     lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)
-    lhs_width = _target_width(lhs_symbol, ctx, vnode.tree) if lhs_symbol is not None else None
+    lhs_width = target_width(lhs_symbol, ctx.scope(), vnode.tree) if lhs_symbol is not None else None
     if lhs_symbol is None or right is None or lhs_width is None:
         return _store(None)
 

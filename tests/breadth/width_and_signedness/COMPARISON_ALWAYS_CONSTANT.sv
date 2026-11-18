@@ -184,12 +184,14 @@ module top #(parameter W = 4)(input wire [W-1:0] a, output wire o);
   end
 endmodule
 
-// breadth: gap | A part-select is unsigned and bounded to its slice width, so `a[3:0] > 15` is always false; the rule does not report it.
+// breadth: reports | A part-select is unsigned (IEEE 1800-2017 11.8.1) and bounded to its slice width, so `a[3:0] > 15` is always false.
+// pair: part-select-upper-limit
 module top(input wire [7:0] a, output wire o);
   assign o = a[3:0] > 15;
 endmodule
 
-// breadth: gap | A part-select is unsigned, so `a[3:0] < 0` is always false; the rule does not report it.
+// breadth: reports | A part-select is unsigned, so `a[3:0] < 0` is always false.
+// pair: part-select-lower-limit
 module top(input wire [7:0] a, output wire o);
   assign o = a[3:0] < 0;
 endmodule
@@ -202,4 +204,52 @@ endmodule
 // breadth: gap | A signed 4-bit operand is never below -8, so this is always true; the rule does not report it.
 module top(input wire signed [3:0] sa, output wire o);
   assign o = sa >= -8;
+endmodule
+
+// breadth: clean | A part-select compared with a limit inside its range is not constant.
+// pair: part-select-upper-limit
+module top(input wire [7:0] a, output wire o);
+  assign o = a[3:0] > 14;
+endmodule
+
+// breadth: clean | A part-select compared with 1 is not constant.
+// pair: part-select-lower-limit
+module top(input wire [7:0] a, output wire o);
+  assign o = a[3:0] < 1;
+endmodule
+
+// breadth: reports | A name declared with an unsigned typedef is unsigned, so `a < 0` is always false.
+// pair: typedef-sign
+module top(output logic o);
+  typedef logic [3:0] u4_t;
+  u4_t a;
+  assign a = 4'd3;
+  assign o = a < 0;
+endmodule
+
+// breadth: clean | A name declared with a signed typedef can be negative, so `a < 0` is not constant.
+// pair: typedef-sign
+module top(output logic o);
+  typedef logic signed [3:0] s4_t;
+  s4_t a;
+  assign a = 4'sd3;
+  assign o = a < 0;
+endmodule
+
+// breadth: reports | A function declared to return an unsigned value yields an unsigned result, so `f(x) >= 0` is always true.
+// pair: function-result-sign
+module top(input logic [3:0] x, output logic o);
+  function automatic logic [3:0] f(input logic [3:0] y);
+    return y;
+  endfunction
+  assign o = f(x) >= 0;
+endmodule
+
+// breadth: clean | A function declared to return a signed value can be negative, so `f(x) >= 0` is not constant.
+// pair: function-result-sign
+module top(input logic [3:0] x, output logic o);
+  function automatic logic signed [3:0] f(input logic [3:0] y);
+    return y;
+  endfunction
+  assign o = f(x) >= 0;
 endmodule

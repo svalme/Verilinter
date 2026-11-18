@@ -44,7 +44,7 @@ def _comparison_always_constant(vnode: BaseVNode, ctx: "Context") -> bool:
     scope = ctx.scope() if callable(getattr(ctx, "scope", None)) else None
     for variable, constant_expr, effective_op in ((left, right, op), (right, left, _MIRRORED[op])):
         limit = classify_operand(scope, constant_expr, vnode.tree)
-        operand = classify_operand(scope, variable, vnode.tree)
+        operand = classify_operand(scope, variable, vnode.tree, use_file_widths=True)
         if not limit.is_literal or operand.is_constant_symbol:
             continue
         constant, width, signed = limit.value, operand.width, operand.signed

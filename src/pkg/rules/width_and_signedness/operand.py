@@ -114,3 +114,16 @@ def selectors_into_element_bits(symbol: object, selectors: Sequence[object]) -> 
     dimension) and only the rest index bits, so a bit-range check applies to what follows.
     """
     return selectors[len(getattr(symbol, "unpacked_dimensions", ())):]
+
+
+def target_width(target: object, scope: object, tree: object) -> int | None:
+    """The width of the written reference of an assignment: the resolver's width for it (slang knows the element of a
+    typedef'd array, which the symbol's own declaration does not), else the width the target's symbol gives."""
+    declared = getattr(target, "bit_width", None)
+    reference = getattr(target, "reference", None)
+    if reference is None or getattr(target, "is_concatenated", False):
+        return declared if isinstance(declared, int) else None
+    width, _signed = expression_type_resolver_of(scope).width_and_signed(
+        scope, reference, tree, lambda _scope, _expr, _tree: (declared, None)
+    )
+    return width if isinstance(width, int) else None

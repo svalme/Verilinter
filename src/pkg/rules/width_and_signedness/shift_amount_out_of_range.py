@@ -9,6 +9,7 @@ from ...parser.syntax import (
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
+from ...semantic.expression_type_resolver import expression_type_resolver_of
 from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 def _shift_amount_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
     """True when `vnode` is a shift expression whose constant shift amount is
     negative or `>=` the shifted operand's declared width. Fires when the
-    shifted operand has a recoverable width (via `simple_expression_width_and_signed`)
+    shifted operand has a recoverable width (slang's for a name, select, cast or call, else `simple_expression_width_and_signed`)
     and the shift amount is itself a recoverable compile-time constant.
     """
     if not is_shift_expression(vnode.raw):
@@ -32,7 +33,9 @@ def _shift_amount_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
     if amount is None:
         return False
 
-    left_width, _ = simple_expression_width_and_signed(ctx.scope(), left, vnode.tree)
+    left_width, _ = expression_type_resolver_of(ctx.scope()).width_and_signed(
+        ctx.scope(), left, vnode.tree, simple_expression_width_and_signed
+    )
     if not isinstance(left_width, int):
         return False
 

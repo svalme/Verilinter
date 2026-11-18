@@ -213,16 +213,104 @@ module top(input wire [3:0] a, input wire [7:0] b, output wire o);
   assign o = (a << 4) == b;
 endmodule
 
-// breadth: gap | The width of a packed struct member is not recovered, so shifting a 4-bit struct field by 4 is missed.
+// breadth: reports | A packed struct member has its declared width, so shifting a 4-bit field by 4 is out of range.
+// pair: struct-member-width
 module top(output wire [3:0] o);
   struct packed { logic [3:0] x; } s;
   assign o = s.x >> 4;
 endmodule
 
-// breadth: gap | The return width of a function call is not recovered, so shifting a 4-bit function result by 4 is missed.
+// breadth: clean | A 8-bit struct member shifted by 4 is in range.
+// pair: struct-member-width
+module top(output wire [7:0] o);
+  struct packed { logic [7:0] x; } s;
+  assign o = s.x >> 4;
+endmodule
+
+// breadth: reports | A call has the return width of its function, so shifting a 4-bit result by 4 is out of range.
+// pair: function-result-width
 module top(input wire x, output wire [3:0] o);
   function automatic [3:0] f(input y);
     f = 4'h1;
   endfunction
   assign o = f(x) >> 4;
+endmodule
+
+// breadth: clean | An 8-bit function result shifted by 4 is in range.
+// pair: function-result-width
+module top(input wire x, output wire [7:0] o);
+  function automatic [7:0] f(input y);
+    f = 8'h1;
+  endfunction
+  assign o = f(x) >> 4;
+endmodule
+
+// breadth: reports | A member of an enum with a written 4-bit base type shifted by 4 is out of range.
+// pair: enum-member-width
+module top(output logic [3:0] o);
+  typedef enum logic [3:0] {E0, E1} e_t;
+  assign o = E1 >> 4;
+endmodule
+
+// breadth: clean | A member of an enum with a written 8-bit base type shifted by 4 is in range.
+// pair: enum-member-width
+module top(output logic [7:0] o);
+  typedef enum logic [7:0] {E0, E1} e_t;
+  assign o = E1 >> 4;
+endmodule
+
+// breadth: clean | A member of an enum with no base type is an int (IEEE 1800-2017 6.19), 32 bits, so a shift by 4 is in range.
+// pair: default-enum-member-width
+module top(output logic [31:0] o);
+  typedef enum {D0, D1} d_t;
+  assign o = D1 >> 4;
+endmodule
+
+// breadth: reports | The same member shifted by 32, the width of an int, is out of range.
+// pair: default-enum-member-width
+module top(output logic [31:0] o);
+  typedef enum {D0, D1} d_t;
+  assign o = D1 >> 32;
+endmodule
+
+// breadth: reports | A cast to 8 bits gives the expression that width, so shifting it by 8 is out of range.
+// pair: cast-width
+module top(input logic [3:0] b, output logic [7:0] o);
+  assign o = 8'(b) >> 8;
+endmodule
+
+// breadth: clean | A cast to 8 bits shifted by 7 is in range.
+// pair: cast-width
+module top(input logic [3:0] b, output logic [7:0] o);
+  assign o = 8'(b) >> 7;
+endmodule
+
+// breadth: reports | A package constant has its declared width, so shifting a 4-bit constant by 4 is out of range.
+// pair: package-constant-width
+package pk;
+  localparam logic [3:0] NARROW = 4'd5;
+endpackage
+module top(output logic [3:0] o);
+  assign o = pk::NARROW >> 4;
+endmodule
+
+// breadth: clean | A 12-bit package constant shifted by 4 is in range.
+// pair: package-constant-width
+package pk;
+  localparam logic [11:0] WIDE = 12'd5;
+endpackage
+module top(output logic [11:0] o);
+  assign o = pk::WIDE >> 4;
+endmodule
+
+// breadth: clean | A parameter with no type and no range takes its width from its value, which is no width the author declared (6.20.2), so a shift of it is not checked against one.
+// pair: untyped-parameter-declared-width
+module top #(parameter N = 5)(output logic [63:0] o);
+  assign o = N >> 40;
+endmodule
+
+// breadth: reports | The same parameter written with a 4-bit range has that width, so shifting it by 4 is out of range.
+// pair: untyped-parameter-declared-width
+module top #(parameter [3:0] N = 5)(output logic [3:0] o);
+  assign o = N >> 4;
 endmodule

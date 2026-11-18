@@ -221,7 +221,8 @@ module top(input logic clk, output logic [3:0] c);
   always_ff @(posedge clk) c <= c + 1;
 endmodule
 
-// breadth: gap | The return width of a function call is not recovered, so an addition with a wide function result is missed.
+// breadth: reports | A call has the return width of its function, so a sum with an 8-bit function result into a 4-bit target is reported.
+// pair: function-result-width
 module top(input wire x, input wire [3:0] b, output wire [3:0] o);
   function automatic [7:0] f(input y);
     f = 8'h1;
@@ -229,8 +230,37 @@ module top(input wire x, input wire [3:0] b, output wire [3:0] o);
   assign o = f(x) + b;
 endmodule
 
-// breadth: gap | The width of a packed struct member is not recovered, so an addition with a wide struct field is missed.
+// breadth: reports | A packed struct member has its declared width, so a sum with an 8-bit field into a 4-bit target is reported.
+// pair: struct-member-width
 module top(input wire [3:0] b, output wire [3:0] o);
   struct packed { logic [7:0] x; } s;
   assign o = s.x + b;
+endmodule
+
+// breadth: clean | A sum with an 8-bit function result into an 8-bit target is not reported.
+// pair: function-result-width
+module top(input wire x, input wire [3:0] b, output wire [7:0] o);
+  function automatic [7:0] f(input y);
+    f = 8'h1;
+  endfunction
+  assign o = f(x) + b;
+endmodule
+
+// breadth: clean | A sum with an 8-bit struct field into an 8-bit target is not reported.
+// pair: struct-member-width
+module top(input wire [3:0] b, output wire [7:0] o);
+  struct packed { logic [7:0] x; } s;
+  assign o = s.x + b;
+endmodule
+
+// breadth: reports | A cast to 8 bits gives the operand that width, so a sum with it into a 4-bit target is reported.
+// pair: cast-width
+module top(input wire [3:0] b, output wire [3:0] o);
+  assign o = 8'(b) + b;
+endmodule
+
+// breadth: clean | The same sum into an 8-bit target is not reported.
+// pair: cast-width
+module top(input wire [3:0] b, output wire [7:0] o);
+  assign o = 8'(b) + b;
 endmodule

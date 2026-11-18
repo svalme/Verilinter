@@ -1,6 +1,8 @@
 """Expression width and signedness: the simple, operand and natural estimators (`EXPRESSION_TYPE_MODEL_DESIGN.md` 2.1)."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ...syntax_kinds import (
     ADD_SUBTRACT_EXPRESSION_KINDS,
     BITWISE_BINARY_EXPRESSION_KINDS,
@@ -232,6 +234,7 @@ def natural_expression_width_and_signed(
     scope: object,
     expr: SyntaxNode,
     tree: SyntaxTree | None = None,
+    leaf: Callable[[object, object, object, tuple[int | None, bool | None]], tuple[int | None, bool | None]] | None = None,
 ) -> tuple[int | None, bool | None]:
     """Estimate arithmetic capacity recursively, not an IEEE expression type.
 
@@ -242,6 +245,10 @@ def natural_expression_width_and_signed(
     - Comparison, logical and reduction operators: one unsigned bit.
     - Bitwise operators: the widest operand (`~x`: the width of `x`).
     Casts form self-determined boundaries and addition carry-out is excluded.
+
+    `leaf(scope, expr, tree, estimated)` answers for an operand that is not itself arithmetic; a caller with a better
+    source for the width of a name, select or cast (the expression type resolver) passes it and gets full-product
+    capacity built from those widths. A constant symbol is never sent to the hook.
     """
     if not isinstance(expr, SyntaxNode):
         return None, None
@@ -269,7 +276,7 @@ def natural_expression_width_and_signed(
         for op in operands:
             if op is None:
                 return None, None
-            op_w, op_s = natural_expression_width_and_signed(scope, op, tree)
+            op_w, op_s = natural_expression_width_and_signed(scope, op, tree, leaf)
             if not isinstance(op_w, int):
                 return None, None
             max_width = op_w if max_width is None else max(max_width, op_w)
@@ -299,7 +306,7 @@ def natural_expression_width_and_signed(
         for op in operands:
             if op is None:
                 return None, None
-            op_w, op_s = natural_expression_width_and_signed(scope, op, tree)
+            op_w, op_s = natural_expression_width_and_signed(scope, op, tree, leaf)
             if not isinstance(op_w, int):
                 return None, None
             total_width += op_w
@@ -329,7 +336,7 @@ def natural_expression_width_and_signed(
         for branch in branches:
             if branch is None:
                 return None, None
-            b_width, b_signed = natural_expression_width_and_signed(scope, branch, tree)
+            b_width, b_signed = natural_expression_width_and_signed(scope, branch, tree, leaf)
             if not isinstance(b_width, int):
                 return None, None
             max_width = b_width if max_width is None else max(max_width, b_width)
@@ -347,15 +354,15 @@ def natural_expression_width_and_signed(
             scope, getattr(expr, "right", None)
         ):
             return None, None
-        left_width, left_signed = natural_expression_width_and_signed(scope, getattr(expr, "left", None), tree)
-        right_width, right_signed = natural_expression_width_and_signed(scope, getattr(expr, "right", None), tree)
+        left_width, left_signed = natural_expression_width_and_signed(scope, getattr(expr, "left", None), tree, leaf)
+        right_width, right_signed = natural_expression_width_and_signed(scope, getattr(expr, "right", None), tree, leaf)
         if not isinstance(left_width, int) or not isinstance(right_width, int):
             return None, None
         if left_signed is None or right_signed is None:
             return max(left_width, right_width), None
         return max(left_width, right_width), left_signed and right_signed
     if kind == UNARY_BITWISE_NOT_EXPRESSION_KIND:
-        return natural_expression_width_and_signed(scope, getattr(expr, "operand", None), tree)
+        return natural_expression_width_and_signed(scope, getattr(expr, "operand", None), tree, leaf)
 
     # Comparisons, logical operators and reductions yield one unsigned bit whatever their operand widths.
     if kind in ONE_BIT_RESULT_EXPRESSION_KINDS:
@@ -363,4 +370,8 @@ def natural_expression_width_and_signed(
 
     # A cast is a self-determined boundary: do not propagate a hypothetical
     # full product width through it.
-    return simple_expression_width_and_signed(scope, expr, tree)
+    estimated = simple_expression_width_and_signed(scope, expr, tree)
+    # a parameter, localparam or enum member keeps the estimator's answer: its declared width does not limit its value
+    if leaf is None or is_constant_symbol_operand(scope, expr):
+        return estimated
+    return leaf(scope, expr, tree, estimated)

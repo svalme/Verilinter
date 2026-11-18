@@ -48,6 +48,10 @@ class TypedExpression:
     def signed(self) -> bool | None:
         return self.type.signed
 
+    @property
+    def width_and_signed(self) -> tuple[int | None, bool | None]:
+        return self.type.width, self.type.signed
+
 
 class ExpressionTypeResolver:
     def __init__(self, record: object | None) -> None:
@@ -75,6 +79,17 @@ class ExpressionTypeResolver:
         if resolved.source is not WidthSource.UNKNOWN and resolved.elaborated_widths and own_sign:
             signed = resolved.signed if resolved.signed is not None else signed
         return TypedExpression(ExprType(width, signed, _determination(expr)), source, resolved.origin)
+
+    def natural_width_and_signed(self, scope: object, expr: object, tree: object) -> tuple[int | None, bool | None]:
+        """The arithmetic capacity of `expr` (full-product width for a product), with the width of each operand that
+        is not itself arithmetic taken from `type_of`."""
+
+        def leaf(leaf_scope: object, leaf_expr: object, leaf_tree: object, estimated: tuple[int | None, bool | None]):
+            return self.type_of(
+                leaf_scope, leaf_expr, leaf_tree, lambda _scope, _expr, _tree: estimated, operand_of_operator=True
+            ).width_and_signed
+
+        return natural_expression_width_and_signed(scope, expr, tree, leaf)
 
     def width_and_signed(
         self,
