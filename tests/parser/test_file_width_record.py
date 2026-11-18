@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
+import pytest
+
 from src.pkg.parser import file_width_record as module
+from src.pkg.parser import elaborated_widths
 from src.pkg.parser.file_width_record import WidthInputs, file_width_record
 
 
@@ -60,12 +64,26 @@ def test_a_constant_with_a_declared_width_has_that_width(tmp_path: Path) -> None
     assert _operand_width(record, path, "R") == 3
 
 
-def test_a_constant_with_no_declared_width_has_no_entry(tmp_path: Path) -> None:
+def test_an_enum_member_with_no_base_type_is_an_int(tmp_path: Path) -> None:
     path = _write(tmp_path / "top.sv", CONSTANTS)
     record = file_width_record(path, _inputs())
 
-    assert _operand_width(record, path, "D1") is None
+    assert _operand_width(record, path, "D1") == 32
+
+
+def test_a_parameter_with_no_type_and_no_range_has_no_entry(tmp_path: Path) -> None:
+    path = _write(tmp_path / "top.sv", CONSTANTS)
+    record = file_width_record(path, _inputs())
+
     assert _operand_width(record, path, "N") is None
+
+
+def test_a_file_is_found_under_any_spelling_of_its_path(tmp_path: Path) -> None:
+    path = _write(tmp_path / "top.sv", CONSTANTS)
+    record = file_width_record(path, _inputs())
+    spelled = tmp_path / ".." / tmp_path.name / "top.sv"
+
+    assert _operand_width(record, spelled, "E1") == 4
 
 
 def test_a_package_constant_in_another_file_is_sized_when_the_package_file_is_given(tmp_path: Path) -> None:
@@ -134,3 +152,27 @@ def test_a_file_edited_between_two_runs_is_read_again(tmp_path: Path) -> None:
 
     assert before.file_count == 1
     assert _width_of(after, top, "v[3:0]") == 4
+
+
+def test_a_file_is_found_through_a_link_to_its_directory(tmp_path: Path) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    path = _write(real / "top.sv", CONSTANTS)
+    link = tmp_path / "link"
+    try:
+        os.symlink(real, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("links cannot be created here")
+    record = file_width_record(path, _inputs())
+
+    assert _operand_width(record, link / "top.sv", "E1") == 4
+
+
+def test_a_file_name_is_compared_by_its_real_path(tmp_path: Path, monkeypatch) -> None:
+    resolved = {str(tmp_path / "alias.sv"): str(tmp_path / "real.sv")}
+    monkeypatch.setattr(os.path, "realpath", lambda path: resolved.get(str(path), str(path)))
+    elaborated_widths._normal_text.cache_clear()
+    try:
+        assert elaborated_widths._normal_path(tmp_path / "alias.sv") == elaborated_widths._normal_path(tmp_path / "real.sv")
+    finally:
+        elaborated_widths._normal_text.cache_clear()

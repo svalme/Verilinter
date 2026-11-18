@@ -125,3 +125,17 @@ module top(input int unsigned n);
   list_t a;
   always_comb a[0][1] = n;
 endmodule
+
+// breadth: reports | An enum written with no base type has the base type `int` (IEEE 1800-2017 6.19), so its 32-bit member assigned to an 8-bit target is reported.
+// pair: default-enum-member-width
+module top(output logic [7:0] o);
+  typedef enum {D0, D1} d_t;
+  assign o = D1;
+endmodule
+
+// breadth: clean | A member of an enum with no base type assigned to a 32-bit target is not reported.
+// pair: default-enum-member-width
+module top(output logic [31:0] o);
+  typedef enum {D0, D1} d_t;
+  assign o = D1;
+endmodule

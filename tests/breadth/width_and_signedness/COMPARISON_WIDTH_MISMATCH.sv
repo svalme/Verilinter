@@ -352,16 +352,30 @@ module top(input logic [3:0] a, output logic o);
   assign o = a == E1;
 endmodule
 
-// breadth: clean | A member of an enum written with no base type has the language's default `int` width and no width the author declared, so it is not sized against a narrower signal.
-// pair: constant-declared-width
+// breadth: reports | An enum written with no base type has the base type `int` (IEEE 1800-2017 6.19), so its member is 32 bits and is reported against an 8-bit signal.
+// pair: default-enum-member-width
 module top(input logic [7:0] a, output logic o);
   typedef enum {D0, D1} d_t;
   assign o = a == D1;
 endmodule
 
-// breadth: reports | A parameter declared with a width is sized by it, so a 4-bit parameter compared with an 8-bit signal is reported.
-// pair: constant-declared-width
+// breadth: clean | A member of an enum with no base type compared with a 32-bit signal is not reported.
+// pair: default-enum-member-width
+module top(input int unsigned a, output logic o);
+  typedef enum {D0, D1} d_t;
+  assign o = a == D1;
+endmodule
+
+// breadth: reports | A localparam declared with a width is sized by it, so a 4-bit localparam compared with an 8-bit signal is reported.
+// pair: localparam-declared-width
 module top(input logic [7:0] a, output logic o);
+  localparam logic [3:0] LIMIT = 4'd3;
+  assign o = a == LIMIT;
+endmodule
+
+// breadth: clean | A localparam declared with a width compared with a signal of that width is not reported.
+// pair: localparam-declared-width
+module top(input logic [3:0] a, output logic o);
   localparam logic [3:0] LIMIT = 4'd3;
   assign o = a == LIMIT;
 endmodule

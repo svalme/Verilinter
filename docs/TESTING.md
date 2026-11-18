@@ -278,11 +278,11 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 1 | 13 |
 | `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 21 | 11 | 9 | 9 |
 | `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 10 | 7 | 2 | 3 |
-| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 27 | 19 | 1 | 13 |
-| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 10 | 9 | 0 | 7 |
+| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 28 | 20 | 1 | 14 |
+| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 11 | 10 | 0 | 8 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 13 | 15 | 5 | 11 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 15 | 15 | 4 | 9 |
-| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 34 | 29 | 0 | 24 |
+| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 25 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 1 | 5 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 4 |
 | `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 4 |

@@ -261,16 +261,30 @@ module top(output logic [11:0] o);
   assign o = E1;
 endmodule
 
-// breadth: clean | A member of an enum written with no base type has the language's default `int` width and no width the author declared, so it is not sized against a narrower target.
-// pair: constant-declared-width
+// breadth: reports | An enum written with no base type has the base type `int` (IEEE 1800-2017 6.19), so its 32-bit member assigned to an 8-bit target is truncated and reported.
+// pair: default-enum-member-width
 module top(output logic [7:0] o);
   typedef enum {D0, D1} d_t;
   assign o = D1;
 endmodule
 
+// breadth: clean | A member of an enum with no base type assigned to a 32-bit target is not reported.
+// pair: default-enum-member-width
+module top(output logic [31:0] o);
+  typedef enum {D0, D1} d_t;
+  assign o = D1;
+endmodule
+
 // breadth: reports | A localparam declared with a width is sized by it, so a 12-bit localparam assigned to an 8-bit target is reported.
-// pair: constant-declared-width
+// pair: localparam-declared-width
 module top(output logic [7:0] o);
+  localparam logic [11:0] LIMIT = 12'd3;
+  assign o = LIMIT;
+endmodule
+
+// breadth: clean | A localparam declared with a width assigned to a target of that width is not reported.
+// pair: localparam-declared-width
+module top(output logic [11:0] o);
   localparam logic [11:0] LIMIT = 12'd3;
   assign o = LIMIT;
 endmodule

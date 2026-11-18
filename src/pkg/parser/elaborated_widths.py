@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 import os
 from pathlib import Path
 
@@ -41,14 +42,11 @@ def _connected_width(expression: object) -> int | None:
 
 def _declares_no_width(symbol: object) -> bool:
     """The constant the author wrote has no width of its own: a parameter or localparam with no type and no range
-    (its type comes from the value, `parameter N = 5`) or a member of an enum with no base type (the language makes
-    it `int`). Slang gives such a name the width of its value or of `int`, which is not a width anyone declared, so
-    the record keeps no entry for it and a reader falls back to the estimator."""
-    kind = symbol.kind
-    if kind == sl.SymbolKind.EnumValue:
-        syntax = symbol.type.syntax
-        return syntax is not None and syntax.kind == sl.SyntaxKind.EnumType and syntax.baseType is None
-    if kind == sl.SymbolKind.Parameter:
+    (`parameter N = 5`). Its type is the type of its final value (IEEE 1800-2017 6.20.2), which an override can
+    change, so slang gives it the width of that value, which is not a width anyone declared; the record keeps no
+    entry for it and a reader falls back to the estimator. A member of an enum with no base type is not such a
+    constant: the language gives the enum the base type `int` (6.19), which is a declared type."""
+    if symbol.kind == sl.SymbolKind.Parameter:
         syntax = symbol.declaredType.typeSyntax
         return syntax is not None and syntax.kind == sl.SyntaxKind.ImplicitType and not syntax.dimensions
     return False
@@ -67,8 +65,15 @@ def _options_bag(defines: list[str] | None) -> "sl.Bag":
     return bag
 
 
+@lru_cache(maxsize=8192)
+def _normal_text(path: str) -> str:
+    # realpath, so one file has one name however it was reached (a link, a path relative to the working directory);
+    # cached because the question is asked for every expression
+    return os.path.normcase(os.path.realpath(path))
+
+
 def _normal_path(path: str | Path) -> str:
-    return os.path.normcase(os.path.abspath(str(path)))
+    return _normal_text(str(path))
 
 
 @dataclass(frozen=True)
