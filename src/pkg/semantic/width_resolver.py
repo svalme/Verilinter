@@ -53,13 +53,15 @@ class WidthResolver:
         return ResolvedWidth(WidthSource.ELABORATED, found.width, found.is_signed, found.widths, estimator_width, estimator_signed)
 
 
-def file_width_and_signed(scope: object, expr: object, tree: object) -> tuple[int | None, bool | None]:
+def file_width_and_signed(
+    scope: object, expr: object, tree: object, estimator: Estimator = natural_expression_width_and_signed
+) -> tuple[int | None, bool | None]:
     """The width and signedness of `expr` for a walk rule: slang's answer from the file's width record when the
-    expression is self-determined and every instance in the file agrees, otherwise the estimator's."""
+    expression is self-determined and every instance in the file agrees, otherwise `estimator`'s."""
     record = width_record_of(scope)
     if record is None or not has_self_determined_type(expr):
-        return natural_expression_width_and_signed(scope, expr, tree)
-    resolved = WidthResolver(record).resolve(scope, expr, tree)
+        return estimator(scope, expr, tree)
+    resolved = WidthResolver(record, estimator).resolve(scope, expr, tree)
     if resolved.source is WidthSource.ELABORATED:
         return resolved.width, resolved.signed if resolved.signed is not None else resolved.estimator_signed
     return resolved.estimator_width, resolved.estimator_signed

@@ -183,7 +183,8 @@ module top(input wire [7:0] a, b, output wire r, e, s);
   assign s = a[3];
 endmodule
 
-// breadth: gap | The return width of a function call is not recovered, so a result wider than the target is missed.
+// breadth: reports | The return width of a function call is the width slang gives it, so a result wider than the target is reported.
+// pair: function-call-width
 module top(input wire x, output wire [3:0] o);
   function automatic [7:0] f(input y);
     f = 8'h1;
@@ -205,4 +206,87 @@ endmodule
 // expect: 0
 module top(input wire [7:0] r, output wire [3:0] o);
   assign o = r >> 4;
+endmodule
+
+// breadth: clean | A function result of the target's width is not reported.
+// pair: function-call-width
+module top(input wire x, output wire [7:0] o);
+  function automatic [7:0] f(input y);
+    f = 8'h1;
+  endfunction
+  assign o = f(x);
+endmodule
+
+// breadth: reports | A cast to a width gives the expression that width, so a 16-bit cast assigned to an 8-bit target is reported.
+// pair: cast-width
+module top(input logic [3:0] b, output logic [7:0] o);
+  assign o = 16'(b);
+endmodule
+
+// breadth: clean | A cast to the target's width is not reported.
+// pair: cast-width
+module top(input logic [3:0] b, output logic [7:0] o);
+  assign o = 8'(b);
+endmodule
+
+// breadth: reports | A package constant is sized by its declared width, so a 12-bit package constant assigned to an 8-bit target is reported.
+// pair: package-constant-width
+package pk;
+  localparam logic [11:0] WIDE = 12'd5;
+endpackage
+module top(output logic [7:0] o);
+  assign o = pk::WIDE;
+endmodule
+
+// breadth: clean | A package constant assigned to a target of its declared width is not reported.
+// pair: package-constant-width
+package pk;
+  localparam logic [11:0] WIDE = 12'd5;
+endpackage
+module top(output logic [11:0] o);
+  assign o = pk::WIDE;
+endmodule
+
+// breadth: reports | An enum member takes the width of the enum's base type, so a member of a 12-bit enum assigned to an 8-bit target is reported.
+// pair: enum-member-width
+module top(output logic [7:0] o);
+  typedef enum logic [11:0] {E0, E1} e_t;
+  assign o = E1;
+endmodule
+
+// breadth: clean | An enum member assigned to a target of the enum's base width is not reported.
+// pair: enum-member-width
+module top(output logic [11:0] o);
+  typedef enum logic [11:0] {E0, E1} e_t;
+  assign o = E1;
+endmodule
+
+// breadth: clean | A member of an enum written with no base type has the language's default `int` width and no width the author declared, so it is not sized against a narrower target.
+// pair: constant-declared-width
+module top(output logic [7:0] o);
+  typedef enum {D0, D1} d_t;
+  assign o = D1;
+endmodule
+
+// breadth: reports | A localparam declared with a width is sized by it, so a 12-bit localparam assigned to an 8-bit target is reported.
+// pair: constant-declared-width
+module top(output logic [7:0] o);
+  localparam logic [11:0] LIMIT = 12'd3;
+  assign o = LIMIT;
+endmodule
+
+// breadth: reports | A value wider than an element of a typedef'd unpacked array is truncated and reported.
+// pair: typedef-array-element-target
+module top(input longint unsigned n);
+  typedef int unsigned list_t [2][3];
+  list_t a;
+  always_comb a[0][1] = n;
+endmodule
+
+// breadth: clean | A value of the element's width assigned to an element of a typedef'd unpacked array is not reported.
+// pair: typedef-array-element-target
+module top(input int unsigned n);
+  typedef int unsigned list_t [2][3];
+  list_t a;
+  always_comb a[0][1] = n;
 endmodule

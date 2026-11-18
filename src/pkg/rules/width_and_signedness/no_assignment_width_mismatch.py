@@ -19,6 +19,7 @@ from ...parser.types import (
     SyntaxNode,
 )
 from ...semantic.expr_type import ExprType, WidthDetermination
+from ...semantic.width_resolver import file_width_and_signed
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
@@ -106,6 +107,17 @@ def _check_selects(node: object, scope: object, ctx: "Context", tree: object) ->
     return None
 
 
+def _target_width(target: object, ctx: "Context", tree: object) -> int | None:
+    """The width of the written reference: slang's width for it when the file has a record (it knows the element
+    of a typedef'd array, which the symbol's own declaration does not), else the width the target's symbol gives."""
+    declared = getattr(target, "bit_width", None)
+    reference = getattr(target, "reference", None)
+    if reference is None or getattr(target, "is_concatenated", False):
+        return declared if isinstance(declared, int) else None
+    width, _signed = file_width_and_signed(ctx.scope(), reference, tree, lambda _scope, _expr, _tree: (declared, None))
+    return width if isinstance(width, int) else None
+
+
 def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     """Return `(lhs_width, rhs_width)` when a simple assignment's recoverable
     right-hand-side width is known and differs from its target's declared
@@ -127,17 +139,18 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
         return res
 
     lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)
-    if lhs_symbol is None or right is None or not isinstance(lhs_symbol.bit_width, int):
+    lhs_width = _target_width(lhs_symbol, ctx, vnode.tree) if lhs_symbol is not None else None
+    if lhs_symbol is None or right is None or lhs_width is None:
         return _store(None)
 
-    rhs_width, rhs_signed = simple_expression_width_and_signed(ctx.scope(), right, vnode.tree)
+    rhs_width, rhs_signed = file_width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
     if not isinstance(rhs_width, int):
         return _store(None)
 
     rhs_type = ExprType(rhs_width, rhs_signed, WidthDetermination.of(is_context_determined_expression(right)))
-    intentional_extension = rhs_width < lhs_symbol.bit_width and has_explicit_signedness_cast(right)
-    if rhs_type.differs_from(lhs_symbol.bit_width) and not intentional_extension:
-        return _store((lhs_symbol.bit_width, rhs_width))
+    intentional_extension = rhs_width < lhs_width and has_explicit_signedness_cast(right)
+    if rhs_type.differs_from(lhs_width) and not intentional_extension:
+        return _store((lhs_width, rhs_width))
 
     # Check for index selector width mismatch in indexed array expressions
     scope = getattr(ctx, "scope", lambda: None)()

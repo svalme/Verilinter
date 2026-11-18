@@ -35,3 +35,93 @@ endmodule
 module top(output wire [7:0] x, input logic [15:0] one [4]);
   assign x = one[1];
 endmodule
+
+// breadth: reports | A function result narrower than the target is reported, with the width slang gives the call.
+// pair: function-call-width
+module top(input wire x, output wire [7:0] o);
+  function automatic [3:0] f(input y);
+    f = 4'h1;
+  endfunction
+  assign o = f(x);
+endmodule
+
+// breadth: clean | A function result of the target's width is not reported.
+// pair: function-call-width
+module top(input wire x, output wire [7:0] o);
+  function automatic [7:0] f(input y);
+    f = 8'h1;
+  endfunction
+  assign o = f(x);
+endmodule
+
+// breadth: reports | A cast to a width gives the expression that width, so a 4-bit cast assigned to an 8-bit target is reported.
+// pair: cast-width
+module top(input logic [7:0] b, output logic [7:0] o);
+  assign o = 4'(b);
+endmodule
+
+// breadth: clean | A cast to the target's width is not reported.
+// pair: cast-width
+module top(input logic [3:0] b, output logic [7:0] o);
+  assign o = 8'(b);
+endmodule
+
+// breadth: reports | An enum member of a 4-bit enum assigned to an 8-bit target is reported.
+// pair: enum-member-width
+module top(output logic [7:0] o);
+  typedef enum logic [3:0] {E0, E1} e_t;
+  assign o = E1;
+endmodule
+
+// breadth: clean | An enum member assigned to a target of the enum's base width is not reported.
+// pair: enum-member-width
+module top(output logic [3:0] o);
+  typedef enum logic [3:0] {E0, E1} e_t;
+  assign o = E1;
+endmodule
+
+// breadth: reports | A package constant narrower than the target is reported.
+// pair: package-constant-width
+package pk;
+  localparam logic [3:0] NARROW = 4'd5;
+endpackage
+module top(output logic [7:0] o);
+  assign o = pk::NARROW;
+endmodule
+
+// breadth: clean | A package constant assigned to a target of its declared width is not reported.
+// pair: package-constant-width
+package pk;
+  localparam logic [3:0] NARROW = 4'd5;
+endpackage
+module top(output logic [3:0] o);
+  assign o = pk::NARROW;
+endmodule
+
+// breadth: clean | A parameter with no type and no range takes its width from its value, which is no width the author declared, so it is not sized against the target.
+// pair: untyped-parameter-declared-width
+module top #(parameter LIMIT = 5)(output logic [7:0] o);
+  assign o = LIMIT;
+endmodule
+
+// breadth: reports | The same parameter written with a range is sized by it.
+// pair: untyped-parameter-declared-width
+module top #(parameter [3:0] LIMIT = 5)(output logic [7:0] o);
+  assign o = LIMIT;
+endmodule
+
+// breadth: reports | An element of a typedef'd unpacked array has the element's width, so a narrower value assigned to it is reported.
+// pair: typedef-array-element-target
+module top(input logic [7:0] n);
+  typedef int unsigned list_t [2][3];
+  list_t a;
+  always_comb a[0][1] = n;
+endmodule
+
+// breadth: clean | An element of a typedef'd unpacked array assigned a value of the element's width is not reported; the target is not a single bit.
+// pair: typedef-array-element-target
+module top(input int unsigned n);
+  typedef int unsigned list_t [2][3];
+  list_t a;
+  always_comb a[0][1] = n;
+endmodule
