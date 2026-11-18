@@ -47,7 +47,10 @@ class Operand:
     @cached_property
     def _natural(self) -> tuple[int | None, bool | None]:
         if self._use_file_widths:
-            return expression_type_resolver_of(self._scope).width_and_signed(self._scope, self._expr, self._tree)
+            # an operand of a comparison: an operator expression among them is typed with its sibling's type
+            return expression_type_resolver_of(self._scope).width_and_signed(
+                self._scope, self._expr, self._tree, operand_of_operator=True
+            )
         return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
 
     @property

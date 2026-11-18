@@ -38,7 +38,13 @@ endmodule
 
 
 def _typed(
-    tmp_path: Path, snippet: str, *, with_record: bool = True, kind: str | None = None, estimator=None
+    tmp_path: Path,
+    snippet: str,
+    *,
+    with_record: bool = True,
+    kind: str | None = None,
+    estimator=None,
+    operand_of_operator: bool = False,
 ) -> TypedExpression:
     path = tmp_path / "top.sv"
     path.write_bytes(MODULE.encode("utf-8"))
@@ -128,3 +134,16 @@ def test_the_estimator_given_answers_where_the_record_does_not(tmp_path: Path) -
 
 def test_a_type_resolver_without_a_record_says_so() -> None:
     assert ExpressionTypeResolver(None).has_record is False
+
+
+def test_an_operator_expression_that_is_an_operand_has_no_sign_of_its_own_from_slang(tmp_path: Path) -> None:
+    # in `c == u + c4`, slang types `u + c4` with the type propagated from its sibling; the sign of the sum alone is the estimator's
+    inside = _typed(tmp_path, "a + b", operand_of_operator=True)
+    alone = _typed(tmp_path, "a + b")
+
+    assert alone.signed is True
+    assert inside.signed == _typed(tmp_path, "a + b", with_record=False).signed
+
+
+def test_a_name_that_is_an_operand_keeps_its_own_sign_from_slang(tmp_path: Path) -> None:
+    assert _typed(tmp_path, "a[3:0]", operand_of_operator=True).signed is False

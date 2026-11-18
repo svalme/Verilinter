@@ -183,7 +183,8 @@ module top(input wire s, input wire signed [3:0] sa, sb, output wire o);
   assign o = (s ? sa : sb) < sa;
 endmodule
 
-// breadth: gap | A part-select of a signed vector is unsigned, so comparing it relationally with a signed operand mixes signedness; the rule does not report it.
+// breadth: reports | A part-select of a signed vector is unsigned (IEEE 1800-2017 11.8.1), so comparing it relationally with a signed operand mixes signedness.
+// pair: part-select-sign
 module top(input wire signed [7:0] sa, input wire signed [3:0] sb, output wire o);
   assign o = sa[3:0] < sb;
 endmodule
@@ -202,4 +203,60 @@ endmodule
 // breadth: gap | A negative signed literal against an unsigned operand mixes signedness; no rule reports it.
 module top(input wire [3:0] ua, output wire o);
   assign o = ua < -4'sd1;
+endmodule
+
+// breadth: clean | A part-select of a signed vector compared relationally with an unsigned operand is unsigned on both sides.
+// pair: part-select-sign
+module top(input wire signed [7:0] sa, input wire [3:0] ub, output wire o);
+  assign o = sa[3:0] < ub;
+endmodule
+
+// breadth: reports | A name declared with a signed typedef is signed, so comparing it relationally with an unsigned vector mixes signedness.
+// pair: typedef-sign
+module top(input logic [3:0] u, output logic o);
+  typedef logic signed [3:0] s_t;
+  s_t a;
+  assign a = 4'sd3;
+  assign o = a < u;
+endmodule
+
+// breadth: clean | Two names declared with the same signed typedef compared relationally are signed on both sides.
+// pair: typedef-sign
+module top(output logic o);
+  typedef logic signed [3:0] s_t;
+  s_t a;
+  s_t b;
+  assign a = 4'sd3;
+  assign b = 4'sd2;
+  assign o = a < b;
+endmodule
+
+// breadth: reports | A function declared to return a signed value yields a signed result, so comparing the call relationally with an unsigned vector mixes signedness.
+// pair: function-result-sign
+module top(input logic [3:0] u, output logic o);
+  function automatic logic signed [3:0] f(input logic [3:0] x);
+    return x;
+  endfunction
+  assign o = f(u) < u;
+endmodule
+
+// breadth: clean | A call of the same function compared relationally with a signed operand is signed on both sides.
+// pair: function-result-sign
+module top(input logic [3:0] u, input logic signed [3:0] s, output logic o);
+  function automatic logic signed [3:0] f(input logic [3:0] x);
+    return x;
+  endfunction
+  assign o = f(u) < s;
+endmodule
+
+// breadth: reports | A cast to a signed type keeps the signed type, so comparing it relationally with an unsigned operand mixes signedness.
+// pair: signed-cast-sign
+module top(input logic [3:0] u, output logic o);
+  assign o = signed'(u) < u;
+endmodule
+
+// breadth: clean | A signed cast of the other operand as well makes both operands signed.
+// pair: signed-cast-sign
+module top(input logic [3:0] u, output logic o);
+  assign o = signed'(u) < signed'(u);
 endmodule

@@ -281,7 +281,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 28 | 20 | 1 | 14 |
 | `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 11 | 10 | 0 | 8 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 13 | 15 | 5 | 11 |
-| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 15 | 15 | 4 | 9 |
+| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 19 | 19 | 3 | 13 |
 | `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 25 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 1 | 5 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 4 |

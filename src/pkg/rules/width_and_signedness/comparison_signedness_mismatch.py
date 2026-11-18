@@ -22,8 +22,8 @@ def _comparison_signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
     if left is None or right is None or op not in _RELATIONAL | _EQUALITY:
         return False
     scope = ctx.scope() if callable(getattr(ctx, "scope", None)) else None
-    operand_l = classify_operand(scope, left, vnode.tree)
-    operand_r = classify_operand(scope, right, vnode.tree)
+    operand_l = classify_operand(scope, left, vnode.tree, use_file_widths=True)
+    operand_r = classify_operand(scope, right, vnode.tree, use_file_widths=True)
     # A non-negative constant has the same value read as signed or unsigned.
     if any(o.is_literal and o.value >= 0 for o in (operand_l, operand_r)):
         return False
