@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.parser.file_width_record import file_width_record
+from src.pkg.parser.file_width_record import WidthInputs, file_width_record
 from src.pkg.parser.parse import parse_file
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.semantic.width_resolver import file_width_and_signed
@@ -37,7 +37,7 @@ def _answer(tmp_path: Path, snippet: str, with_record: bool = True, kind: str | 
 
     table = SymbolTable()
     table.set_current_file(str(path))
-    table.set_width_record(file_width_record(path, ()) if with_record else None)
+    table.set_width_record(file_width_record(path, WidthInputs((), "run")) if with_record else None)
     Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
     assert found, f"no node with text {snippet!r}"
     raw, scope = found[-1]  # the use comes after the declaration of the same name

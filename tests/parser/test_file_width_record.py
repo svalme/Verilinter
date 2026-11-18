@@ -5,11 +5,11 @@ import hashlib
 from pathlib import Path
 
 from src.pkg.parser import file_width_record as module
-from src.pkg.parser.file_width_record import file_width_record
+from src.pkg.parser.file_width_record import WidthInputs, file_width_record
 
 
-def _inputs(*paths: Path) -> tuple[tuple[str, str], ...]:
-    return tuple((str(path), hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths)
+def _inputs(*paths: Path, run_id: str = "run") -> WidthInputs:
+    return WidthInputs(tuple((str(path), hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths), run_id)
 
 
 def _write(path: Path, text: str) -> Path:
@@ -53,7 +53,7 @@ def _width_at_token(record, path: Path, line: str, token: str) -> int | None:
 
 def test_a_constant_with_a_declared_width_has_that_width(tmp_path: Path) -> None:
     path = _write(tmp_path / "top.sv", CONSTANTS)
-    record = file_width_record(path, ())
+    record = file_width_record(path, _inputs())
 
     assert _operand_width(record, path, "E1") == 4
     assert _operand_width(record, path, "T") == 4
@@ -62,7 +62,7 @@ def test_a_constant_with_a_declared_width_has_that_width(tmp_path: Path) -> None
 
 def test_a_constant_with_no_declared_width_has_no_entry(tmp_path: Path) -> None:
     path = _write(tmp_path / "top.sv", CONSTANTS)
-    record = file_width_record(path, ())
+    record = file_width_record(path, _inputs())
 
     assert _operand_width(record, path, "D1") is None
     assert _operand_width(record, path, "N") is None
@@ -73,7 +73,7 @@ def test_a_package_constant_in_another_file_is_sized_when_the_package_file_is_gi
     top = _write(tmp_path / "top.sv", "module top(input logic [7:0] a, output logic o);\n  assign o = a == pk::WIDE;\nendmodule\n")
 
     with_package = file_width_record(top, _inputs(package))
-    without = file_width_record(top, ())
+    without = file_width_record(top, _inputs())
 
     assert _width_of(with_package, top, "pk::WIDE") == 12
     assert _width_of(without, top, "pk::WIDE") is None
@@ -124,3 +124,13 @@ def test_the_memo_is_rebuilt_after_a_bounded_number_of_files(tmp_path: Path, mon
     file_width_record(top, inputs)
 
     assert module._memo[1] is not first
+
+
+def test_a_file_edited_between_two_runs_is_read_again(tmp_path: Path) -> None:
+    top = _write(tmp_path / "top.sv", "module top(output logic [3:0] o); logic [3:0] v; assign o = v; endmodule\n")
+    before = file_width_record(top, _inputs(run_id="one"))
+    _write(top, "module top(output logic [3:0] o); logic [11:0] v; assign o = v[3:0]; endmodule\n")
+    after = file_width_record(top, _inputs(run_id="two"))
+
+    assert before.file_count == 1
+    assert _width_of(after, top, "v[3:0]") == 4

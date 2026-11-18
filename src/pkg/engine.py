@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
@@ -9,6 +10,7 @@ from .analysis_store import AnalysisStore, file_sha256
 from .store.keys import elaboration_keys, pyslang_version
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
 from .parser.elaborated_widths import ElaboratedWidths
+from .parser.file_width_record import WidthInputs
 from .parser.parse import extract_parse_diagnostics
 from .rules.register_rules import *
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
@@ -324,10 +326,11 @@ class LintPipeline:
             if elaborated_widths
             else None
         )
-        width_inputs = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
+        width_inputs = WidthInputs(width_packages, uuid.uuid4().hex) if width_packages is not None else None
+        width_key = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
 
         def registry_fingerprint_for(path: Path) -> str | None:
-            return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []), width_inputs)
+            return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []), width_key)
 
         file_records: list[dict[str, Any]] = []
         results_by_path: dict[str, WorkerResult] = {}
@@ -380,7 +383,7 @@ class LintPipeline:
                 rule_runner_inst=self._rule_runner,
                 symbol_rule_runner_inst=self._symbol_rule_runner,
                 module_ports=module_ports,
-                width_packages=width_packages,
+                width_inputs=width_inputs,
             )
             if missed_paths
             else []

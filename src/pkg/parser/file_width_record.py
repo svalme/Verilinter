@@ -11,6 +11,7 @@ one source manager. The memo holds one entry and is rebuilt after `_MAX_FILES_PE
 manager keeps the buffer of every file parsed through it."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import pyslang as sl
@@ -21,6 +22,17 @@ from .elaborated_widths import ElaboratedWidths, _normal_path, _options_bag
 PackageInputs = tuple[tuple[str, str], ...]
 
 _MAX_FILES_PER_MANAGER = 256
+
+
+@dataclass(frozen=True)
+class WidthInputs:
+    """What a worker needs to build a file's width record: the package files by content, and a token for the
+    run. The token keeps the parsed packages (and every file read through their source manager) from outliving
+    the run, because a source manager serves a file it has already read from its own copy: a file edited
+    between two runs in one process would otherwise be read stale."""
+
+    package_files: PackageInputs
+    run_id: str
 
 
 class _PackageSet:
@@ -40,22 +52,26 @@ class _PackageSet:
 _memo: tuple[tuple, _PackageSet] | None = None
 
 
-def _package_set(packages: PackageInputs, include_dirs: list[str] | None, defines: list[str] | None) -> _PackageSet:
+def _package_set(inputs: WidthInputs, include_dirs: list[str] | None, defines: list[str] | None) -> _PackageSet:
     global _memo
-    key = (packages, tuple(include_dirs or ()), tuple(defines or ()))
+    key = (inputs.run_id, inputs.package_files, tuple(include_dirs or ()), tuple(defines or ()))
     if _memo is None or _memo[0] != key or _memo[1].files_built >= _MAX_FILES_PER_MANAGER:
-        _memo = (key, _PackageSet(packages, include_dirs, defines))
+        _memo = (key, _PackageSet(inputs.package_files, include_dirs, defines))
     return _memo[1]
 
 
 def file_width_record(
     path: str | Path,
-    packages: PackageInputs,
+    inputs: WidthInputs,
     include_dirs: list[str] | None = None,
     defines: list[str] | None = None,
 ) -> ElaboratedWidths:
-    """Compile `path` with the package files and record the width of every expression of `path`."""
-    shared = _package_set(packages, include_dirs, defines)
+    """Compile `path` with the package files and record the width of every expression of `path`.
+
+    The file is parsed here, apart from the tree the walk uses: a tree that slang has compiled must not be walked
+    afterwards. Its `parent` links are not safe to follow once a compilation has used the tree, and the walk's
+    predicates follow them (the process crashes in native code), so the two parses cannot be one."""
+    shared = _package_set(inputs, include_dirs, defines)
     shared.files_built += 1
     if _normal_path(path) in shared.paths:
         return ElaboratedWidths.build_from_trees(shared.trees, shared.bag, with_connections=False, only_path=path)
