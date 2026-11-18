@@ -94,12 +94,62 @@ module top(output logic [3:0] u);
   assign u = 5;
 endmodule
 
-// breadth: gap | The signedness of a part-select is not recovered, so an unsigned part-select assigned to a signed target is missed.
+// breadth: reports | A part-select is unsigned whatever its operand is (IEEE 1800-2017 11.8.1), so a part-select assigned to a signed target is reported.
+// pair: part-select-sign
 module top(input logic [7:0] u, output logic signed [3:0] s);
   assign s = u[3:0];
 endmodule
 
-// breadth: gap | The signedness of an arithmetic expression is not recovered, so an unsigned sum assigned to a signed target is missed.
+// breadth: reports | A sum of unsigned operands is unsigned (11.8.1: the type depends on the operands only), so it assigned to a signed target is reported.
+// pair: arithmetic-sign
 module top(input logic [3:0] u, output logic signed [3:0] s);
   assign s = u + 4'd1;
+endmodule
+
+// breadth: clean | A part-select assigned to an unsigned target is not reported.
+// pair: part-select-sign
+module top(input logic signed [7:0] a, output logic [3:0] u);
+  assign u = a[3:0];
+endmodule
+
+// breadth: clean | A sum of two signed operands is signed, so it assigned to a signed target is not reported.
+// pair: arithmetic-sign
+module top(input logic signed [3:0] a, input logic signed [3:0] b, output logic signed [3:0] s);
+  assign s = a + b;
+endmodule
+
+// breadth: reports | A sum of a signed and an unsigned operand is unsigned (11.8.1: any unsigned operand makes the result unsigned), so it is reported against a signed target.
+// pair: mixed-operand-sign
+module top(input logic signed [3:0] a, input logic [3:0] b, output logic signed [3:0] s);
+  assign s = a + b;
+endmodule
+
+// breadth: clean | The same sum assigned to an unsigned target is not reported.
+// pair: mixed-operand-sign
+module top(input logic signed [3:0] a, input logic [3:0] b, output logic [3:0] u);
+  assign u = a + b;
+endmodule
+
+// breadth: reports | A concatenation is unsigned whatever its operands are (11.8.1), so a concatenation of signed operands assigned to a signed target is reported.
+// pair: concatenation-sign
+module top(input logic signed [1:0] a, input logic signed [1:0] b, output logic signed [3:0] s);
+  assign s = {a, b};
+endmodule
+
+// breadth: clean | A concatenation assigned to an unsigned target is not reported.
+// pair: concatenation-sign
+module top(input logic signed [1:0] a, input logic signed [1:0] b, output logic [3:0] u);
+  assign u = {a, b};
+endmodule
+
+// breadth: reports | A comparison result is unsigned (11.8.1), so it assigned to a signed target is reported.
+// pair: comparison-result-sign
+module top(input logic [3:0] a, input logic [3:0] b, output logic signed [3:0] s);
+  assign s = (a == b);
+endmodule
+
+// breadth: clean | A comparison result assigned to an unsigned target is not reported.
+// pair: comparison-result-sign
+module top(input logic [3:0] a, input logic [3:0] b, output logic [3:0] u);
+  assign u = (a == b);
 endmodule

@@ -35,6 +35,7 @@ from ._syntax_queries.access import (
 from ._syntax_queries.expressions.operand_shapes import (
     has_explicit_signedness_cast,
     is_sign_neutral_expression,
+    has_operand_determined_sign,
     has_self_determined_type,
     is_width_bounded_operand,
     is_context_determined_expression,

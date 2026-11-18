@@ -19,7 +19,7 @@ from ...parser.types import (
     SyntaxNode,
 )
 from ...semantic.expr_type import ExprType, WidthDetermination
-from ...semantic.width_resolver import file_width_and_signed
+from ...semantic.width_resolver import file_signed, file_width_and_signed
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
@@ -175,7 +175,7 @@ def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] 
     if has_explicit_signedness_cast(right) or is_sign_neutral_expression(right):
         return None
 
-    _rhs_width, rhs_signed = simple_expression_width_and_signed(ctx.scope(), right, vnode.tree)
+    rhs_signed = file_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
     if rhs_signed is None:
         return None
 
