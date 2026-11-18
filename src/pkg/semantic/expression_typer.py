@@ -1,0 +1,85 @@
+"""The one place a walk rule asks what type an expression has.
+
+A rule used to choose between the estimator and the file's width record itself, and each rule carried its own
+policy for the cases that need one. The typer holds that policy once:
+
+- a name, select, concatenation, cast or call has the width slang gives it; an operator expression is typed at the
+  width its context wants, so its width stays the estimator's (IEEE 1800-2017 11.6.1);
+- the signedness of any expression other than a literal with no width of its own is the one slang gives it, because
+  the language fixes it from the operands alone (11.8.1);
+- a name whose type came from its value (`parameter N = 5`) has no width of its own (the resolver drops the entry);
+  a name whose type was written, or filled in by the language (an enum with no base type is `int`, 6.19), has the width
+  slang gives it;
+- where slang has no entry (no record, a macro expansion, a branch no instance takes) the estimator answers.
+
+A rule that needs a different fallback passes its own estimator."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..parser.syntax import (
+    has_operand_determined_sign,
+    has_self_determined_type,
+    is_width_adaptive_literal,
+    natural_expression_width_and_signed,
+)
+from ..parser.type_origin import TypeOrigin
+from .expr_type import ExprType, WidthDetermination
+from .scope import width_record_of
+from .width_resolver import Estimator, ResolvedWidth, WidthResolver, WidthSource
+
+
+@dataclass(frozen=True)
+class TypedExpression:
+    """The type of one expression and where it came from."""
+
+    type: ExprType
+    source: WidthSource  # which source gave the width
+    origin: TypeOrigin | None  # for a named constant: how its type came about
+
+    @property
+    def width(self) -> int | None:
+        return self.type.width
+
+    @property
+    def signed(self) -> bool | None:
+        return self.type.signed
+
+
+class ExpressionTyper:
+    def __init__(self, record: object | None) -> None:
+        self._record = record
+
+    @property
+    def has_record(self) -> bool:
+        return self._record is not None
+
+    def type_of(
+        self, scope: object, expr: object, tree: object, estimator: Estimator = natural_expression_width_and_signed
+    ) -> TypedExpression:
+        resolved = WidthResolver(self._record, estimator).resolve(scope, expr, tree)
+        width = resolved.estimator_width
+        source = WidthSource.ESTIMATOR_DEFAULTS if width is not None else WidthSource.UNKNOWN
+        if resolved.source is WidthSource.ELABORATED and has_self_determined_type(expr):
+            width, source = resolved.width, WidthSource.ELABORATED
+        signed = resolved.estimator_signed
+        if resolved.source is not WidthSource.UNKNOWN and resolved.elaborated_widths and has_operand_determined_sign(expr):
+            signed = resolved.signed if resolved.signed is not None else signed
+        return TypedExpression(ExprType(width, signed, _determination(expr)), source, resolved.origin)
+
+    def width_and_signed(
+        self, scope: object, expr: object, tree: object, estimator: Estimator = natural_expression_width_and_signed
+    ) -> tuple[int | None, bool | None]:
+        typed = self.type_of(scope, expr, tree, estimator)
+        return typed.width, typed.signed
+
+
+def _determination(expr: object) -> WidthDetermination:
+    if is_width_adaptive_literal(expr):
+        return WidthDetermination.ADAPTS
+    return WidthDetermination.SELF if has_self_determined_type(expr) else WidthDetermination.CONTEXT
+
+
+def expression_typer_of(scope: object) -> ExpressionTyper:
+    """The typer of the file `scope` belongs to: slang's widths when the file has a record, else the estimator."""
+    return ExpressionTyper(width_record_of(scope))

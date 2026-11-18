@@ -10,6 +10,7 @@ import pytest
 from src.pkg.parser import file_width_record as module
 from src.pkg.parser import elaborated_widths
 from src.pkg.parser.file_width_record import WidthInputs, file_width_record
+from src.pkg.parser.type_origin import TypeOrigin
 
 
 def _inputs(*paths: Path, run_id: str = "run") -> WidthInputs:
@@ -71,11 +72,22 @@ def test_an_enum_member_with_no_base_type_is_an_int(tmp_path: Path) -> None:
     assert _operand_width(record, path, "D1") == 32
 
 
-def test_a_parameter_with_no_type_and_no_range_has_no_entry(tmp_path: Path) -> None:
+def _origin_at_token(record, path: Path, line: str, token: str):
+    text = path.read_text(encoding="utf-8")
+    start = text.index(line) + line.index(token)
+    found = record.widths_at(path, start, start + len(token))
+    return None if found is None else found.origin
+
+
+def test_the_origin_of_a_constants_type_is_recorded(tmp_path: Path) -> None:
     path = _write(tmp_path / "top.sv", CONSTANTS)
     record = file_width_record(path, _inputs())
 
-    assert _operand_width(record, path, "N") is None
+    assert _origin_at_token(record, path, "a == N;", "N") is TypeOrigin.FROM_VALUE
+    assert _origin_at_token(record, path, "a == D1;", "D1") is TypeOrigin.LANGUAGE_DEFAULT
+    assert _origin_at_token(record, path, "a == E1;", "E1") is TypeOrigin.WRITTEN
+    assert _origin_at_token(record, path, "a == T;", "T") is TypeOrigin.WRITTEN
+    assert _origin_at_token(record, path, "a == R;", "R") is TypeOrigin.WRITTEN
 
 
 def test_a_file_is_found_under_any_spelling_of_its_path(tmp_path: Path) -> None:

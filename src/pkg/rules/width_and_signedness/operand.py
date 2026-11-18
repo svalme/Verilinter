@@ -17,7 +17,7 @@ from ...parser.syntax import (
     natural_expression_width_and_signed,
     unwrap_parentheses,
 )
-from ...semantic.width_resolver import file_width_and_signed
+from ...semantic.expression_typer import expression_typer_of
 from ..name_lookup import named_symbol
 
 
@@ -47,7 +47,7 @@ class Operand:
     @cached_property
     def _natural(self) -> tuple[int | None, bool | None]:
         if self._use_file_widths:
-            return file_width_and_signed(self._scope, self._expr, self._tree)
+            return expression_typer_of(self._scope).width_and_signed(self._scope, self._expr, self._tree)
         return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
 
     @property

@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pyslang as sl
 
+from .type_origin import TypeOrigin
+
 SpanKey = tuple[str, int, int]
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
@@ -21,7 +23,7 @@ _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 # expression has of its own (`p | q` of two 4-bit operands connected to a 5-bit port is typed 5 bits).
 _CONTEXT_SIZED_KINDS = frozenset({sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.ExpressionKind.ConditionalOp})
 _MAX_SCOPES_PER_TOP = 1_000_000  # bound on the instance and generate scopes walked under one top-level instance
-_PAYLOAD_LAYOUT = 1  # the shape `to_payload` writes; `from_payload` refuses another
+_PAYLOAD_LAYOUT = 2  # the shape `to_payload` writes; `from_payload` refuses another
 
 
 def _connected_width(expression: object) -> int | None:
@@ -40,16 +42,23 @@ def _connected_width(expression: object) -> int | None:
     return node.type.bitWidth
 
 
-def _declares_no_width(symbol: object) -> bool:
-    """The constant the author wrote has no width of its own: a parameter or localparam with no type and no range
-    (`parameter N = 5`). Its type is the type of its final value (IEEE 1800-2017 6.20.2), which an override can
-    change, so slang gives it the width of that value, which is not a width anyone declared; the record keeps no
-    entry for it and a reader falls back to the estimator. A member of an enum with no base type is not such a
-    constant: the language gives the enum the base type `int` (6.19), which is a declared type."""
-    if symbol.kind == sl.SymbolKind.Parameter:
+def _origin_of(symbol: object) -> TypeOrigin | None:
+    """How the type of a named constant came about, or None for a name that is not a parameter or an enum member.
+
+    A parameter or localparam with no type and no range takes the type of its final value (IEEE 1800-2017 6.20.2),
+    which an override can change, so nobody declared its width (`FROM_VALUE`). A member of an enum with no base
+    type has the base type `int`, which the language supplies (`LANGUAGE_DEFAULT`, 6.19). Anything else with a
+    type or a range written on it has `WRITTEN`."""
+    kind = symbol.kind
+    if kind == sl.SymbolKind.EnumValue:
+        syntax = symbol.type.syntax
+        no_base = syntax is not None and syntax.kind == sl.SyntaxKind.EnumType and syntax.baseType is None
+        return TypeOrigin.LANGUAGE_DEFAULT if no_base else TypeOrigin.WRITTEN
+    if kind == sl.SymbolKind.Parameter:
         syntax = symbol.declaredType.typeSyntax
-        return syntax is not None and syntax.kind == sl.SyntaxKind.ImplicitType and not syntax.dimensions
-    return False
+        from_value = syntax is not None and syntax.kind == sl.SyntaxKind.ImplicitType and not syntax.dimensions
+        return TypeOrigin.FROM_VALUE if from_value else TypeOrigin.WRITTEN
+    return None
 
 
 def _pair_order(pair: list[int | None]) -> tuple[int, int]:
@@ -82,6 +91,7 @@ class ElaboratedWidth:
 
     widths: frozenset[int]
     signed: frozenset[bool]
+    origin: TypeOrigin | None = None  # how the type of a named constant came about, when it is one
 
     @property
     def width(self) -> int | None:
@@ -97,6 +107,7 @@ class ElaboratedWidths:
     def __init__(self) -> None:
         self._widths: dict[tuple[SpanKey, bool], set[int]] = {}
         self._signed: dict[tuple[SpanKey, bool], set[bool]] = {}
+        self._origins: dict[tuple[SpanKey, bool], TypeOrigin] = {}
         # (parent module, instance name, port name) -> (port width, connected expression width) of each elaborated instance
         self._connections: dict[tuple[str, str, str], set[tuple[int, int | None]]] = {}
         self.file_count = 0
@@ -206,10 +217,12 @@ class ElaboratedWidths:
         node_type = node.type
         if node_type is None or not node_type.isIntegral:
             return
-        if node.kind == sl.ExpressionKind.NamedValue and _declares_no_width(node.symbol):
-            return
         span = (path, start.offset, end.offset)
         key = (span, node.kind == sl.ExpressionKind.NamedValue)
+        if key[1]:
+            origin = _origin_of(node.symbol)
+            if origin is not None:
+                self._origins[key] = origin
         self._widths.setdefault(key, set()).add(node_type.bitWidth)
         self._signed.setdefault(key, set()).add(bool(node_type.isSigned))
 
@@ -221,7 +234,7 @@ class ElaboratedWidths:
         widths = self._widths.get(key)
         if widths is None:
             return None
-        return ElaboratedWidth(frozenset(widths), frozenset(self._signed[key]))
+        return ElaboratedWidth(frozenset(widths), frozenset(self._signed[key]), self._origins.get(key))
 
     def connection_widths(self, parent_module: str | None, instance: str | None, port: str | None) -> frozenset[tuple[int, int | None]]:
         """`(port width, connected expression width)` of the connection in each elaborated instance, or an
@@ -257,7 +270,8 @@ class ElaboratedWidths:
             path, start, end = span
             index = files.setdefault(path, len(files))
             signed = sorted(int(flag) for flag in self._signed[(span, is_name)])
-            spans.append([index, start, end, int(is_name), sorted(widths), signed])
+            origin = self._origins.get((span, is_name))
+            spans.append([index, start, end, int(is_name), sorted(widths), signed, origin.value if origin else ""])
         connections = [
             [parent, instance, port, sorted(([port_width, expr_width] for port_width, expr_width in pairs), key=_pair_order)]
             for (parent, instance, port), pairs in self._connections.items()
@@ -279,10 +293,12 @@ class ElaboratedWidths:
         record = cls()
         try:
             files = [str(path) for path in payload["files"]]
-            for index, start, end, is_name, widths, signed in payload["spans"]:
+            for index, start, end, is_name, widths, signed, origin in payload["spans"]:
                 key = ((files[index], int(start), int(end)), bool(is_name))
                 record._widths[key] = {int(width) for width in widths}
                 record._signed[key] = {bool(flag) for flag in signed}
+                if origin:
+                    record._origins[key] = TypeOrigin(origin)
             for parent, instance, port, pairs in payload["port_width_pairs"]:
                 record._connections[(str(parent), str(instance), str(port))] = {
                     (int(port_width), None if expr_width is None else int(expr_width)) for port_width, expr_width in pairs
