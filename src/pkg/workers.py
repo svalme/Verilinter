@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
+from .parser.file_width_record import PackageInputs, file_width_record
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal_guard import collect_truncations
 from .rules.register_rules import *
@@ -80,6 +81,7 @@ def lint_single_tree(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
+    width_record: Any = None,
 ) -> WorkerResult:
     _Walker = get_override("Walker", Walker)
     _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
@@ -97,6 +99,7 @@ def lint_single_tree(
 
     symbol_table.set_current_file(file_name)
     symbol_table.set_current_file_default_nettype_none(default_nettype_none)
+    symbol_table.set_width_record(width_record)
     seed_cross_file_packages(symbol_table, package_registry, file_name)
     seed_cross_file_module_ports(symbol_table, module_ports, file_name)
 
@@ -144,6 +147,7 @@ def _lint_single_file(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
+    width_packages: PackageInputs | None = None,
 ) -> WorkerResult:
     _parse_file = get_override("parse_file", parse_file)
     _file_uses_default_nettype_none = get_override(
@@ -164,6 +168,13 @@ def _lint_single_file(
             header_dependencies=header_dependencies,
         )
 
+    width_record = None
+    if width_packages is not None:
+        try:
+            width_record = file_width_record(path, width_packages, include_dirs, list(defines) if defines else None)
+        except (OSError, RuntimeError):
+            width_record = None  # the estimator answers every width
+
     return lint_single_tree(
         file_name=path,
         tree=tree,
@@ -174,6 +185,7 @@ def _lint_single_file(
         rule_runner_inst=rule_runner_inst,
         symbol_rule_runner_inst=symbol_rule_runner_inst,
         module_ports=module_ports,
+        width_record=width_record,
     )
 
 
@@ -187,6 +199,7 @@ def run_workers(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
+    width_packages: PackageInputs | None = None,
 ) -> list[WorkerResult]:
     ordered_paths = [str(path) for path in paths]
 
@@ -201,6 +214,7 @@ def run_workers(
                 rule_runner_inst=rule_runner_inst,
                 symbol_rule_runner_inst=symbol_rule_runner_inst,
                 module_ports=module_ports,
+                width_packages=width_packages,
             )
             for path in ordered_paths
         ]
@@ -218,11 +232,14 @@ def run_workers(
                     [None] * len(ordered_paths),
                     [None] * len(ordered_paths),
                     [module_ports] * len(ordered_paths),
+                    [width_packages] * len(ordered_paths),
                 )
             )
     except (OSError, PermissionError):
         return [
-            _lint_single_file(path, rule_selection, include_dirs, package_registry, defines, module_ports=module_ports)
+            _lint_single_file(
+                path, rule_selection, include_dirs, package_registry, defines, module_ports=module_ports, width_packages=width_packages
+            )
             for path in ordered_paths
         ]
 

@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 from .analysis_store import AnalysisStore, file_sha256
-from .store.keys import elaboration_keys
+from .store.keys import elaboration_keys, pyslang_version
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
 from .parser.elaborated_widths import ElaboratedWidths
 from .parser.parse import extract_parse_diagnostics
@@ -315,8 +315,19 @@ class LintPipeline:
             paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache
         )
 
+        # The files a file's width record compiles with the file: every package file, by content.
+        width_packages = (
+            tuple(
+                (package_file, file_sha256(Path(package_file)))
+                for package_file in sorted({entry["file"] for entries in package_registry.values() for entry in entries})
+            )
+            if elaborated_widths
+            else None
+        )
+        width_inputs = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
+
         def registry_fingerprint_for(path: Path) -> str | None:
-            return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []))
+            return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []), width_inputs)
 
         file_records: list[dict[str, Any]] = []
         results_by_path: dict[str, WorkerResult] = {}
@@ -369,6 +380,7 @@ class LintPipeline:
                 rule_runner_inst=self._rule_runner,
                 symbol_rule_runner_inst=self._symbol_rule_runner,
                 module_ports=module_ports,
+                width_packages=width_packages,
             )
             if missed_paths
             else []

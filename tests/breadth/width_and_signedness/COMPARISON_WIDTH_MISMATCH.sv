@@ -306,7 +306,8 @@ module top #(parameter W = 4)(input wire [W-1:0] x, input wire [7:0] b, output w
   end
 endmodule
 
-// breadth: gap | The return width of a function call is not recovered, so a result wider than the other operand is missed.
+// breadth: reports | The return width of a function call is the width slang gives it, so a result wider than the other operand is reported.
+// pair: function-call-width
 module top(input wire f, input wire [3:0] a, output wire o);
   function automatic [7:0] f1(input y);
     f1 = 8'h1;
@@ -314,8 +315,95 @@ module top(input wire f, input wire [3:0] a, output wire o);
   assign o = f1(f) == a;
 endmodule
 
-// breadth: gap | The width of a packed struct member is not recovered, so a member wider than the other operand is missed.
+// breadth: clean | A function result of the same width as the other operand is not reported.
+// pair: function-call-width
+module top(input wire f, input wire [7:0] a, output wire o);
+  function automatic [7:0] f1(input y);
+    f1 = 8'h1;
+  endfunction
+  assign o = f1(f) == a;
+endmodule
+
+// breadth: reports | A packed struct member wider than the other operand is reported.
+// pair: packed-struct-member-width
 module top(input wire [3:0] a, output wire o);
   struct packed { logic [7:0] x; } s;
   assign o = s.x == a;
+endmodule
+
+// breadth: clean | A packed struct member of the same width as the other operand is not reported.
+// pair: packed-struct-member-width
+module top(input wire [7:0] a, output wire o);
+  struct packed { logic [7:0] x; } s;
+  assign o = s.x == a;
+endmodule
+
+// breadth: reports | An enum member takes the width of the enum's base type, so a member of a 4-bit enum compared with an 8-bit signal is reported.
+// pair: enum-member-width
+module top(input logic [7:0] a, output logic o);
+  typedef enum logic [3:0] {E0, E1} e_t;
+  assign o = a == E1;
+endmodule
+
+// breadth: clean | An enum member compared with a signal of the enum's base width is not reported.
+// pair: enum-member-width
+module top(input logic [3:0] a, output logic o);
+  typedef enum logic [3:0] {E0, E1} e_t;
+  assign o = a == E1;
+endmodule
+
+// breadth: clean | A member of an enum written with no base type has the language's default `int` width and no width the author declared, so it is not sized against a narrower signal.
+// pair: constant-declared-width
+module top(input logic [7:0] a, output logic o);
+  typedef enum {D0, D1} d_t;
+  assign o = a == D1;
+endmodule
+
+// breadth: reports | A parameter declared with a width is sized by it, so a 4-bit parameter compared with an 8-bit signal is reported.
+// pair: constant-declared-width
+module top(input logic [7:0] a, output logic o);
+  localparam logic [3:0] LIMIT = 4'd3;
+  assign o = a == LIMIT;
+endmodule
+
+// breadth: clean | A parameter with no type and no range takes its width from its value, which is no width the author declared, so it is not sized against a signal.
+// pair: untyped-parameter-declared-width
+module top #(parameter LIMIT = 5)(input logic [7:0] a, output logic o);
+  assign o = a == LIMIT;
+endmodule
+
+// breadth: reports | The same parameter written with a range is sized by it.
+// pair: untyped-parameter-declared-width
+module top #(parameter [3:0] LIMIT = 5)(input logic [7:0] a, output logic o);
+  assign o = a == LIMIT;
+endmodule
+
+// breadth: reports | A cast to a width gives the expression that width, so a 16-bit cast compared with an 8-bit signal is reported.
+// pair: cast-width
+module top(input logic [7:0] a, input logic [3:0] b, output logic o);
+  assign o = a == 16'(b);
+endmodule
+
+// breadth: clean | A cast to the other operand's width is not reported.
+// pair: cast-width
+module top(input logic [7:0] a, input logic [3:0] b, output logic o);
+  assign o = a == 8'(b);
+endmodule
+
+// breadth: reports | A package constant is sized by its declared width, so a 12-bit package constant compared with an 8-bit signal is reported.
+// pair: package-constant-width
+package pk;
+  localparam logic [11:0] WIDE = 12'd5;
+endpackage
+module top(input logic [7:0] a, output logic o);
+  assign o = a == pk::WIDE;
+endmodule
+
+// breadth: clean | A package constant compared with a signal of its declared width is not reported.
+// pair: package-constant-width
+package pk;
+  localparam logic [11:0] WIDE = 12'd5;
+endpackage
+module top(input logic [11:0] a, output logic o);
+  assign o = a == pk::WIDE;
 endmodule

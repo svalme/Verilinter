@@ -39,8 +39,32 @@ def _connected_width(expression: object) -> int | None:
     return node.type.bitWidth
 
 
+def _declares_no_width(symbol: object) -> bool:
+    """The constant the author wrote has no width of its own: a parameter or localparam with no type and no range
+    (its type comes from the value, `parameter N = 5`) or a member of an enum with no base type (the language makes
+    it `int`). Slang gives such a name the width of its value or of `int`, which is not a width anyone declared, so
+    the record keeps no entry for it and a reader falls back to the estimator."""
+    kind = symbol.kind
+    if kind == sl.SymbolKind.EnumValue:
+        syntax = symbol.type.syntax
+        return syntax is not None and syntax.kind == sl.SyntaxKind.EnumType and syntax.baseType is None
+    if kind == sl.SymbolKind.Parameter:
+        syntax = symbol.declaredType.typeSyntax
+        return syntax is not None and syntax.kind == sl.SyntaxKind.ImplicitType and not syntax.dimensions
+    return False
+
+
 def _pair_order(pair: list[int | None]) -> tuple[int, int]:
     return (pair[0] or 0, -1 if pair[1] is None else pair[1])
+
+
+def _options_bag(defines: list[str] | None) -> "sl.Bag":
+    bag = sl.Bag()
+    if defines:
+        preprocessor = sl.PreprocessorOptions()
+        preprocessor.predefines = list(defines)
+        bag.preprocessorOptions = preprocessor
+    return bag
 
 
 def _normal_path(path: str | Path) -> str:
@@ -72,6 +96,8 @@ class ElaboratedWidths:
         self._connections: dict[tuple[str, str, str], set[tuple[int, int | None]]] = {}
         self.file_count = 0
         self.error_count = 0
+        self._buffer_paths: dict[object, str] = {}
+        self._only_path: str | None = None  # when set, only the expressions of this file are recorded
 
     @classmethod
     def build(
@@ -81,25 +107,33 @@ class ElaboratedWidths:
         defines: list[str] | None = None,
     ) -> "ElaboratedWidths":
         """Parse `paths` under one source manager, elaborate them together and record every expression."""
-        record = cls()
         source_manager = sl.SourceManager()
         for directory in include_dirs or []:
             if Path(directory).is_dir():
                 source_manager.addUserDirectories(directory)
-        bag = sl.Bag()
-        if defines:
-            preprocessor = sl.PreprocessorOptions()
-            preprocessor.predefines = list(defines)
-            bag.preprocessorOptions = preprocessor
+        bag = _options_bag(defines)
+        trees = [sl.SyntaxTree.fromFile(str(path), source_manager, options=bag) for path in paths]
+        return cls.build_from_trees(trees, bag)
+
+    @classmethod
+    def build_from_trees(
+        cls, trees: list, bag: "sl.Bag", with_connections: bool = True, only_path: str | Path | None = None
+    ) -> "ElaboratedWidths":
+        """Elaborate trees that share one source manager and record every expression. A tree may be added to
+        several compilations, so a package parsed once serves every file compiled against it. With `only_path`
+        only the expressions of that file are recorded."""
+        record = cls()
+        record._only_path = _normal_path(only_path) if only_path is not None else None
         compilation = sl.Compilation(bag)
-        for path in paths:
-            compilation.addSyntaxTree(sl.SyntaxTree.fromFile(str(path), source_manager, options=bag))
+        for tree in trees:
+            compilation.addSyntaxTree(tree)
             record.file_count += 1
         record.error_count = sum(1 for d in compilation.getAllDiagnostics() if d.isError())
         manager = compilation.sourceManager
-        compilation.getRoot().visit(lambda node: record._add(node, manager))
-        for top in compilation.getRoot().topInstances:
-            record._add_connections(top)
+        compilation.getRoot().visit(lambda node: record._visit(node, manager))
+        if with_connections:
+            for top in compilation.getRoot().topInstances:
+                record._add_connections(top)
         return record
 
     def _add_connections(self, top: object) -> None:
@@ -131,19 +165,45 @@ class ElaboratedWidths:
             key = (parent_module, name, connection.port.name)
             self._connections.setdefault(key, set()).add((port_type.bitWidth, expression_width))
 
+    def _path_of(self, location: object, manager: sl.SourceManager) -> str:
+        """The normalized path of the file a location is in, or "" for a macro expansion. A buffer is a file or an
+        expansion, so the answer is worked out once per buffer."""
+        path = self._buffer_paths.get(location.buffer)
+        if path is None:
+            path = "" if manager.isMacroLoc(location) else _normal_path(manager.getFileName(location))
+            self._buffer_paths[location.buffer] = path
+        return path
+
+    def _visit(self, node: object, manager: sl.SourceManager) -> object:
+        """Record an expression. A record of one file skips the packages declared in other files: their
+        expressions are not recorded, and slang elaborates only what the file names."""
+        if self._only_path is not None and isinstance(node, sl.Symbol) and node.kind == sl.SymbolKind.Package:
+            if self._path_of(node.location, manager) != self._only_path:
+                return sl.VisitAction.Skip
+        self._add(node, manager)
+        return None
+
     def _add(self, node: object, manager: sl.SourceManager) -> None:
         if not isinstance(node, sl.Expression):
             return
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
             return
-        start = node.sourceRange.start
-        end = node.sourceRange.end
-        if start == sl.SourceLocation.NoLocation or manager.isMacroLoc(start) or manager.isMacroLoc(end):
+        source_range = node.sourceRange
+        start = source_range.start
+        if start == sl.SourceLocation.NoLocation:
+            return
+        path = self._path_of(start, manager)
+        if not path or (self._only_path is not None and path != self._only_path):
+            return
+        end = source_range.end
+        if manager.isMacroLoc(end):
             return
         node_type = node.type
         if node_type is None or not node_type.isIntegral:
             return
-        span = (_normal_path(manager.getFileName(start)), start.offset, end.offset)
+        if node.kind == sl.ExpressionKind.NamedValue and _declares_no_width(node.symbol):
+            return
+        span = (path, start.offset, end.offset)
         key = (span, node.kind == sl.ExpressionKind.NamedValue)
         self._widths.setdefault(key, set()).add(node_type.bitWidth)
         self._signed.setdefault(key, set()).add(bool(node_type.isSigned))

@@ -163,11 +163,15 @@ def file_fingerprint(
     package_registry: dict[str, list[dict[str, Any]]] | None,
     module_ports: dict[str, list[dict[str, Any]]] | None,
     instantiated: list[str],
+    width_inputs: object | None = None,
 ) -> str | None:
     """The cache-key fingerprint of what a file's walk reads from the other files: every package, and the
-    ports of the modules the file instantiates."""
+    ports of the modules the file instantiates. `width_inputs` names what the file's width record reads besides
+    the file (the package files by content and the slang version), or is None when the run builds no record."""
     packages = fingerprint_package_registry(package_registry) if package_registry else None
     ports = fingerprint_module_ports({name: module_ports[name] for name in instantiated if name in (module_ports or {})})
-    if packages is None and ports is None:
+    if packages is None and ports is None and width_inputs is None:
         return None
-    return json.dumps([packages, ports])
+    if width_inputs is None:
+        return json.dumps([packages, ports])
+    return json.dumps([packages, ports, width_inputs])

@@ -17,6 +17,7 @@ from ...parser.syntax import (
     natural_expression_width_and_signed,
     unwrap_parentheses,
 )
+from ...semantic.width_resolver import file_width_and_signed
 from ..name_lookup import named_symbol
 
 
@@ -33,7 +34,10 @@ class Operand:
     Width and signedness are computed on first use because many comparisons are decided from the kind alone.
     """
 
-    def __init__(self, scope: object, expr: object, tree: object, kind: OperandKind, value: int | None) -> None:
+    def __init__(
+        self, scope: object, expr: object, tree: object, kind: OperandKind, value: int | None, use_file_widths: bool = False
+    ) -> None:
+        self._use_file_widths = use_file_widths
         self._scope = scope
         self._expr = expr
         self._tree = tree
@@ -42,6 +46,8 @@ class Operand:
 
     @cached_property
     def _natural(self) -> tuple[int | None, bool | None]:
+        if self._use_file_widths:
+            return file_width_and_signed(self._scope, self._expr, self._tree)
         return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
 
     @property
@@ -65,19 +71,21 @@ class Operand:
         return self.kind is OperandKind.WIDTH_BOUNDED
 
 
-def classify_operand(scope: object, expr: object, tree: object = None) -> Operand:
+def classify_operand(scope: object, expr: object, tree: object = None, use_file_widths: bool = False) -> Operand:
+    """`use_file_widths` makes the operand's width the one slang computed for the file where the file has a
+    record and the expression is self-determined; a rule opts in once its findings were read against it."""
     inner = unwrap_parentheses(expr)
     value = constant_integer_value(inner)
     if value is not None:
-        return Operand(scope, expr, tree, OperandKind.LITERAL, value)
+        return Operand(scope, expr, tree, OperandKind.LITERAL, value, use_file_widths)
 
     name = identifier_name(inner)
     symbol = named_symbol(scope, name)
     if symbol is not None and symbol.is_compile_time_constant:
-        return Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None)
+        return Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths)
 
     kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
-    return Operand(scope, expr, tree, kind, None)
+    return Operand(scope, expr, tree, kind, None, use_file_widths)
 
 
 def packed_dimension_bounds(symbol: object, position: int, scope: object) -> tuple[int, int, int] | None:

@@ -46,6 +46,7 @@ Organized by subsystem domain, with nested `unit/`, `integration/`, and `regress
 - `test_store_structure.py`: the cache, the run history and the connection stay separate modules, and each works without the other.
 - `test_scope_execution_modes.py`: transitive header invalidation, include directory shadowing.
 - `test_elaboration_cache.py`: the stored elaborated width record is reused while no file, header, include directory, define or version changed, rebuilt after any of them changes (each key part has a test), kept as one row per file set, rebuilt when unreadable or of another layout, pruned by age; the payload round trip; the version 3 to 4 migration.
+- `test_file_width_record_cache.py`: a file's cached result is reused while the package files its width record read are unchanged, runs again after an edit inside a package function even when no declaration moved, and is not shared with a run that turns elaborated widths off.
 
 **Meta & fixture-integrity tests** (`tests/meta/`):
 - `test_fixture_validity.py`: every file in `tests/data/` must parse with pyslang without error-level diagnostics. A fixture that intentionally exercises parser recovery belongs in that file's `INTENTIONAL_PARSE_ERROR_FIXTURES` allowlist with an explanatory comment.
@@ -281,7 +282,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 4 | 3 | 0 | 1 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 13 | 15 | 5 | 11 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 15 | 15 | 4 | 9 |
-| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 27 | 22 | 2 | 17 |
+| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 34 | 29 | 0 | 24 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 1 | 5 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 4 |
 | `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 4 |

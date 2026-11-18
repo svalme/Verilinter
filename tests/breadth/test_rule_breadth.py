@@ -16,9 +16,9 @@ from tests.support.breadth_catalog import all_breadth_cases, parse_breadth_cases
 BREADTH_CASES = all_breadth_cases()
 
 
-# These rules read widths from slang's elaboration of the file set, which only the file-based entry point performs
-# (the command line's path), so their breadth cases run through it.
-ELABORATED_RULES = {"PORT_CONNECTION_WIDTH_MISMATCH", "PORT_CONNECTION_WIDTH_UNKNOWN"}
+# These rules read widths from slang (the whole-set elaboration, or the width record built for each file), which only
+# the file-based entry point performs (the command line's path), so their breadth cases run through it.
+ELABORATED_RULES = {"PORT_CONNECTION_WIDTH_MISMATCH", "PORT_CONNECTION_WIDTH_UNKNOWN", "COMPARISON_WIDTH_MISMATCH"}
 
 
 def _count_from_files(breadth, tmp_path: Path) -> int:

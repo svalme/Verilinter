@@ -27,8 +27,8 @@ def _comparison_width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, i
 
     scope = ctx.scope() if callable(getattr(ctx, "scope", None)) else None
 
-    operand_l = classify_operand(scope, left, vnode.tree)
-    operand_r = classify_operand(scope, right, vnode.tree)
+    operand_l = classify_operand(scope, left, vnode.tree, use_file_widths=True)
+    operand_r = classify_operand(scope, right, vnode.tree, use_file_widths=True)
     wl, sl_l = operand_l.width, operand_l.signed
     wr, sl_r = operand_r.width, operand_r.signed
 

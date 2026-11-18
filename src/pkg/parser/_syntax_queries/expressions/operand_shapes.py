@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ...syntax_kinds import (
+    CAST_EXPRESSION_KIND,
     CONCATENATION_EXPRESSION_KIND,
     CONTEXT_DETERMINED_EXPRESSION_KINDS,
     ELEMENT_SELECT_EXPRESSION_KIND,
@@ -9,6 +10,7 @@ from ...syntax_kinds import (
     IDENTIFIER_SELECT_NAME_KIND,
     SCOPED_NAME_KIND,
     INVOCATION_EXPRESSION_KIND,
+    MULTIPLE_CONCATENATION_EXPRESSION_KIND,
     PARENTHESIZED_EXPRESSION_KIND,
     SHIFT_EXPRESSION_KINDS,
     SIMPLE_PROPERTY_EXPR_KIND,
@@ -52,6 +54,30 @@ def is_context_determined_expression(expr: object) -> bool:
     target, so a target wider than the estimated operand width is sized on purpose and is not a mismatch.
     """
     return getattr(unwrap_parentheses(expr), "kind", None) in CONTEXT_DETERMINED_EXPRESSION_KINDS
+
+
+# Expressions whose type slang fixes from the expression itself. An operator expression (`+`, `|`, `?:`, a shift)
+# is typed at the width its context wants, and an unsized literal has the width of its context, so a width slang
+# gives them says nothing of the width they have of their own.
+_SELF_DETERMINED_KINDS = frozenset(
+    {
+        IDENTIFIER_NAME_KIND,
+        IDENTIFIER_SELECT_NAME_KIND,
+        SCOPED_NAME_KIND,
+        ELEMENT_SELECT_EXPRESSION_KIND,
+        CONCATENATION_EXPRESSION_KIND,
+        MULTIPLE_CONCATENATION_EXPRESSION_KIND,
+        CAST_EXPRESSION_KIND,
+        INVOCATION_EXPRESSION_KIND,
+    }
+)
+
+
+def has_self_determined_type(expr: object) -> bool:
+    """True when the type slang gives `expr` is the type the expression has of its own: a name, select,
+    concatenation, cast or call. False for an operator expression and an unsized literal, which take their width
+    from the context."""
+    return getattr(unwrap_parentheses(expr), "kind", None) in _SELF_DETERMINED_KINDS
 
 
 def is_width_bounded_operand(expr: object) -> bool:

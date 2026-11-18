@@ -30,6 +30,7 @@ The cache is keyed by:
 - include directory search order (`-I`)
 - preprocessor macro defines (`-D`)
 - package registry fingerprint (corpus package declarations and signatures)
+- the width inputs: when widths come from slang (the default), the content hash of every package file and the pyslang version
 - module port fingerprint (the port names and directions of the modules the file instantiates)
 - direct and transitive header dependencies (paths and SHA-256 hashes of all ` `include ` files), stored with the row and checked when it is read
 
@@ -39,10 +40,14 @@ That means a cached entry is reused only when:
 3. the effective rule selection is unchanged
 4. the analyzer cache version, Verilinter's source and the pyslang version are unchanged
 5. the include directory configuration and macro defines match
-6. corpus package declarations have not shifted, and the ports of the modules the file instantiates are unchanged
+6. corpus package declarations have not shifted, the package files are byte for byte unchanged (an edit inside a package function changes a width even when no declaration moves), and the ports of the modules the file instantiates are unchanged
 7. all directly and transitively included header files exist on disk with unchanged SHA-256 hashes
 
 Each file also has a small cache row of its own (same table, keyed by the file's path, hash, `-I` and `-D` settings, and the header dependencies it was read with) holding the ports of the modules it declares and the names of the modules it instantiates. These are read from the syntax alone before any file is linted, so an unchanged file is not parsed again, and the ports of a module declared in another file are known when a file is walked. `store status` and `prune` count analysis results only.
+
+### File width record
+
+Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/parser/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
 
 ### Elaborated width record
 

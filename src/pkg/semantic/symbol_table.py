@@ -35,6 +35,10 @@ class SymbolTable:
         self.current_file: str | None = None
         self._file_default_nettype_none: dict[str, bool] = {}
 
+    def set_width_record(self, record: object | None) -> None:
+        """Keep the file's width record on the global scope, where the walk rules reach it from any scope."""
+        self.global_scope.width_record = record
+
     def set_current_file(self, path: str) -> None:
         """Signal that a new file is about to be walked. Stamps all subsequent scopes."""
         self.current_file = path

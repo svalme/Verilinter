@@ -33,6 +33,9 @@ class Scope:
         self.is_stand_in: bool = False
         # Set once a use of one of its members through a port or instance has been recorded in this file.
         self.has_visible_interface_users: bool = False
+        # On the global scope: the width record slang computed for this file (`parser/file_width_record.py`), or
+        # None when the run builds none. A rule reads it through `width_record_of`.
+        self.width_record: object | None = None
 
     def set_parent(self, parent: Scope | None = None) -> None:
         self.parent = parent
@@ -160,6 +163,17 @@ def enclosing_name_owning_scope(scope: Scope) -> Scope:
             return current
         current = current.parent
     return scope
+
+
+def width_record_of(scope: Scope | None) -> object | None:
+    """The per-file width record held by the global scope above `scope`, or None."""
+    depth = 0
+    while scope is not None and depth < 256:
+        depth += 1
+        if scope.parent is None:
+            return scope.width_record
+        scope = scope.parent
+    return None
 
 
 def enclosing_module_scope(scope: Scope | None) -> Scope | None:
