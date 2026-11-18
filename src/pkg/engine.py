@@ -196,6 +196,7 @@ class LintPipeline:
         allow_parse_errors: bool = False,
         selection: RuleSelection | None = None,
         jobs: int = 1,
+        width_records: dict[str, Any] | None = None,
     ) -> AnalysisResult:
         if jobs != 1:
             raise NotImplementedError("In-memory tree linting only supports sequential execution")
@@ -240,6 +241,7 @@ class LintPipeline:
                     rule_runner_inst=self._rule_runner,
                     symbol_rule_runner_inst=self._symbol_rule_runner,
                     module_ports=module_ports,
+                    width_record=(width_records or {}).get(file_name),
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(

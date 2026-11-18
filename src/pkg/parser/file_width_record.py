@@ -77,3 +77,16 @@ def file_width_record(
         return ElaboratedWidths.build_from_trees(shared.trees, shared.bag, with_connections=False, only_path=path)
     tree = sl.SyntaxTree.fromFile(str(path), shared.manager, options=shared.bag)
     return ElaboratedWidths.build_from_trees([*shared.trees, tree], shared.bag, with_connections=False, only_path=path)
+
+
+def text_width_records(sources: dict[str, str], defines: list[str] | None = None) -> dict[str, ElaboratedWidths]:
+    """A width record for each of `sources` (name -> text), every one compiled with all the others, as a run over
+    files compiles a file with the package files. For in-memory sources: the tests that run a snippet through the
+    walk build the same record a file run builds."""
+    records: dict[str, ElaboratedWidths] = {}
+    for name in sources:
+        manager = sl.SourceManager()
+        bag = _options_bag(defines)
+        trees = [sl.SyntaxTree.fromText(text, manager, name=other, options=bag) for other, text in sources.items()]
+        records[name] = ElaboratedWidths.build_from_trees(trees, bag, with_connections=False, only_path=name)
+    return records
