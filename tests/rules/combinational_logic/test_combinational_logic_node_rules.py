@@ -2,7 +2,7 @@
 import pytest
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.types import ProceduralBlockNode
-from src.pkg.parser.syntax_kinds import ALWAYS_BLOCK_KIND, LESS_THAN_EQUALS_TOKEN_KIND, EQUALS_TOKEN_KIND, AND_KEYWORD_TOKEN_KIND, BUFIF0_KEYWORD_TOKEN_KIND, CMOS_KEYWORD_TOKEN_KIND, INITIAL_KEYWORD_TOKEN_KIND, OR_KEYWORD_TOKEN_KIND, PULLUP_KEYWORD_TOKEN_KIND, RTRANIF0_KEYWORD_TOKEN_KIND, RTRAN_KEYWORD_TOKEN_KIND, TASK_DECLARATION_KIND, TRANIF1_KEYWORD_TOKEN_KIND, TRAN_KEYWORD_TOKEN_KIND, UDP_DECLARATION_KIND
+from src.pkg.parser.syntax_kinds import ALWAYS_BLOCK_KIND, LESS_THAN_EQUALS_TOKEN_KIND, LESS_THAN_EQUAL_EXPRESSION_KIND, NONBLOCKING_ASSIGNMENT_KIND, EQUALS_TOKEN_KIND, AND_KEYWORD_TOKEN_KIND, BUFIF0_KEYWORD_TOKEN_KIND, CMOS_KEYWORD_TOKEN_KIND, INITIAL_KEYWORD_TOKEN_KIND, OR_KEYWORD_TOKEN_KIND, PULLUP_KEYWORD_TOKEN_KIND, RTRANIF0_KEYWORD_TOKEN_KIND, RTRAN_KEYWORD_TOKEN_KIND, TASK_DECLARATION_KIND, TRANIF1_KEYWORD_TOKEN_KIND, TRAN_KEYWORD_TOKEN_KIND, UDP_DECLARATION_KIND
 from src.pkg.rules.combinational_logic.no_latch_in_always_comb import NoLatchInAlwaysCombRule
 from src.pkg.rules.combinational_logic.no_nonblocking_comb import NoNonBlockingAssignmentInCombRule
 from src.pkg.rules.combinational_logic.no_tranif_rtranif import NoTranifRtranifRule
@@ -43,9 +43,17 @@ class TestNoNonBlockingAssignmentInCombRule:
         """Test that applies() returns True for '<=' inside always_comb."""
         mock_vnode = fake_vnode(LESS_THAN_EQUALS_TOKEN_KIND)
 
-        context = Context().with_flag(ContextFlag.ALWAYS_COMB)
+        context = Context().push(fake_vnode(NONBLOCKING_ASSIGNMENT_KIND)).with_flag(ContextFlag.ALWAYS_COMB)
 
         assert rule.applies(mock_vnode, context) is True
+
+    def test_applies_returns_false_for_less_than_or_equal_comparison(self, rule: NoNonBlockingAssignmentInCombRule) -> None:
+        """The comparison `a <= b` is spelled like the non-blocking operator but is not an assignment."""
+        mock_vnode = fake_vnode(LESS_THAN_EQUALS_TOKEN_KIND)
+
+        context = Context().push(fake_vnode(LESS_THAN_EQUAL_EXPRESSION_KIND)).with_flag(ContextFlag.ALWAYS_COMB)
+
+        assert rule.applies(mock_vnode, context) is False
 
     def test_applies_returns_false_without_lessthanequals_token(self, rule: NoNonBlockingAssignmentInCombRule) -> None:
         """Test that applies() returns False if vnode is not LessThanEquals token."""
@@ -88,7 +96,7 @@ class TestNoNonBlockingAssignmentInCombRule:
         block_vnode = FakeVNode(block_raw)
         token_vnode_ = FakeVNode(token_raw)
 
-        context = Context().push(block_vnode)
+        context = Context().push(block_vnode).push(fake_vnode(NONBLOCKING_ASSIGNMENT_KIND))
 
         assert rule.applies(token_vnode_, context) is True
 
@@ -111,7 +119,7 @@ class TestNoNonBlockingAssignmentInCombRule:
         block_vnode = FakeVNode(block_raw)
         token_vnode_ = FakeVNode(token_raw)
 
-        context = Context().push(block_vnode)
+        context = Context().push(block_vnode).push(fake_vnode(NONBLOCKING_ASSIGNMENT_KIND))
 
         assert rule.applies(token_vnode_, context) is True
 

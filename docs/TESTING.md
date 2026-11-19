@@ -139,11 +139,11 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 7 | 0 | 0 | 4 |
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 3 | 3 | 0 | 0 | 2 |
 | `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
-| `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 6 | 7 | 0 | 0 | 5 |
+| `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 0 | 1 |
 | `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 5 | 7 | 0 | 0 | 5 |
 | `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 2 | 3 | 0 | 0 | 1 |
-| `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 6 | 6 | 0 | 0 | 4 |
+| `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 7 | 7 | 0 | 0 | 5 |
 | `NO_PRIMITIVE_DECLARATION` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
 | `NO_SELF_ASSIGNMENT` | `combinational_logic` | 3 | 2 | 0 | 0 | 1 |
 | `NO_SWITCH_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
@@ -205,7 +205,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `DEEPLY_NESTED_BLOCK` | `maintainability_and_complexity` | 4 | 6 | 0 | 0 | 4 |
 | `EMPTY_CONDITIONAL_BRANCH` | `maintainability_and_complexity` | 3 | 2 | 0 | 0 | 1 |
 | `INFINITELOOP` | `maintainability_and_complexity` | 6 | 6 | 0 | 0 | 5 |
-| `NO_ELSE_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 4 | 6 | 0 | 1 | 4 |
+| `NO_ELSE_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 6 | 8 | 0 | 0 | 6 |
 | `NO_IF_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 4 | 6 | 0 | 0 | 4 |
 | `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
 | `INSTANCE_NAME_PREFIX` | `naming_and_style` | 5 | 5 | 0 | 1 | 5 |
@@ -216,7 +216,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `RESET_SIGNAL_NAMING` | `naming_and_style` | 4 | 5 | 0 | 1 | 3 |
 | `SIGNAL_NAME_CASING` | `naming_and_style` | 5 | 6 | 0 | 0 | 5 |
 | `SYSTEM_TASK_NAME_SHADOWING` | `naming_and_style` | 6 | 7 | 0 | 0 | 6 |
-| `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 7 | 0 | 0 | 4 |
+| `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 8 | 0 | 0 | 4 |
 | `DIVISION_BY_ZERO_CONSTANT` | `operators_and_expressions` | 6 | 8 | 2 | 0 | 6 |
 | `SELF_COMPARISON` | `operators_and_expressions` | 6 | 6 | 0 | 0 | 4 |
 | `XZ_EQUALITY_COMPARISON` | `operators_and_expressions` | 5 | 9 | 0 | 0 | 5 |
@@ -230,7 +230,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_MIXED_PARAMETER_OVERRIDE_STYLE` | `parameters_and_generate_logic` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ORDERED_PARAMETER_OVERRIDES` | `parameters_and_generate_logic` | 4 | 2 | 0 | 0 | 1 |
 | `UNKNOWN_NAMED_PARAMETER_OVERRIDE` | `parameters_and_generate_logic` | 4 | 5 | 1 | 0 | 4 |
-| `MULTI_CLOCK_PROCEDURAL_BLOCK` | `sequential_logic` | 5 | 6 | 0 | 0 | 4 |
+| `MULTI_CLOCK_PROCEDURAL_BLOCK` | `sequential_logic` | 6 | 7 | 0 | 0 | 5 |
 | `NO_ALWAYS_FF` | `sequential_logic` | 4 | 2 | 0 | 0 | 1 |
 | `NO_BLOCKING_SEQUENTIAL` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
 | `NO_MULTIPLE_NONBLOCKING_WRITES` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |

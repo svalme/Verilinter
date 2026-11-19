@@ -144,3 +144,17 @@ module nonblocking_assignment_statement (
     q <= d;
   end
 endmodule
+
+// breadth: clean | A generate loop step (`i = i + 1`, `j += 2`) is a loop header assignment and is not reported.
+module generate_loop_header_assignments (
+    input  wire [3:0] in_data,
+    output wire [3:0] out_data
+);
+  genvar n;
+  for (n = 0; n < 4; n = n + 1) begin : g_copy
+    assign out_data[n] = in_data[n];
+  end
+  for (genvar j = 0; j < 4; j += 2) begin : g_pair
+    wire unused_pair = in_data[j];
+  end
+endmodule

@@ -1,6 +1,6 @@
 from ...parser.syntax import (
     enclosing_combinational_style_always_block,
-    is_nonblocking_assignment_token,
+    is_nonblocking_assignment_operator,
 )
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -17,7 +17,9 @@ class NoNonBlockingAssignmentInCombRule(Rule):
     target_node_types = (Token,)
 
     def applies(self, vnode: BaseVNode, ctx: Context) -> bool:
-        if not is_nonblocking_assignment_token(vnode.raw):
+        # `<=` is also the less-than-or-equal comparison; only the operator of a non-blocking assignment counts.
+        holder = next((ancestor.raw for ancestor in ctx.iter_ancestors() if ancestor.raw is not vnode.raw), None)
+        if not is_nonblocking_assignment_operator(vnode.raw, holder):
             return False
         # `always_comb` is the SystemVerilog-only spelling; classic Verilog writes the
         # same combinational intent as a plain `always @*` / `always @(*)` / `always

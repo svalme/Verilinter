@@ -92,3 +92,21 @@ module top(input clk, input a, output logic q);
     q <= a;
   end
 endmodule
+
+// breadth: clean | The less-than-or-equal comparison, spelled the same as the non-blocking operator, is not reported.
+// pair: comparison-vs-nonblocking
+module top(input [3:0] a, input [3:0] b, output logic y);
+  always_comb begin
+    if (a <= b) y = 1'b1;
+    else y = 1'b0;
+  end
+endmodule
+
+// breadth: reports | A non-blocking assignment next to a comparison of the same spelling is reported once, at the assignment.
+// pair: comparison-vs-nonblocking
+module top(input [3:0] a, input [3:0] b, output logic y);
+  always_comb begin
+    if (a <= b) y <= 1'b1;
+    else y = 1'b0;
+  end
+endmodule

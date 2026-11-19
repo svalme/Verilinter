@@ -12,6 +12,8 @@ from ..syntax_kinds import (
     DEFAULT_CASE_ITEM_KIND,
     ELSE_CLAUSE_KIND,
     EMPTY_STATEMENT_KIND,
+    GENERATE_BLOCK_KIND,
+    IF_GENERATE_KIND,
     MACRO_USAGE_KIND,
     PARALLEL_BLOCK_STATEMENT_KIND,
     STANDARD_CASE_ITEM_KIND,
@@ -106,13 +108,16 @@ def is_unwrapped_if_body(raw: object) -> bool:
 
 def is_unwrapped_else_body(raw: object) -> bool:
     """True if an ElseClauseSyntax's body is a single statement not wrapped in
-    begin/end and not itself an `else if` chain."""
+    begin/end and not itself an `else if` chain (procedural or generate). A
+    generate `else` that opens `begin ... end` is a generate block and counts
+    as wrapped."""
     if not is_else_clause_node(raw):
         return False
     body = else_clause_body(raw)
     return (
         isinstance(body, SyntaxNode)
         and not is_block_statement(body)
+        and getattr(body, "kind", None) not in (GENERATE_BLOCK_KIND, IF_GENERATE_KIND)
         and not is_conditional_statement(body)
     )
 

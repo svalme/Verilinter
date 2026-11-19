@@ -134,12 +134,11 @@ module wrapped_else_in_function (
   assign out_val = compute(in_val);
 endmodule
 
-// breadth: overreport | Generate else wrapped in begin-end is falsely flagged because GenerateBlockSyntax is not recognized as block.
+// breadth: clean | Generate else wrapped in begin-end is a generate block and is not reported.
+// pair: p5
 module generate_else_wrapped #(
     parameter int P = 0
 );
-  // Generate else uses ElseClauseSyntax but its body is GenerateBlockSyntax,
-  // which is currently not recognized by is_block_statement() in is_unwrapped_else_body().
   generate
     if (P == 0) begin : gen_a
       wire sig_a;
@@ -147,6 +146,52 @@ module generate_else_wrapped #(
       wire sig_b;
     end
   endgenerate
+endmodule
+
+// breadth: clean | A generate else-if chain ending in a wrapped else is not reported.
+// pair: p6
+module generate_else_if_chain_wrapped #(
+    parameter int P = 0
+);
+  generate
+    if (P == 0) begin : gen_a
+      wire sig_a;
+    end else if (P == 1) begin : gen_b
+      wire sig_b;
+    end else begin : gen_c
+      wire sig_c;
+    end
+  endgenerate
+endmodule
+
+// breadth: reports | A generate else holding one unwrapped member is reported like an unwrapped procedural else.
+// pair: p5
+module generate_else_unwrapped #(
+    parameter int P = 0
+) (
+    input  wire a,
+    output wire y
+);
+  if (P == 0) begin : gen_a
+    assign y = a;
+  end else
+    assign y = 1'b0;
+endmodule
+
+// breadth: reports | The final else of a generate else-if chain left unwrapped is reported.
+// pair: p6
+module generate_else_if_chain_unwrapped #(
+    parameter int P = 0
+) (
+    input  wire a,
+    output wire y
+);
+  if (P == 0) begin : gen_a
+    assign y = a;
+  end else if (P == 1) begin : gen_b
+    assign y = ~a;
+  end else
+    assign y = 1'b0;
 endmodule
 
 // breadth: clean | Conditional if statement without an else branch is not reported.

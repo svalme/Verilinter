@@ -4,6 +4,7 @@ from ...parser.syntax import identifier_name, is_identifier_name_node
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
+from ..name_lookup import named_symbol
 from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
@@ -30,7 +31,12 @@ class NoIncompleteSensitivityListRule(Rule):
             if block_frame is not None
             else getattr(ctx, "data", {}).get("missing_sensitivity", {})
         )
-        return any(node is vnode.raw for node in missing.values())
+        if not any(node is vnode.raw for node in missing.values()):
+            return False
+        # A parameter, an enum member or a genvar has one value for the whole elaboration, so it cannot change
+        # while the block waits and does not belong in a sensitivity list.
+        symbol = named_symbol(ctx.scope(), identifier_name(vnode.raw))
+        return symbol is None or not (symbol.is_compile_time_constant or symbol.kind.value == "genvar")
 
     def report(self, vnode: BaseVNode) -> dict[str, Any]:
         diagnostic = super().report(vnode)

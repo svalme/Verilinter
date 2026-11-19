@@ -6,6 +6,7 @@ from ...syntax_kinds import (
     ALWAYS_FF_BLOCK_KIND,
     BLOCK_ITEM_SKIP_KINDS,
     EVENT_CONTROL_OR_EXPRESSION_KINDS,
+    EXPRESSION_STATEMENT_KIND,
     INVOCATION_EXPRESSION_KIND,
     TIMING_CONTROL_STATEMENT_KIND,
 )
@@ -142,8 +143,11 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
                 edge_count += 1
                 expr = getattr(current, "expr", None)
                 if isinstance(expr, SyntaxNode):
-                    for name, _identifier in iter_identifier_nodes(expr):
-                        events.append((edge, name))
+                    # The event is on the first name in the expression: the signal itself, not an index inside
+                    # its select (`posedge clks_i[i]` is an edge of `clks_i`, and `i` is not a second event).
+                    first_name = next((name for name, _identifier in iter_identifier_nodes(expr)), None)
+                    if first_name is not None:
+                        events.append((edge, first_name))
 
     _walk(getattr(event_control, "expr", None))
     return edge_count, events
@@ -443,6 +447,16 @@ def enclosing_combinational_style_always_block(ctx: "Context") -> "BaseVNode | N
     return None
 
 
+def _names_subroutine_call(node: object) -> bool:
+    """True when `node` is the name of a task or function being called: the callee of a call with arguments, or a
+    task call written as a statement on its own (`task_name;`). Such a name is not a signal."""
+    parent = getattr(node, "parent", None)
+    kind = getattr(parent, "kind", None)
+    if kind == EXPRESSION_STATEMENT_KIND:
+        return True
+    return kind == INVOCATION_EXPRESSION_KIND and getattr(parent, "left", None) is node
+
+
 def missing_sensitivity_trigger_nodes(block_raw: object) -> dict[str, SyntaxNode]:
     from ...syntax_queries import procedural_block_statement
 
@@ -457,6 +471,6 @@ def missing_sensitivity_trigger_nodes(block_raw: object) -> dict[str, SyntaxNode
 
     missing: dict[str, SyntaxNode] = {}
     for name, node in iter_identifier_reads(body):
-        if name not in sensitivity_names and name not in missing:
+        if name not in sensitivity_names and name not in missing and not _names_subroutine_call(node):
             missing[name] = node
     return missing

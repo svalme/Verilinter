@@ -100,3 +100,39 @@ module top(input a, input b, output logic y);
     y = a & b;
   end
 endmodule
+
+// breadth: clean | A localparam read in the block (a case label, a comparison) is not reported, because its value cannot change.
+// pair: constant-vs-variable-read
+module top(input [1:0] sel, output logic y);
+  localparam [1:0] MODE_A = 2'd1;
+  always @(sel) begin
+    case (sel)
+      MODE_A: y = 1'b1;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+
+// breadth: reports | A variable of the same shape that is read in the block and missing from the list is reported.
+// pair: constant-vs-variable-read
+module top(input [1:0] sel, input [1:0] mode, output logic y);
+  always @(sel) begin
+    case (sel)
+      mode: y = 1'b1;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+
+// breadth: clean | The name of a task called as a statement, or of a function being called, is not a signal read.
+module top(input a, output logic y);
+  function automatic logic inv(input logic v);
+    return ~v;
+  endfunction
+  task automatic settle;
+  endtask
+  always @(a) begin
+    settle;
+    y = inv(a);
+  end
+endmodule

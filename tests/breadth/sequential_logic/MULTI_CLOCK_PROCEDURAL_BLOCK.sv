@@ -85,3 +85,22 @@ module top(input clk_n, input d, output logic q);
     q <= d;
   end
 endmodule
+
+// breadth: clean | An async-reset block whose clock and reset are bit selects (`clks[i]`, `rst_n[i]`) has one clock and is not reported.
+// pair: indexed-events
+module top(input [1:0] clks_i, input [1:0] rst_ni, input [1:0] d, output logic [1:0] q);
+  for (genvar i = 0; i < 2; i++) begin : g_ff
+    always_ff @(posedge clks_i[i] or negedge rst_ni[i]) begin
+      if (!rst_ni[i]) q[i] <= 1'b0;
+      else q[i] <= d[i];
+    end
+  end
+endmodule
+
+// breadth: reports | Two selected clocks of the same vector in one event list are two clocks and are reported.
+// pair: indexed-events
+module top(input [1:0] clks_i, input d, output logic q);
+  always @(posedge clks_i[0] or posedge clks_i[1]) begin
+    q <= d;
+  end
+endmodule

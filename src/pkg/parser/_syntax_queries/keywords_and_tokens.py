@@ -25,6 +25,7 @@ from ..syntax_kinds import (
     INOUT_KEYWORD_TOKEN_KIND,
     INSIDE_TOKEN_KIND,
     LESS_THAN_EQUALS_TOKEN_KIND,
+    NONBLOCKING_ASSIGNMENT_KIND,
     NEGEDGE_KEYWORD_TOKEN_KIND,
     POSEDGE_KEYWORD_TOKEN_KIND,
     PRIORITY_KEYWORD_TOKEN_KIND,
@@ -99,6 +100,12 @@ def is_blocking_assignment_token(raw: object) -> bool:
 
 def is_nonblocking_assignment_token(raw: object) -> bool:
     return getattr(raw, "kind", None) == LESS_THAN_EQUALS_TOKEN_KIND
+
+
+def is_nonblocking_assignment_operator(token: object, parent: object) -> bool:
+    """True when `token` is the `<=` of a non-blocking assignment, not the less-than-or-equal comparison that is
+    spelled the same. `parent` is the syntax node that holds the token."""
+    return is_nonblocking_assignment_token(token) and getattr(parent, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND
 
 
 def is_casex_casez_token(raw: object) -> bool:
