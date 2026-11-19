@@ -145,7 +145,7 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     rhs_type = ExprType(rhs_width, rhs_signed, WidthDetermination.of(is_context_determined_expression(right)))
     intentional_extension = rhs_width < lhs_width and has_explicit_signedness_cast(right)
     if compound:
-        # `x op= y` is `x = x op y` (11.4.1): a narrower `y` is extended inside the operation and nothing is lost
+        # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
         return _store((lhs_width, rhs_width) if rhs_width > lhs_width else None)
     if rhs_type.differs_from(lhs_width) and not intentional_extension:
         return _store((lhs_width, rhs_width))

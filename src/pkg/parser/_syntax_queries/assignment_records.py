@@ -210,7 +210,7 @@ def assignment_target_and_rhs(ctx: object, vnode: object):
 
 def compound_assignment_target_and_rhs(ctx: object, vnode: object):
     """`(target, rhs)` of a compound assignment `x op= y` whose operator sizes `y` with `x` (`+ - * / % & | ^`,
-    IEEE 1800-2017 11.4.1: `x op= y` is `x = x op y`, so both operands take the wider width and a wider `y`
+    The language defines `x op= y` as `x = x op y`, so both operands take the wider width and a wider `y`
     is truncated on the way back into `x`). `(None, None)` for any other node, for a shift (the amount is
     self-determined, the result is the width of `x`), and for a target that cannot be sized."""
     from ...semantic.models.assignment_record import AssignmentKind
