@@ -387,7 +387,15 @@ def natural_expression_width_and_signed(
     if kind in ONE_BIT_RESULT_EXPRESSION_KINDS:
         return 1, False
 
-    # A cast is a self-determined boundary: do not propagate a hypothetical
+    # `$signed` and `$unsigned` change the signedness and leave the width and the bits as they are, so the capacity of
+    # the argument is the capacity of the cast: a cast around a product does not give back the bits the product needs.
+    cast = signedness_cast(expr)
+    if cast is not None:
+        argument, signed = cast
+        width, _ = natural_expression_width_and_signed(scope, argument, tree, leaf, floor)
+        return (width, signed) if isinstance(width, int) else (None, None)
+
+    # Any other cast is a self-determined boundary: do not propagate a hypothetical
     # full product width through it.
     estimated = simple_expression_width_and_signed(scope, expr, tree)
     if leaf is None:

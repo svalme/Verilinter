@@ -348,3 +348,8 @@ module top(input wire [7:0] a, output wire [3:0] o);
   assign o = a & 1;
 endmodule
 
+// breadth: reports | A signedness cast around a sum with an unsized literal has the width of the sum, which the unsized literal makes wider than the target, so the cast value is truncated (the arithmetic rule leaves a value whose own width is already the wider one to this rule).
+module top(input wire [7:0] a, output wire [3:0] o);
+  assign o = $signed(a + 1);
+endmodule
+

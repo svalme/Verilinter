@@ -83,8 +83,25 @@ module top(input wire [7:0] a, input wire [3:0] b, output wire [3:0] o);
   assign o = a + b;
 endmodule
 
-// breadth: gap | A signedness cast around a product hides the lost bits: the product is cut to the target width exactly as in the uncast form, but neither this rule nor ASSIGNMENT_TRUNCATION reports it.
+// breadth: reports | A signedness cast changes the signedness and leaves the width and the bits as they are, so a cast around a product does not give back the bits the product needs: the product is cut to the target width exactly as in the uncast form.
+// pair: signedness-cast-around-product
 module top(input wire [3:0] a, b, output wire [3:0] o);
+  assign o = $signed(a * b);
+endmodule
+
+// breadth: clean | A cast to an explicit size is a boundary the author wrote: the product is computed at the stated width, so an 8-bit cast into an 8-bit target loses nothing.
+// pair: signedness-cast-around-product
+module top(input wire [3:0] a, b, output wire [7:0] o);
+  assign o = 8'(a * b);
+endmodule
+
+// breadth: reports | The unsigned cast is the same: it changes the signedness only.
+module top(input wire [3:0] a, b, output wire [3:0] o);
+  assign o = $unsigned(a * b);
+endmodule
+
+// breadth: clean | A signedness cast around a product into a target that holds the full product loses nothing.
+module top(input wire [3:0] a, b, output wire [7:0] o);
   assign o = $signed(a * b);
 endmodule
 

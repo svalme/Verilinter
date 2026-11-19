@@ -12,7 +12,8 @@ def run_inline_lint_case(source):
     ("(a * b) * c", 1),
     ("sel ? a * b : c", 1),
     ("a * unknown", 0),
-    ("$unsigned(a * b)", 0),
+    ("$unsigned(a * b)", 1),
+    ("16'(a * b)", 0),
     ("sel ? a : c", 0),
 ])
 def test_arithmetic_capacity_and_boundaries(rhs, expected):
@@ -123,7 +124,7 @@ def test_literal_overflow_in_initializers_and_port_defaults():
 @pytest.mark.parametrize("expression, operand, capacity", [
     ("a * b", (8, False), (16, False)),
     ("(a * b) * b", (8, False), (24, False)),
-    ("$signed(a * b)", (8, True), (8, True)),
+    ("$signed(a * b)", (8, True), (16, True)),
     ("$unsigned($signed(a))", (8, False), (8, False)),
     ("a ? a * b : b", (8, False), (16, False)),
     ("a * missing", (None, None), (None, None)),
