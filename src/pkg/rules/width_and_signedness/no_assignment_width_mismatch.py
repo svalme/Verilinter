@@ -7,9 +7,7 @@ from ...parser.syntax import (
     evaluate_constant_text_expression,
     extract_assignment_target_and_selectors,
     is_context_determined_expression,
-    conditional_arms,
     is_sign_neutral_expression,
-    literal_width_and_signed,
     assignment_target_and_rhs,
     compound_assignment_target_and_rhs,
     simple_expression_width_and_signed,
@@ -112,35 +110,6 @@ def _check_selects(node: object, scope: object, ctx: "Context", tree: object) ->
     return None
 
 
-@guarded_traversal(max_depth=64, default=None)
-def _known_arm_width(node: object, scope: object, tree: object) -> int | None:
-    """The width of the widest arm of a conditional expression when at least one arm is a numeric literal with no
-    width of its own (`0`, `'0`) and every other arm has a width, else None. The unsized literal takes the width the
-    context gives it, but an arm with a width is what the conditional hands over when it is selected, so that width is
-    a floor for the value transferred: bits of it past the target are lost whatever the literal arm is."""
-    arms = conditional_arms(node)
-    if arms is None:
-        return None
-    resolver = expression_type_resolver_of(scope)
-    widths: list[int] = []
-    saw_widthless_literal = False
-    for arm in arms:
-        literal = literal_width_and_signed(arm)
-        if literal is not None and literal[0] is None:
-            saw_widthless_literal = True
-            continue
-        nested = _known_arm_width(arm, scope, tree)
-        if nested is not None:
-            saw_widthless_literal = True
-            widths.append(nested)
-            continue
-        width = resolver.width_and_signed(scope, arm, tree, simple_expression_width_and_signed)[0]
-        if not isinstance(width, int):
-            return None
-        widths.append(width)
-    return max(widths) if saw_widthless_literal and widths else None
-
-
 def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     """Return `(lhs_width, rhs_width)` when a simple assignment's recoverable
     right-hand-side width is known and differs from its target's declared
@@ -169,10 +138,11 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     if lhs_symbol is None or right is None or lhs_width is None:
         return _store(None)
 
-    rhs_width, rhs_signed = expression_type_resolver_of(ctx.scope()).width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
+    typed = expression_type_resolver_of(ctx.scope()).type_of(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
+    rhs_width, rhs_signed = typed.width_and_signed
     if not isinstance(rhs_width, int):
-        arm_width = _known_arm_width(right, ctx.scope(), vnode.tree)
-        return _store((lhs_width, arm_width) if arm_width is not None and arm_width > lhs_width else None)
+        # no width, but a known floor (a conditional with a widthless literal arm) still loses the bits past the target
+        return _store((lhs_width, typed.type.lower_bound) if typed.type.exceeds(lhs_width) else None)
 
     rhs_type = ExprType(rhs_width, rhs_signed, WidthDetermination.of(is_context_determined_expression(right)))
     intentional_extension = rhs_width < lhs_width and has_explicit_signedness_cast(right)

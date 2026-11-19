@@ -35,6 +35,10 @@ module top #(parameter N = 5, parameter logic [3:0] T = 4'd1)(
   assign o = 16'(c4);
   assign o = 16'(c4) + c4;
   assign o = c4 * T;
+  assign o = u[0] ? u : 0;
+  assign o = u[1] ? 0 : (u[2] ? u : 0);
+  assign o = u[3] ? u : c4;
+  assign o = u[4] ? 0 : 1;
 endmodule
 """
 
@@ -179,3 +183,30 @@ def test_the_capacity_of_arithmetic_is_built_from_the_widths_slang_gives_its_ope
 def test_a_constant_operand_adds_the_bits_of_its_value_not_of_its_type(tmp_path: Path) -> None:
     # T is declared 4 bits wide and holds 1, which takes one bit: 4 + 1, not 4 + 4
     assert _natural(tmp_path, "c4 * T")[0] == 5
+
+
+def test_a_conditional_with_a_widthless_literal_arm_has_the_other_arms_width_as_a_floor(tmp_path: Path) -> None:
+    typed = _typed(tmp_path, "u[0] ? u : 0")
+
+    assert typed.width is None
+    assert typed.type.lower_bound == 8
+    assert typed.type.exceeds(4)
+    assert not typed.type.exceeds(8)
+
+
+def test_a_nested_conditional_passes_the_floor_up(tmp_path: Path) -> None:
+    assert _typed(tmp_path, "u[1] ? 0 : (u[2] ? u : 0)").type.lower_bound == 8
+
+
+def test_a_conditional_whose_arms_all_have_widths_has_a_width_and_no_floor(tmp_path: Path) -> None:
+    typed = _typed(tmp_path, "u[3] ? u : c4")
+
+    assert typed.width == 8
+    assert typed.type.lower_bound is None
+
+
+def test_a_conditional_of_only_widthless_literals_has_no_floor(tmp_path: Path) -> None:
+    typed = _typed(tmp_path, "u[4] ? 0 : 1")
+
+    assert typed.width is None
+    assert typed.type.lower_bound is None

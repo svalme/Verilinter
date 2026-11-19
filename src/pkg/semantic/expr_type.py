@@ -24,10 +24,19 @@ class ExprType:
     width: int | None = None
     signed: bool | None = None
     determination: WidthDetermination = WidthDetermination.SELF
+    # When `width` is unknown: how many bits the value is known to have at least. A conditional `c ? a8 : 0` has no
+    # width (the literal arm takes the context's) but hands over `a8` when it is selected, so it has at least 8 bits.
+    lower_bound: int | None = None
 
     @property
     def is_width_known(self) -> bool:
         return isinstance(self.width, int)
+
+    def exceeds(self, target_width: int | None) -> bool:
+        """True when the value is known to need more bits than `target_width`: its width if known, else its lower
+        bound. Bits past the target are lost whatever the unknown part of the expression is."""
+        known = self.width if isinstance(self.width, int) else self.lower_bound
+        return isinstance(known, int) and isinstance(target_width, int) and known > target_width
 
     def differs_from(self, target_width: int | None) -> bool:
         """True when both widths are known and the value would not simply fit the target.
