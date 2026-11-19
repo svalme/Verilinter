@@ -353,3 +353,7 @@ module top(input wire [7:0] a, output wire [3:0] o);
   assign o = $signed(a + 1);
 endmodule
 
+// breadth: reports | A keyword signedness cast keeps the operand width, so narrowing through it still truncates.
+module top(input wire [7:0] a, output wire [3:0] o);
+  assign o = signed'(a);
+endmodule

@@ -190,3 +190,13 @@ endmodule
 module top #(parameter integer BASE = 16)(output logic [7:0] u);
   assign u = BASE;
 endmodule
+
+// breadth: clean | The keyword cast `signed'(x)` states the signedness the author wants, as `$signed` does, so an unsigned operand assigned through it to a signed target is not a mismatch.
+module top(input wire [3:0] a, output wire signed [3:0] o);
+  assign o = signed'(a);
+endmodule
+
+// breadth: clean | The keyword cast `unsigned'(x)` states the signedness the author wants, so a signed operand assigned through it to an unsigned target is not a mismatch.
+module top(input wire signed [3:0] s, output wire [3:0] o);
+  assign o = unsigned'(s);
+endmodule

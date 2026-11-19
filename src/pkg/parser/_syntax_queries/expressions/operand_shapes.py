@@ -172,7 +172,13 @@ def is_sign_neutral_expression(expr: object) -> bool:
 
 
 def signedness_cast(expr: object) -> tuple[object, bool] | None:
-    """Recognize the two width-preserving system casts structurally."""
+    """Recognize the width-preserving signedness casts structurally: the system functions `$signed(x)` and
+    `$unsigned(x)` and the keyword forms `signed'(x)` and `unsigned'(x)`. Returns the argument and whether the result
+    is signed."""
+    if getattr(expr, "kind", None) == SIGNED_CAST_EXPRESSION_KIND:
+        argument = getattr(expr, "inner", None)
+        signing = getattr(getattr(expr, "signing", None), "valueText", None)
+        return (argument, signing == "signed") if isinstance(argument, SyntaxNode) and signing in ("signed", "unsigned") else None
     if getattr(expr, "kind", None) != INVOCATION_EXPRESSION_KIND:
         return None
     token = getattr(getattr(expr, "left", None), "systemIdentifier", None)

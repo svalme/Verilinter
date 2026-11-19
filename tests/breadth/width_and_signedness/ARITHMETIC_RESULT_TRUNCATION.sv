@@ -321,3 +321,20 @@ module top(input wire [3:0] a, output wire [7:0] y);
   localparam int unsigned N = 200;
   assign y = a * N;
 endmodule
+
+// breadth: reports | The keyword cast `signed'(x)` changes the signedness only, like `$signed`, so a product inside it still needs its full capacity and loses bits in a 4-bit target.
+// pair: keyword-signedness-cast-around-product
+module top(input wire [3:0] a, b, output wire [3:0] o);
+  assign o = signed'(a * b);
+endmodule
+
+// breadth: clean | The same keyword cast around a product into a target that holds the full product loses nothing.
+// pair: keyword-signedness-cast-around-product
+module top(input wire [3:0] a, b, output wire [7:0] o);
+  assign o = signed'(a * b);
+endmodule
+
+// breadth: reports | The keyword cast `unsigned'(x)` is the same: it changes the signedness only.
+module top(input wire [3:0] a, b, output wire [3:0] o);
+  assign o = unsigned'(a * b);
+endmodule
