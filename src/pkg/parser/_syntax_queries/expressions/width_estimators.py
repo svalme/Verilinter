@@ -229,12 +229,18 @@ def expression_width_and_signed(scope: object, expr: SyntaxNode, tree: SyntaxTre
     return simple_expression_width_and_signed(scope, expr, tree)
 
 
+def _is_widthless_literal(expr: object) -> bool:
+    literal = literal_width_and_signed(unwrap_parentheses(expr))
+    return literal is not None and literal[0] is None
+
+
 @guarded_traversal(max_depth=128, default=(None, None), node_arg="expr")
 def natural_expression_width_and_signed(
     scope: object,
     expr: SyntaxNode,
     tree: SyntaxTree | None = None,
     leaf: Callable[[object, object, object, tuple[int | None, bool | None]], tuple[int | None, bool | None]] | None = None,
+    floor: bool = False,
 ) -> tuple[int | None, bool | None]:
     """Estimate arithmetic capacity recursively, not an IEEE expression type.
 
@@ -249,6 +255,11 @@ def natural_expression_width_and_signed(
     `leaf(scope, expr, tree, estimated)` answers for an operand that is not itself arithmetic; a caller with a better
     source for the width of a name, select or cast (the expression type resolver) passes it and gets full-product
     capacity built from those widths, constants included.
+
+    With `floor` set, an operand that is a numeric literal with no width of its own (`1` in `a8 + 1`) adds nothing
+    instead of making the whole answer unknown, so the result is the capacity the other operands alone already have:
+    a lower bound, because the literal takes the width the context gives it and can only add to it. A result with
+    no operand that has a width is still unknown.
     """
     if not isinstance(expr, SyntaxNode):
         return None, None
@@ -276,7 +287,9 @@ def natural_expression_width_and_signed(
         for op in operands:
             if op is None:
                 return None, None
-            op_w, op_s = natural_expression_width_and_signed(scope, op, tree, leaf)
+            if floor and _is_widthless_literal(op):
+                continue
+            op_w, op_s = natural_expression_width_and_signed(scope, op, tree, leaf, floor)
             if not isinstance(op_w, int):
                 return None, None
             max_width = op_w if max_width is None else max(max_width, op_w)
@@ -284,7 +297,7 @@ def natural_expression_width_and_signed(
                 all_signed = None
             elif all_signed is not None and not op_s:
                 all_signed = False
-        return max_width, all_signed
+        return (max_width, all_signed) if max_width is not None else (None, None)
 
     if kind == MULTIPLY_EXPRESSION_KIND:
         operands = []
@@ -302,19 +315,23 @@ def natural_expression_width_and_signed(
         operands.append(curr)
 
         total_width: int = 0
+        counted = False
         all_signed: bool | None = True
         for op in operands:
             if op is None:
                 return None, None
-            op_w, op_s = natural_expression_width_and_signed(scope, op, tree, leaf)
+            if floor and _is_widthless_literal(op):
+                continue
+            op_w, op_s = natural_expression_width_and_signed(scope, op, tree, leaf, floor)
             if not isinstance(op_w, int):
                 return None, None
             total_width += op_w
+            counted = True
             if op_s is None:
                 all_signed = None
             elif all_signed is not None and not op_s:
                 all_signed = False
-        return total_width, all_signed
+        return (total_width, all_signed) if counted else (None, None)
 
     if kind == CONDITIONAL_EXPRESSION_KIND:
         branches = []
@@ -336,7 +353,9 @@ def natural_expression_width_and_signed(
         for branch in branches:
             if branch is None:
                 return None, None
-            b_width, b_signed = natural_expression_width_and_signed(scope, branch, tree, leaf)
+            if floor and _is_widthless_literal(branch):
+                continue
+            b_width, b_signed = natural_expression_width_and_signed(scope, branch, tree, leaf, floor)
             if not isinstance(b_width, int):
                 return None, None
             max_width = b_width if max_width is None else max(max_width, b_width)
@@ -344,7 +363,7 @@ def natural_expression_width_and_signed(
                 all_signed = None
             elif all_signed is not None and not b_signed:
                 all_signed = False
-        return max_width, all_signed
+        return (max_width, all_signed) if max_width is not None else (None, None)
 
     # A bitwise operator is as wide as its widest operand; `~x` is as wide as `x`. A parameter operand adapts
     # to the other operand and to the target (`localparam integer` is 32 bits wide but holds a small value),
@@ -354,15 +373,15 @@ def natural_expression_width_and_signed(
             scope, getattr(expr, "right", None)
         ):
             return None, None
-        left_width, left_signed = natural_expression_width_and_signed(scope, getattr(expr, "left", None), tree, leaf)
-        right_width, right_signed = natural_expression_width_and_signed(scope, getattr(expr, "right", None), tree, leaf)
+        left_width, left_signed = natural_expression_width_and_signed(scope, getattr(expr, "left", None), tree, leaf, floor)
+        right_width, right_signed = natural_expression_width_and_signed(scope, getattr(expr, "right", None), tree, leaf, floor)
         if not isinstance(left_width, int) or not isinstance(right_width, int):
             return None, None
         if left_signed is None or right_signed is None:
             return max(left_width, right_width), None
         return max(left_width, right_width), left_signed and right_signed
     if kind == UNARY_BITWISE_NOT_EXPRESSION_KIND:
-        return natural_expression_width_and_signed(scope, getattr(expr, "operand", None), tree, leaf)
+        return natural_expression_width_and_signed(scope, getattr(expr, "operand", None), tree, leaf, floor)
 
     # Comparisons, logical operators and reductions yield one unsigned bit whatever their operand widths.
     if kind in ONE_BIT_RESULT_EXPRESSION_KINDS:

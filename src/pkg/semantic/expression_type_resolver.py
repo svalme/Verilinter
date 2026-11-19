@@ -112,9 +112,12 @@ class ExpressionTypeResolver:
             floors.append(known)
         return max(floors) if saw_widthless_literal and floors else None
 
-    def natural_width_and_signed(self, scope: object, expr: object, tree: object) -> tuple[int | None, bool | None]:
+    def natural_width_and_signed(
+        self, scope: object, expr: object, tree: object, floor: bool = False
+    ) -> tuple[int | None, bool | None]:
         """The arithmetic capacity of `expr` (full-product width for a product), with the width of each operand that
-        is not itself arithmetic taken from `type_of`."""
+        is not itself arithmetic taken from `type_of`. With `floor`, an operand that is a numeric literal with no width
+        of its own adds nothing, so the answer is a lower bound on the capacity (`a8 + 1` has at least 8 bits)."""
 
         def leaf(leaf_scope: object, leaf_expr: object, leaf_tree: object, estimated: tuple[int | None, bool | None]):
             typed = self.type_of(
@@ -124,7 +127,7 @@ class ExpressionTypeResolver:
                 return self._constant_width(leaf_scope, leaf_expr, typed)
             return typed.width_and_signed
 
-        return natural_expression_width_and_signed(scope, expr, tree, leaf)
+        return natural_expression_width_and_signed(scope, expr, tree, leaf, floor)
 
     def _constant_width(self, scope: object, expr: object, typed: TypedExpression) -> tuple[int | None, bool | None]:
         """The width a constant operand adds to an arithmetic result: the bits its value takes (`N = 2` takes two bits,

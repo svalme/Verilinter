@@ -29,3 +29,13 @@ def test_a_narrower_arm_into_a_wider_target_is_not_a_mismatch():
 
 def test_an_arm_with_no_width_keeps_the_conditional_unchecked():
     assert not _codes("c ? undeclared_name : 0")
+
+
+def test_a_conditional_of_signals_is_left_to_the_assignment_rules():
+    src = (
+        "module top(input logic c, input logic [7:0] a, output logic [3:0] o);\n"
+        "  assign o = c ? a : 0;\nendmodule"
+    )
+    codes = {d["code"] for d in run_inline_lint_case({"top.sv": src}).diagnostics}
+    assert "ARITHMETIC_RESULT_TRUNCATION" not in codes
+    assert "ASSIGNMENT_TRUNCATION" in codes

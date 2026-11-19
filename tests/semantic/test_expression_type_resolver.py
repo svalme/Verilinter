@@ -39,8 +39,31 @@ module top #(parameter N = 5, parameter logic [3:0] T = 4'd1)(
   assign o = u[1] ? 0 : (u[2] ? u : 0);
   assign o = u[3] ? u : c4;
   assign o = u[4] ? 0 : 1;
+  assign o = u + 1;
+  assign o = c4 * 3;
+  assign o = 1 + 2;
 endmodule
 """
+
+
+def _resolve(tmp_path: Path, snippet: str):
+    path = tmp_path / "top.sv"
+    path.write_bytes(MODULE.encode("utf-8"))
+    tree = parse_file(path)
+    found: list[tuple[object, object]] = []
+
+    def on_node(vnode: object, ctx: object) -> None:
+        raw = getattr(vnode, "raw", None)
+        if raw is not None and str(raw).strip() == snippet:
+            found.append((raw, ctx.scope()))
+
+    table = SymbolTable()
+    table.set_current_file(str(path))
+    table.set_width_record(file_width_record(path, WidthInputs((), "run")))
+    Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
+    assert found, f"no node with text {snippet!r}"
+    raw, scope = found[-1]
+    return expression_type_resolver_of(scope), scope, tree, raw
 
 
 def _typed(
@@ -210,3 +233,22 @@ def test_a_conditional_of_only_widthless_literals_has_no_floor(tmp_path: Path) -
 
     assert typed.width is None
     assert typed.type.lower_bound is None
+
+
+def test_arithmetic_capacity_with_a_widthless_literal_is_unknown_but_has_a_floor(tmp_path: Path) -> None:
+    resolver, scope, tree, raw = _resolve(tmp_path, "u + 1")
+
+    assert resolver.natural_width_and_signed(scope, raw, tree)[0] is None
+    assert resolver.natural_width_and_signed(scope, raw, tree, floor=True)[0] == 8
+
+
+def test_a_product_floor_is_the_sum_of_the_known_operand_widths(tmp_path: Path) -> None:
+    resolver, scope, tree, raw = _resolve(tmp_path, "c4 * 3")
+
+    assert resolver.natural_width_and_signed(scope, raw, tree, floor=True)[0] == 4
+
+
+def test_arithmetic_of_widthless_literals_only_has_no_floor(tmp_path: Path) -> None:
+    resolver, scope, tree, raw = _resolve(tmp_path, "1 + 2")
+
+    assert resolver.natural_width_and_signed(scope, raw, tree, floor=True)[0] is None

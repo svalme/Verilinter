@@ -343,3 +343,9 @@ endmodule
 module top(input wire c, input wire [7:0] d, output wire [3:0] o);
   assign o = c ? d : '0;
 endmodule
+
+// breadth: gap | A bitwise operation with an unsized literal has no width of its own, but its variable operand is already wider than the target, so the upper bits are lost whatever the literal is; no rule reports it (`a & b` of two sized operands is reported).
+module top(input wire [7:0] a, output wire [3:0] o);
+  assign o = a & 1;
+endmodule
+

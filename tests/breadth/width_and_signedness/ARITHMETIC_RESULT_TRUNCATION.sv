@@ -121,14 +121,41 @@ module top(input wire [7:0] a, output wire [3:0] o);
   assign o = a + 8'd1;
 endmodule
 
-// breadth: gap | An addition with an unsized literal is skipped, but its variable operand is already wider than the target, so the sum loses bits whatever the literal is; the rule does not report it.
+// breadth: reports | An addition with an unsized literal has no width of its own, but its variable operand is already wider than the target, so the sum loses bits whatever the literal is.
+// pair: unsized-literal-operand
 module top(input wire [7:0] a, output wire [3:0] o);
   assign o = a + 1;
 endmodule
 
-// breadth: gap | A subtraction with an unsized literal is skipped although the variable operand is already wider than the target.
+// breadth: clean | The same addition into a target wide enough for the variable operand and the carry: the unsized literal takes the target's width.
+// pair: unsized-literal-operand
+module top(input wire [3:0] a, output wire [7:0] o);
+  assign o = a + 1;
+endmodule
+
+// breadth: reports | A subtraction with an unsized literal is reported for the same reason: the variable operand alone is wider than the target.
 module top(input wire [7:0] a, output wire [3:0] o);
   assign o = a - 1;
+endmodule
+
+// breadth: reports | The unsized literal as the first operand changes nothing: the variable operand is still wider than the target.
+module top(input wire [7:0] a, output wire [3:0] o);
+  assign o = 1 + a;
+endmodule
+
+// breadth: reports | A product with an unsized literal: the variable operand's bits are a floor for the product, which is already wider than the target.
+module top(input wire [7:0] a, output wire [3:0] o);
+  assign o = a * 3;
+endmodule
+
+// breadth: reports | A chain of additions with unsized literals keeps the floor of the one variable operand.
+module top(input wire [7:0] a, output wire [3:0] o);
+  assign o = a + 1 + 2;
+endmodule
+
+// breadth: clean | An expression of unsized literals only has no operand with a width, so nothing is known to exceed the target.
+module top(output wire [3:0] o);
+  assign o = 1 + 2;
 endmodule
 
 // breadth: reports | A shift expression inside an addition contributes the shifted operand's width.
