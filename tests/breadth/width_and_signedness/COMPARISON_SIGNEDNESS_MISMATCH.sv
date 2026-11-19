@@ -195,9 +195,33 @@ module top(input wire [3:0] ua, output wire o);
   assign o = ua < 4'sd1;
 endmodule
 
-// breadth: gap | A sized literal without `s` is unsigned, so the comparison is unsigned and a negative `sa` is read as a large value; the rule does not report it.
+// breadth: reports | A sized literal without `s` (`4'd5`) is unsigned (IEEE 1800-2017 11.8.1), so the comparison is unsigned and a negative `sa` is read as a large value; its non-negative value does not make it signed.
+// pair: based-literal-sign
 module top(input wire signed [3:0] sa, output wire o);
   assign o = sa < 4'd5;
+endmodule
+
+// breadth: clean | The same literal against an unsigned operand: both sides are unsigned.
+// pair: based-literal-sign
+module top(input wire [3:0] ua, output wire o);
+  assign o = ua < 4'd5;
+endmodule
+
+// breadth: reports | A binary literal without `s` is unsigned like a decimal based literal, so it makes the comparison with a signed operand unsigned.
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = sa < 4'b0101;
+endmodule
+
+// breadth: reports | An unsigned based literal of a different width than the signed operand in an equality: the signed operand is zero-extended and its sign is lost.
+// pair: based-literal-equality
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = sa == 8'd5;
+endmodule
+
+// breadth: clean | The same equality at equal width compares identical bit patterns.
+// pair: based-literal-equality
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = sa == 4'd5;
 endmodule
 
 // breadth: gap | A negative signed literal against an unsigned operand mixes signedness; no rule reports it.
