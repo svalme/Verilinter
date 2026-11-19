@@ -98,15 +98,14 @@ def test_selectors_after_the_unpacked_dimensions_index_the_element_bits() -> Non
     assert list(selectors_into_element_bits(object(), ["bits"])) == ["bits"]
 
 
-@pytest.mark.parametrize("condition", ["P > 1", "P < 0", "u >= P", "N < u", "N == u"])
-def test_a_parameter_operand_is_skipped_by_every_comparison_rule(condition: str) -> None:
-    """The guard lives in the classifier, so each comparison rule that asks it gets the same answer."""
+@pytest.mark.parametrize("condition", ["P > 1", "P < 0", "u >= P"])
+def test_a_constant_whose_type_comes_from_its_value_is_skipped_by_every_comparison_rule(condition: str) -> None:
+    """`localparam P = 3` has no type and no range: its type is its value's (IEEE 1800-2017 6.20.2), so it declares no sign or range to compare."""
     result = run_inline_lint_case(
         {
             "top.sv": f"""
             module top;
               localparam P = 3;
-              localparam signed [3:0] N = -1;
               bit [2:0] u;
               initial begin
                 if ({condition}) $stop;
@@ -118,3 +117,24 @@ def test_a_parameter_operand_is_skipped_by_every_comparison_rule(condition: str)
 
     result.expect_no_code("COMPARISON_ALWAYS_CONSTANT")
     result.expect_no_code("COMPARISON_SIGNEDNESS_MISMATCH")
+
+
+@pytest.mark.parametrize("condition", ["N < u", "N == u"])
+def test_a_constant_with_a_written_signed_type_is_compared_by_its_sign(condition: str) -> None:
+    """`localparam signed [3:0] N = -1` is a signed 4-bit constant with a negative value: against an unsigned operand the comparison is unsigned and reads it as 15."""
+    result = run_inline_lint_case(
+        {
+            "top.sv": f"""
+            module top;
+              localparam signed [3:0] N = -1;
+              bit [2:0] u;
+              initial begin
+                if ({condition}) $stop;
+              end
+            endmodule
+            """
+        }
+    )
+
+    result.expect_no_code("COMPARISON_ALWAYS_CONSTANT")
+    result.expect_code_count("COMPARISON_SIGNEDNESS_MISMATCH", 1)

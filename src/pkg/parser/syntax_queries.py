@@ -35,6 +35,7 @@ from ._syntax_queries.access import (
 from ._syntax_queries.expressions.operand_shapes import (
     has_explicit_signedness_cast,
     is_sign_neutral_expression,
+    has_only_non_negative_constant_values,
     has_operand_determined_sign,
     has_self_determined_type,
     is_width_bounded_operand,
@@ -112,6 +113,8 @@ from ._syntax_queries.shapes import (
     is_indexed_part_select,
     is_reversed_indexed_part_select,
 )
+from ._syntax_queries.expressions.symbol_resolution import is_constant_symbol_operand
+from ._syntax_queries.loop_variables import is_non_negative_loop_variable
 from ._syntax_queries.loops import (
     has_loop_exit_or_timing_control,
     is_infinite_loop,

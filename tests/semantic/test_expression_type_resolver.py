@@ -34,6 +34,7 @@ module top #(parameter N = 5, parameter logic [3:0] T = 4'd1)(
   assign o = T;
   assign o = 16'(c4);
   assign o = 16'(c4) + c4;
+  assign o = c4 * T;
 endmodule
 """
 
@@ -173,3 +174,8 @@ def test_the_capacity_of_arithmetic_is_built_from_the_widths_slang_gives_its_ope
     # the estimator does not size a cast, so without the record the sum has no capacity
     assert _natural(tmp_path, "16'(c4) + c4")[0] == 16
     assert _natural(tmp_path, "16'(c4) + c4", with_record=False)[0] is None
+
+
+def test_a_constant_operand_adds_the_bits_of_its_value_not_of_its_type(tmp_path: Path) -> None:
+    # T is declared 4 bits wide and holds 1, which takes one bit: 4 + 1, not 4 + 4
+    assert _natural(tmp_path, "c4 * T")[0] == 5

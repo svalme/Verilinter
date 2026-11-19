@@ -276,12 +276,12 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 4 | 9 | 0 | 3 |
 | `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 3 |
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 1 | 13 |
-| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 24 | 14 | 7 | 12 |
-| `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 15 | 12 | 0 | 8 |
+| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 25 | 15 | 7 | 13 |
+| `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 15 | 0 | 11 |
 | `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 28 | 20 | 1 | 14 |
 | `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 11 | 10 | 0 | 8 |
-| `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 17 | 19 | 3 | 15 |
-| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 19 | 19 | 3 | 13 |
+| `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 17 |
+| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 22 | 22 | 3 | 16 |
 | `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 25 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 1 | 5 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 4 |

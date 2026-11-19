@@ -150,7 +150,8 @@ module top(input wire [3:0] a, b, output wire o);
   assign o = (a + b) > 15;
 endmodule
 
-// breadth: gap | An unsigned constant symbol compared `>= 0` is always true whatever its value, but the rule skips comparisons with constant symbols, so it does not report it.
+// breadth: reports | A localparam written with an unsigned range is unsigned, so `P >= 0` is always true whatever its value (IEEE 1800-2017 6.20.2).
+// pair: constant-written-type
 module top(output wire o);
   localparam [3:0] P = 4'd3;
   assign o = P >= 0;
@@ -252,4 +253,22 @@ module top(input logic [3:0] x, output logic o);
     return y;
   endfunction
   assign o = f(x) >= 0;
+endmodule
+
+// breadth: clean | A parameter with no type and no range takes the type of its value (6.20.2), so it has no declared range to compare against and is not checked.
+// pair: constant-written-type
+module top #(parameter P = 3)(output wire o);
+  assign o = P >= 0;
+endmodule
+
+// breadth: reports | A parameter written with a range is converted to that range by an override (6.20.2), so its declared upper limit holds for every instance and `P <= 15` is always true.
+// pair: parameter-upper-limit
+module top #(parameter [3:0] P = 4'd3)(output wire o);
+  assign o = P <= 15;
+endmodule
+
+// breadth: clean | The same comparison against a limit inside the declared range is not constant.
+// pair: parameter-upper-limit
+module top #(parameter [3:0] P = 4'd3)(output wire o);
+  assign o = P <= 14;
 endmodule

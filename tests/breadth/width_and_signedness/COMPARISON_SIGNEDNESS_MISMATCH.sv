@@ -100,7 +100,7 @@ module top(input wire [3:0] ua, output wire o);
   assign o = ua < -1;
 endmodule
 
-// breadth: clean | A typed parameter or localparam is a compile-time constant symbol whose signedness follows its value and is skipped.
+// breadth: clean | A localparam with a non-negative value is fixed and reads the same signed or unsigned, so comparing it with an unsigned vector is not a mismatch.
 // pair: constant-symbol-versus-variable
 module top(input wire [3:0] ua, output wire o);
   localparam int P = 3;
@@ -114,7 +114,7 @@ module top(input wire [3:0] ua, output wire o);
   assign o = ua < v;
 endmodule
 
-// breadth: clean | An enum member is a compile-time constant symbol and is skipped.
+// breadth: clean | An enum member with a non-negative value is fixed and reads the same signed or unsigned, so comparing it with an unsigned vector is not a mismatch.
 module top(input wire [3:0] ua, output wire o);
   typedef enum int {IDLE = 0, RUN = 1} st_e;
   assign o = ua < IDLE;
@@ -259,4 +259,51 @@ endmodule
 // pair: signed-cast-sign
 module top(input logic [3:0] u, output logic o);
   assign o = signed'(u) < signed'(u);
+endmodule
+
+// breadth: reports | A parameter written with a signed type can be overridden with a negative value, so comparing it relationally with an unsigned vector mixes signedness (IEEE 1800-2017 6.20.2: an override is converted to the declared type).
+// pair: typed-parameter-sign
+module top #(parameter int P = 3)(input wire [3:0] ua, output wire o);
+  assign o = ua < P;
+endmodule
+
+// breadth: clean | The same parameter written with an unsigned type is unsigned on both sides.
+// pair: typed-parameter-sign
+module top #(parameter int unsigned P = 3)(input wire [3:0] ua, output wire o);
+  assign o = ua < P;
+endmodule
+
+// breadth: reports | A localparam with a negative value is fixed but does not read the same unsigned, so comparing it with an unsigned vector is reported.
+// pair: negative-localparam
+module top(input wire [3:0] ua, output wire o);
+  localparam int N = -1;
+  assign o = ua < N;
+endmodule
+
+// breadth: clean | A signed loop variable that starts at a non-negative constant and is only counted up is never negative, so comparing it with an unsigned parameter is not a mismatch.
+// pair: loop-variable
+module top #(parameter int unsigned N = 4)(output logic [3:0] y);
+  always_comb begin
+    y = '0;
+    for (int j = 0; j < N; j++) y[j] = 1'b1;
+  end
+endmodule
+
+// breadth: reports | The same loop variable written in the loop body can be negative, so the comparison is reported.
+// pair: loop-variable
+module top #(parameter int unsigned N = 4)(input logic [2:0] k, output logic [3:0] y);
+  always_comb begin
+    y = '0;
+    for (int j = 0; j < N; j++) begin
+      j = j - int'(k);
+      y[0] = 1'b1;
+    end
+  end
+endmodule
+
+// breadth: clean | The same localparam with a non-negative value is not a mismatch.
+// pair: negative-localparam
+module top(input wire [3:0] ua, output wire o);
+  localparam int N = 1;
+  assign o = ua < N;
 endmodule

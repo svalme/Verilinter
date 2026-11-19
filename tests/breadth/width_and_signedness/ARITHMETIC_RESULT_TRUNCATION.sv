@@ -264,3 +264,17 @@ endmodule
 module top(input wire [3:0] b, output wire [7:0] o);
   assign o = 8'(b) + b;
 endmodule
+
+// breadth: clean | A constant operand adds the bits of its value, not of its type: a 4-bit operand times the constant 2 needs at most 6 bits, which an 8-bit target holds, although the constant is declared 32 bits wide.
+// pair: constant-operand-value
+module top(input wire [3:0] a, output wire [7:0] y);
+  localparam int unsigned N = 2;
+  assign y = a * N;
+endmodule
+
+// breadth: reports | The same product with a constant of 200 needs 12 bits, which an 8-bit target does not hold.
+// pair: constant-operand-value
+module top(input wire [3:0] a, output wire [7:0] y);
+  localparam int unsigned N = 200;
+  assign y = a * N;
+endmodule

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...parser.syntax import (
+    has_only_non_negative_constant_values,
     has_explicit_signedness_cast,
     element_select_index_or_range,
     evaluate_constant_text_expression,
@@ -170,6 +171,9 @@ def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] 
         return None
 
     if bool(lhs_symbol.is_signed) != bool(rhs_signed):
+        # a signed value that is a non-negative constant reads the same in an unsigned target
+        if rhs_signed and not lhs_symbol.is_signed and has_only_non_negative_constant_values(right, ctx.scope()):
+            return None
         return bool(lhs_symbol.is_signed), bool(rhs_signed)
     return None
 

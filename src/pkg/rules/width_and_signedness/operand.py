@@ -10,6 +10,7 @@ from functools import cached_property
 from typing import Sequence
 
 from ...parser.syntax import (
+    evaluate_constant_expression,
     constant_integer_value,
     evaluate_constant_text_expression,
     identifier_name,
@@ -17,6 +18,7 @@ from ...parser.syntax import (
     natural_expression_width_and_signed,
     unwrap_parentheses,
 )
+from ...parser.type_origin import TypeOrigin
 from ...semantic.expression_type_resolver import expression_type_resolver_of
 from ..name_lookup import named_symbol
 
@@ -35,8 +37,16 @@ class Operand:
     """
 
     def __init__(
-        self, scope: object, expr: object, tree: object, kind: OperandKind, value: int | None, use_file_widths: bool = False
+        self,
+        scope: object,
+        expr: object,
+        tree: object,
+        kind: OperandKind,
+        value: int | None,
+        use_file_widths: bool = False,
+        symbol: object = None,
     ) -> None:
+        self._symbol = symbol
         self._use_file_widths = use_file_widths
         self._scope = scope
         self._expr = expr
@@ -52,6 +62,34 @@ class Operand:
                 self._scope, self._expr, self._tree, operand_of_operator=True
             )
         return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
+
+    @cached_property
+    def origin(self) -> TypeOrigin | None:
+        """How the type of a named constant came about (written, supplied by the language, taken from its value), or
+        None when the operand is not a constant or the file has no width record."""
+        if not self._use_file_widths:
+            return None
+        return expression_type_resolver_of(self._scope).type_of(self._scope, self._expr, self._tree).origin
+
+    @property
+    def is_checkable_constant(self) -> bool:
+        """A constant whose type was written or supplied by the language: its type bounds its value even through an
+        override (IEEE 1800-2017 6.20.2), so it can be checked like any typed operand. A constant whose type comes
+        from its value has no declared range to check."""
+        return self.is_constant_symbol and self.origin in (TypeOrigin.WRITTEN, TypeOrigin.LANGUAGE_DEFAULT)
+
+    @property
+    def has_fixed_non_negative_value(self) -> bool:
+        """A localparam or enum member whose value is known and not negative: an instance cannot change it and it
+        reads the same signed or unsigned, so its declared sign changes nothing."""
+        symbol = self._symbol
+        if symbol is None or not self.is_constant_symbol:
+            return False
+        fixed = bool(getattr(symbol, "is_localparam", False)) or getattr(getattr(symbol, "kind", None), "value", None) == "enum_member"
+        if not fixed:
+            return False
+        value = evaluate_constant_expression(self._expr, scope=self._scope)
+        return isinstance(value, int) and value >= 0
 
     @property
     def width(self) -> int | None:
@@ -85,7 +123,7 @@ def classify_operand(scope: object, expr: object, tree: object = None, use_file_
     name = identifier_name(inner)
     symbol = named_symbol(scope, name)
     if symbol is not None and symbol.is_compile_time_constant:
-        return Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths)
+        return Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths, symbol)
 
     kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
     return Operand(scope, expr, tree, kind, None, use_file_widths)

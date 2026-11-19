@@ -21,6 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..parser.syntax import (
+    evaluate_constant_expression,
+    is_constant_symbol_operand,
     has_operand_determined_sign,
     has_self_determined_type,
     is_width_adaptive_literal,
@@ -85,11 +87,24 @@ class ExpressionTypeResolver:
         is not itself arithmetic taken from `type_of`."""
 
         def leaf(leaf_scope: object, leaf_expr: object, leaf_tree: object, estimated: tuple[int | None, bool | None]):
-            return self.type_of(
+            typed = self.type_of(
                 leaf_scope, leaf_expr, leaf_tree, lambda _scope, _expr, _tree: estimated, operand_of_operator=True
-            ).width_and_signed
+            )
+            if is_constant_symbol_operand(leaf_scope, leaf_expr):
+                return self._constant_width(leaf_scope, leaf_expr, typed)
+            return typed.width_and_signed
 
         return natural_expression_width_and_signed(scope, expr, tree, leaf)
+
+    def _constant_width(self, scope: object, expr: object, typed: TypedExpression) -> tuple[int | None, bool | None]:
+        """The width a constant operand adds to an arithmetic result: the bits its value takes (`N = 2` takes two bits,
+        whatever its declared type), because the question is whether bits can be lost. A value that is not known (an
+        instance overrides it) falls back to the width of its type, which bounds it, so nothing is skipped."""
+        value = evaluate_constant_expression(expr, scope=scope)
+        if isinstance(value, int):
+            bits = value.bit_length() if value >= 0 else (-value - 1).bit_length() + 1
+            return max(1, bits), typed.signed
+        return typed.width_and_signed
 
     def width_and_signed(
         self,

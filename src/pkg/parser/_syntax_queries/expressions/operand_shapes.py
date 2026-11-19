@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ...syntax_kinds import (
+    CONDITIONAL_EXPRESSION_KIND,
     SIGNED_CAST_EXPRESSION_KIND,
     CAST_EXPRESSION_KIND,
     CONCATENATION_EXPRESSION_KIND,
@@ -80,6 +81,46 @@ def has_self_determined_type(expr: object) -> bool:
     concatenation, cast or call. False for an operator expression and an unsized literal, which take their width
     from the context."""
     return getattr(unwrap_parentheses(expr), "kind", None) in _SELF_DETERMINED_KINDS
+
+
+def has_only_non_negative_constant_values(expr: object, scope: object = None, depth: int = 0) -> bool:
+    """True when every value `expr` can take is a constant that is not negative: a constant expression whose
+    evaluated value is non-negative (`2**31 - 1`, a parameter of known value), or a conditional whose arms all are
+    (`c ? 8 : 9`). Such a value reads the same signed or unsigned, so its signedness changes nothing. `~0` is
+    -1, so it does not qualify."""
+    from .constant_evaluation import evaluate_constant_expression
+
+    if depth >= 32:
+        return False
+    expr = unwrap_parentheses(expr)
+    if getattr(expr, "kind", None) == CONDITIONAL_EXPRESSION_KIND:
+        arms = (getattr(expr, "left", None), getattr(expr, "right", None))
+        return all(arm is not None and has_only_non_negative_constant_values(arm, scope, depth + 1) for arm in arms)
+    if not _only_fixed_constants(expr, scope):
+        return False
+    value = evaluate_constant_expression(expr, scope=scope)
+    return isinstance(value, int) and value >= 0
+
+
+def _only_fixed_constants(expr: object, scope: object) -> bool:
+    """True when every name in `expr` is a localparam or an enum member, whose value an instance cannot change."""
+    from ...syntax_kinds import IDENTIFIER_NAME_KIND
+    from ..shared import identifier_name
+    from .symbol_resolution import resolve_symbol_in_scope
+
+    pending = [expr]
+    visited = 0
+    while pending and visited < 2000:
+        node = pending.pop()
+        visited += 1
+        if getattr(node, "kind", None) == IDENTIFIER_NAME_KIND:
+            symbol = resolve_symbol_in_scope(scope, identifier_name(node) or "")
+            kind = getattr(getattr(symbol, "kind", None), "value", None)
+            if symbol is None or not (getattr(symbol, "is_localparam", False) or kind == "enum_member"):
+                return False
+        if isinstance(node, SyntaxNode):
+            pending.extend(child for child in node if isinstance(child, SyntaxNode))
+    return visited < 2000
 
 
 def has_operand_determined_sign(expr: object) -> bool:

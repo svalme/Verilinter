@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import comparison_operands
+from ...parser.syntax import comparison_operands, is_non_negative_loop_variable
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -27,7 +27,14 @@ def _comparison_signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
     # A non-negative constant has the same value read as signed or unsigned.
     if any(o.is_literal and o.value >= 0 for o in (operand_l, operand_r)):
         return False
-    if operand_l.is_constant_symbol or operand_r.is_constant_symbol:
+    # a constant whose type came from its value has no declared sign; a written or language-supplied type does
+    if any(o.is_constant_symbol and not o.is_checkable_constant for o in (operand_l, operand_r)):
+        return False
+    # a localparam or enum member with a non-negative value reads the same signed or unsigned
+    if operand_l.has_fixed_non_negative_value or operand_r.has_fixed_non_negative_value:
+        return False
+    # a signed loop variable that starts at a non-negative constant and only counts up is never negative
+    if is_non_negative_loop_variable(left) or is_non_negative_loop_variable(right):
         return False
     width_l, signed_l = operand_l.width, operand_l.signed
     width_r, signed_r = operand_r.width, operand_r.signed

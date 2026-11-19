@@ -248,7 +248,7 @@ def natural_expression_width_and_signed(
 
     `leaf(scope, expr, tree, estimated)` answers for an operand that is not itself arithmetic; a caller with a better
     source for the width of a name, select or cast (the expression type resolver) passes it and gets full-product
-    capacity built from those widths. A constant symbol is never sent to the hook.
+    capacity built from those widths, constants included.
     """
     if not isinstance(expr, SyntaxNode):
         return None, None
@@ -371,7 +371,6 @@ def natural_expression_width_and_signed(
     # A cast is a self-determined boundary: do not propagate a hypothetical
     # full product width through it.
     estimated = simple_expression_width_and_signed(scope, expr, tree)
-    # a parameter, localparam or enum member keeps the estimator's answer: its declared width does not limit its value
-    if leaf is None or is_constant_symbol_operand(scope, expr):
+    if leaf is None:
         return estimated
     return leaf(scope, expr, tree, estimated)

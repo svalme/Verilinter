@@ -153,3 +153,40 @@ endmodule
 module top(input logic [3:0] a, input logic [3:0] b, output logic [3:0] u);
   assign u = (a == b);
 endmodule
+
+// breadth: clean | A conditional whose arms are both non-negative decimal literals reads the same signed or unsigned, so assigning it to an unsigned target is not a mismatch (IEEE 1800-2017 11.8.1: a decimal literal is signed, its value is the same).
+// pair: non-negative-constant-expression
+module top(input logic c, output logic [3:0] u);
+  assign u = c ? 8 : 9;
+endmodule
+
+// breadth: reports | A conditional with a negative arm does not read the same in an unsigned target and is reported.
+// pair: non-negative-constant-expression
+module top(input logic c, output logic [3:0] u);
+  assign u = c ? 8 : -1;
+endmodule
+
+// breadth: clean | A constant expression of decimal literals whose value is not negative reads the same in an unsigned target.
+// pair: constant-expression-value
+module top(output logic [31:0] u);
+  assign u = 2**31 - 1;
+endmodule
+
+// breadth: reports | `~0` is the signed value -1, which sign-extends into an unsigned target wider than 32 bits, so the sign is not neutral.
+// pair: constant-expression-value
+module top(output logic [39:0] u);
+  assign u = ~0;
+endmodule
+
+// breadth: clean | A localparam whose value is not negative is fixed (an instance cannot change it), so it reads the same in an unsigned target.
+// pair: fixed-constant
+module top(output logic [7:0] u);
+  localparam integer BASE = 16;
+  assign u = BASE;
+endmodule
+
+// breadth: reports | A parameter that an instance can override may become negative, so a signed `parameter integer` assigned to an unsigned target is reported.
+// pair: fixed-constant
+module top #(parameter integer BASE = 16)(output logic [7:0] u);
+  assign u = BASE;
+endmodule

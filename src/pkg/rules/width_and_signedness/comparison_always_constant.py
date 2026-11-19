@@ -45,12 +45,12 @@ def _comparison_always_constant(vnode: BaseVNode, ctx: "Context") -> bool:
     for variable, constant_expr, effective_op in ((left, right, op), (right, left, _MIRRORED[op])):
         limit = classify_operand(scope, constant_expr, vnode.tree)
         operand = classify_operand(scope, variable, vnode.tree, use_file_widths=True)
-        if not limit.is_literal or operand.is_constant_symbol:
+        if not limit.is_literal or (operand.is_constant_symbol and not operand.is_checkable_constant):
             continue
         constant, width, signed = limit.value, operand.width, operand.signed
         if not isinstance(width, int) or width <= 0 or signed is not False:
             continue
-        bounded = operand.is_width_bounded
+        bounded = operand.is_width_bounded or operand.is_checkable_constant
         if 0 <= constant <= (1 << width) - 1 and _always_constant(effective_op, constant, (1 << width) - 1, bounded):
             return True
     return False
