@@ -321,3 +321,25 @@ module top(input int unsigned n);
   list_t a;
   always_comb a[0][1] = n;
 endmodule
+
+// breadth: reports | A conditional with an unsized literal arm hands over the other arm's bits when it is selected, so an 8-bit arm into a 4-bit target loses its upper bits whatever the literal arm is.
+// pair: conditional-unsized-arm
+module top(input wire c, input wire [7:0] d, output wire [3:0] o);
+  assign o = c ? d : 0;
+endmodule
+
+// breadth: clean | The same conditional with an arm as wide as the target: the arm fits and the unsized literal takes the target's width.
+// pair: conditional-unsized-arm
+module top(input wire c, input wire [3:0] d, output wire [3:0] o);
+  assign o = c ? d : 0;
+endmodule
+
+// breadth: reports | The unsized literal as the first arm does not change what the other arm loses.
+module top(input wire c, input wire [7:0] d, output wire [3:0] o);
+  assign o = c ? 0 : d;
+endmodule
+
+// breadth: reports | An unbased unsized fill literal (`'0`) has no width of its own either, so the wider arm is truncated.
+module top(input wire c, input wire [7:0] d, output wire [3:0] o);
+  assign o = c ? d : '0;
+endmodule

@@ -33,6 +33,7 @@ from ._syntax_queries.access import (
     unary_write_operand,
 )
 from ._syntax_queries.expressions.operand_shapes import (
+    conditional_arms,
     has_explicit_signedness_cast,
     is_sign_neutral_expression,
     has_only_non_negative_constant_values,
@@ -220,6 +221,7 @@ from ._syntax_queries.literals import (
     is_shift_expression,
     is_tristate_continuous_assign,
     is_unsized_literal,
+    literal_width_and_signed,
     is_width_adaptive_literal,
     is_unsized_literal_in_flagged_value_context,
     is_xz_equality_comparison,
@@ -599,6 +601,7 @@ __all__ = [
     "generate_block_label",
     "block_statement_label",
     "is_unsized_literal",
+    "literal_width_and_signed",
     "is_width_adaptive_literal",
     "is_unsized_literal_in_flagged_value_context",
     "is_unwrapped_else_body",

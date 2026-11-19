@@ -22,6 +22,15 @@ from ...types import SyntaxNode
 from ..literals import is_unsized_literal
 
 
+def conditional_arms(expr: object) -> tuple[object, object] | None:
+    """The two arms `(when true, when false)` of a conditional expression `c ? a : b`, each with its parentheses
+    removed, or None when `expr` is not a conditional expression."""
+    expr = unwrap_parentheses(expr)
+    if getattr(expr, "kind", None) != CONDITIONAL_EXPRESSION_KIND:
+        return None
+    return unwrap_parentheses(getattr(expr, "left", None)), unwrap_parentheses(getattr(expr, "right", None))
+
+
 def unwrap_parentheses(expr: object) -> object:
     """Recursively strip `ParenthesizedExpressionSyntax`, `SimplePropertyExprSyntax`,
     and `SimpleSequenceExprSyntax` wrappers down to the underlying expression."""

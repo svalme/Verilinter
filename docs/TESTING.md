@@ -278,8 +278,8 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 1 | 13 |
 | `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 25 | 15 | 7 | 13 |
 | `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 15 | 0 | 11 |
-| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 30 | 21 | 1 | 15 |
-| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 12 | 12 | 0 | 9 |
+| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 33 | 22 | 1 | 16 |
+| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 15 | 14 | 0 | 10 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 17 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 25 | 24 | 2 | 18 |
 | `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 25 |
