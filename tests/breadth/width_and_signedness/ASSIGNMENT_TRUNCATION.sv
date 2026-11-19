@@ -132,15 +132,32 @@ module top(input wire [7:0] a, output wire [3:0] x, y);
 endmodule
 
 // breadth: reports | A nonblocking assignment in a clocked block is checked like a continuous one.
-// pair: assignment-operator
 module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
   always_ff @(posedge clk) o <= a;
 endmodule
 
-// breadth: clean | A compound assignment is excluded: its right-hand side is an operand, not the value transferred.
-// pair: assignment-operator
+// breadth: reports | A compound `+=` is `o = o + a` (IEEE 1800-2017 11.4.1), sized to the wider operand, so a wider `a` loses its upper bits going back into `o`.
+// pair: compound-operator
 module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
   always_ff @(posedge clk) o += a;
+endmodule
+
+// breadth: clean | A compound shift: the amount is self-determined (11.6.1), the result has the width of the target, so a wider amount truncates nothing.
+// pair: compound-operator
+module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
+  always_ff @(posedge clk) o <<= a;
+endmodule
+
+// breadth: reports | A compound bitwise `&=` with a wider operand is sized to the wider operand and truncated into the target.
+// pair: compound-operand-width
+module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
+  always_ff @(posedge clk) o &= a;
+endmodule
+
+// breadth: clean | The same compound assignment with a narrower operand: the operand is extended inside the operation and nothing is lost.
+// pair: compound-operand-width
+module top(input logic clk, input logic [1:0] a, output logic [3:0] o);
+  always_ff @(posedge clk) o &= a;
 endmodule
 
 // breadth: reports | A generate branch that the default parameter values select is checked.

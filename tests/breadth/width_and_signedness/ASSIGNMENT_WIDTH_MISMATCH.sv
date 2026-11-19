@@ -139,3 +139,20 @@ module top(output logic [31:0] o);
   typedef enum {D0, D1} d_t;
   assign o = D1;
 endmodule
+
+// breadth: reports | A compound `-=` with an operand wider than the target is the lossy direction of `o = o - a` (IEEE 1800-2017 11.4.1, 11.6.1).
+// pair: compound-assignment-direction
+module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
+  always_ff @(posedge clk) o -= a;
+endmodule
+
+// breadth: clean | A compound `-=` with a narrower operand: the operand is extended inside the operation, so this rule reports no mismatch for it.
+// pair: compound-assignment-direction
+module top(input logic clk, input logic [1:0] a, output logic [3:0] o);
+  always_ff @(posedge clk) o -= a;
+endmodule
+
+// breadth: clean | A compound shift: the shift amount is self-determined, so its width does not meet the target's.
+module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
+  always_ff @(posedge clk) o >>= a;
+endmodule

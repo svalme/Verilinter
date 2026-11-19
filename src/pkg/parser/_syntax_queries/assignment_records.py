@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from ..syntax_kinds import CONCATENATION_EXPRESSION_KIND, DOT_TOKEN_KIND, NONBLOCKING_ASSIGNMENT_KIND, SCOPED_NAME_KIND
+from ..syntax_kinds import CONCATENATION_EXPRESSION_KIND, DOT_TOKEN_KIND, NONBLOCKING_ASSIGNMENT_KIND, SCOPED_NAME_KIND, SHIFT_ASSIGNMENT_KINDS
 from ..traversal_guard import guarded_traversal
 from ..types import SyntaxNode
 from .access import assignment_left, assignment_right, enclosing_continuous_assign, enclosing_procedural_block
@@ -203,6 +203,22 @@ def assignment_target_and_rhs(ctx: object, vnode: object):
 
     record = assignment_record(ctx, vnode)
     if record is None or record.kind == AssignmentKind.COMPOUND or record.rhs is None:
+        return None, None
+    target = record.combined_target()
+    return (target, record.rhs) if target is not None else (None, None)
+
+
+def compound_assignment_target_and_rhs(ctx: object, vnode: object):
+    """`(target, rhs)` of a compound assignment `x op= y` whose operator sizes `y` with `x` (`+ - * / % & | ^`,
+    IEEE 1800-2017 11.4.1: `x op= y` is `x = x op y`, so both operands take the wider width and a wider `y`
+    is truncated on the way back into `x`). `(None, None)` for any other node, for a shift (the amount is
+    self-determined, the result is the width of `x`), and for a target that cannot be sized."""
+    from ...semantic.models.assignment_record import AssignmentKind
+
+    record = assignment_record(ctx, vnode)
+    if record is None or record.kind != AssignmentKind.COMPOUND or record.rhs is None:
+        return None, None
+    if getattr(record.node, "kind", None) in SHIFT_ASSIGNMENT_KINDS:
         return None, None
     target = record.combined_target()
     return (target, record.rhs) if target is not None else (None, None)

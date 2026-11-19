@@ -9,6 +9,7 @@ from ...parser.syntax import (
     is_context_determined_expression,
     is_sign_neutral_expression,
     assignment_target_and_rhs,
+    compound_assignment_target_and_rhs,
     simple_expression_width_and_signed,
 )
 from ...parser.traversal_guard import guarded_traversal
@@ -130,6 +131,9 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
         return res
 
     lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)
+    compound = lhs_symbol is None
+    if compound:
+        lhs_symbol, right = compound_assignment_target_and_rhs(ctx, vnode)
     lhs_width = target_width(lhs_symbol, ctx.scope(), vnode.tree) if lhs_symbol is not None else None
     if lhs_symbol is None or right is None or lhs_width is None:
         return _store(None)
@@ -140,6 +144,9 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
 
     rhs_type = ExprType(rhs_width, rhs_signed, WidthDetermination.of(is_context_determined_expression(right)))
     intentional_extension = rhs_width < lhs_width and has_explicit_signedness_cast(right)
+    if compound:
+        # `x op= y` is `x = x op y` (11.4.1): a narrower `y` is extended inside the operation and nothing is lost
+        return _store((lhs_width, rhs_width) if rhs_width > lhs_width else None)
     if rhs_type.differs_from(lhs_width) and not intentional_extension:
         return _store((lhs_width, rhs_width))
 

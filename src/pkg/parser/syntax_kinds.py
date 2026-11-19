@@ -268,17 +268,28 @@ READ_WRITE_ASSIGNMENT_KINDS = {
     kind
     for kind in (
         _syntax_kind("AddAssignmentExpression"),
-        _syntax_kind("SubAssignmentExpression"),
-        _syntax_kind("MulAssignmentExpression"),
-        _syntax_kind("DivAssignmentExpression"),
+        _syntax_kind("SubtractAssignmentExpression"),
+        _syntax_kind("MultiplyAssignmentExpression"),
+        _syntax_kind("DivideAssignmentExpression"),
         _syntax_kind("ModAssignmentExpression"),
         _syntax_kind("AndAssignmentExpression"),
         _syntax_kind("OrAssignmentExpression"),
         _syntax_kind("XorAssignmentExpression"),
-        _syntax_kind("LogicalShiftLeftAssignmentExpression"),
-        _syntax_kind("LogicalShiftRightAssignmentExpression"),
-        _syntax_kind("ArithmeticShiftLeftAssignmentExpression"),
-        _syntax_kind("ArithmeticShiftRightAssignmentExpression"),
+        _syntax_kind("LogicalLeftShiftAssignmentExpression"),
+        _syntax_kind("LogicalRightShiftAssignmentExpression"),
+        _syntax_kind("ArithmeticLeftShiftAssignmentExpression"),
+        _syntax_kind("ArithmeticRightShiftAssignmentExpression"),
+    )
+    if kind is not None
+}
+
+SHIFT_ASSIGNMENT_KINDS = {
+    kind
+    for kind in (
+        _syntax_kind("LogicalLeftShiftAssignmentExpression"),
+        _syntax_kind("LogicalRightShiftAssignmentExpression"),
+        _syntax_kind("ArithmeticLeftShiftAssignmentExpression"),
+        _syntax_kind("ArithmeticRightShiftAssignmentExpression"),
     )
     if kind is not None
 }
@@ -946,6 +957,7 @@ __all__ = [
     "RANGE_SELECT_KINDS",
     "REDUCTION_EXPRESSION_KINDS",
     "READ_WRITE_ASSIGNMENT_KINDS",
+    "SHIFT_ASSIGNMENT_KINDS",
     "READ_WRITE_UNARY_KINDS",
     "REAL_LITERAL_EXPRESSION_KIND",
     "REAL_TYPE_KINDS",
