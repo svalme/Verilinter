@@ -74,7 +74,7 @@ class Operand:
     @property
     def is_checkable_constant(self) -> bool:
         """A constant whose type was written or supplied by the language: its type bounds its value even through an
-        override (IEEE 1800-2017 6.20.2), so it can be checked like any typed operand. A constant whose type comes
+        override, so it can be checked like any typed operand. A constant whose type comes
         from its value has no declared range to check."""
         return self.is_constant_symbol and self.origin in (TypeOrigin.WRITTEN, TypeOrigin.LANGUAGE_DEFAULT)
 

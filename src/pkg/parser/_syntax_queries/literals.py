@@ -534,7 +534,7 @@ def has_case_overlapping_items(raw: object) -> bool:
     return False
 
 
-# IEEE 1800 5.7.1: an unsized decimal number such as `5` is a signed integer of at least 32 bits.
+# IEEE 1800: an unsized decimal number such as `5` is a signed integer of at least 32 bits.
 UNSIZED_DECIMAL_LITERAL_WIDTH = 32
 
 

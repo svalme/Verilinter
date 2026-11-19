@@ -136,13 +136,13 @@ module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
   always_ff @(posedge clk) o <= a;
 endmodule
 
-// breadth: reports | A compound `+=` is `o = o + a` (IEEE 1800-2017 11.4.1), sized to the wider operand, so a wider `a` loses its upper bits going back into `o`.
+// breadth: reports | A compound `+=` is `o = o + a`, sized to the wider operand, so a wider `a` loses its upper bits going back into `o`.
 // pair: compound-operator
 module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
   always_ff @(posedge clk) o += a;
 endmodule
 
-// breadth: clean | A compound shift: the amount is self-determined (11.6.1), the result has the width of the target, so a wider amount truncates nothing.
+// breadth: clean | A compound shift: the amount is self-determined, the result has the width of the target, so a wider amount truncates nothing.
 // pair: compound-operator
 module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
   always_ff @(posedge clk) o <<= a;
@@ -278,7 +278,7 @@ module top(output logic [11:0] o);
   assign o = E1;
 endmodule
 
-// breadth: reports | An enum written with no base type has the base type `int` (IEEE 1800-2017 6.19), so its 32-bit member assigned to an 8-bit target is truncated and reported.
+// breadth: reports | An enum written with no base type has the base type `int`, so its 32-bit member assigned to an 8-bit target is truncated and reported.
 // pair: default-enum-member-width
 module top(output logic [7:0] o);
   typedef enum {D0, D1} d_t;

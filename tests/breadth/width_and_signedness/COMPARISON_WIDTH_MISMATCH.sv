@@ -352,7 +352,7 @@ module top(input logic [3:0] a, output logic o);
   assign o = a == E1;
 endmodule
 
-// breadth: reports | An enum written with no base type has the base type `int` (IEEE 1800-2017 6.19), so its member is 32 bits and is reported against an 8-bit signal.
+// breadth: reports | An enum written with no base type has the base type `int`, so its member is 32 bits and is reported against an 8-bit signal.
 // pair: default-enum-member-width
 module top(input logic [7:0] a, output logic o);
   typedef enum {D0, D1} d_t;

@@ -651,7 +651,7 @@ REDUCTION_EXPRESSION_KINDS = {
     if kind is not None
 }
 
-# Operators whose result is one unsigned bit whatever the operand widths (IEEE 1800 section 11.6):
+# Operators whose result is one unsigned bit whatever the operand widths:
 # comparisons, logical operators and reductions.
 ONE_BIT_RESULT_EXPRESSION_KINDS = (
     COMPARISON_EXPRESSION_KINDS
@@ -669,7 +669,7 @@ ONE_BIT_RESULT_EXPRESSION_KINDS = (
     }
 )
 # Operators whose result can need more bits than their operands and whose operands are context-determined
-# (IEEE 1800 11.6): the operation is carried out at the wider of the operand width and the width of the target
+# the operation is carried out at the wider of the operand width and the width of the target
 # it is assigned or connected to, so a target wider than the operands is sized on purpose to hold the result
 # (`a + b`, `a * b`, `a << n`). Bitwise operators, `?:`, division and right shifts never need more bits than
 # their operands, so a narrower one is the same extension a plain signal gets.

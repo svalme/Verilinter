@@ -135,7 +135,7 @@ class TestNoCaseInsideRule:
 
     def test_applies_returns_true_for_case_inside_keyword(self, rule: NoCaseInsideRule) -> None:
         """`case (expr) inside ... endcase` exposes `inside` as the case
-        statement's own `matchesOrInside` token (IEEE 1800-2017 SS12.5.4)."""
+        statement's own `matchesOrInside` token."""
         mock_vnode = token_vnode(INSIDE_KEYWORD_TOKEN_KIND)
         ctx = case_inside_context(mock_vnode.raw)
 

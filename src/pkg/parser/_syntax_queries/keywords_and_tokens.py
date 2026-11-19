@@ -186,7 +186,7 @@ def is_case_inside_token(raw: object, ctx: "Context") -> bool:
     if getattr(raw, "kind", None) != INSIDE_TOKEN_KIND:
         return False
 
-    # `case (expr) inside ... endcase` (IEEE 1800-2017 SS12.5.4) is the only form
+    # `case (expr) inside ... endcase` is the only form
     # where `inside` is the case statement's own `matchesOrInside` token, rather
     # than an ordinary `inside` operator used somewhere in an expression.
     for ancestor in ctx.iter_ancestors():

@@ -125,7 +125,7 @@ def _only_fixed_constants(expr: object, scope: object) -> bool:
 
 def has_operand_determined_sign(expr: object) -> bool:
     """True when the signedness slang gives `expr` is the one the language gives it from its operands alone
-    (IEEE 1800-2017 11.8.1: the type of an expression does not depend on its context, only its size does), so
+    (the type of an expression does not depend on its context, only its size does), so
     an operator expression qualifies as well as a name or a select. False for a literal with no width of its
     own, whose sign is compared by the caller's own rule."""
     from ..literals import is_width_adaptive_literal

@@ -259,7 +259,7 @@ module top(output logic [7:0] o);
   assign o = E1 >> 4;
 endmodule
 
-// breadth: clean | A member of an enum with no base type is an int (IEEE 1800-2017 6.19), 32 bits, so a shift by 4 is in range.
+// breadth: clean | A member of an enum with no base type is an int, 32 bits, so a shift by 4 is in range.
 // pair: default-enum-member-width
 module top(output logic [31:0] o);
   typedef enum {D0, D1} d_t;
@@ -303,7 +303,7 @@ module top(output logic [11:0] o);
   assign o = pk::WIDE >> 4;
 endmodule
 
-// breadth: clean | A parameter with no type and no range takes its width from its value, which is no width the author declared (6.20.2), so a shift of it is not checked against one.
+// breadth: clean | A parameter with no type and no range takes its width from its value, which is no width the author declared, so a shift of it is not checked against one.
 // pair: untyped-parameter-declared-width
 module top #(parameter N = 5)(output logic [63:0] o);
   assign o = N >> 40;

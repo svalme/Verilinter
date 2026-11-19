@@ -150,7 +150,7 @@ module top(input wire [3:0] a, b, output wire o);
   assign o = (a + b) > 15;
 endmodule
 
-// breadth: reports | A localparam written with an unsigned range is unsigned, so `P >= 0` is always true whatever its value (IEEE 1800-2017 6.20.2).
+// breadth: reports | A localparam written with an unsigned range is unsigned, so `P >= 0` is always true whatever its value.
 // pair: constant-written-type
 module top(output wire o);
   localparam [3:0] P = 4'd3;
@@ -185,7 +185,7 @@ module top #(parameter W = 4)(input wire [W-1:0] a, output wire o);
   end
 endmodule
 
-// breadth: reports | A part-select is unsigned (IEEE 1800-2017 11.8.1) and bounded to its slice width, so `a[3:0] > 15` is always false.
+// breadth: reports | A part-select is unsigned and bounded to its slice width, so `a[3:0] > 15` is always false.
 // pair: part-select-upper-limit
 module top(input wire [7:0] a, output wire o);
   assign o = a[3:0] > 15;
@@ -255,13 +255,13 @@ module top(input logic [3:0] x, output logic o);
   assign o = f(x) >= 0;
 endmodule
 
-// breadth: clean | A parameter with no type and no range takes the type of its value (6.20.2), so it has no declared range to compare against and is not checked.
+// breadth: clean | A parameter with no type and no range takes the type of its value, so it has no declared range to compare against and is not checked.
 // pair: constant-written-type
 module top #(parameter P = 3)(output wire o);
   assign o = P >= 0;
 endmodule
 
-// breadth: reports | A parameter written with a range is converted to that range by an override (6.20.2), so its declared upper limit holds for every instance and `P <= 15` is always true.
+// breadth: reports | A parameter written with a range is converted to that range by an override, so its declared upper limit holds for every instance and `P <= 15` is always true.
 // pair: parameter-upper-limit
 module top #(parameter [3:0] P = 4'd3)(output wire o);
   assign o = P <= 15;

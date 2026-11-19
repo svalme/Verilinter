@@ -45,9 +45,9 @@ def _connected_width(expression: object) -> int | None:
 def _origin_of(symbol: object) -> TypeOrigin | None:
     """How the type of a named constant came about, or None for a name that is not a parameter or an enum member.
 
-    A parameter or localparam with no type and no range takes the type of its final value (IEEE 1800-2017 6.20.2),
+    A parameter or localparam with no type and no range takes the type of its final value,
     which an override can change, so nobody declared its width (`FROM_VALUE`). A member of an enum with no base
-    type has the base type `int`, which the language supplies (`LANGUAGE_DEFAULT`, 6.19). Anything else with a
+    type has the base type `int`, which the language supplies (`LANGUAGE_DEFAULT`). Anything else with a
     type or a range written on it has `WRITTEN`."""
     kind = symbol.kind
     if kind == sl.SymbolKind.EnumValue:

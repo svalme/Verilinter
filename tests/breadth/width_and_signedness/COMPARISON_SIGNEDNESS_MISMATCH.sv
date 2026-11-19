@@ -183,7 +183,7 @@ module top(input wire s, input wire signed [3:0] sa, sb, output wire o);
   assign o = (s ? sa : sb) < sa;
 endmodule
 
-// breadth: reports | A part-select of a signed vector is unsigned (IEEE 1800-2017 11.8.1), so comparing it relationally with a signed operand mixes signedness.
+// breadth: reports | A part-select of a signed vector is unsigned, so comparing it relationally with a signed operand mixes signedness.
 // pair: part-select-sign
 module top(input wire signed [7:0] sa, input wire signed [3:0] sb, output wire o);
   assign o = sa[3:0] < sb;
@@ -195,7 +195,7 @@ module top(input wire [3:0] ua, output wire o);
   assign o = ua < 4'sd1;
 endmodule
 
-// breadth: reports | A sized literal without `s` (`4'd5`) is unsigned (IEEE 1800-2017 11.8.1), so the comparison is unsigned and a negative `sa` is read as a large value; its non-negative value does not make it signed.
+// breadth: reports | A sized literal without `s` (`4'd5`) is unsigned, so the comparison is unsigned and a negative `sa` is read as a large value; its non-negative value does not make it signed.
 // pair: based-literal-sign
 module top(input wire signed [3:0] sa, output wire o);
   assign o = sa < 4'd5;
@@ -285,7 +285,7 @@ module top(input logic [3:0] u, output logic o);
   assign o = signed'(u) < signed'(u);
 endmodule
 
-// breadth: reports | A parameter written with a signed type can be overridden with a negative value, so comparing it relationally with an unsigned vector mixes signedness (IEEE 1800-2017 6.20.2: an override is converted to the declared type).
+// breadth: reports | A parameter written with a signed type can be overridden with a negative value, so comparing it relationally with an unsigned vector mixes signedness (an override is converted to the declared type).
 // pair: typed-parameter-sign
 module top #(parameter int P = 3)(input wire [3:0] ua, output wire o);
   assign o = ua < P;

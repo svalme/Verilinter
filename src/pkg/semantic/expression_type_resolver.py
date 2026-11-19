@@ -4,14 +4,14 @@ A rule used to choose between the estimator and the file's width record itself, 
 policy for the cases that need one. The type resolver holds that policy once:
 
 - a name, select, concatenation, cast or call has the width slang gives it; an operator expression is typed at the
-  width its context wants, so its width stays the estimator's (IEEE 1800-2017 11.6.1);
+  width its context wants, so its width stays the estimator's;
 - the signedness of an expression other than a literal with no width of its own is the one slang gives it, because
-  the language fixes it from the operands alone (11.8.1). That holds for the right-hand side of an assignment. An
+  the language fixes it from the operands alone. That holds for the right-hand side of an assignment. An
   operator expression that is itself an operand of another operator (an operand of a comparison, say) is typed with
-  the type propagated from its sibling (11.8.2: if any operand is unsigned, all are), so only a name, select,
+  the type propagated from its sibling (if any operand is unsigned, all are), so only a name, select,
   concatenation, cast or call has its own sign there; a caller says so with `operand_of_operator`;
 - a name whose type came from its value (`parameter N = 5`) has no width of its own (the resolver drops the entry);
-  a name whose type was written, or filled in by the language (an enum with no base type is `int`, 6.19), has the width
+  a name whose type was written, or filled in by the language (an enum with no base type is `int`), has the width
   slang gives it;
 - where slang has no entry (no record, a macro expansion, a branch no instance takes) the estimator answers.
 

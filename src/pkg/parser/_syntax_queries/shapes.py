@@ -114,7 +114,7 @@ def is_reversed_indexed_part_select(raw: object) -> bool:
 
 def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> bool:
     """True if `raw` is an indexed part-select (`+:` or `-:`) whose width
-    expression violates IEEE 1800-2017 §11.5.1:
+    expression violates IEEE 1800-2017:
     - Width expression must evaluate to a positive constant integer expression (> 0).
     - Width expression cannot be non-constant (variable, wire, reg, logic, etc.)."""
     if not is_indexed_part_select(raw):

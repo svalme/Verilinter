@@ -94,13 +94,13 @@ module top(output logic [3:0] u);
   assign u = 5;
 endmodule
 
-// breadth: reports | A part-select is unsigned whatever its operand is (IEEE 1800-2017 11.8.1), so a part-select assigned to a signed target is reported.
+// breadth: reports | A part-select is unsigned whatever its operand is, so a part-select assigned to a signed target is reported.
 // pair: part-select-sign
 module top(input logic [7:0] u, output logic signed [3:0] s);
   assign s = u[3:0];
 endmodule
 
-// breadth: reports | A sum of unsigned operands is unsigned (11.8.1: the type depends on the operands only), so it assigned to a signed target is reported.
+// breadth: reports | A sum of unsigned operands is unsigned (the type depends on the operands only), so it assigned to a signed target is reported.
 // pair: arithmetic-sign
 module top(input logic [3:0] u, output logic signed [3:0] s);
   assign s = u + 4'd1;
@@ -118,7 +118,7 @@ module top(input logic signed [3:0] a, input logic signed [3:0] b, output logic 
   assign s = a + b;
 endmodule
 
-// breadth: reports | A sum of a signed and an unsigned operand is unsigned (11.8.1: any unsigned operand makes the result unsigned), so it is reported against a signed target.
+// breadth: reports | A sum of a signed and an unsigned operand is unsigned (any unsigned operand makes the result unsigned), so it is reported against a signed target.
 // pair: mixed-operand-sign
 module top(input logic signed [3:0] a, input logic [3:0] b, output logic signed [3:0] s);
   assign s = a + b;
@@ -130,7 +130,7 @@ module top(input logic signed [3:0] a, input logic [3:0] b, output logic [3:0] u
   assign u = a + b;
 endmodule
 
-// breadth: reports | A concatenation is unsigned whatever its operands are (11.8.1), so a concatenation of signed operands assigned to a signed target is reported.
+// breadth: reports | A concatenation is unsigned whatever its operands are, so a concatenation of signed operands assigned to a signed target is reported.
 // pair: concatenation-sign
 module top(input logic signed [1:0] a, input logic signed [1:0] b, output logic signed [3:0] s);
   assign s = {a, b};
@@ -142,7 +142,7 @@ module top(input logic signed [1:0] a, input logic signed [1:0] b, output logic 
   assign u = {a, b};
 endmodule
 
-// breadth: reports | A comparison result is unsigned (11.8.1), so it assigned to a signed target is reported.
+// breadth: reports | A comparison result is unsigned, so it assigned to a signed target is reported.
 // pair: comparison-result-sign
 module top(input logic [3:0] a, input logic [3:0] b, output logic signed [3:0] s);
   assign s = (a == b);
@@ -154,7 +154,7 @@ module top(input logic [3:0] a, input logic [3:0] b, output logic [3:0] u);
   assign u = (a == b);
 endmodule
 
-// breadth: clean | A conditional whose arms are both non-negative decimal literals reads the same signed or unsigned, so assigning it to an unsigned target is not a mismatch (IEEE 1800-2017 11.8.1: a decimal literal is signed, its value is the same).
+// breadth: clean | A conditional whose arms are both non-negative decimal literals reads the same signed or unsigned, so assigning it to an unsigned target is not a mismatch (a decimal literal is signed, its value is the same).
 // pair: non-negative-constant-expression
 module top(input logic c, output logic [3:0] u);
   assign u = c ? 8 : 9;

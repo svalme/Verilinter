@@ -82,7 +82,7 @@ def is_loop_condition_constantly_true(raw: object, scope: object = None) -> bool
     if kind == FOR_LOOP_STATEMENT_KIND:
         stop_expr = getattr(raw, "stopExpr", None)
         if stop_expr is None:
-            # IEEE 1800-2017 §12.7.1: omitted stopExpr defaults to 1'b1
+            # IEEE 1800-2017: omitted stopExpr defaults to 1'b1
             return True
         return _is_expression_constantly_true(stop_expr, scope=scope)
 

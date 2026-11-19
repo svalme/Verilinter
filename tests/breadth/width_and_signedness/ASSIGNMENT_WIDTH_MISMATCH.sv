@@ -126,7 +126,7 @@ module top(input int unsigned n);
   always_comb a[0][1] = n;
 endmodule
 
-// breadth: reports | An enum written with no base type has the base type `int` (IEEE 1800-2017 6.19), so its 32-bit member assigned to an 8-bit target is reported.
+// breadth: reports | An enum written with no base type has the base type `int`, so its 32-bit member assigned to an 8-bit target is reported.
 // pair: default-enum-member-width
 module top(output logic [7:0] o);
   typedef enum {D0, D1} d_t;
@@ -140,7 +140,7 @@ module top(output logic [31:0] o);
   assign o = D1;
 endmodule
 
-// breadth: reports | A compound `-=` with an operand wider than the target is the lossy direction of `o = o - a` (IEEE 1800-2017 11.4.1, 11.6.1).
+// breadth: reports | A compound `-=` with an operand wider than the target is the lossy direction of `o = o - a`.
 // pair: compound-assignment-direction
 module top(input logic clk, input logic [7:0] a, output logic [3:0] o);
   always_ff @(posedge clk) o -= a;
