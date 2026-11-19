@@ -25,6 +25,9 @@ endmodule
 
 // breadth: clean | Instance using exclusively named port connections is not reported.
 // pair: p1
+module child_two_ports (input wire a, input wire b);
+endmodule
+
 module homogeneous_named_ports (
     input wire x,
     input wire y
@@ -49,6 +52,9 @@ endmodule
 
 // breadth: clean | Instance using exclusively positional port connections is not reported.
 // pair: p2
+module child_two_ports (input wire p0, input wire p1);
+endmodule
+
 module homogeneous_ordered_ports (
     input wire x,
     input wire y
@@ -82,6 +88,10 @@ endmodule
 
 // breadth: clean | Wildcard .* port connection combined with named override is not reported.
 // pair: p3
+module // Wildcard .* with named override is not mixed style
+  child_two_ports (input wire a);
+endmodule
+
 module wildcard_with_named_ports (
     input wire a,
     input wire b
@@ -95,6 +105,10 @@ endmodule
 
 // breadth: clean | Dot-name shorthand port connection combined with standard named connection is not reported.
 // pair: p4
+module // .name shorthand alongside standard named connection is clean
+  child_two_ports (input wire a, input wire b);
+endmodule
+
 module shorthand_with_named_ports (
     input wire a,
     input wire b
@@ -138,6 +152,9 @@ module two_instances_different_styles (
 endmodule
 
 // breadth: clean | Instance with empty port connection list is not reported.
+module child_two_ports;
+endmodule
+
 module empty_instance_port_list;
   child_two_ports u_empty ();
 endmodule

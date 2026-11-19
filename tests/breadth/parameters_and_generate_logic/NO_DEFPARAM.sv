@@ -14,6 +14,9 @@ endmodule
 
 // breadth: clean | Explicit parameter override at instance site
 // pair: defparam_vs_param_inst
+module sub_cell #(parameter WIDTH = 0);
+endmodule
+
 module b_clean_param_inst;
     sub_cell #(.WIDTH(16)) u_sub ();
 endmodule

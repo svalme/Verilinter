@@ -189,8 +189,7 @@ module top(input wire signed [7:0] sa, input wire signed [3:0] sb, output wire o
   assign o = sa[3:0] < sb;
 endmodule
 
-// breadth: gap | A non-negative sized signed literal (4'sd1) has the same value signed or unsigned, so it should be skipped like an unsized literal; the rule still reports it.
-// expect: 0
+// breadth: overreport | A non-negative sized signed literal (4'sd1) has the same value signed or unsigned, so it should be skipped like an unsized literal; the rule still reports it.
 module top(input wire [3:0] ua, output wire o);
   assign o = ua < 4'sd1;
 endmodule

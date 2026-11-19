@@ -103,8 +103,7 @@ module top(output logic o);
   assign o = 1'b0;
 endmodule
 
-// breadth: gap | A wildcard port connection (.*) connects a matching input port without an identifier node in the instance, so the signal in the parent is still reported as unused.
-// expect: 0
+// breadth: overreport | A wildcard port connection (.*) connects a matching input port without an identifier node in the instance, so the signal in the parent is still reported as unused.
 module sub(input logic a, output logic y);
   assign y = a;
 endmodule

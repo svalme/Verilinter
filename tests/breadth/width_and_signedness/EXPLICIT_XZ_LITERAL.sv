@@ -122,8 +122,7 @@ module top(input logic [3:0] a, input logic [3:0] b, output logic [3:0] o);
   end
 endmodule
 
-// breadth: gap | The z of an enable-guarded tri-state driver releases the net and is synthesizable, but the rule reports it as an unsynthesizable value.
-// expect: 0
+// breadth: overreport | The z of an enable-guarded tri-state driver releases the net and is synthesizable, but the rule reports it as an unsynthesizable value.
 module top(input logic d, input logic en, output wire o);
   assign o = en ? d : 1'bz;
 endmodule

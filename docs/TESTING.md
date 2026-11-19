@@ -81,9 +81,10 @@ Each rule has one breadth file, `tests/breadth/<rule category>/<RULE_CODE>.sv`, 
 
 - `// breadth: reports | <what the rule must catch>`: a miss means the rule is too narrow.
 - `// breadth: clean | <what the rule must not report>`: a finding means the rule is too broad.
-- `// breadth: gap | <a known miss>`: a strict expected failure. Without `// expect:` it is a breadth case the rule should catch but does not yet; promote it to `reports` when the rule catches it. With `// expect: 0` it is one the rule should not report but still does (too broad); promote it to `clean` when the rule stops reporting it.
+- `// breadth: gap | <a known miss>`: a strict expected failure. It is a breadth case the rule should catch but does not yet; promote it to `reports` when the rule catches it. A `gap` expects at least one finding.
+- `// breadth: overreport | <a known over-report>`: a strict expected failure. It is a breadth case the rule should not report but still does (too broad, a fault in the rule); promote it to `clean` when the rule stops reporting it.
 - `// pair: <name>` on one `reports` and one `clean` breadth case ties a boundary: the two differ in the one detail that decides the outcome.
-- `// expect: N` gives the number of findings of the rule (default 1 for `reports` and `gap`, 0 for `clean`; `// expect: 0` on a `gap` marks a too-broad miss).
+- `// expect: N` gives the number of findings of the rule (default 1 for `reports` and `gap`, 0 for `clean` and `overreport`).
 
 `tests/breadth/test_rule_breadth.py` runs them; `tests/meta/test_breadth_coverage.py` requires every rule to have a file with at least one `reports` and one `clean` breadth case, in its category folder. `tests/breadth/RULE_BREADTH_STATUS.txt` lists every rule with `yes` or `no` for whether it has a breadth file, and the meta test checks each line against the files; a `no` only becomes `yes`, so a new rule is listed as `yes` together with its breadth cases. The table below gives the case counts of the rules that have a file. When a fix or a verdict shows a case the catalog lacks (a false positive, a missed defect), add it to the rule's file in the same change.
 
@@ -116,180 +117,180 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `unused_and_dead_code` | 4 | 4 | 0 |
 | `width_and_signedness` | 14 | 14 | 0 |
 
-| Rule | Category | `reports` | `clean` | `gap` | Pairs |
-|---|---|---|---|---|---|
-| `CONSTANT_INDEX_OUT_OF_RANGE` | `arrays_and_indexing` | 4 | 3 | 1 | 1 |
-| `INDEXED_PART_SELECT_WIDTH` | `arrays_and_indexing` | 7 | 7 | 0 | 6 |
-| `NO_ASSOCIATIVE_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 1 |
-| `NO_DYNAMIC_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 1 |
-| `NO_QUEUE` | `arrays_and_indexing` | 3 | 4 | 0 | 1 |
-| `REVERSED_INDEXED_PART_SELECT` | `arrays_and_indexing` | 5 | 9 | 0 | 5 |
-| `NO_ASSERTION_CONTROL_TASK` | `assertions_and_verification` | 3 | 3 | 0 | 1 |
-| `NO_CHECKER_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `NO_CONCURRENT_ASSERTION` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `NO_COVERGROUP_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `NO_EXPECT_RESTRICT_PROPERTY` | `assertions_and_verification` | 3 | 3 | 0 | 1 |
-| `NO_IMMEDIATE_ASSERTION` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `NO_PROPERTY_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `NO_RANDSEQUENCE` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `NO_SEQUENCE_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 1 |
-| `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 4 |
-| `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 4 |
-| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 7 | 0 | 4 |
-| `COMBINATIONAL_LOOP` | `combinational_logic` | 3 | 3 | 0 | 2 |
-| `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 1 |
-| `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 6 | 7 | 0 | 5 |
-| `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 1 |
-| `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 5 | 7 | 0 | 5 |
-| `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 2 | 3 | 0 | 1 |
-| `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 6 | 6 | 0 | 4 |
-| `NO_PRIMITIVE_DECLARATION` | `combinational_logic` | 3 | 4 | 0 | 1 |
-| `NO_SELF_ASSIGNMENT` | `combinational_logic` | 3 | 2 | 0 | 1 |
-| `NO_SWITCH_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 1 |
-| `NO_TRANIF_RTRANIF` | `combinational_logic` | 3 | 3 | 0 | 1 |
-| `NO_TRAN_RTRAN` | `combinational_logic` | 3 | 3 | 0 | 1 |
-| `READ_BEFORE_WRITE` | `combinational_logic` | 2 | 4 | 0 | 1 |
-| `CASEX_CASEZ_WILDCARD_CASE_ITEM` | `conditional_and_case_statements` | 5 | 6 | 0 | 4 |
-| `CASE_OVERLAPPING_ITEMS` | `conditional_and_case_statements` | 5 | 6 | 1 | 4 |
-| `CONDITIONAL_CONSTANT_EXPRESSION` | `conditional_and_case_statements` | 6 | 6 | 0 | 4 |
-| `DEFAULT_CASE` | `conditional_and_case_statements` | 4 | 7 | 0 | 4 |
-| `NO_CASEX_CASEZ` | `conditional_and_case_statements` | 3 | 3 | 0 | 1 |
-| `NO_CASE_INSIDE` | `conditional_and_case_statements` | 3 | 3 | 0 | 1 |
-| `NO_DEFAULT_CASE_STATEMENT` | `conditional_and_case_statements` | 5 | 7 | 0 | 5 |
-| `NO_DUPLICATE_CASE_ITEM` | `conditional_and_case_statements` | 6 | 6 | 0 | 5 |
-| `NO_FULL_PARALLEL_CASE` | `conditional_and_case_statements` | 4 | 6 | 0 | 4 |
-| `NO_INSIDE_OPERATOR` | `conditional_and_case_statements` | 3 | 3 | 0 | 1 |
-| `NO_PRIORITY_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 1 |
-| `NO_UNIQUE0_CASE` | `conditional_and_case_statements` | 3 | 3 | 0 | 1 |
-| `NO_UNIQUE0_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 1 |
-| `NO_UNIQUE_IF` | `conditional_and_case_statements` | 4 | 2 | 0 | 1 |
-| `NO_UNIQUE_PRIORITY_CASE` | `conditional_and_case_statements` | 5 | 4 | 0 | 3 |
-| `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 4 |
-| `EXTRA_ORDERED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 4 |
-| `INSTANCE_OUTPUT_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 5 |
-| `MULTIPLE_INSTANCE_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 5 |
-| `NO_ALIAS_STATEMENT` | `connectivity_and_hierarchy` | 4 | 3 | 0 | 1 |
-| `NO_BIND_DIRECTIVE` | `connectivity_and_hierarchy` | 4 | 3 | 0 | 1 |
-| `NO_DUPLICATE_NAMED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 4 |
-| `NO_INOUT_INTERNAL` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 4 |
-| `NO_INPUT_PORT_WRITE` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 4 |
-| `NO_MIXED_PORT_CONNECTION_STYLE` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 4 |
-| `NO_ORDERED_PORT_CONNECTIONS` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 1 |
-| `NO_UNCONNECTED_INSTANCE_PORTS` | `connectivity_and_hierarchy` | 8 | 6 | 3 | 3 |
-| `NO_UNDRIVEN_OUTPUT_PORT` | `connectivity_and_hierarchy` | 5 | 12 | 1 | 3 |
-| `NO_UNDRIVEN_SIGNAL` | `connectivity_and_hierarchy` | 3 | 3 | 0 | 0 |
-| `NO_WILDCARD_PORT_CONNECTION` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 1 |
-| `NULLPORT` | `connectivity_and_hierarchy` | 6 | 6 | 0 | 4 |
-| `UNDEFINED_MODULE` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 5 |
-| `UNDRIVEN_SUBROUTINE_OUTPUT` | `connectivity_and_hierarchy` | 5 | 10 | 0 | 4 |
-| `UNDRIVEN_TRISTATE_SIGNAL` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 4 |
-| `UNKNOWN_NAMED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 6 | 6 | 0 | 4 |
-| `UNREAD_INSTANCE_OUTPUT` | `connectivity_and_hierarchy` | 6 | 9 | 3 | 2 |
-| `NO_CHANDLE_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 1 |
-| `NO_IMPLICIT_NET` | `declarations_and_types` | 3 | 3 | 0 | 1 |
-| `NO_IMPLICIT_REAL_CONVERSION` | `declarations_and_types` | 4 | 6 | 0 | 4 |
-| `NO_REAL_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 1 |
-| `NO_STRING_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 1 |
-| `NO_SUPPLY0_SUPPLY1` | `declarations_and_types` | 3 | 3 | 0 | 1 |
-| `NO_TRIREG` | `declarations_and_types` | 3 | 3 | 0 | 1 |
-| `NO_UWIRE` | `declarations_and_types` | 3 | 3 | 0 | 1 |
-| `NO_WAND_WOR` | `declarations_and_types` | 3 | 3 | 0 | 1 |
-| `REDECLARED_VARIABLE` | `declarations_and_types` | 3 | 3 | 0 | 1 |
-| `UNDECLARED_VARIABLE` | `declarations_and_types` | 3 | 6 | 1 | 2 |
-| `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 4 | 6 | 0 | 4 |
-| `MISSING_STATE_REGISTER_RESET` | `fsms` | 4 | 6 | 0 | 4 |
-| `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 4 |
-| `NO_ALWAYS_LATCH` | `latches` | 4 | 2 | 0 | 1 |
-| `NO_LATCH_IN_ALWAYS_LATCH` | `latches` | 5 | 6 | 0 | 4 |
-| `DEEPLY_NESTED_BLOCK` | `maintainability_and_complexity` | 4 | 6 | 0 | 4 |
-| `EMPTY_CONDITIONAL_BRANCH` | `maintainability_and_complexity` | 3 | 2 | 0 | 1 |
-| `INFINITELOOP` | `maintainability_and_complexity` | 6 | 6 | 0 | 5 |
-| `NO_ELSE_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 4 | 6 | 1 | 4 |
-| `NO_IF_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 4 | 6 | 0 | 4 |
-| `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 4 | 6 | 0 | 4 |
-| `INSTANCE_NAME_PREFIX` | `naming_and_style` | 5 | 5 | 1 | 5 |
-| `MODULE_FILENAME_MISMATCH` | `naming_and_style` | 4 | 6 | 0 | 4 |
-| `MODULE_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 4 |
-| `PARAMETER_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 4 |
-| `PORT_DIRECTION_SUFFIX` | `naming_and_style` | 5 | 6 | 0 | 5 |
-| `RESET_SIGNAL_NAMING` | `naming_and_style` | 4 | 5 | 1 | 3 |
-| `SIGNAL_NAME_CASING` | `naming_and_style` | 5 | 6 | 0 | 5 |
-| `SYSTEM_TASK_NAME_SHADOWING` | `naming_and_style` | 6 | 7 | 0 | 6 |
-| `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 7 | 0 | 4 |
-| `DIVISION_BY_ZERO_CONSTANT` | `operators_and_expressions` | 6 | 8 | 2 | 6 |
-| `SELF_COMPARISON` | `operators_and_expressions` | 6 | 6 | 0 | 4 |
-| `XZ_EQUALITY_COMPARISON` | `operators_and_expressions` | 5 | 9 | 0 | 5 |
-| `DUPLICATE_GENERATE_BLOCK_LABEL` | `parameters_and_generate_logic` | 8 | 12 | 1 | 4 |
-| `MISSING_GENERATE_BLOCK_LABEL` | `parameters_and_generate_logic` | 5 | 7 | 0 | 5 |
-| `NO_CASE_GENERATE` | `parameters_and_generate_logic` | 4 | 3 | 0 | 1 |
-| `NO_DEFPARAM` | `parameters_and_generate_logic` | 4 | 2 | 0 | 1 |
-| `NO_DUPLICATE_NAMED_PARAMETER_OVERRIDE` | `parameters_and_generate_logic` | 4 | 6 | 0 | 4 |
-| `NO_GENERATE_FOR` | `parameters_and_generate_logic` | 4 | 3 | 0 | 1 |
-| `NO_IF_GENERATE` | `parameters_and_generate_logic` | 4 | 3 | 0 | 1 |
-| `NO_MIXED_PARAMETER_OVERRIDE_STYLE` | `parameters_and_generate_logic` | 4 | 6 | 0 | 4 |
-| `NO_ORDERED_PARAMETER_OVERRIDES` | `parameters_and_generate_logic` | 4 | 2 | 0 | 1 |
-| `UNKNOWN_NAMED_PARAMETER_OVERRIDE` | `parameters_and_generate_logic` | 4 | 5 | 1 | 4 |
-| `MULTI_CLOCK_PROCEDURAL_BLOCK` | `sequential_logic` | 5 | 6 | 0 | 4 |
-| `NO_ALWAYS_FF` | `sequential_logic` | 4 | 2 | 0 | 1 |
-| `NO_BLOCKING_SEQUENTIAL` | `sequential_logic` | 6 | 6 | 0 | 4 |
-| `NO_MULTIPLE_NONBLOCKING_WRITES` | `sequential_logic` | 6 | 6 | 0 | 4 |
-| `MISSING_TIMESCALE_DIRECTIVE` | `simulation_vs_synthesis` | 3 | 5 | 0 | 3 |
-| `NO_ASSIGN_DEASSIGN` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_CLASS_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_CLOCKING_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_CONFIG_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_DELAY_CONTROL` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_DISABLE_STATEMENT` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_DISPLAY_SYSTEM_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_DO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_DPI_IMPORT_EXPORT` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_EVENT_TRIGGER` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_FILE_IO_SYSTEM_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_FINAL_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_FORCE_RELEASE` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_FOREACH_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_FOREVER_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_FORK_JOIN` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_FOR_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_FUNCTION_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_INITIAL_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_INTERFACE_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_LET_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_MODPORT_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_PACKAGE_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_PLUSARGS_SYSTEM_FUNCTION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_PROGRAM_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_RANDOM_SYSTEM_FUNCTION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_REPEAT_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_SIMULATION_CONTROL_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_SPECIFY_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_TASK_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_TIME_SYSTEM_FUNCTION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_VCD_DUMP_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_VIRTUAL_INTERFACE` | `simulation_vs_synthesis` | 4 | 3 | 0 | 1 |
-| `NO_WAIT_STATEMENT` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `NO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 1 |
-| `PROCASSINIT` | `simulation_vs_synthesis` | 7 | 14 | 0 | 5 |
-| `DUPLICATE_MODULE` | `syntax_and_structure` | 4 | 6 | 0 | 4 |
-| `ONE_MODULE_PER_FILE` | `syntax_and_structure` | 4 | 6 | 0 | 4 |
-| `NO_UNUSED_PARAMETER` | `unused_and_dead_code` | 6 | 10 | 1 | 3 |
-| `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 4 | 9 | 0 | 3 |
-| `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 3 |
-| `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 1 | 13 |
-| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 30 | 17 | 5 | 14 |
-| `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 15 | 0 | 11 |
-| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 33 | 22 | 2 | 16 |
-| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 15 | 14 | 0 | 10 |
-| `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 17 |
-| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 25 | 24 | 2 | 18 |
-| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 25 |
-| `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 1 | 5 |
-| `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 4 |
-| `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 4 |
-| `PORT_CONNECTION_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 9 | 5 | 2 | 3 |
-| `PORT_CONNECTION_WIDTH_MISMATCH` | `width_and_signedness` | 7 | 8 | 0 | 5 |
-| `PORT_CONNECTION_WIDTH_UNKNOWN` | `width_and_signedness` | 2 | 11 | 0 | 2 |
-| `SHIFT_AMOUNT_OUT_OF_RANGE` | `width_and_signedness` | 26 | 21 | 3 | 18 |
+| Rule | Category | `reports` | `clean` | `gap` | `overreport` | Pairs |
+|---|---|---|---|---|---|---|
+| `CONSTANT_INDEX_OUT_OF_RANGE` | `arrays_and_indexing` | 4 | 3 | 1 | 0 | 1 |
+| `INDEXED_PART_SELECT_WIDTH` | `arrays_and_indexing` | 7 | 7 | 0 | 0 | 6 |
+| `NO_ASSOCIATIVE_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 0 | 1 |
+| `NO_DYNAMIC_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 0 | 1 |
+| `NO_QUEUE` | `arrays_and_indexing` | 3 | 4 | 0 | 0 | 1 |
+| `REVERSED_INDEXED_PART_SELECT` | `arrays_and_indexing` | 5 | 9 | 0 | 0 | 5 |
+| `NO_ASSERTION_CONTROL_TASK` | `assertions_and_verification` | 3 | 3 | 0 | 0 | 1 |
+| `NO_CHECKER_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `NO_CONCURRENT_ASSERTION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `NO_COVERGROUP_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `NO_EXPECT_RESTRICT_PROPERTY` | `assertions_and_verification` | 3 | 3 | 0 | 0 | 1 |
+| `NO_IMMEDIATE_ASSERTION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `NO_PROPERTY_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `NO_RANDSEQUENCE` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `NO_SEQUENCE_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
+| `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 0 | 4 |
+| `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
+| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 7 | 0 | 0 | 4 |
+| `COMBINATIONAL_LOOP` | `combinational_logic` | 3 | 3 | 0 | 0 | 2 |
+| `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
+| `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 6 | 7 | 0 | 0 | 5 |
+| `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 0 | 1 |
+| `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 5 | 7 | 0 | 0 | 5 |
+| `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 2 | 3 | 0 | 0 | 1 |
+| `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 6 | 6 | 0 | 0 | 4 |
+| `NO_PRIMITIVE_DECLARATION` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
+| `NO_SELF_ASSIGNMENT` | `combinational_logic` | 3 | 2 | 0 | 0 | 1 |
+| `NO_SWITCH_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
+| `NO_TRANIF_RTRANIF` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
+| `NO_TRAN_RTRAN` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
+| `READ_BEFORE_WRITE` | `combinational_logic` | 2 | 4 | 0 | 0 | 1 |
+| `CASEX_CASEZ_WILDCARD_CASE_ITEM` | `conditional_and_case_statements` | 5 | 6 | 0 | 0 | 4 |
+| `CASE_OVERLAPPING_ITEMS` | `conditional_and_case_statements` | 5 | 6 | 1 | 0 | 4 |
+| `CONDITIONAL_CONSTANT_EXPRESSION` | `conditional_and_case_statements` | 6 | 6 | 0 | 0 | 4 |
+| `DEFAULT_CASE` | `conditional_and_case_statements` | 4 | 7 | 0 | 0 | 4 |
+| `NO_CASEX_CASEZ` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_CASE_INSIDE` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_DEFAULT_CASE_STATEMENT` | `conditional_and_case_statements` | 5 | 7 | 0 | 0 | 5 |
+| `NO_DUPLICATE_CASE_ITEM` | `conditional_and_case_statements` | 6 | 6 | 0 | 0 | 5 |
+| `NO_FULL_PARALLEL_CASE` | `conditional_and_case_statements` | 4 | 6 | 0 | 0 | 4 |
+| `NO_INSIDE_OPERATOR` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_PRIORITY_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_UNIQUE0_CASE` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_UNIQUE0_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_UNIQUE_IF` | `conditional_and_case_statements` | 4 | 2 | 0 | 0 | 1 |
+| `NO_UNIQUE_PRIORITY_CASE` | `conditional_and_case_statements` | 5 | 4 | 0 | 0 | 3 |
+| `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 0 | 4 |
+| `EXTRA_ORDERED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
+| `INSTANCE_OUTPUT_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |
+| `MULTIPLE_INSTANCE_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |
+| `NO_ALIAS_STATEMENT` | `connectivity_and_hierarchy` | 4 | 3 | 0 | 0 | 1 |
+| `NO_BIND_DIRECTIVE` | `connectivity_and_hierarchy` | 4 | 3 | 0 | 0 | 1 |
+| `NO_DUPLICATE_NAMED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
+| `NO_INOUT_INTERNAL` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 0 | 4 |
+| `NO_INPUT_PORT_WRITE` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 4 |
+| `NO_MIXED_PORT_CONNECTION_STYLE` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 0 | 4 |
+| `NO_ORDERED_PORT_CONNECTIONS` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 0 | 1 |
+| `NO_UNCONNECTED_INSTANCE_PORTS` | `connectivity_and_hierarchy` | 8 | 6 | 2 | 1 | 3 |
+| `NO_UNDRIVEN_OUTPUT_PORT` | `connectivity_and_hierarchy` | 5 | 12 | 1 | 0 | 3 |
+| `NO_UNDRIVEN_SIGNAL` | `connectivity_and_hierarchy` | 3 | 3 | 0 | 0 | 0 |
+| `NO_WILDCARD_PORT_CONNECTION` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 0 | 1 |
+| `NULLPORT` | `connectivity_and_hierarchy` | 6 | 6 | 0 | 0 | 4 |
+| `UNDEFINED_MODULE` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |
+| `UNDRIVEN_SUBROUTINE_OUTPUT` | `connectivity_and_hierarchy` | 5 | 10 | 0 | 0 | 4 |
+| `UNDRIVEN_TRISTATE_SIGNAL` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
+| `UNKNOWN_NAMED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 6 | 6 | 0 | 0 | 4 |
+| `UNREAD_INSTANCE_OUTPUT` | `connectivity_and_hierarchy` | 6 | 9 | 3 | 0 | 2 |
+| `NO_CHANDLE_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 0 | 1 |
+| `NO_IMPLICIT_NET` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
+| `NO_IMPLICIT_REAL_CONVERSION` | `declarations_and_types` | 4 | 6 | 0 | 0 | 4 |
+| `NO_REAL_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 0 | 1 |
+| `NO_STRING_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 0 | 1 |
+| `NO_SUPPLY0_SUPPLY1` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
+| `NO_TRIREG` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
+| `NO_UWIRE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
+| `NO_WAND_WOR` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
+| `REDECLARED_VARIABLE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
+| `UNDECLARED_VARIABLE` | `declarations_and_types` | 3 | 6 | 1 | 0 | 2 |
+| `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 4 | 6 | 0 | 0 | 4 |
+| `MISSING_STATE_REGISTER_RESET` | `fsms` | 4 | 6 | 0 | 0 | 4 |
+| `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 0 | 4 |
+| `NO_ALWAYS_LATCH` | `latches` | 4 | 2 | 0 | 0 | 1 |
+| `NO_LATCH_IN_ALWAYS_LATCH` | `latches` | 5 | 6 | 0 | 0 | 4 |
+| `DEEPLY_NESTED_BLOCK` | `maintainability_and_complexity` | 4 | 6 | 0 | 0 | 4 |
+| `EMPTY_CONDITIONAL_BRANCH` | `maintainability_and_complexity` | 3 | 2 | 0 | 0 | 1 |
+| `INFINITELOOP` | `maintainability_and_complexity` | 6 | 6 | 0 | 0 | 5 |
+| `NO_ELSE_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 4 | 6 | 0 | 1 | 4 |
+| `NO_IF_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 4 | 6 | 0 | 0 | 4 |
+| `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
+| `INSTANCE_NAME_PREFIX` | `naming_and_style` | 5 | 5 | 0 | 1 | 5 |
+| `MODULE_FILENAME_MISMATCH` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
+| `MODULE_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
+| `PARAMETER_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
+| `PORT_DIRECTION_SUFFIX` | `naming_and_style` | 5 | 6 | 0 | 0 | 5 |
+| `RESET_SIGNAL_NAMING` | `naming_and_style` | 4 | 5 | 0 | 1 | 3 |
+| `SIGNAL_NAME_CASING` | `naming_and_style` | 5 | 6 | 0 | 0 | 5 |
+| `SYSTEM_TASK_NAME_SHADOWING` | `naming_and_style` | 6 | 7 | 0 | 0 | 6 |
+| `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 7 | 0 | 0 | 4 |
+| `DIVISION_BY_ZERO_CONSTANT` | `operators_and_expressions` | 6 | 8 | 2 | 0 | 6 |
+| `SELF_COMPARISON` | `operators_and_expressions` | 6 | 6 | 0 | 0 | 4 |
+| `XZ_EQUALITY_COMPARISON` | `operators_and_expressions` | 5 | 9 | 0 | 0 | 5 |
+| `DUPLICATE_GENERATE_BLOCK_LABEL` | `parameters_and_generate_logic` | 8 | 12 | 1 | 0 | 4 |
+| `MISSING_GENERATE_BLOCK_LABEL` | `parameters_and_generate_logic` | 5 | 7 | 0 | 0 | 5 |
+| `NO_CASE_GENERATE` | `parameters_and_generate_logic` | 4 | 3 | 0 | 0 | 1 |
+| `NO_DEFPARAM` | `parameters_and_generate_logic` | 4 | 2 | 0 | 0 | 1 |
+| `NO_DUPLICATE_NAMED_PARAMETER_OVERRIDE` | `parameters_and_generate_logic` | 4 | 6 | 0 | 0 | 4 |
+| `NO_GENERATE_FOR` | `parameters_and_generate_logic` | 4 | 3 | 0 | 0 | 1 |
+| `NO_IF_GENERATE` | `parameters_and_generate_logic` | 4 | 3 | 0 | 0 | 1 |
+| `NO_MIXED_PARAMETER_OVERRIDE_STYLE` | `parameters_and_generate_logic` | 4 | 6 | 0 | 0 | 4 |
+| `NO_ORDERED_PARAMETER_OVERRIDES` | `parameters_and_generate_logic` | 4 | 2 | 0 | 0 | 1 |
+| `UNKNOWN_NAMED_PARAMETER_OVERRIDE` | `parameters_and_generate_logic` | 4 | 5 | 1 | 0 | 4 |
+| `MULTI_CLOCK_PROCEDURAL_BLOCK` | `sequential_logic` | 5 | 6 | 0 | 0 | 4 |
+| `NO_ALWAYS_FF` | `sequential_logic` | 4 | 2 | 0 | 0 | 1 |
+| `NO_BLOCKING_SEQUENTIAL` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
+| `NO_MULTIPLE_NONBLOCKING_WRITES` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
+| `MISSING_TIMESCALE_DIRECTIVE` | `simulation_vs_synthesis` | 3 | 5 | 0 | 0 | 3 |
+| `NO_ASSIGN_DEASSIGN` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_CLASS_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_CLOCKING_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_CONFIG_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_DELAY_CONTROL` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_DISABLE_STATEMENT` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_DISPLAY_SYSTEM_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_DO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_DPI_IMPORT_EXPORT` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_EVENT_TRIGGER` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_FILE_IO_SYSTEM_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_FINAL_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_FORCE_RELEASE` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_FOREACH_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_FOREVER_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_FORK_JOIN` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_FOR_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_FUNCTION_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_INITIAL_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_INTERFACE_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_LET_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_MODPORT_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_PACKAGE_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_PLUSARGS_SYSTEM_FUNCTION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_PROGRAM_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_RANDOM_SYSTEM_FUNCTION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_REPEAT_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_SIMULATION_CONTROL_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_SPECIFY_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_TASK_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_TIME_SYSTEM_FUNCTION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_VCD_DUMP_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_VIRTUAL_INTERFACE` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_WAIT_STATEMENT` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `PROCASSINIT` | `simulation_vs_synthesis` | 7 | 14 | 0 | 0 | 5 |
+| `DUPLICATE_MODULE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |
+| `ONE_MODULE_PER_FILE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |
+| `NO_UNUSED_PARAMETER` | `unused_and_dead_code` | 6 | 10 | 1 | 0 | 3 |
+| `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 4 | 9 | 0 | 0 | 3 |
+| `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 0 | 3 |
+| `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 0 | 1 | 13 |
+| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 30 | 17 | 4 | 1 | 14 |
+| `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 15 | 0 | 0 | 11 |
+| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 33 | 22 | 1 | 1 | 16 |
+| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 15 | 14 | 0 | 0 | 10 |
+| `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 0 | 17 |
+| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 25 | 24 | 1 | 1 | 18 |
+| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 0 | 25 |
+| `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 0 | 1 | 5 |
+| `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 0 | 4 |
+| `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 0 | 4 |
+| `PORT_CONNECTION_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 9 | 5 | 2 | 0 | 3 |
+| `PORT_CONNECTION_WIDTH_MISMATCH` | `width_and_signedness` | 7 | 8 | 0 | 0 | 5 |
+| `PORT_CONNECTION_WIDTH_UNKNOWN` | `width_and_signedness` | 2 | 11 | 0 | 0 | 2 |
+| `SHIFT_AMOUNT_OUT_OF_RANGE` | `width_and_signedness` | 26 | 21 | 1 | 2 | 18 |
 
 <!-- END BREADTH COVERAGE -->
 

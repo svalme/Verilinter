@@ -44,11 +44,11 @@ def render_coverage_block() -> str:
              "| Category | Rules | With breadth cases | Without a breadth file |", "|---|---|---|---|"]
     for category in sorted(totals):
         lines.append(f"| `{category}` | {totals[category]} | {covered[category]} | {totals[category] - covered[category]} |")
-    lines += ["", "| Rule | Category | `reports` | `clean` | `gap` | Pairs |", "|---|---|---|---|---|---|"]
+    lines += ["", "| Rule | Category | `reports` | `clean` | `gap` | `overreport` | Pairs |", "|---|---|---|---|---|---|---|"]
     for code in sorted(with_breadth, key=lambda c: (registered.get(c, ""), c)):
         breadth_cases = with_breadth[code]
         kinds = Counter(c.kind for c in breadth_cases)
         pairs = len({c.pair for c in breadth_cases if c.pair})
-        lines.append(f"| `{code}` | `{registered.get(code, '?')}` | {kinds['reports']} | {kinds['clean']} | {kinds['gap']} | {pairs} |")
+        lines.append(f"| `{code}` | `{registered.get(code, '?')}` | {kinds['reports']} | {kinds['clean']} | {kinds['gap']} | {kinds['overreport']} | {pairs} |")
     lines += ["", END_MARKER]
     return "\n".join(lines)

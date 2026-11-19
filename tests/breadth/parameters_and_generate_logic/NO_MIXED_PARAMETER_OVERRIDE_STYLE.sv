@@ -22,6 +22,9 @@ endmodule
 
 // breadth: clean | Parameter override using exclusively named overrides is not reported.
 // pair: p1
+module child_params_two #(parameter WIDTH = 0, parameter DEPTH = 0);
+endmodule
+
 module homogeneous_named_overrides;
   child_params_two #(
       .WIDTH(8),
@@ -40,6 +43,9 @@ endmodule
 
 // breadth: clean | Parameter override using exclusively positional overrides is not reported.
 // pair: p2
+module child_params_two #(parameter P0 = 0, parameter P1 = 0);
+endmodule
+
 module homogeneous_ordered_overrides;
   child_params_two #(
       8,
@@ -66,6 +72,9 @@ endmodule
 
 // breadth: clean | Single named parameter override is not reported.
 // pair: p3
+module child_params_two #(parameter WIDTH = 0);
+endmodule
+
 module single_named_override_clean;
   child_params_two #(
       .WIDTH(8)
@@ -89,6 +98,9 @@ endmodule
 
 // breadth: clean | Single positional parameter override is not reported.
 // pair: p4
+module child_params_two #(parameter P0 = 0);
+endmodule
+
 module single_ordered_override_clean;
   child_params_two #(
       8
@@ -96,11 +108,17 @@ module single_ordered_override_clean;
 endmodule
 
 // breadth: clean | Explicit empty parameter override is not reported.
+module child_params_two;
+endmodule
+
 module empty_override_clean;
   child_params_two #() u_child ();
 endmodule
 
 // breadth: clean | Module instantiation with default parameter values is not reported.
+module child_params_two;
+endmodule
+
 module default_parameters_clean;
   child_params_two u_child ();
 endmodule

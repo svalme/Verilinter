@@ -201,14 +201,12 @@ module top(input wire [3:0] a, output wire [7:0] o);
   assign o = {a << 4, 4'b0};
 endmodule
 
-// breadth: gap | A left shift is sized by its context: the operand is extended to the wider target before it is shifted, so a shift by the operand's own width moves bits into the extra width and loses nothing; the rule still reports it.
-// expect: 0
+// breadth: overreport | A left shift is sized by its context: the operand is extended to the wider target before it is shifted, so a shift by the operand's own width moves bits into the extra width and loses nothing; the rule still reports it.
 module top(input wire [3:0] a, output wire [7:0] o);
   assign o = a << 4;
 endmodule
 
-// breadth: gap | The same context sizing applies when the shift is an operand of a comparison with a wider vector; the rule still reports it.
-// expect: 0
+// breadth: overreport | The same context sizing applies when the shift is an operand of a comparison with a wider vector; the rule still reports it.
 module top(input wire [3:0] a, input wire [7:0] b, output wire o);
   assign o = (a << 4) == b;
 endmodule

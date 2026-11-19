@@ -11,7 +11,7 @@ from src.pkg.engine import analyze
 
 from src.pkg.parser.parse import text_uses_default_nettype_none
 from tests.support.lint_harness import LintCaseFile, run_inline_lint_case_spec
-from tests.support.breadth_catalog import all_breadth_cases, parse_breadth_cases, KINDS
+from tests.support.breadth_catalog import all_breadth_cases, parse_breadth_cases, KINDS, KNOWN_FAULT_KINDS
 
 BREADTH_CASES = all_breadth_cases()
 
@@ -38,7 +38,7 @@ def _count(breadth, tmp_path: Path) -> int:
     return sum(1 for d in result.diagnostics if d["code"] == breadth.rule)
 
 
-@pytest.mark.parametrize("breadth", [s for s in BREADTH_CASES if s.kind != "gap"], ids=lambda s: s.id)
+@pytest.mark.parametrize("breadth", [s for s in BREADTH_CASES if s.kind not in KNOWN_FAULT_KINDS], ids=lambda s: s.id)
 def test_case(breadth, tmp_path: Path) -> None:
     found = _count(breadth, tmp_path)
     assert found == breadth.expect, (
@@ -47,8 +47,8 @@ def test_case(breadth, tmp_path: Path) -> None:
     )
 
 
-@pytest.mark.parametrize("breadth", [s for s in BREADTH_CASES if s.kind == "gap"], ids=lambda s: s.id)
-@pytest.mark.xfail(strict=True, reason="known gap: promote this breadth case to `reports` (or `clean`, when it expects 0) once the rule behaves as expected")
+@pytest.mark.parametrize("breadth", [s for s in BREADTH_CASES if s.kind in KNOWN_FAULT_KINDS], ids=lambda s: s.id)
+@pytest.mark.xfail(strict=True, reason="known fault: promote this breadth case to `reports` (a gap) or `clean` (an overreport) once the rule behaves as expected")
 def test_known_gap(breadth, tmp_path: Path) -> None:
     assert _count(breadth, tmp_path) == breadth.expect
 

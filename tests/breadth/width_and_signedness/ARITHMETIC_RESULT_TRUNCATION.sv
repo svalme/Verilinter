@@ -178,8 +178,7 @@ module top(input wire [3:0] a = 4'd15 * 4'd15, output wire [3:0] o);
   assign o = a;
 endmodule
 
-// breadth: gap | A constant product whose value fits the port (4'd2 * 4'd3 is 6) loses nothing, but the rule reports it from the operand widths alone.
-// expect: 0
+// breadth: overreport | A constant product whose value fits the port (4'd2 * 4'd3 is 6) loses nothing, but the rule reports it from the operand widths alone.
 module top(input wire [3:0] a = 4'd2 * 4'd3, output wire [3:0] o);
   assign o = a;
 endmodule

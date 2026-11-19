@@ -5,19 +5,22 @@ the next marker:
 
     // breadth: reports | one sentence on what the rule must catch
     // breadth: clean | one sentence on what the rule must not report (the rule would be too broad)
-    // breadth: gap | a known miss: the rule should report it but does not yet (too narrow), or with `// expect: 0`
-    //                the rule should stay quiet but still reports it (too broad); strict xfail
+    // breadth: gap | a known miss: the rule should report it but does not yet (too narrow); strict xfail
+    // breadth: overreport | a known over-report: the rule should stay quiet (or report fewer findings) but still
+    //                       reports it (too broad), a fault in the rule; strict xfail
 
 Optional lines directly under the marker: `// pair: <name>` ties a `reports` breadth case to the `clean` breadth case that
 differs from it in the one detail that decides the outcome (a boundary), and `// expect: N` gives the number of
-findings of the rule (default 1 for `reports`, 0 for `clean`).
+findings of the rule (default 1 for `reports` and `gap`, 0 for `clean` and `overreport`). A `gap` expects at least one
+finding: a case the rule should not report is an `overreport`.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
-KINDS = ("reports", "clean", "gap")
+KINDS = ("reports", "clean", "gap", "overreport")
+KNOWN_FAULT_KINDS = ("gap", "overreport")
 BREADTH_ROOT = Path(__file__).resolve().parents[1] / "breadth"
 
 
@@ -63,6 +66,8 @@ def _finish(rule: str, current: dict, path: Path) -> BreadthCase:
     if kind not in KINDS:
         raise ValueError(f"{path}: unknown breadth case kind {kind!r}; use one of {KINDS}")
     expect = current["expect"] if current["expect"] is not None else (1 if kind in ("reports", "gap") else 0)
+    if kind == "gap" and expect == 0:
+        raise ValueError(f"{path}: a `gap` is a missed finding and expects at least one; a case the rule should not report is an `overreport`")
     return BreadthCase(rule, kind, current["title"], "\n".join(current["lines"]).strip("\n") + "\n", expect, current["pair"], path)
 
 

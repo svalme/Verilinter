@@ -77,8 +77,7 @@ module top(input a, input b, output o);
   sub block_a();
 endmodule
 
-// breadth: gap | A user-defined primitive instance is reported because slang parses it as a module instantiation; the rule cannot tell it apart without resolving the name.
-// expect: 0
+// breadth: overreport | A user-defined primitive instance is reported because slang parses it as a module instantiation; the rule cannot tell it apart without resolving the name.
 primitive inv(output o, input a);
   table 0 : 1; 1 : 0; endtable
 endprimitive

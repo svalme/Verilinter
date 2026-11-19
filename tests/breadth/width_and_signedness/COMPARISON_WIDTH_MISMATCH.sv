@@ -191,7 +191,7 @@ module top(input wire [3:0] a, output wire o);
   assign o = a > 16;
 endmodule
 
-// breadth: clean | In-range unsized literals, including zero, are idiomatic checks.
+// breadth: clean | An unsized literal that fits the other operand's range is not a width mismatch.
 module top(input wire [3:0] a, output wire o, p);
   assign o = a == 0;
   assign p = a >= 0;

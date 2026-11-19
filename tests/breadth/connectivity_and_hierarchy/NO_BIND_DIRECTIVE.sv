@@ -15,6 +15,9 @@ endmodule
 
 // breadth: clean | Direct module instantiation instead of bind directive
 // pair: bind_vs_instantiation
+module assertion_ip (input wire p0);
+endmodule
+
 module b_clean_direct_inst (input logic clk);
     assertion_ip u_direct (clk);
 endmodule

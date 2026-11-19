@@ -130,8 +130,7 @@ module top;
   child u_child(.*);
 endmodule
 
-// breadth: gap | An input port that declares a default value is unconnected on purpose: the default is used. The rule reports it anyway.
-// expect: 0
+// breadth: overreport | An input port that declares a default value is unconnected on purpose: the default is used. The rule reports it anyway.
 module child(input a = 1'b1, output b);
 endmodule
 module top;

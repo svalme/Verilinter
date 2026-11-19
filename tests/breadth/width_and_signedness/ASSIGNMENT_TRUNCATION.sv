@@ -219,8 +219,7 @@ module top(input wire [7:0] r, output wire [3:0] o);
   assign o = r >> 2;
 endmodule
 
-// breadth: gap | A right shift by a constant at least as large as the bits dropped leaves those bits zero, so nothing is lost; the rule still reports it.
-// expect: 0
+// breadth: overreport | A right shift by a constant at least as large as the bits dropped leaves those bits zero, so nothing is lost; the rule still reports it.
 module top(input wire [7:0] r, output wire [3:0] o);
   assign o = r >> 4;
 endmodule

@@ -134,8 +134,7 @@ module wrapped_else_in_function (
   assign out_val = compute(in_val);
 endmodule
 
-// breadth: gap | Generate else wrapped in begin-end is falsely flagged because GenerateBlockSyntax is not recognized as block.
-// expect: 0
+// breadth: overreport | Generate else wrapped in begin-end is falsely flagged because GenerateBlockSyntax is not recognized as block.
 module generate_else_wrapped #(
     parameter int P = 0
 );

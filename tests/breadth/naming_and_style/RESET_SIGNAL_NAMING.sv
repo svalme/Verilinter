@@ -65,8 +65,7 @@ module top(input clk, input rst, input d, output reg q);
     else q <= d;
 endmodule
 
-// breadth: gap | An active-low clock triggers the reset-naming rule in an async block because the rule checks all edge signals.
-// expect: 0
+// breadth: overreport | An active-low clock triggers the reset-naming rule in an async block because the rule checks all edge signals.
 module top(input clk, input rst_n, input d, output logic q);
   always_ff @(negedge clk or negedge rst_n)
     if (!rst_n) q <= 1'b0;
