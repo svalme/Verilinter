@@ -22,7 +22,7 @@ _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 # Slang sizes an operator expression at the width its context wants, so its type says nothing of the width the
 # expression has of its own (`p | q` of two 4-bit operands connected to a 5-bit port is typed 5 bits).
 _CONTEXT_SIZED_KINDS = frozenset({sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.ExpressionKind.ConditionalOp})
-_MAX_SCOPES_PER_TOP = 1_000_000  # bound on the instance and generate scopes walked under one top-level instance
+_MAX_SCOPES_PER_TOP = 10_000  # bound on the distinct instance bodies and generate scopes walked under one top-level instance
 _MAX_INSTANCE_DEPTH = sl.CompilationOptions().maxInstanceDepth  # slang's own limit on nested instances
 _PAYLOAD_LAYOUT = 2  # the shape `to_payload` writes; `from_payload` refuses another
 
@@ -73,6 +73,28 @@ def _options_bag(defines: list[str] | None) -> "sl.Bag":
         preprocessor.predefines = list(defines)
         bag.preprocessorOptions = preprocessor
     return bag
+
+
+def _body_key(body: object) -> tuple:
+    """What an instance body's expressions depend on: its module and its parameter values (and types)."""
+    definition = body.definition
+    location = definition.location
+    parameters = tuple(
+        str(parameter.targetType.type) if parameter.kind == sl.SymbolKind.TypeParameter else str(parameter.value)
+        for parameter in body.parameters
+    )
+    return (definition.name, location.buffer.id, location.offset, parameters)
+
+
+def _first_of_its_kind(seen: set[tuple], body: object) -> bool:
+    """True the first time a body of this module and parameters is asked about. An instance tree that branches
+    (a module that instantiates itself twice) has exponentially many bodies below slang's depth limit but one
+    kind of body per parameter assignment, so each kind is walked once."""
+    key = _body_key(body)
+    if key in seen:
+        return False
+    seen.add(key)
+    return True
 
 
 @lru_cache(maxsize=8192)
@@ -175,18 +197,22 @@ class ElaboratedWidths:
             return visit
 
         root.visit(callback(-1, False))
+        seen: set[tuple] = set()
         scopes_visited = 0
         while pending and scopes_visited < _MAX_SCOPES_PER_TOP:
-            scopes_visited += 1
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
+            if not _first_of_its_kind(seen, body):
+                continue  # the same module with the same parameters records the same expressions again
+            scopes_visited += 1
             body.visit(callback(depth, True))
 
     def _add_connections(self, top: object) -> None:
         """Record every port connection of the instances under `top`, keyed by the module that instantiates
         them, so a connection is found without a source position."""
         pending = [(top.body, top.definition.name, 0)]
+        seen: set[tuple] = {_body_key(top.body)}
         scopes_visited = 0
         while pending and scopes_visited < _MAX_SCOPES_PER_TOP:
             scopes_visited += 1
@@ -197,11 +223,13 @@ class ElaboratedWidths:
                 kind = member.kind
                 if kind == sl.SymbolKind.Instance:
                     self._add_instance(member, parent_module, member.name)
-                    pending.append((member.body, member.definition.name, depth + 1))
+                    if _first_of_its_kind(seen, member.body):
+                        pending.append((member.body, member.definition.name, depth + 1))
                 elif kind == sl.SymbolKind.InstanceArray:
                     for element in member:
                         self._add_instance(element, parent_module, member.name)
-                        pending.append((element.body, element.definition.name, depth + 1))
+                        if _first_of_its_kind(seen, element.body):
+                            pending.append((element.body, element.definition.name, depth + 1))
                 elif kind in (sl.SymbolKind.GenerateBlock, sl.SymbolKind.GenerateBlockArray):
                     pending.append((member, parent_module, depth))
 

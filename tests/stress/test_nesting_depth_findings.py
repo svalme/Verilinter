@@ -33,3 +33,26 @@ def test_findings_below_the_scope_walk_bound_match_a_shallow_design() -> None:
 )
 def test_findings_above_the_scope_walk_bound_match_a_shallow_design() -> None:
     assert _counts(70) == _counts(10)
+
+
+def _nested_begin_end(levels: int) -> str:
+    opens = "".join(f"begin : b{i}\n" for i in range(levels))
+    return f"module m(input logic a, output logic y);\nalways_comb begin\n{opens}y = a;\n" + "end\n" * levels + "end\nendmodule\n"
+
+
+def _block_counts(levels: int) -> dict[str, int]:
+    with terminates_within(budget_s=30):
+        result = run_inline_lint_case({"m.sv": _nested_begin_end(levels)}, allow_parse_errors=False)
+    return {code: len(result.for_code(code)) for code in DEPTH_SENSITIVE_CODES}
+
+
+def test_findings_of_nested_procedural_blocks_below_the_scope_walk_bound_match_a_shallow_design() -> None:
+    assert _block_counts(63) == _block_counts(10)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="the scope walks stop at a fixed depth and return 'not found'; findings appear that a shallow design lacks",
+)
+def test_findings_of_nested_procedural_blocks_above_the_scope_walk_bound_match_a_shallow_design() -> None:
+    assert _block_counts(300) == _block_counts(10)

@@ -61,7 +61,9 @@ Organized by subsystem domain, with nested `unit/`, `integration/`, and `regress
 
 **Stress & loop immunity tests** (`tests/stress/`):
 - `test_ast_cyclical_stress.py`: runs cyclical graph stress tests across all exported syntax query functions, rule-level statement latch analyzers, combinational loop DFS, and circular module instantiation DFS (single-node self-loops, multi-node cyclic rings, cyclic expressions, 500-node graph chains, and cyclic generators) to verify complete loop immunity and termination within the `terminates_within` budget without `RecursionError` or hangs.
-- `test_nesting_depth_findings.py`: the same legal design nested 10, 63 and 70 levels deep must give the same findings; the 70-level case is a strict expected failure that records the known silent depth bound in the scope walks.
+- `test_nesting_depth_findings.py`: the same legal design nested 10, 63 and 70 levels deep (generate blocks) and 10, 63 and 300 levels deep (procedural blocks) must give the same findings; the deep cases are strict expected failures that record the known silent depth bound in the scope walks.
+- `test_expression_nesting_depth_findings.py`: a self comparison wrapped in 10, 64 and 65 parentheses must be found at every depth, and a nested function call must bind each argument to its formal at 10, 41 and 70 levels; the cases above the bounds are strict expected failures.
+- `test_endless_inputs.py`: input that never ends gives a run that ends with a visible result: packages that import each other, a macro that expands to itself, two macros defined by each other, a file that includes itself, two files that include each other, parameters that refer to each other, a generate loop that never ends, a struct that contains itself, instance rings and trees that never end (through the in-memory harness, the file entry point with one and two workers, and a run twice with the same store).
 - `test_ast_malformed_stress.py`: malformed AST stress tests covering pathological parser error recovery trees, deep nesting beyond traversal limits, broken node attributes, cyclic scope hierarchies, cyclic context chains, and walker resilience.
 - `test_harness_nesting_stress.py`: end-to-end extreme nesting and stress tests through the full `LintPipeline` under `terminates_within` covering 60 levels of nested conditionals, 50 levels of nested case statements, 100-level parenthesized expressions, 80-level concatenations, 50-level generate blocks, and 50-module instantiation hierarchy chains.
 
@@ -167,7 +169,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_UNIQUE0_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
 | `NO_UNIQUE_IF` | `conditional_and_case_statements` | 4 | 2 | 0 | 0 | 1 |
 | `NO_UNIQUE_PRIORITY_CASE` | `conditional_and_case_statements` | 5 | 4 | 0 | 0 | 3 |
-| `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 7 | 10 | 0 | 0 | 7 |
+| `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 8 | 11 | 0 | 0 | 8 |
 | `EXTRA_ORDERED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
 | `INSTANCE_OUTPUT_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |
 | `MULTIPLE_INSTANCE_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |

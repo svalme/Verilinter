@@ -248,3 +248,81 @@ def test_endless_hierarchy_under_a_top_builds_a_record_in_bounded_time(tmp_path:
         )
 
     assert record.error_count >= 1
+
+
+def test_tree_that_instantiates_itself_twice_per_level_builds_a_record_in_bounded_time(tmp_path: Path) -> None:
+    # the instance count doubles on every level below slang's depth limit; one body per module and parameters is walked
+    with terminates_within(budget_s=20):
+        record, _, _ = _build(
+            tmp_path,
+            """
+            module tree;
+              tree u_left ();
+              tree u_right ();
+            endmodule
+            module top;
+              tree u_root ();
+            endmodule
+            """,
+        )
+
+    assert record.error_count >= 1
+
+
+def test_tree_whose_parameters_differ_on_every_path_builds_a_record_in_bounded_time(tmp_path: Path) -> None:
+    # every instance has its own parameter value, so no two bodies are alike and only the walk limit ends the walk
+    with terminates_within(budget_s=40):
+        record, _, _ = _build(
+            tmp_path,
+            """
+            module tree #(parameter longint P = 1);
+              tree #(P * 2) u_left ();
+              tree #(P * 2 + 1) u_right ();
+            endmodule
+            module top;
+              tree #(1) u_root ();
+            endmodule
+            """,
+        )
+
+    assert record.error_count >= 1
+
+
+def test_instances_of_one_body_each_keep_their_connection_widths(tmp_path: Path) -> None:
+    # the second instance of a module with the same parameters is not walked again, but its connections are recorded
+    record, _path, _text = _build(
+        tmp_path,
+        """
+        module leaf #(parameter int W = 4) (input logic [W-1:0] a);
+        endmodule
+        module top(input logic [3:0] p, input logic [1:0] q);
+          leaf #(4) u_first(.a(p));
+          leaf #(4) u_second(.a(q));
+        endmodule
+        """,
+    )
+
+    assert record.connection_widths("top", "u_first", "a") == frozenset({(4, 4)})
+    assert record.connection_widths("top", "u_second", "a") == frozenset({(4, 2)})
+
+
+def test_finite_tree_records_the_widths_of_its_deepest_module(tmp_path: Path) -> None:
+    record, path, text = _build(
+        tmp_path,
+        """
+        module node #(parameter int D = 3) (input logic [3:0] i);
+          if (D > 0) begin : g_kids
+            node #(D - 1) u_l (.i(i));
+            node #(D - 1) u_r (.i(i));
+          end else begin : g_leaf
+            logic [7:0] leaf_value;
+            assign leaf_value = {i, i};
+          end
+        endmodule
+        module top(input logic [3:0] i);
+          node #(3) u_root (.i(i));
+        endmodule
+        """,
+    )
+
+    assert _width_of(record, path, text, "{i, i}") == 8

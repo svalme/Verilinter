@@ -186,3 +186,23 @@ module dead_branch_self #(parameter int ON = 0) ();
     dead_branch_self #(ON) u_self ();
   end
 endmodule
+
+// breadth: clean | A tree that instantiates itself twice per level is not reported when a depth parameter ends the recursion.
+// pair: p8
+module binary_tree_ends #(parameter int D = 3) ();
+  if (D > 0) begin : g_kids
+    binary_tree_ends #(D - 1) u_l ();
+    binary_tree_ends #(D - 1) u_r ();
+  end
+endmodule
+
+// breadth: reports | A tree that instantiates itself twice per level and never ends is reported, and the run ends under a real top.
+// pair: p8
+module binary_tree_never_ends ();
+  binary_tree_never_ends u_l ();
+  binary_tree_never_ends u_r ();
+endmodule
+
+module binary_tree_wrapper;
+  binary_tree_never_ends u_root ();
+endmodule
