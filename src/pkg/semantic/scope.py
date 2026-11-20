@@ -1,6 +1,8 @@
 # src/pkg/semantic/scope.py
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from ..vnodes.base_vnode import Location
 from .package_resolver import PackageResolver
 from .scope_kinds import NAME_OWNING_SCOPE_KINDS, ScopeKind
@@ -95,26 +97,18 @@ class Scope:
         A declaration in this scope or an enclosing one always wins (ordinary shadowing), so the chain
         is walked to the end first. Only when that fails is the chain walked again for `import pkg::*;`
         and `import pkg::name;`, which resolve into the package's own scope."""
-        current: Scope | None = self
-        depth = 0
-        while current is not None and depth < 64:
-            depth += 1
+        for current in scope_chain(self):
             symbol = getattr(current, "lookup", lambda _n: None)(name)
             if symbol is not None:
                 return symbol
-            current = getattr(current, "parent", None)
 
-        current = self
-        depth = 0
-        while current is not None and depth < 64:
-            depth += 1
+        for current in scope_chain(self):
             for package_name, imported_name in current.imports:
                 if imported_name is not None and imported_name != name:
                     continue
                 found = self.lookup_package_member(package_name, name)
                 if found is not None:
                     return found
-            current = current.parent
         return None
 
     def lookup_package_member(self, package_name: str, name: str) -> Symbol | None:
@@ -123,27 +117,19 @@ class Scope:
         return PackageResolver(self.packages).member(package_name, name)
 
     def enclosing_interface(self) -> Scope | None:
-        current: Scope | None = self
-        depth = 0
-        while current is not None and depth < 64:
-            depth += 1
+        for current in scope_chain(self):
             if current.is_interface:
                 return current
-            current = current.parent
         return None
 
     def may_come_from_unseen_package(self, name: str) -> bool:
         """True when an `import pkg::*;` or `import pkg::name;` in this scope or an enclosing one could
         supply `name` from a package that no analysed file declares."""
         packages = PackageResolver(self.packages)
-        current: Scope | None = self
-        depth = 0
-        while current is not None and depth < 64:
-            depth += 1
+        for current in scope_chain(self):
             for package_name, imported_name in current.imports:
                 if imported_name in (None, name) and not packages.is_declared(package_name):
                     return True
-            current = current.parent
         return False
 
     def add_import(self, package_name: str, imported_name: str | None) -> None:
@@ -153,44 +139,43 @@ class Scope:
         return f"Scope: kind={self.kind}, name={self.name}, file={self.file} \nsymbols={list(self.symbols.keys())}"
 
 
+def scope_chain(scope: Scope | None) -> Iterator[Scope]:
+    """`scope`, then each enclosing scope up to the root. The chain ends at the root; there is no depth limit.
+    A chain that loops back (a malformed tree) ends at the first scope seen twice, after every scope of the
+    loop has been yielded once."""
+    seen: set[Scope] = set()  # holds the scopes themselves, which hash by identity and so stay alive while listed
+    current = scope
+    while current is not None and current not in seen:
+        seen.add(current)
+        yield current
+        current = getattr(current, "parent", None)
+
+
 def enclosing_name_owning_scope(scope: Scope) -> Scope:
     """The nearest enclosing module, package, subroutine or global scope (the scope itself when it is one)."""
-    current: Scope | None = scope
-    depth = 0
-    while current is not None and depth < 64:
-        depth += 1
+    for current in scope_chain(scope):
         if current.kind in NAME_OWNING_SCOPE_KINDS:
             return current
-        current = current.parent
     return scope
 
 
 def width_record_of(scope: Scope | None) -> object | None:
     """The per-file width record held by the global scope above `scope`, or None."""
-    depth = 0
-    while scope is not None and depth < 256:
-        depth += 1
-        if scope.parent is None:
-            return scope.width_record
-        scope = scope.parent
+    for current in scope_chain(scope):
+        if current.parent is None:
+            return current.width_record
     return None
 
 
 def enclosing_module_scope(scope: Scope | None) -> Scope | None:
-    depth = 0
-    while scope is not None and depth < 64:
-        depth += 1
-        if getattr(scope, "kind", None) == ScopeKind.MODULE:
-            return scope
-        scope = getattr(scope, "parent", None)
+    for current in scope_chain(scope):
+        if getattr(current, "kind", None) == ScopeKind.MODULE:
+            return current
     return None
 
 
 def enclosing_function_scope(scope: Scope | None) -> Scope | None:
-    depth = 0
-    while scope is not None and depth < 64:
-        depth += 1
-        if getattr(scope, "kind", None) == ScopeKind.FUNCTION:
-            return scope
-        scope = getattr(scope, "parent", None)
+    for current in scope_chain(scope):
+        if getattr(current, "kind", None) == ScopeKind.FUNCTION:
+            return current
     return None

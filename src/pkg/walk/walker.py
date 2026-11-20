@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from typing import Any, Callable
 
 from .dispatch import Dispatch
@@ -8,6 +9,9 @@ from ..vnodes.base_vnode import BaseVNode
 from ..vnodes.vnode_factory import vnode_factory as default_vnode_factory
 from ..semantic.symbol_table import SymbolTable
 from ..parser.types import RawNode, SyntaxTree
+
+
+_NO_MORE_CHILDREN = object()
 
 
 class Walker:
@@ -28,29 +32,34 @@ class Walker:
         symbol_table: SymbolTable,
         on_node: Callable[[BaseVNode, Context], None] | None = None,
     ) -> None:
-        visited: set[int] = set()
+        active: set[int] = set()  # the nodes on the path from the root to the node being walked
+        frames: list[tuple[Iterator[Any], Any, BaseVNode, int, Context]] = []
 
-        def _walk(node: RawNode | BaseVNode, ctx: Context, depth: int = 0) -> None:
-            if depth >= 256:
-                return
+        def enter(node: RawNode | BaseVNode, ctx: Context) -> None:
             raw = getattr(node, "raw", node)
             nid = id(raw)
-            if nid in visited:
+            if nid in active:
                 return
-            visited.add(nid)
-            try:
-                vnode = node if isinstance(node, BaseVNode) else self._vnode_factory.create(node, tree)
-                handler = self._dispatch.get(vnode)
-                ctx = handler.update_context(ctx, vnode, symbol_table)
-                if on_node is not None:
-                    on_node(vnode, ctx)
-                else:
-                    self._results.append((vnode, ctx))
-                for child in handler.children(vnode):
-                    _walk(child, ctx, depth + 1)
-                handler.on_exit(ctx, vnode, symbol_table)
-            finally:
-                visited.remove(nid)
+            active.add(nid)
+            vnode = node if isinstance(node, BaseVNode) else self._vnode_factory.create(node, tree)
+            handler = self._dispatch.get(vnode)
+            ctx = handler.update_context(ctx, vnode, symbol_table)
+            if on_node is not None:
+                on_node(vnode, ctx)
+            else:
+                self._results.append((vnode, ctx))
+            frames.append((iter(handler.children(vnode)), handler, vnode, nid, ctx))
 
-        _walk(raw_node, ctx)
+        # An explicit stack of frames, so the nesting of the design costs memory and not call stack, and no
+        # depth stops the walk. A frame holds the children of one node, produced as the walk reaches them.
+        enter(raw_node, ctx)
+        while frames:
+            children, handler, vnode, nid, node_ctx = frames[-1]
+            child = next(children, _NO_MORE_CHILDREN)
+            if child is _NO_MORE_CHILDREN:
+                frames.pop()
+                handler.on_exit(node_ctx, vnode, symbol_table)
+                active.discard(nid)
+            else:
+                enter(child, node_ctx)
         symbol_table.resolve_hierarchical_uses()

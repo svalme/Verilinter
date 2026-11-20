@@ -1,10 +1,9 @@
 """A legal design gives the same findings at any nesting depth.
 
-The scope walks stop at a fixed depth. When one stops, the caller reads "not found", so the same logic at
-a greater depth gains findings it does not have at a shallow one."""
+The walks of the syntax tree and the scope chain have no depth limit. A walk that stopped at a fixed depth
+would make the caller read "not found", and the same logic at a greater depth would gain findings it does not
+have at a shallow one."""
 from __future__ import annotations
-
-import pytest
 
 from tests.support.lint_harness import run_inline_lint_case
 from tests.support.termination import terminates_within
@@ -23,16 +22,10 @@ def _counts(levels: int) -> dict[str, int]:
     return {code: len(result.for_code(code)) for code in DEPTH_SENSITIVE_CODES}
 
 
-def test_findings_below_the_scope_walk_bound_match_a_shallow_design() -> None:
-    assert _counts(63) == _counts(10)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="the scope walks stop at a depth of 64 and return 'not found'; findings appear that a shallow design lacks",
-)
-def test_findings_above_the_scope_walk_bound_match_a_shallow_design() -> None:
-    assert _counts(70) == _counts(10)
+def test_findings_of_nested_generate_blocks_match_a_shallow_design_at_any_depth() -> None:
+    expected = _counts(10)
+    for levels in (63, 70, 130, 300, 900):
+        assert _counts(levels) == expected, levels
 
 
 def _nested_begin_end(levels: int) -> str:
@@ -46,13 +39,7 @@ def _block_counts(levels: int) -> dict[str, int]:
     return {code: len(result.for_code(code)) for code in DEPTH_SENSITIVE_CODES}
 
 
-def test_findings_of_nested_procedural_blocks_below_the_scope_walk_bound_match_a_shallow_design() -> None:
-    assert _block_counts(63) == _block_counts(10)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="the scope walks stop at a fixed depth and return 'not found'; findings appear that a shallow design lacks",
-)
-def test_findings_of_nested_procedural_blocks_above_the_scope_walk_bound_match_a_shallow_design() -> None:
-    assert _block_counts(300) == _block_counts(10)
+def test_findings_of_nested_procedural_blocks_match_a_shallow_design_at_any_depth() -> None:
+    expected = _block_counts(10)
+    for levels in (63, 130, 300, 900):
+        assert _block_counts(levels) == expected, levels

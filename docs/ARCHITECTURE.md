@@ -267,7 +267,7 @@ Unknown widths or signedness remain unknown. Assignment context must not be
 used to fabricate an independently known operand width. Signedness casts
 form self-determined boundaries; capacity is not propagated through them.
 Compound assignments are excluded from plain value-transfer resolution. Explicit signedness casts, including the shifted operand, preserve intentional widening and signedness choices; narrowing remains diagnosable.
-All recursive queries use traversal guards and structural syntax kinds.
+Queries over nested syntax walk iteratively, so a result does not depend on nesting depth, and use structural syntax kinds.
 
 Parameter folding and concatenated targets are supported. General type casts,
 subroutine return types, and wider operator coverage are not; they require
@@ -280,7 +280,7 @@ A primary design consideration is whether associative RTL structures (cascaded t
 Verilinter adopts **in-place iterative unrolling directly within the syntax query layer** as its core architectural pattern. This design choice is governed by four principles:
 
 1. **Zero Allocation and Traversal Overhead**:
-   In-place unrolling traverses native `pyslang.syntax.SyntaxNode` pointers using bounded iterative loops (`while` with strict iteration guards). Introducing a separate spine subsystem or intermediate lowering pass would require allocating intermediate AST wrapper nodes and managing secondary translation lifetimes across thousands of source files, adding runtime memory and garbage-collection overhead without diagnostic benefit.
+   In-place unrolling traverses native `pyslang.syntax.SyntaxNode` pointers using iterative loops that end when the chain ends. Introducing a separate spine subsystem or intermediate lowering pass would require allocating intermediate AST wrapper nodes and managing secondary translation lifetimes across thousands of source files, adding runtime memory and garbage-collection overhead without diagnostic benefit.
 
 2. **Preservation of Concrete Syntax Locality**:
    Lint rules and diagnostic reporters depend on exact CST node references, byte offsets, trivia tokens, and source manager locations to emit actionable diagnostics with precise line/column highlights and proposed auto-fixes. Transforming expressions into a detached intermediate spine representation strips away CST context, requiring complex back-mapping tables to trace an unrolled tap at index 48 back to its exact token span in source text.

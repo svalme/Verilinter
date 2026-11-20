@@ -140,13 +140,16 @@ Follow these prefix and suffix conventions for helper functions:
 | **Generators / Iterators** | `iter_<items>(raw)` | `Iterator[...]` | `iter_identifier_reads`, `iter_assignment_nodes` |
 | **Context / Ancestor Walks** | `enclosing_<construct>(raw, ctx)` | `SyntaxNode | None` | `enclosing_procedural_block`, `enclosing_case_statement`, `enclosing_module_scope` |
 
-### 5. Recursion & Cycle Safety (`traversal_guard`)
+### 5. Recursion, Depth and Termination
 
-- Any helper performing recursive AST descent, ancestor tree climbing, or deep graph traversal **must** use the `TraversalGuard` subsystem from `src.pkg.traversal_guard`:
-  - Use `@guarded_traversal(max_depth=..., default=...)` for recursive value functions.
-  - Use `@guarded_generator(max_depth=...)` for recursive generator functions.
-  - Use `ast_descendants_iter(root, stop_at=..., max_depth=...)` for iterative subtree walks.
-- **Never maintain a flat, persistent visited set** (`visited: set[int] = set()`) across sibling loops or distinct traversals. Due to PyBind11 C++ wrapper object lifecycle, Python memory addresses are recycled dynamically (`pymalloc`), which causes false cycle detections on sibling nodes. Only active path nodes (anchored in call-stack frames) are cycle-immune.
+**Verilinter gives the same findings for a legal design at any size and any nesting depth.** No fixed limit on nesting, chain length or scope depth may change a result.
+
+- **Walk iteratively.** A walk over nested syntax, scopes or instances uses a loop or an explicit stack, so depth costs heap memory and not call stack. A walk up a parent chain ends at the root; it carries no counter (`while depth < 64`). Python recursion is allowed only where the depth is fixed by the code and not by the input.
+- **A walk that can meet a cycle ends by visiting each item once.** Imports, includes, macros, typedefs and instance hierarchies are graphs, not trees. Keep a visited collection keyed on a stable identity (a name, a source position, a module with its parameter values), never on `id()` of a pyslang wrapper: wrapper addresses are recycled (`pymalloc`), which makes sibling nodes look like cycles. Where a node itself is the key, store the node in the collection so its address cannot be reused. Do not keep one flat visited set across sibling loops or separate traversals.
+- **An input that never ends stops at the source's own limit.** slang reports an endless hierarchy, generate loop or macro; Verilinter reads that error and shows it. A walk over slang's elaborated hierarchy never uses one `visit` of the whole root: a design that never ends overflows the native stack, which no `try` catches. Visit one instance body at a time.
+- **A stop is never an answer.** When a walk stops for any reason, the result is an error finding, a truncation event or an explicit "unknown", never `None`, an empty list or "not found", because the caller reads those as facts about the design. A truncation event on a legal design is a defect to fix, not a limit to raise.
+- **`@guarded_traversal`, `@guarded_generator` and `ast_descendants_iter` (`traversal_guard`) are a safety net, not the design.** New code does not rely on `max_depth` to be correct. A walk that only works because a guard cuts it off is rewritten as an iterative walk.
+- **Test deep input.** Every walk over nested structure has a test that compares the findings of a shallow design with the same logic nested far past any former limit (for example 10, 300 and 900 levels; slang's parser rejects nesting beyond about 1,000 levels) and asserts that no truncation event is recorded. Every walk fed by the design has a test with an input that never ends and a time budget (`terminates_within`).
 
 ### 6. Memoizing Results Per Syntax Node (`node_cache`)
 

@@ -192,6 +192,13 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ("store\\schema.py", "version != SCHEMA_VERSION"),
         ("parser/traversal_guard.py", "stack"),  # Iterative stack DFS popping each step
         ("parser\\traversal_guard.py", "stack"),
+        # loops that end because the structure ends or each item is visited once, with no counter
+        ("semantic/scope.py", "current is not None and current not in seen"),  # scope chain to the root
+        ("semantic\\scope.py", "current is not None and current not in seen"),
+        ("semantic/symbol_table.py", "pending"),  # explicit stack, each scope searched once
+        ("walk/walker.py", "frames"),  # explicit stack of frames, the walk of the whole syntax tree
+        ("walk\\walker.py", "frames"),
+        ("semantic\\symbol_table.py", "pending"),
     }
 
     violations: list[str] = []

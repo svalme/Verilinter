@@ -39,9 +39,11 @@ WHILE_LOOPS_BY_FILE = {
     "parser/traversal_guard.py": 1,
     "prescans.py": 1,
     "rules/combinational_logic/read_before_write_rule.py": 2,
-    "semantic/scope.py": 8,
+    "semantic/scope.py": 1,
+    "semantic/symbol_table.py": 1,
     "store/schema.py": 1,
     "walk/context.py": 1,
+    "walk/walker.py": 1,
 }
 
 # Files that walk the elaborated instance hierarchy, by the slang names that start such a walk.

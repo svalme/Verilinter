@@ -207,26 +207,20 @@ class SymbolTable:
         return current.lookup(path[-1])
 
     def lookup_global(self, name: str) -> Symbol | None:
-        """DFS from global scope through the entire scope tree."""
-        visited: set[int] = set()
-
-        def _search(scope: Scope, depth: int = 0) -> Symbol | None:
-            if scope is None or depth >= 64:
-                return None
-            sid = id(scope)
-            if sid in visited:
-                return None
-            visited.add(sid)
+        """Depth-first search from the global scope through the entire scope tree, with no depth limit. Each
+        scope is searched once, so a tree that loops back ends."""
+        visited: set[Scope] = set()  # holds the scopes themselves, which hash by identity and so stay alive while listed
+        pending: list[Scope] = [self.global_scope]
+        while pending:
+            scope = pending.pop()
+            if scope is None or scope in visited:
+                continue
+            visited.add(scope)
 
             lookup_fn = getattr(scope, "lookup", None)
             if callable(lookup_fn):
                 found = lookup_fn(name)
                 if found:
                     return found
-            for child in getattr(scope, "children", ()):
-                found = _search(child, depth + 1)
-                if found:
-                    return found
-            return None
-
-        return _search(self.global_scope)
+            pending.extend(reversed(getattr(scope, "children", ())))  # visit the children in order
+        return None

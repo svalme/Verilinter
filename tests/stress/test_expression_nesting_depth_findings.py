@@ -48,13 +48,7 @@ def test_self_comparison_is_found_above_the_parentheses_unwrapping_bound() -> No
     assert _count(_nested_parentheses_comparison(65), "SELF_COMPARISON") == 1
 
 
-def test_function_argument_binds_to_its_formal_below_the_call_nesting_bound() -> None:
-    assert _count(_nested_calls(41), "UNUSED_VARIABLE") == _count(_nested_calls(10), "UNUSED_VARIABLE")
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="the walk from an argument up to its call stops at a fixed number of syntax levels; a formal that is used is reported as unused",
-)
-def test_function_argument_binds_to_its_formal_above_the_call_nesting_bound() -> None:
-    assert _count(_nested_calls(70), "UNUSED_VARIABLE") == _count(_nested_calls(10), "UNUSED_VARIABLE")
+def test_function_argument_binds_to_its_formal_at_any_call_nesting_depth() -> None:
+    expected = _count(_nested_calls(10), "UNUSED_VARIABLE")
+    for levels in (41, 70, 150, 300):
+        assert _count(_nested_calls(levels), "UNUSED_VARIABLE") == expected, levels
