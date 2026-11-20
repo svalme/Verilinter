@@ -4,7 +4,9 @@ from ...parser.syntax import sync_clock_signal_name
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
+from ..name_lookup import named_symbol
 from ..rule_runner import rule_runner
+from ._naming_conventions import without_port_direction_suffix
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -18,6 +20,13 @@ class ClockSignalNamingRule(Rule):
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ProceduralBlockNode,)
 
-    def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:
+    def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
         name = sync_clock_signal_name(vnode.raw)
-        return name is not None and name != "clk" and not name.endswith("_clk")
+        if name is None:
+            return False
+        # A clock that is a port carries the direction suffix the port naming rule requires (`clk_i`), so the
+        # suffix is not part of the clock name; a clock that is not a port has no such suffix to take off.
+        symbol = named_symbol(ctx.scope(), name)
+        if symbol is not None and symbol.is_port:
+            name = without_port_direction_suffix(name, symbol.port_direction)
+        return name != "clk" and not name.endswith("_clk")

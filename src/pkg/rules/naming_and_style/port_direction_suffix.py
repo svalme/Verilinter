@@ -6,12 +6,10 @@ from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..rule_runner import rule_runner
 from ...semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
+from ._naming_conventions import PORT_DIRECTION_SUFFIX_BY_DIRECTION
 
 if TYPE_CHECKING:
     from ...walk.context import Context
-
-_EXPECTED_SUFFIX_BY_DIRECTION = {"input": "_i", "output": "_o", "inout": "_io"}
-
 
 @rule_runner.register
 class PortDirectionSuffixRule(Rule):
@@ -29,7 +27,7 @@ class PortDirectionSuffixRule(Rule):
         if not declarator_is_port(ctx):
             return False
         direction = declarator_port_direction(ctx)
-        suffix = _EXPECTED_SUFFIX_BY_DIRECTION.get(direction or "")
+        suffix = PORT_DIRECTION_SUFFIX_BY_DIRECTION.get(direction or "")
         if suffix is None:
             return False
         name = declarator_name(vnode.raw)

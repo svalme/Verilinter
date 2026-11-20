@@ -31,6 +31,7 @@ ELSE_CLAUSE_KIND = _syntax_kind("ElseClause")
 MODULE_DECLARATION_KIND = _syntax_kind("ModuleDeclaration")
 EVENT_TYPE_KIND = _syntax_kind("EventType")
 ENUM_TYPE_KIND = _syntax_kind("EnumType")
+STRUCT_UNION_MEMBER_KIND = _syntax_kind("StructUnionMember")
 VOID_TYPE_KIND = _syntax_kind("VoidType")
 COMPILATION_UNIT_KIND = _syntax_kind("CompilationUnit")
 INTEGER_LITERAL_EXPRESSION_KIND = _syntax_kind("IntegerLiteralExpression")
@@ -854,6 +855,7 @@ __all__ = [
     "EMPTY_PORT_CONNECTION_KIND",
     "EMPTY_STATEMENT_KIND",
     "ENUM_TYPE_KIND",
+    "STRUCT_UNION_MEMBER_KIND",
     "ENDCASE_KEYWORD_TOKEN_KIND",
     "ENDCASE_TOKEN_KIND",
     "EQUALS_TOKEN_KIND",

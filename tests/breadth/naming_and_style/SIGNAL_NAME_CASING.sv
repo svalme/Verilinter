@@ -37,20 +37,40 @@ module logic_lower_snake_case;
   logic packet_header;
 endmodule
 
-// breadth: reports | Struct member with PascalCase identifier is reported.
-// pair: struct_member_casing
+// breadth: reports | A variable declared with a struct type and a PascalCase identifier is reported.
+// pair: member_or_object
+module struct_object_bad_casing;
+  typedef struct {
+    logic good_field;
+  } packet_t;
+  packet_t BadPacket;
+endmodule
+
+// breadth: clean | A struct member with a PascalCase identifier is a name inside a type, not a signal, and is not reported.
+// pair: member_or_object
 module struct_member_bad_casing;
   typedef struct {
     logic BadField;
   } packet_t;
 endmodule
 
-// breadth: clean | Struct member with lower_snake_case identifier is not reported.
-// pair: struct_member_casing
-module struct_member_lower_casing;
-  typedef struct {
-    logic good_field;
-  } packet_t;
+// breadth: clean | Packed struct and union members with uppercase identifiers are not reported because they are names inside a type.
+module packed_struct_and_union_members_ignored;
+  typedef struct packed {
+    logic LD;
+    logic [1:0] SD_LM;
+  } perms_t;
+  typedef union packed {
+    logic [2:0] RAW_BITS;
+    perms_t FIELDS;
+  } perms_u;
+endmodule
+
+// breadth: reports | An object declared with an anonymous struct type and a PascalCase identifier is reported, and the members of that struct are not.
+module anonymous_struct_object_bad_casing;
+  struct packed {
+    logic LD;
+  } BadObject;
 endmodule
 
 // breadth: reports | For-loop index variable with PascalCase identifier is reported.

@@ -79,3 +79,34 @@ module comb_always_ignored(input a, output reg y);
     y = a;
   end
 endmodule
+
+// breadth: reports | An internal signal named clk_i is not a port, so the port direction suffix is part of its name and it is reported.
+// pair: port_direction_suffix
+module internal_clock_with_suffix(input wire clk, output reg q);
+  wire clk_i = clk;
+  always @(posedge clk_i) begin
+    q <= 1'b0;
+  end
+endmodule
+
+// breadth: clean | An input port named clk_i carries the direction suffix of the port naming rule, so the clock name is clk and it is not reported.
+// pair: port_direction_suffix
+module input_clock_port_with_suffix(input wire clk_i, output reg q);
+  always @(posedge clk_i) begin
+    q <= 1'b0;
+  end
+endmodule
+
+// breadth: clean | An input port named sys_clk_i is the clock sys_clk with the direction suffix and is not reported.
+module input_clock_port_prefixed_with_suffix(input wire sys_clk_i, output reg q);
+  always @(posedge sys_clk_i) begin
+    q <= 1'b0;
+  end
+endmodule
+
+// breadth: reports | An input port named ck_i has the stem ck after the direction suffix is taken off and is reported.
+module input_clock_port_wrong_stem(input wire ck_i, output reg q);
+  always @(posedge ck_i) begin
+    q <= 1'b0;
+  end
+endmodule

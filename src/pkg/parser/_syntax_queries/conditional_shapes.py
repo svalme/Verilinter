@@ -98,8 +98,12 @@ def is_conditional_constant_expression(raw: object) -> bool:
 
 
 def is_unwrapped_if_body(raw: object) -> bool:
-    """True if a ConditionalStatementSyntax's `if` branch is a single statement
-    not wrapped in begin/end."""
+    """True if the `if` branch of a conditional statement, or of a generate `if`, is a single
+    statement or module item not wrapped in begin/end. A generate branch that opens `begin ... end`
+    is a generate block and counts as wrapped."""
+    if getattr(raw, "kind", None) == IF_GENERATE_KIND:
+        body = getattr(raw, "block", None)
+        return isinstance(body, SyntaxNode) and getattr(body, "kind", None) != GENERATE_BLOCK_KIND
     if not is_conditional_statement(raw):
         return False
     body = conditional_statement_body(raw)

@@ -90,20 +90,58 @@ module wrapped_elseif_branch (
   end
 endmodule
 
-// breadth: clean | Generate-level if without begin-end is not reported by procedural NO_IF_WITHOUT_BEGIN_END.
+// breadth: reports | A generate if branch that holds one module item without begin-end is reported.
 // pair: p4
 module unwrapped_generate_if #(
     parameter int P = 0
+) (
+    input  wire a,
+    output wire y
 );
-  // Generate if is handled by generate rules, not procedural NO_IF_WITHOUT_BEGIN_END
+  if (P == 0)
+    assign y = a;
+endmodule
+
+// breadth: clean | A generate if branch wrapped in begin-end is a generate block and is not reported.
+// pair: p4
+module wrapped_generate_if #(
+    parameter int P = 0
+) (
+    input  wire a,
+    output wire y
+);
+  if (P == 0) begin : g_branch
+    assign y = a;
+  end
+endmodule
+
+// breadth: reports | A generate if branch that holds a net declaration without begin-end is reported.
+module unwrapped_generate_if_net_declaration #(
+    parameter int P = 0
+);
   generate
     if (P == 0)
       wire sig_a;
   endgenerate
 endmodule
 
+// breadth: reports | The branch of an if that follows a generate else-if link, left without begin-end, is reported.
+module unwrapped_generate_else_if_branch #(
+    parameter int P = 0
+) (
+    input  wire a,
+    output wire y
+);
+  if (P == 0) begin : g_a
+    assign y = a;
+  end else if (P == 1)
+    assign y = ~a;
+  else begin : g_c
+    assign y = 1'b0;
+  end
+endmodule
+
 // breadth: reports | Function body if branch not wrapped in begin-end is reported.
-// pair: p4
 module unwrapped_if_in_function (
     input  wire [7:0] in_val,
     output wire [7:0] out_val

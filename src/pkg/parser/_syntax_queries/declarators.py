@@ -11,6 +11,7 @@ from ..syntax_kinds import (
     DATA_DECLARATION_KINDS,
     EMPTY_NON_ANSI_PORT_KIND,
     ENUM_TYPE_KIND,
+    STRUCT_UNION_MEMBER_KIND,
     EVENT_TYPE_KIND,
     FUNCTION_PORT_KIND,
     IDENTIFIER_NAME_KIND,
@@ -108,6 +109,26 @@ def declarator_is_enum_member(ctx: "Context") -> bool:
         raw = ancestor.raw
         kind = getattr(raw, "kind", None)
         if kind == ENUM_TYPE_KIND:
+            return True
+        if (
+            kind in DATA_DECLARATION_KINDS
+            or kind in PARAMETER_DECLARATION_KINDS
+            or kind in ALL_PORT_DECLARATION_KINDS
+            or kind in NET_DECLARATION_KINDS
+        ):
+            return False
+    return False
+
+
+def declarator_is_struct_or_union_member(ctx: "Context") -> bool:
+    """True if the declarator being processed is a member of a `struct` or `union` type
+    (`StructUnionMemberSyntax`). A member is a name inside a type; only an object declared with the type
+    is a variable. A declarator that declares such an object is not a member, even when the struct is
+    written in its declaration."""
+    for ancestor in ctx.iter_ancestors():
+        raw = ancestor.raw
+        kind = getattr(raw, "kind", None)
+        if kind == STRUCT_UNION_MEMBER_KIND:
             return True
         if (
             kind in DATA_DECLARATION_KINDS
