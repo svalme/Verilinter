@@ -312,8 +312,6 @@ ASSIGNMENT_STATEMENT_PARENT_KINDS = {
     for kind in (
         CONTINUOUS_ASSIGN_KIND,
         EXPRESSION_STATEMENT_KIND,
-        FOR_LOOP_STATEMENT_KIND,
-        LOOP_GENERATE_KIND,
         _syntax_kind("ProceduralAssignStatement"),
         _syntax_kind("ProceduralForceStatement"),
     )

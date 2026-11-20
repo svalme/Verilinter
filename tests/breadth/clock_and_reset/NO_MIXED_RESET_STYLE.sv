@@ -139,9 +139,37 @@ module homogeneous_async_blocks (
   end
 endmodule
 
-// breadth: reports | Two synchronous blocks followed by an asynchronous third block are reported.
+// breadth: reports | Two synchronous blocks that apply the module's asynchronous reset, beside an asynchronous block, are reported.
 // pair: p4
-module three_blocks_with_mismatch (
+module sync_blocks_use_the_async_reset (
+    input  wire clk,
+    input  wire rst_n,
+    input  wire d1,
+    input  wire d2,
+    input  wire d3,
+    output reg  q1,
+    output reg  q2,
+    output reg  q3
+);
+  always_ff @(posedge clk) begin
+    if (!rst_n) q1 <= 1'b0;
+    else        q1 <= d1;
+  end
+
+  always_ff @(posedge clk) begin
+    if (!rst_n) q2 <= 1'b0;
+    else        q2 <= d2;
+  end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) q3 <= 1'b0;
+    else        q3 <= d3;
+  end
+endmodule
+
+// breadth: clean | Clocked blocks with no reset state no reset style, so they do not mix with an asynchronous reset block.
+// pair: p4
+module blocks_without_reset_beside_async (
     input  wire clk,
     input  wire rst_n,
     input  wire d1,
@@ -165,8 +193,48 @@ module three_blocks_with_mismatch (
   end
 endmodule
 
+// breadth: clean | A clocked block whose top-level condition is an enable, not a reset, states no reset style.
+module enable_is_not_a_reset (
+    input  wire clk,
+    input  wire rst_n,
+    input  wire en,
+    input  wire d1,
+    input  wire d2,
+    output reg  q1,
+    output reg  q2
+);
+  always_ff @(posedge clk) begin
+    if (en) q1 <= d1;
+  end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) q2 <= 1'b0;
+    else        q2 <= d2;
+  end
+endmodule
+
+// breadth: gap | A synchronous reset on one signal beside an asynchronous reset on another signal is a mix that is not detected, because a synchronous reset is recognized only when it tests a signal the module also uses asynchronously.
+module sync_and_async_on_different_signals (
+    input  wire clk,
+    input  wire srst,
+    input  wire arst_n,
+    input  wire d1,
+    input  wire d2,
+    output reg  q1,
+    output reg  q2
+);
+  always_ff @(posedge clk) begin
+    if (srst) q1 <= 1'b0;
+    else      q1 <= d1;
+  end
+
+  always_ff @(posedge clk or negedge arst_n) begin
+    if (!arst_n) q2 <= 1'b0;
+    else         q2 <= d2;
+  end
+endmodule
+
 // breadth: clean | Different active polarities in asynchronous blocks share the 2-edge style and are not reported.
-// pair: p4
 module mixed_active_levels_both_async (
     input  wire clk,
     input  wire rst_high,

@@ -15,11 +15,20 @@ class NoMixedResetStyleRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []
 
-        by_module: dict[str, list[tuple[str, Location]]] = {}
-        for module_name, style, location in symbol_table.reset_style_events:
-            by_module.setdefault(module_name, []).append((style, location))
+        by_module: dict[str, list[tuple[str, Location, frozenset[str]]]] = {}
+        for module_name, style, location, names in symbol_table.reset_style_events:
+            by_module.setdefault(module_name, []).append((style, location, names))
 
-        for module_name, events in by_module.items():
+        for module_name, module_events in by_module.items():
+            # A block has a reset style only when it states a reset. An asynchronous block states one by
+            # its edge signal; a synchronous block states one only by testing, in its top-level condition,
+            # a signal the module also uses as an asynchronous reset. A block with no reset has no style.
+            async_resets = frozenset().union(*(names for style, _loc, names in module_events if style == "async"))
+            events = [
+                (style, location)
+                for style, location, names in module_events
+                if style == "async" or names & async_resets
+            ]
             first_style: str | None = None
             for style, location in events:
                 if first_style is None:

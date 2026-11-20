@@ -13,6 +13,20 @@ MIXED_RESET_STYLE_CODE = """
 module top(input logic clk, input logic rst_n);
   logic q, r;
   always_ff @(posedge clk) begin
+    if (!rst_n) q <= 0;
+    else q <= q + 1;
+  end
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) r <= 0;
+    else r <= 1;
+  end
+endmodule
+"""
+
+SYNC_BLOCK_WITHOUT_RESET_BESIDE_ASYNC_CODE = """
+module top(input logic clk, input logic rst_n);
+  logic q, r;
+  always_ff @(posedge clk) begin
     q <= q + 1;
   end
   always_ff @(posedge clk or negedge rst_n) begin
@@ -69,10 +83,12 @@ THREE_BLOCKS_ONE_MISMATCH_CODE = """
 module top(input logic clk, input logic rst_n);
   logic p, q, r;
   always_ff @(posedge clk) begin
-    p <= p + 1;
+    if (!rst_n) p <= 0;
+    else p <= p + 1;
   end
   always_ff @(posedge clk) begin
-    q <= q + 1;
+    if (!rst_n) q <= 0;
+    else q <= q + 1;
   end
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) r <= 0;
@@ -123,6 +139,10 @@ class TestNoMixedResetStyleRule:
         assert len(diagnostics) == 1
         assert diagnostics[0]["code"] == "NO_MIXED_RESET_STYLE"
         assert "top" in diagnostics[0]["message"]
+
+    def test_does_not_flag_a_clocked_block_with_no_reset_beside_an_async_block(self) -> None:
+        # A block that applies no reset states no reset style, so it cannot differ from the async block.
+        assert _run(SYNC_BLOCK_WITHOUT_RESET_BESIDE_ASYNC_CODE) == []
 
     def test_does_not_flag_two_sync_blocks(self) -> None:
         assert _run(SYNC_ONLY_CODE) == []

@@ -70,7 +70,8 @@ def procedural_block_assignment_triggers(
     in a single `iter_assignment_nodes` pass.
 
     The mixed-style trigger is the first assignment whose blocking or non-blocking kind differs from the
-    block's first assignment (a compound `x += y` is a blocking assignment). The repeated-write
+    block's first assignment (a compound `x += y` is a blocking assignment); an assignment in a loop header
+    is loop control and is not counted. The repeated-write
     triggers are `{target_name: second_write_node}` for a target written by two *direct-sibling*
     non-blocking assignments to the same reference -- see `_enclosing_statement_parent` for exactly what
     "sibling" excludes (mutually exclusive branches, and the unconditional-default-then-nested-override
@@ -82,6 +83,7 @@ def procedural_block_assignment_triggers(
 
     from ....semantic.models.assignment_record import AssignmentKind
     from ..assignment_records import assignment_view
+    from ..literals import is_loop_control_assignment
 
     mix_trigger: SyntaxNode | None = None
     first_is_nonblocking: bool | None = None
@@ -89,6 +91,8 @@ def procedural_block_assignment_triggers(
     seen_targets_by_name: dict[str, list[tuple[object, object]]] = {}
 
     for node in iter_assignment_nodes(block_raw):
+        if is_loop_control_assignment(node):
+            continue
         view = assignment_view(node)
         if view is None:
             continue

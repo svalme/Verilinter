@@ -116,9 +116,25 @@ module compound_with_blocking (
   end
 endmodule
 
-// breadth: reports | For-loop blocking step assignment mixed with nonblocking body assignment in always_ff is reported.
+// breadth: reports | A blocking statement in the body of a loop of nonblocking writes in always_ff is reported.
 // pair: p5
-module for_loop_mixed_with_nonblocking (
+module for_loop_body_mixed (
+    input  wire clk,
+    input  wire [3:0] d,
+    output reg  [3:0] arr [0:3]
+);
+  reg [3:0] tmp;
+  always_ff @(posedge clk) begin
+    for (int i = 0; i < 4; i = i + 1) begin
+      tmp = d;
+      arr[i] <= tmp;
+    end
+  end
+endmodule
+
+// breadth: clean | For-loop header assignments are loop control and do not mix with nonblocking body writes in always_ff.
+// pair: p5
+module for_loop_header_with_nonblocking (
     input  wire clk,
     output reg  [3:0] arr [0:3]
 );
@@ -129,8 +145,54 @@ module for_loop_mixed_with_nonblocking (
   end
 endmodule
 
+// breadth: reports | A blocking assignment beside a loop of nonblocking writes in always_ff is reported.
+// pair: p6
+module blocking_beside_loop (
+    input  wire clk,
+    input  wire [3:0] d,
+    output reg  [3:0] arr [0:3]
+);
+  integer i;
+  reg [3:0] tmp;
+  always_ff @(posedge clk) begin
+    tmp = d;
+    for (i = 0; i < 4; i = i + 1) begin
+      arr[i] <= tmp;
+    end
+  end
+endmodule
+
+// breadth: clean | A predeclared loop variable with an initializer, a condition and an increment step is loop control in always_ff.
+// pair: p6
+module for_loop_predeclared_variable (
+    input  wire clk,
+    input  wire [3:0] d,
+    output reg  [3:0] arr [0:3]
+);
+  integer i;
+  always_ff @(posedge clk) begin
+    for (i = 0; i < 4; i++) begin
+      arr[i] <= d;
+    end
+  end
+endmodule
+
+// breadth: clean | A compound step and a second loop variable in the header are loop control in always_ff.
+module for_loop_two_variables (
+    input  wire clk,
+    input  wire [3:0] d,
+    output reg  [3:0] arr [0:7]
+);
+  integer i, j;
+  always_ff @(posedge clk) begin
+    for (i = 0, j = 4; i < 4; i++, j += 1) begin
+      arr[i] <= d;
+      arr[j] <= d;
+    end
+  end
+endmodule
+
 // breadth: clean | For-loop step assignment with blocking body in a combinational block is not reported.
-// pair: p5
 module for_loop_blocking_body (
     input  wire [3:0] in_val,
     output reg  [3:0] arr [0:3]

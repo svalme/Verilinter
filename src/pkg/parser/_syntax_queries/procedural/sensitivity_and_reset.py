@@ -162,6 +162,25 @@ def classify_reset_style(raw: object) -> str | None:
     return None
 
 
+def block_reset_evidence(raw: object) -> tuple[str, frozenset[str]] | None:
+    """Return `(style, names)` for the reset a clocked block states, else `None`.
+
+    An edge count alone states no reset: `always_ff @(posedge clk)` with no reset is not a "sync reset"
+    block. A block with two or more edges states an asynchronous reset when an edge signal other than the
+    clock is tested in its top-level condition (`procedural_block_async_reset_signals`); `names` are those
+    signals. A block with one edge is returned as `"sync"` with the signals its top-level condition tests,
+    which are candidates: the caller decides, from the module, which of them are resets (a signal the
+    module also uses as an asynchronous reset)."""
+    edge_count, _events = _inspect_edge_events(raw)
+    if edge_count == 1:
+        return "sync", frozenset(procedural_block_top_level_reset_names(raw))
+    if edge_count >= 2:
+        resets = procedural_block_async_reset_signals(raw)
+        if resets:
+            return "async", frozenset(resets)
+    return None
+
+
 def async_reset_signal_names(raw: object) -> set[str]:
     """Return the names of every edge-qualified signal in `raw`'s (an
     AlwaysBlock/AlwaysFFBlock) sensitivity list, when it classifies as an

@@ -14,6 +14,7 @@ from ..syntax_kinds import (
     INSIDE_EXPRESSION_KIND,
     INTEGER_LITERAL_EXPRESSION_KIND,
     INTEGER_VECTOR_EXPRESSION_KIND,
+    LOOP_GENERATE_KIND,
     MOD_EXPRESSION_KIND,
     MULTIPLY_EXPRESSION_KIND,
     PROCEDURAL_BLOCK_KINDS,
@@ -36,9 +37,19 @@ def is_assignment_expression(raw: object) -> bool:
     return getattr(raw, "kind", None) in ASSIGNMENT_KINDS
 
 
+def is_loop_control_assignment(raw: object) -> bool:
+    """True for an assignment in the header of a `for` loop or a loop generate (`i = 0`, `i = i + 1`,
+    `i++`, `j += 1`): it counts the iterations, and the loop body writes the data. The cause is the parent
+    construct: a header expression hangs off the loop statement, a body statement off an expression statement."""
+    return is_assignment_expression(raw) and getattr(getattr(raw, "parent", None), "kind", None) in (
+        FOR_LOOP_STATEMENT_KIND,
+        LOOP_GENERATE_KIND,
+    )
+
+
 def is_assignment_inside_expression(raw: object) -> bool:
     """True for an assignment operator nested in a larger expression, e.g. `(a = b) ? x : y`."""
-    if not is_assignment_expression(raw):
+    if not is_assignment_expression(raw) or is_loop_control_assignment(raw):
         return False
     parent = getattr(raw, "parent", None)
     return parent is not None and getattr(parent, "kind", None) not in ASSIGNMENT_STATEMENT_PARENT_KINDS

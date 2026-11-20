@@ -136,12 +136,12 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_SEQUENCE_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
 | `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 0 | 4 |
 | `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
-| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 7 | 0 | 0 | 4 |
+| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 9 | 1 | 0 | 4 |
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 3 | 3 | 0 | 0 | 2 |
 | `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 0 | 1 |
-| `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 5 | 7 | 0 | 0 | 5 |
+| `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 6 | 10 | 0 | 0 | 6 |
 | `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 2 | 3 | 0 | 0 | 1 |
 | `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 7 | 7 | 0 | 0 | 5 |
 | `NO_PRIMITIVE_DECLARATION` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
