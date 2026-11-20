@@ -165,7 +165,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_UNIQUE0_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
 | `NO_UNIQUE_IF` | `conditional_and_case_statements` | 4 | 2 | 0 | 0 | 1 |
 | `NO_UNIQUE_PRIORITY_CASE` | `conditional_and_case_statements` | 5 | 4 | 0 | 0 | 3 |
-| `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 0 | 4 |
+| `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 7 | 10 | 0 | 0 | 7 |
 | `EXTRA_ORDERED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
 | `INSTANCE_OUTPUT_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |
 | `MULTIPLE_INSTANCE_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 5 |
@@ -252,7 +252,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_FOREVER_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
 | `NO_FORK_JOIN` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
 | `NO_FOR_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
-| `NO_FUNCTION_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
+| `NO_FUNCTION_DECLARATION` | `simulation_vs_synthesis` | 5 | 3 | 0 | 0 | 1 |
 | `NO_INITIAL_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_INTERFACE_DECLARATION` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
 | `NO_LET_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |

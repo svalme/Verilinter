@@ -10,6 +10,7 @@ from .analysis_store import AnalysisStore, file_sha256
 from .store.keys import elaboration_keys, pyslang_version
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
 from .parser.elaborated_widths import ElaboratedWidths
+from .parser.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.file_width_record import WidthInputs
 from .parser.parse import extract_parse_diagnostics
 from .rules.register_rules import *
@@ -261,6 +262,7 @@ class LintPipeline:
 
         # Phase 4: Cross-file symbol table aggregation
         cross_file_symbol_table = _build_cross_file_symbol_table(worker_results)
+        cross_file_symbol_table.recursion_check = make_recursion_check(lambda: [tree for _, tree in file_inputs])
 
         # Phase 5: Cross-file module rules
         _mod_runner = self._module_rule_runner or get_override("module_rule_runner", module_rule_runner)
@@ -421,6 +423,7 @@ class LintPipeline:
             else None
         )
         cross_file_symbol_table = _build_cross_file_symbol_table(results, widths)
+        cross_file_symbol_table.recursion_check = make_path_recursion_check(paths, include_dirs, normalized_defines)
         _mod_runner = self._module_rule_runner or get_override("module_rule_runner", module_rule_runner)
         diagnostics.extend(_mod_runner.run(cross_file_symbol_table, resolved_selection))
         diagnostics = enrich_diagnostics(diagnostics, severity_overrides)

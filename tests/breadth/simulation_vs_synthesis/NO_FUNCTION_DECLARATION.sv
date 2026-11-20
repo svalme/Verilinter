@@ -59,3 +59,19 @@ module b_clean_neighbor_task (input logic clk, in, output logic out);
         out = v;
     endtask
 endmodule
+
+// breadth: reports | A package function that is used only in a constant expression is reported like any other function.
+package constant_helper_pkg;
+  function automatic int ceil_div(int a, int b);
+    return (a + b - 1) / b;
+  endfunction
+endpackage
+
+module constant_function_user import constant_helper_pkg::*; #(
+    parameter int N = 10
+) (
+    output wire [3:0] y
+);
+  localparam int W = ceil_div(N, 4);
+  assign y = 4'(W);
+endmodule

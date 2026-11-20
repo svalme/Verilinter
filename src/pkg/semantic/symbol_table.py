@@ -1,6 +1,8 @@
 # src/pkg/semantic/symbol_table.py
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+
 from ..vnodes.base_vnode import Location
 from .driver_kind import DriverKind
 from .hierarchical_resolver import HierarchicalNameResolver
@@ -27,6 +29,8 @@ class SymbolTable:
         self.module_references: list[tuple[str, Location]] = []
         self.instantiation_edges: list[tuple[str, str, Location]] = []  # (from_module, to_module, location)
         self.instantiations: list[InstanceRecord] = []
+        # asks slang whether an instantiation cycle (module names) recurses without end; None when no sources are at hand
+        self.recursion_check: Callable[[Sequence[str]], bool] | None = None
         # (module_name, "sync"|"async", location, signals the block's top-level condition tests (sync) or its verified async resets)
         self.reset_style_events: list[tuple[str, str, Location, frozenset[str]]] = []
         self.driver_kinds: dict[str, DriverKind] = {}

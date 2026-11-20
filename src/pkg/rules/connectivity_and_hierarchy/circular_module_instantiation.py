@@ -41,6 +41,10 @@ class CircularModuleInstantiationRule(BaseSymbolRule):
                     if signature in reported:
                         continue
                     reported.add(signature)
+                    if symbol_table.recursion_check is not None and not symbol_table.recursion_check(
+                        sorted(signature)
+                    ):
+                        continue
 
                     diagnostic = {
                         "code": self.code,

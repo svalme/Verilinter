@@ -23,6 +23,7 @@ _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 # expression has of its own (`p | q` of two 4-bit operands connected to a 5-bit port is typed 5 bits).
 _CONTEXT_SIZED_KINDS = frozenset({sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.ExpressionKind.ConditionalOp})
 _MAX_SCOPES_PER_TOP = 1_000_000  # bound on the instance and generate scopes walked under one top-level instance
+_MAX_INSTANCE_DEPTH = sl.CompilationOptions().maxInstanceDepth  # slang's own limit on nested instances
 _PAYLOAD_LAYOUT = 2  # the shape `to_payload` writes; `from_payload` refuses another
 
 
@@ -146,7 +147,12 @@ class ElaboratedWidths:
             record.file_count += 1
         record.error_count = sum(1 for d in compilation.getAllDiagnostics() if d.isError())
         manager = compilation.sourceManager
-        compilation.getRoot().visit(lambda node: record._visit(node, manager))
+        try:
+            compilation.getRoot().visit(lambda node: record._visit(node, manager))
+        except RecursionError:
+            # an instance hierarchy that never ends (slang stops it at its depth limit) is deeper than the walk can go;
+            # what was recorded before the limit stands, and the design has an error slang already counted
+            pass
         if with_connections:
             for top in compilation.getRoot().topInstances:
                 record._add_connections(top)
@@ -155,22 +161,24 @@ class ElaboratedWidths:
     def _add_connections(self, top: object) -> None:
         """Record every port connection of the instances under `top`, keyed by the module that instantiates
         them, so a connection is found without a source position."""
-        pending = [(top.body, top.definition.name)]
+        pending = [(top.body, top.definition.name, 0)]
         scopes_visited = 0
         while pending and scopes_visited < _MAX_SCOPES_PER_TOP:
             scopes_visited += 1
-            scope, parent_module = pending.pop()
+            scope, parent_module, depth = pending.pop()
+            if depth >= _MAX_INSTANCE_DEPTH:
+                continue  # slang stops an endless hierarchy at this depth and reports it; below it nothing is elaborated
             for member in scope:
                 kind = member.kind
                 if kind == sl.SymbolKind.Instance:
                     self._add_instance(member, parent_module, member.name)
-                    pending.append((member.body, member.definition.name))
+                    pending.append((member.body, member.definition.name, depth + 1))
                 elif kind == sl.SymbolKind.InstanceArray:
                     for element in member:
                         self._add_instance(element, parent_module, member.name)
-                        pending.append((element.body, element.definition.name))
+                        pending.append((element.body, element.definition.name, depth + 1))
                 elif kind in (sl.SymbolKind.GenerateBlock, sl.SymbolKind.GenerateBlockArray):
-                    pending.append((member, parent_module))
+                    pending.append((member, parent_module, depth))
 
     def _add_instance(self, instance: object, parent_module: str, name: str) -> None:
         for connection in instance.portConnections:
