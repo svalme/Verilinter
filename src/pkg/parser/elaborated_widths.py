@@ -147,16 +147,41 @@ class ElaboratedWidths:
             record.file_count += 1
         record.error_count = sum(1 for d in compilation.getAllDiagnostics() if d.isError())
         manager = compilation.sourceManager
-        try:
-            compilation.getRoot().visit(lambda node: record._visit(node, manager))
-        except RecursionError:
-            # an instance hierarchy that never ends (slang stops it at its depth limit) is deeper than the walk can go;
-            # what was recorded before the limit stands, and the design has an error slang already counted
-            pass
+        record._walk(compilation.getRoot(), manager)
         if with_connections:
             for top in compilation.getRoot().topInstances:
                 record._add_connections(top)
         return record
+
+    def _walk(self, root: object, manager: sl.SourceManager) -> None:
+        """Record every expression, one instance body at a time. A single visit of the whole root descends through
+        every nested instance, so an endless hierarchy (slang stops it at its instance depth limit) exhausts the
+        native stack; here a visit stops at the next instance body, which is queued with its depth. An instance's
+        own expressions (its port connections) are visited with the instance that holds it."""
+        pending: list[tuple[object, int]] = []
+
+        def callback(depth: int, own_body: bool):
+            first = [own_body]  # a body visit begins at the body itself, which is not queued again
+
+            def visit(node: object) -> object:
+                if isinstance(node, sl.Symbol) and node.kind == sl.SymbolKind.InstanceBody:
+                    if first[0]:
+                        first[0] = False
+                        return None
+                    pending.append((node, depth + 1))
+                    return sl.VisitAction.Skip
+                return self._visit(node, manager)
+
+            return visit
+
+        root.visit(callback(-1, False))
+        scopes_visited = 0
+        while pending and scopes_visited < _MAX_SCOPES_PER_TOP:
+            scopes_visited += 1
+            body, depth = pending.pop()
+            if depth >= _MAX_INSTANCE_DEPTH:
+                continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
+            body.visit(callback(depth, True))
 
     def _add_connections(self, top: object) -> None:
         """Record every port connection of the instances under `top`, keyed by the module that instantiates

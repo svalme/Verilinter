@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.parser.elaborated_widths import ElaboratedWidths
+from tests.support.termination import terminates_within
 
 
 def _build(tmp_path: Path, text: str) -> tuple[ElaboratedWidths, Path, str]:
@@ -226,3 +227,24 @@ def test_operator_expression_has_no_width_of_its_own_in_the_connection_pair(tmp_
     assert record.connection_widths("top", "u_c", "a") == frozenset({(5, None)})
     assert record.connection_widths("top", "u_c", "b") == frozenset({(5, None)})
     assert record.connection_widths("top", "u_c", "c") == frozenset({(5, 4)})
+
+
+def test_endless_hierarchy_under_a_top_builds_a_record_in_bounded_time(tmp_path: Path) -> None:
+    # `N / 2` stays 0, so the instance chain never reaches the leaf; slang stops it at its instance depth limit
+    with terminates_within(budget_s=20):
+        record, _, _ = _build(
+            tmp_path,
+            """
+            module tree #(parameter int N = 4);
+              if (N == 1) begin : g_leaf
+              end else begin : g_split
+                tree #(N / 2) u_half ();
+              end
+            endmodule
+            module top;
+              tree #(0) u_zero ();
+            endmodule
+            """,
+        )
+
+    assert record.error_count >= 1

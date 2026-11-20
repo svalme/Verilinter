@@ -44,7 +44,7 @@ def _assert_order(lines: dict[str, int], names: list[str], where: str) -> None:
     positions = [lines[name] for name in names]
     assert positions == sorted(positions), (
         f"{where}: the calls must run in this order {names}, found lines {dict(zip(names, positions))}. "
-        "Update ARCHITECTURE.md section 1 and Docs/PIPELINE_REGISTER.md with the new order."
+        "Update ARCHITECTURE.md section 1 and Docs/Registers/PIPELINE_REGISTER.md with the new order."
     )
 
 
