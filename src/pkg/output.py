@@ -27,10 +27,17 @@ def format_text(diagnostics: list[Diagnostic]) -> str:
     for diagnostic in diagnostics:
         file_prefix = f"{diagnostic['file']}:" if diagnostic.get("file") else ""
         severity = diagnostic.get("severity", "warning").upper()
-        lines.append(
+        text = (
             f"{file_prefix}{diagnostic['line']}:{diagnostic['col']} - "
             f"[{diagnostic['code']}] [{severity}] {diagnostic['message']}"
         )
+        expansion = diagnostic.get("expansion")
+        if expansion:
+            text += (
+                f" (in the expansion of macro `{expansion['macro']}`, "
+                f"body at {expansion['file']}:{expansion['line']}:{expansion['col']})"
+            )
+        lines.append(text)
     return "\n".join(lines) + "\n"
 
 
@@ -110,6 +117,18 @@ def format_sarif(diagnostics: list[Diagnostic]) -> str:
                             "startColumn": int(diagnostic.get("col", 0)),
                         },
                     }
+                }
+            ]
+        expansion = diagnostic.get("expansion")
+        if expansion:
+            result["relatedLocations"] = [
+                {
+                    "id": 1,
+                    "message": {"text": f"body of macro `{expansion['macro']}`"},
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": str(expansion["file"])},
+                        "region": {"startLine": int(expansion["line"]), "startColumn": int(expansion["col"])},
+                    },
                 }
             ]
         results.append(result)

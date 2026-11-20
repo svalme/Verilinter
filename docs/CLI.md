@@ -92,6 +92,16 @@ verilinter --format sarif tests/data
 
 `text` is the default.
 
+#### Findings inside a macro
+
+A construct written in the body of a macro (`` `define INIT_CHECK(name, expr) initial begin : name assert (expr); end ``) is reported at the place where the macro is used. A name written in a macro argument is reported where it is written at the use. When the code came from a macro body, the output also names the macro and the place in its body:
+
+- `text` appends ``(in the expansion of macro `NAME`, body at FILE:LINE:COL)`` to the line.
+- `json` adds an `expansion` object to the finding with `macro`, `file`, `line` and `col`. A finding on code written at the place reported has no `expansion` key.
+- `sarif` adds a `relatedLocations` entry that points at the macro body.
+
+The `message` of the finding is the rule's own text in every format.
+
 ### `-o`, `--output PATH`
 
 Write output directly to a file in UTF-8 encoding instead of printing to standard output.
@@ -221,6 +231,8 @@ Write the current diagnostics to a JSON baseline file and exit.
 ```bash
 verilinter --write-baseline .verilinter-baseline.json tests/data
 ```
+
+A baseline records each finding's file, line, column and message. A finding inside a macro body is now recorded at the column of the macro use (it was column 0), so a baseline written by an earlier version lists such findings as new once; write the baseline again.
 
 Note: If any input file contains syntax or parser errors, Verilinter will refuse to write a baseline file, write an error message to `stderr`, and exit with code `1`. This ensures incomplete or corrupted AST findings are never recorded into a baseline.
 

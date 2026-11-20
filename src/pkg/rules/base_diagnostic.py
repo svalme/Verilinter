@@ -32,4 +32,6 @@ class BaseDiagnostic(ABC):
         }
         if "file" in loc:
             diagnostic["file"] = loc["file"]
+        if "expansion" in loc:
+            diagnostic["expansion"] = loc["expansion"]
         return diagnostic

@@ -73,7 +73,43 @@ def simple_identifier_text(expr_text: str | None) -> str | None:
 
 
 
-def node_location(raw: object, tree: SyntaxTree | None) -> dict[str, int | str] | None:
+def _where(sm: object, position: object) -> dict[str, int | str]:
+    return {
+        "line": sm.getLineNumber(position),
+        "col": sm.getColumnNumber(position),
+        "file": str(sm.getFileName(position)),
+    }
+
+
+def source_position(sm: object, start: object) -> dict[str, object]:
+    """Where a finding at `start` is reported, and whether the code there was written or expanded.
+
+    Written code gives its own line, column and file. A token that came in through a macro argument is
+    written at the macro use, so it gives the place it is written there. Code inside a macro body was
+    written elsewhere: it is reported at the outermost macro use, with `expansion` naming the macro whose
+    body holds it and the place in that body (`macro`, `file`, `line`, `col`)."""
+    position = start
+    for _ in range(16):
+        if not sm.isMacroArgLoc(position):
+            break
+        position = sm.getOriginalLoc(position)
+    result: dict[str, object]
+    if not sm.isMacroLoc(position):
+        result = dict(_where(sm, position))
+        return result
+    body = sm.getOriginalLoc(position)
+    expansion = {"macro": str(sm.getMacroName(position)), **_where(sm, body)}
+    use = position
+    for _ in range(32):
+        if not sm.isMacroLoc(use):
+            break
+        use = sm.getExpansionLoc(use)
+    result = dict(_where(sm, use))
+    result["expansion"] = expansion
+    return result
+
+
+def node_location(raw: object, tree: SyntaxTree | None) -> dict[str, object] | None:
     source_range = getattr(raw, "sourceRange", None)
     start = getattr(source_range, "start", None)
     if start is None or tree is None:
@@ -82,16 +118,12 @@ def node_location(raw: object, tree: SyntaxTree | None) -> dict[str, int | str] 
     if sm is None:
         return None
     try:
-        return {
-            "line": sm.getLineNumber(start),
-            "col": sm.getColumnNumber(start),
-            "file": str(sm.getFileName(start)),
-        }
+        return source_position(sm, start)
     except Exception:
         return None
 
 
-def token_location(raw: object, tree: SyntaxTree | None) -> dict[str, int | str] | None:
+def token_location(raw: object, tree: SyntaxTree | None) -> dict[str, object] | None:
     loc = getattr(raw, "location", None)
     if not loc or tree is None:
         return None
@@ -99,11 +131,7 @@ def token_location(raw: object, tree: SyntaxTree | None) -> dict[str, int | str]
     if sm is None:
         return None
     try:
-        return {
-            "line": sm.getLineNumber(loc),
-            "col": sm.getColumnNumber(loc),
-            "file": str(sm.getFileName(loc)),
-        }
+        return source_position(sm, loc)
     except Exception:
         return None
 
