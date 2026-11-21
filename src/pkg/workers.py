@@ -110,6 +110,8 @@ def lint_single_tree(
         release_walk_state(symbol_table)
         diagnostics = ast_diagnostics + _symbol_rule_runner.run(symbol_table, rule_selection)
         truncations = [e.to_dict() for e in trunc_events]
+    if width_record is not None:
+        diagnostics = diagnostics + width_record.limit_diagnostics(file_name)
 
     modules: list[dict[str, Any]] = []
     for name, scopes in symbol_table.modules.items():

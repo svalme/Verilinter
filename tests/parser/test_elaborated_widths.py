@@ -306,6 +306,26 @@ def test_instances_of_one_body_each_keep_their_connection_widths(tmp_path: Path)
     assert record.connection_widths("top", "u_second", "a") == frozenset({(4, 2)})
 
 
+def test_instances_with_differing_metadata_parameters_collapse_to_one_body_walk(tmp_path: Path) -> None:
+    # 500 instances with unique IDs all share identical expression widths, so the body is walked once
+    with terminates_within(budget_s=5):
+        record, path, text = _build(
+            tmp_path,
+            """
+            module leaf #(parameter int ID = 0) (output logic [7:0] y);
+              assign y = 8'hA5;
+            endmodule
+            module top;
+              for (genvar i = 0; i < 500; i++) begin : g
+                leaf #(i) u_leaf (.y());
+              end
+            endmodule
+            """,
+        )
+
+    assert _width_of(record, path, text, "8'hA5") == 8
+
+
 def test_finite_tree_records_the_widths_of_its_deepest_module(tmp_path: Path) -> None:
     record, path, text = _build(
         tmp_path,

@@ -207,3 +207,23 @@ def test_endless_tree_ends_twice_with_the_same_store(tmp_path: Path) -> None:
     first_codes = sorted(d.get("code") for d in first.diagnostics)
     assert first_codes == sorted(d.get("code") for d in second.diagnostics)
     assert "CIRCULAR_MODULE_INSTANTIATION" in first_codes
+
+def test_tree_with_other_parameters_on_every_path_is_stopped_and_reported_per_module() -> None:
+    code = """
+    module top (output logic y);
+      t #(.N(1)) u (.y(y));
+    endmodule
+    module t #(parameter int unsigned N = 1) (output logic y);
+      if (N != 0) begin : g
+        t #(.N(N * 2)) l (.y(y));
+        t #(.N(N * 2 + 1)) r (.y(y));
+      end
+      assign y = 1'b0;
+    endmodule
+    """
+    with terminates_within(budget_s=60):
+        result = run_inline_lint_case({"tree.sv": code}, allow_parse_errors=True)
+
+    limits = result.for_code("ELABORATION_LIMIT")
+    assert len(limits) == 1
+    assert "'t'" in limits[0]["message"]

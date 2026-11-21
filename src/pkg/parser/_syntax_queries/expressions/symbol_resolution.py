@@ -21,14 +21,9 @@ def resolve_symbol_in_scope(scope: object, name: str) -> object:
     if callable(lookup_hierarchical):
         return lookup_hierarchical(name)
     current = scope
-    depth = 0
-    seen: set[int] = set()
-    while current is not None and depth < 64:
-        cid = id(current)
-        if cid in seen:
-            break
-        seen.add(cid)
-        depth += 1
+    seen: dict[int, object] = {}  # holds each scope so its address cannot be reused while listed
+    while current is not None and id(current) not in seen:
+        seen[id(current)] = current
         symbol = getattr(current, "lookup", lambda _name: None)(name)
         if symbol is not None:
             return symbol

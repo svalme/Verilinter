@@ -112,9 +112,7 @@ def tree_uses_default_nettype_none(tree: SyntaxTree | None) -> bool:
         return False
     tok = getattr(root, "getFirstToken", lambda: None)()
     end_of_file = getattr(sl.TokenKind, "EndOfFile", None)
-    depth = 0
-    while tok is not None and getattr(tok, "kind", None) != end_of_file and depth < 1_000_000:
-        depth += 1
+    while tok is not None and getattr(tok, "kind", None) != end_of_file:
         for tr in getattr(tok, "trivia", ()):
             syn = getattr(tr, "syntax", None)
             if callable(syn):

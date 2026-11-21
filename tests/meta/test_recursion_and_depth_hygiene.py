@@ -199,6 +199,38 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ("walk/walker.py", "frames"),  # explicit stack of frames, the walk of the whole syntax tree
         ("walk\\walker.py", "frames"),
         ("semantic\\symbol_table.py", "pending"),
+        # loops that end because a chain reaches its root, a syntax tree is finite, a worklist empties or a repeated
+        # node is met once; each is a row of the register's R3 and carries no counter
+        ('parser/_syntax_queries/expressions/constant_evaluation.py', "getattr(curr, 'kind', None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)"),
+        ('parser/_syntax_queries/expressions/constant_evaluation.py', "getattr(curr, 'kind', None) == kind and seen.first_time(curr)"),
+        ('parser/_syntax_queries/expressions/operand_shapes.py', 'expr is not None and seen.first_time(expr)'),
+        ('parser/_syntax_queries/expressions/operand_shapes.py', 'pending'),
+        ('parser/_syntax_queries/expressions/symbol_resolution.py', 'current is not None and id(current) not in seen'),
+        ('parser/_syntax_queries/expressions/width_estimators.py', "getattr(curr, 'kind', None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)"),
+        ('parser/_syntax_queries/expressions/width_estimators.py', "getattr(curr, 'kind', None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr)"),
+        ('parser/_syntax_queries/expressions/width_estimators.py', "getattr(curr, 'kind', None) == MULTIPLY_EXPRESSION_KIND and seen.first_time(curr)"),
+        ('parser/_syntax_queries/expressions/width_estimators.py', "getattr(curr, 'kind', None) in ADD_SUBTRACT_EXPRESSION_KINDS and seen.first_time(curr)"),
+        ('parser/_syntax_queries/expressions/width_estimators.py', "getattr(curr, 'kind', None) in target_kinds and seen.first_time(curr)"),
+        ('parser/_syntax_queries/loop_variables.py', 'node is not None and seen.first_time(node)'),
+        ('parser/_syntax_queries/loop_variables.py', 'pending'),
+        ('parser/_syntax_queries/procedural/branches.py', 'parent is not None and seen.first_time(parent)'),
+        ('parser/_syntax_queries/procedural/branches.py', "stmt is not None and getattr(stmt, 'kind', None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)"),
+        ('parser/_syntax_queries/procedural/sensitivity_and_reset.py', 'is_conditional_statement(curr) and seen.first_time(curr)'),
+        ('parser/_syntax_queries/shapes.py', "getattr(curr, 'kind', None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr)"),
+        ('parser/_syntax_queries/structural_name_predicates.py', "node is not None and getattr(node, 'kind', None) == SCOPED_NAME_KIND and seen.first_time(node)"),
+        ('parser/_syntax_queries/structural_name_predicates.py', 'node is not None and seen.first_time(node)'),
+        ('parser/_syntax_queries/subroutines.py', 'check_node is not None and check_node is not arg_node and seen.first_time(check_node)'),
+        ('parser/_syntax_queries/subroutines.py', "container is not None and getattr(container, 'kind', None) not in (MODULE_DECLARATION_KIND, PACKAGE_DECLARATION_KIND)"),
+        ('parser/_syntax_queries/subroutines.py', "getattr(root, 'parent', None) is not None and seen.first_time(root)"),
+        ('parser/_syntax_queries/subroutines.py', "parent is not None and getattr(parent, 'kind', None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND) and seen.first_time(parent)"),
+        ('parser/_syntax_queries/subroutines.py', 'scope is not None and formals is None'),
+        ('parser/elaborated_widths.py', 'node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'),
+        ('parser/parse.py', "tok is not None and getattr(tok, 'kind', None) != end_of_file"),
+        ('rules/combinational_logic/read_before_write_rule.py', 'changed'),
+        ('rules/combinational_logic/read_before_write_rule.py', 'scope is not None'),
+        ('walk/context.py', 'node is not None and node._vnode is not None and (id(node) not in seen)'),
+        ('parser/elaborated_widths.py', 'pending'),  # explicit stack; a module is walked for a bounded number of parameter assignments and reported past it
+        ('parser/_syntax_queries/system_tasks.py', "parent is not None and getattr(parent, 'kind', None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND) and seen.first_time(parent)"),
     }
 
     violations: list[str] = []
@@ -214,7 +246,7 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         for node in ast.walk(tree):
             if isinstance(node, ast.While):
                 test_str = ast.unparse(node.test)
-                if (rel_path, test_str) in ALLOWLIST_WHILE_LOOPS or (rel_path.replace("/", "\\"), test_str) in ALLOWLIST_WHILE_LOOPS:
+                if (rel_path, test_str) in ALLOWLIST_WHILE_LOOPS or (Path(rel_path).as_posix(), test_str) in ALLOWLIST_WHILE_LOOPS:
                     continue
 
                 # Check if loop test condition contains bounding variables or comparisons

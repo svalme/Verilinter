@@ -205,7 +205,7 @@ flowchart TD
 
 ## 5. Why Assignments and Expressions Require Dedicated Subsystem Architecture
 
-In Verilog and SystemVerilog (IEEE 1800-2017), expressions and assignments are not simple localized syntactic tokens; they obey complex semantic typing and context-dependent width rules. Treating them as ad-hoc logic inside individual rule classes creates subtle defects and maintenance bottlenecks:
+In Verilog and SystemVerilog (IEEE 1800-2023), expressions and assignments are not simple localized syntactic tokens; they obey complex semantic typing and context-dependent width rules. Treating them as ad-hoc logic inside individual rule classes creates subtle defects and maintenance bottlenecks:
 
 ### A. Context-Determined vs. Self-Determined Widths
 - For shifts (`<<`, `>>`, `<<<`, `>>>`), the shift amount is self-determined; the result width follows the left operand after applicable context sizing. The query reports the independently recoverable left-operand width, not a fully elaborated assignment-context type.
@@ -668,7 +668,7 @@ Below is the complete audit of every recursion limit, traversal depth ceiling, a
 
 ## 10. MVP Supported RTL Subset, Semantic Capabilities & Known Limitations
 
-Verilinter focuses on everyday synthesizable RTL correctness across Verilog-2001 and SystemVerilog (IEEE 1364-2001 and IEEE 1800-2017). This section defines the supported constructs, semantic analysis boundaries, and explicitly deferred post-MVP capabilities.
+Verilinter focuses on everyday synthesizable RTL correctness across Verilog-2001 and SystemVerilog (IEEE 1364-2001 and IEEE 1800-2023). This section defines the supported constructs, semantic analysis boundaries, and explicitly deferred post-MVP capabilities.
 
 ### A. Supported RTL Subset
 1. **Modules & Hierarchy**:

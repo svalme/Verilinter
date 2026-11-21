@@ -1,6 +1,7 @@
 """Folding an expression to an integer: the constant evaluator, its text form, and the bounds of packed dimensions."""
 from __future__ import annotations
 
+from ...visited_once import VisitedOnce
 from ...syntax_kinds import (
     ADD_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_LEFT_EXPRESSION_KIND,
@@ -232,15 +233,8 @@ def evaluate_constant_expression(
     # 5. Conditional (ternary) expression: iteratively walk false-branch spine in O(1) recursion depth
     if kind == CONDITIONAL_EXPRESSION_KIND:
         curr = expr
-        depth_iter = 0
-        seen_ternary: set[int] = set()
-        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_ternary:
-                return None
-            seen_ternary.add(cid)
-            depth_iter += 1
-
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             cond_raw = getattr(curr, "predicate", None) or getattr(curr, "condition", None)
             cond_expr = _extract_predicate_expression(cond_raw)
             cond_val = evaluate_constant_expression(cond_expr, scope=scope, _visited=_visited)
@@ -264,14 +258,8 @@ def evaluate_constant_expression(
     ):
         operands = []
         curr = expr
-        depth_iter = 0
-        seen_spine: set[int] = set()
-        while getattr(curr, "kind", None) == kind and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_spine:
-                return None
-            seen_spine.add(cid)
-            depth_iter += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == kind and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)

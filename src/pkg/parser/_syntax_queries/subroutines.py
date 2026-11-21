@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ..visited_once import VisitedOnce
 from ..syntax_kinds import (
     ARGUMENT_LIST_KIND,
     ASCENDING_RANGE_SELECT_KIND,
@@ -129,12 +130,11 @@ def subroutine_formal_direction(
 
     node = raw
     parent = getattr(node, "parent", None)
-    depth = 0
-    while parent is not None and getattr(parent, "kind", None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND) and depth < 64:
-        depth += 1
+    seen = VisitedOnce()
+    while parent is not None and getattr(parent, "kind", None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND) and seen.first_time(parent):
         node = parent
         parent = getattr(parent, "parent", None)
-    if parent is None or depth >= 64:
+    if parent is None:
         return None
 
     arg_node = parent
@@ -152,9 +152,8 @@ def subroutine_formal_direction(
 
     # If raw is inside an index or range selector of the argument, it is an input index read
     check_node = raw
-    check_depth = 0
-    while check_node is not None and check_node is not arg_node and check_depth < 64:
-        check_depth += 1
+    seen = VisitedOnce()
+    while check_node is not None and check_node is not arg_node and seen.first_time(check_node):
         p = getattr(check_node, "parent", None)
         if p is not None and getattr(p, "kind", None) in _SELECTOR_KINDS:
             return "input"
@@ -183,9 +182,7 @@ def subroutine_formal_direction(
     else:
         # Search from current scope upwards (module, block, etc.)
         scope = getattr(ctx, "scope", lambda: None)()
-        scope_depth = 0
-        while scope is not None and formals is None and scope_depth < 64:
-            scope_depth += 1
+        while scope is not None and formals is None:
             for child in getattr(scope, "children", ()):
                 if getattr(child, "kind", None) in ("task", "function") and getattr(child, "name", None) == callee_name:
                     formals = [
@@ -211,9 +208,8 @@ def subroutine_formal_direction(
         if package_qualifier is not None:
             # Look for package declaration in tree root
             root = invocation
-            root_depth = 0
-            while getattr(root, "parent", None) is not None and root_depth < 64:
-                root_depth += 1
+            seen = VisitedOnce()
+            while getattr(root, "parent", None) is not None and seen.first_time(root):
                 root = root.parent
             for m in getattr(root, "members", ()):
                 if getattr(m, "kind", None) == PACKAGE_DECLARATION_KIND:
@@ -227,12 +223,10 @@ def subroutine_formal_direction(
         else:
             # Search in enclosing module/package members
             container = invocation
-            container_depth = 0
             while container is not None and getattr(container, "kind", None) not in (
                 MODULE_DECLARATION_KIND,
                 PACKAGE_DECLARATION_KIND,
-            ) and container_depth < 64:
-                container_depth += 1
+            ):
                 container = getattr(container, "parent", None)
             if container is not None:
                 sub = _find_subroutine_in_container_syntax(container, callee_name)
@@ -242,16 +236,13 @@ def subroutine_formal_direction(
             # Also check imported packages declared in this syntax tree
             if formals is None:
                 scope = getattr(ctx, "scope", lambda: None)()
-                scope_depth = 0
-                while scope is not None and formals is None and scope_depth < 64:
-                    scope_depth += 1
+                while scope is not None and formals is None:
                     for pkg_name, imported_name in getattr(scope, "imports", ()):
                         if imported_name is not None and imported_name != callee_name:
                             continue
                         root = invocation
-                        root_depth = 0
-                        while getattr(root, "parent", None) is not None and root_depth < 64:
-                            root_depth += 1
+                        seen = VisitedOnce()
+                        while getattr(root, "parent", None) is not None and seen.first_time(root):
                             root = root.parent
                         for m in getattr(root, "members", ()):
                             if getattr(m, "kind", None) == PACKAGE_DECLARATION_KIND:

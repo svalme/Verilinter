@@ -2,6 +2,7 @@
 of continuous assignments, procedural assignments, and declarator
 initializers, plus element-select (bit/part-select) decoding."""
 
+from ..visited_once import VisitedOnce
 from ..syntax_kinds import (
     ASCENDING_RANGE_SELECT_KIND,
     BIT_SELECT_KIND,
@@ -114,7 +115,7 @@ def is_reversed_indexed_part_select(raw: object) -> bool:
 
 def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> bool:
     """True if `raw` is an indexed part-select (`+:` or `-:`) whose width
-    expression violates IEEE 1800-2017:
+    expression violates IEEE 1800-2023:
     - Width expression must evaluate to a positive constant integer expression (> 0).
     - Width expression cannot be non-constant (variable, wire, reg, logic, etc.)."""
     if not is_indexed_part_select(raw):
@@ -179,14 +180,8 @@ def extract_assignment_target_and_selectors(
     if kind == ELEMENT_SELECT_EXPRESSION_KIND:
         nested_selectors: list[SyntaxNode] = []
         curr = raw
-        depth = 0
-        seen_curr: set[int] = set()
-        while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and depth < 64:
-            cid = id(curr)
-            if cid in seen_curr:
-                break
-            seen_curr.add(cid)
-            depth += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
             sel = getattr(curr, "select", None)
             if isinstance(sel, SyntaxNode):
                 nested_selectors.append(sel)

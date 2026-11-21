@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pyslang as sl
 
+from .parameter_invariance import find_width_affecting_parameters
 from .type_origin import TypeOrigin
 
 SpanKey = tuple[str, int, int]
@@ -22,8 +23,9 @@ _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 # Slang sizes an operator expression at the width its context wants, so its type says nothing of the width the
 # expression has of its own (`p | q` of two 4-bit operands connected to a 5-bit port is typed 5 bits).
 _CONTEXT_SIZED_KINDS = frozenset({sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.ExpressionKind.ConditionalOp})
-_MAX_SCOPES_PER_TOP = 10_000  # bound on the distinct instance bodies and generate scopes walked under one top-level instance
+_MAX_BODIES_PER_MODULE = 10_000  # distinct parameter assignments of one module walked; a module past it is reported, never dropped silently
 _MAX_INSTANCE_DEPTH = sl.CompilationOptions().maxInstanceDepth  # slang's own limit on nested instances
+ELABORATION_LIMIT_CODE = "ELABORATION_LIMIT"
 _PAYLOAD_LAYOUT = 2  # the shape `to_payload` writes; `from_payload` refuses another
 
 
@@ -34,10 +36,8 @@ def _connected_width(expression: object) -> int | None:
     node = expression
     if node is not None and node.kind == sl.ExpressionKind.Assignment:
         node = node.left
-    steps = 0
-    while node is not None and node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION and steps < 64:
+    while node is not None and node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
         node = node.operand
-        steps += 1
     if node is None or not node.type.isIntegral or node.kind in _CONTEXT_SIZED_KINDS:
         return None
     return node.type.bitWidth
@@ -75,22 +75,42 @@ def _options_bag(defines: list[str] | None) -> "sl.Bag":
     return bag
 
 
-def _body_key(body: object) -> tuple:
-    """What an instance body's expressions depend on: its module and its parameter values (and types)."""
+def _width_affecting_parameters(
+    definition: object,
+    parameters: tuple[object, ...],
+    cache: dict[tuple[int, int], frozenset[str]] | None = None,
+) -> frozenset[str]:
+    location = definition.location
+    key = (location.buffer.id, location.offset)
+    if cache is not None and key in cache:
+        return cache[key]
+    result = find_width_affecting_parameters(getattr(definition, "syntax", None), parameters)
+    if cache is not None:
+        cache[key] = result
+    return result
+
+
+def _body_key(body: object, cache: dict[tuple[int, int], frozenset[str]] | None = None) -> tuple:
+    """What an instance body's expressions depend on: its module and its width-affecting parameter values (and types)."""
     definition = body.definition
     location = definition.location
+    width_params = _width_affecting_parameters(definition, body.parameters, cache)
     parameters = tuple(
-        str(parameter.targetType.type) if parameter.kind == sl.SymbolKind.TypeParameter else str(parameter.value)
+        (
+            parameter.name,
+            str(parameter.targetType.type) if parameter.kind == sl.SymbolKind.TypeParameter else str(parameter.value),
+        )
         for parameter in body.parameters
+        if parameter.name in width_params
     )
     return (definition.name, location.buffer.id, location.offset, parameters)
 
 
-def _first_of_its_kind(seen: set[tuple], body: object) -> bool:
-    """True the first time a body of this module and parameters is asked about. An instance tree that branches
+def _first_of_its_kind(seen: set[tuple], body: object, cache: dict[tuple[int, int], frozenset[str]] | None = None) -> bool:
+    """True the first time a body of this module and width-affecting parameters is asked about. An instance tree that branches
     (a module that instantiates itself twice) has exponentially many bodies below slang's depth limit but one
     kind of body per parameter assignment, so each kind is walked once."""
-    key = _body_key(body)
+    key = _body_key(body, cache)
     if key in seen:
         return False
     seen.add(key)
@@ -137,6 +157,8 @@ class ElaboratedWidths:
         self.error_count = 0
         self._buffer_paths: dict[object, str] = {}
         self._only_path: str | None = None  # when set, only the expressions of this file are recorded
+        # modules with more distinct parameter assignments than the walk covered: (name, path, line, column) of the declaration
+        self.limited_modules: set[tuple[str, str, int, int]] = set()
 
     @classmethod
     def build(
@@ -198,37 +220,48 @@ class ElaboratedWidths:
 
         root.visit(callback(-1, False))
         seen: set[tuple] = set()
-        scopes_visited = 0
-        while pending and scopes_visited < _MAX_SCOPES_PER_TOP:
+        walked: dict[tuple, int] = {}  # module -> distinct parameter assignments walked
+        cache: dict[tuple[int, int], frozenset[str]] = {}
+        while pending:
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
-            if not _first_of_its_kind(seen, body):
-                continue  # the same module with the same parameters records the same expressions again
-            scopes_visited += 1
+            if not _first_of_its_kind(seen, body, cache):
+                continue  # the same module with the same width-affecting parameters records the same expressions again
+            module = _body_key(body, cache)[:3]
+            if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
+                location = body.definition.location
+                self.limited_modules.add(
+                    (body.definition.name, self._path_of(location, manager), manager.getLineNumber(location), manager.getColumnNumber(location))
+                )
+                continue  # a tree whose every path has other parameters has no end; its bodies are not walked further
+            walked[module] = walked.get(module, 0) + 1
             body.visit(callback(depth, True))
 
     def _add_connections(self, top: object) -> None:
         """Record every port connection of the instances under `top`, keyed by the module that instantiates
         them, so a connection is found without a source position."""
+        cache: dict[tuple[int, int], frozenset[str]] = {}
         pending = [(top.body, top.definition.name, 0)]
-        seen: set[tuple] = {_body_key(top.body)}
-        scopes_visited = 0
-        while pending and scopes_visited < _MAX_SCOPES_PER_TOP:
-            scopes_visited += 1
+        seen: set[tuple] = {_body_key(top.body, cache)}
+        walked: dict[str, int] = {}  # module name -> scopes walked
+        while pending:
             scope, parent_module, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang stops an endless hierarchy at this depth and reports it; below it nothing is elaborated
+            if walked.get(parent_module, 0) >= _MAX_BODIES_PER_MODULE:
+                continue  # the walk of the widths reports the module
+            walked[parent_module] = walked.get(parent_module, 0) + 1
             for member in scope:
                 kind = member.kind
                 if kind == sl.SymbolKind.Instance:
                     self._add_instance(member, parent_module, member.name)
-                    if _first_of_its_kind(seen, member.body):
+                    if _first_of_its_kind(seen, member.body, cache):
                         pending.append((member.body, member.definition.name, depth + 1))
                 elif kind == sl.SymbolKind.InstanceArray:
                     for element in member:
                         self._add_instance(element, parent_module, member.name)
-                        if _first_of_its_kind(seen, element.body):
+                        if _first_of_its_kind(seen, element.body, cache):
                             pending.append((element.body, element.definition.name, depth + 1))
                 elif kind in (sl.SymbolKind.GenerateBlock, sl.SymbolKind.GenerateBlockArray):
                     pending.append((member, parent_module, depth))
@@ -322,6 +355,27 @@ class ElaboratedWidths:
 
     def __len__(self) -> int:
         return len({span for span, _is_name in self._widths})
+
+    def limit_diagnostics(self, file_name: str | Path) -> list[dict]:
+        """A warning for each module declared in `file_name` that has more distinct parameter assignments than the
+        walk covered. The widths recorded for its expressions come from the assignments walked."""
+        path = _normal_path(file_name)
+        return [
+            {
+                "code": ELABORATION_LIMIT_CODE,
+                "message": (
+                    f"Module '{name}' has more than {_MAX_BODIES_PER_MODULE} distinct parameter assignments; the widths "
+                    "recorded inside it come from the first assignments walked and may be incomplete"
+                ),
+                "file": str(file_name),
+                "line": line,
+                "col": column,
+                "severity": "warning",
+                "category": "syntax_and_structure",
+            }
+            for name, module_path, line, column in sorted(self.limited_modules)
+            if module_path == path
+        ]
 
     def to_payload(self) -> dict:
         """The record as plain data, for the elaboration cache. Paths are listed once and spans refer to them."""

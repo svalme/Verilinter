@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from ...visited_once import VisitedOnce
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
 from ...traversal_guard import guarded_generator
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
@@ -46,11 +47,10 @@ def _enclosing_statement_parent(node: object) -> object:
     if not isinstance(node, SyntaxNode):
         return object()
     stmt = node
-    depth = 0
-    while stmt is not None and getattr(stmt, "kind", None) != EXPRESSION_STATEMENT_KIND and depth < 64:
-        depth += 1
+    seen = VisitedOnce()
+    while stmt is not None and getattr(stmt, "kind", None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt):
         stmt = getattr(stmt, "parent", None)
-    if stmt is None or depth >= 64:
+    if stmt is None:
         return object()
     return getattr(stmt, "parent", None)
 
@@ -147,7 +147,7 @@ def _construct_identity(construct: object, tree: SyntaxTree | None = None) -> st
 
 
 def construct_branch_metadata(
-    construct: object, tree: SyntaxTree | None = None
+    construct: object, tree: SyntaxTree | None = None, parent_signature: BranchSignature | None = None
 ) -> tuple[set[int] | None, BranchSignature]:
     """Return `(required_branches, parent_signature)` for a branching construct.
 
@@ -156,12 +156,15 @@ def construct_branch_metadata(
     For `case` (`CaseStatement`, `CaseGenerate`):
         required_branches is `set(range(len(items)))` if a `default` case item or
         `unique`/`priority` qualifier is present, else `None`.
+
+    `parent_signature` is the signature of the construct's own enclosing constructs when the caller already has it;
+    without it the signature is worked out by walking up from the construct.
     """
     from ...syntax_kinds import DEFAULT_CASE_ITEM_KIND
     from ...syntax_queries import has_default_case_item, is_conditional_statement
     from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
-    parent_sig = branch_exclusivity_signature(construct, tree)
+    parent_sig = parent_signature if parent_signature is not None else branch_exclusivity_signature(construct, tree)
 
     if is_conditional_statement(construct) or is_if_generate_node(construct):
         else_clause = getattr(construct, "elseClause", None)
@@ -221,9 +224,8 @@ def branch_exclusivity_signature(
     construct_nodes: list[object] = []
     node = raw
     parent = getattr(node, "parent", None)
-    depth = 0
-    while parent is not None and depth < 64:
-        depth += 1
+    seen = VisitedOnce()
+    while parent is not None and seen.first_time(parent):
         if is_else_clause_node(parent):
             construct = getattr(parent, "parent", None)
             if construct is not None:
@@ -257,7 +259,7 @@ def branch_exclusivity_signature(
             if cid not in construct_registry:
                 construct_node = construct_nodes[i]
                 parent_sig = sig_tuple[i + 1:]
-                req_branches, _ = construct_branch_metadata(construct_node, tree)
+                req_branches, _ = construct_branch_metadata(construct_node, tree, parent_signature=parent_sig)
                 construct_registry[cid] = (req_branches, parent_sig)
 
     return sig_tuple

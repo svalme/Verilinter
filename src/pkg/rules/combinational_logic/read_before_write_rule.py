@@ -116,9 +116,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
     @staticmethod
     def _is_local_to_subroutine(sym: Symbol) -> bool:
         scope = sym.scope
-        depth = 0
-        while scope is not None and depth < 64:
-            depth += 1
+        while scope is not None:
             if scope.kind in SUBROUTINE_SCOPE_KINDS:
                 return True
             scope = scope.parent
@@ -139,9 +137,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
             return
 
         changed = True
-        iteration = 0
-        while changed and iteration < 64:
-            iteration += 1
+        while changed:
             changed = False
             branches_by_construct_and_parent: dict[tuple[str, tuple[tuple[str, int], ...]], set[int]] = {}
             for sig in list(written_sigs):

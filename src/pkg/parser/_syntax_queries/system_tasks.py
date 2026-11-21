@@ -5,6 +5,7 @@ from ..syntax_kinds import (
     ORDERED_ARGUMENT_KIND,
 )
 from ..types import SyntaxNode, SystemNameNode
+from ..visited_once import VisitedOnce
 
 READMEM_SYSTEM_TASK_NAMES = {"$readmemh", "$readmemb"}
 
@@ -139,15 +140,14 @@ def is_system_task_output_argument(raw: object) -> bool:
         return False
     node = raw
     parent = getattr(node, "parent", None)
-    depth = 0
+    seen = VisitedOnce()
     while parent is not None and getattr(parent, "kind", None) not in (
         ORDERED_ARGUMENT_KIND,
         NAMED_ARGUMENT_KIND,
-    ) and depth < 64:
-        depth += 1
+    ) and seen.first_time(parent):
         node = parent
         parent = getattr(parent, "parent", None)
-    if parent is None or depth >= 64:
+    if parent is None or getattr(parent, "kind", None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND):
         return False
     arg_node = parent
 

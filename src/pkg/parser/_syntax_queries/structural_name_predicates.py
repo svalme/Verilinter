@@ -10,6 +10,7 @@ from ..syntax_kinds import (
     NAMED_TYPE_KIND,
     SCOPED_NAME_KIND,
 )
+from ..visited_once import VisitedOnce
 from ..types import SyntaxNode
 
 
@@ -50,9 +51,8 @@ def _is_scoped_name_target(raw: object, owner_kind: object, field: str = "name")
     if not isinstance(raw, SyntaxNode):
         return False
     node = getattr(raw, "parent", None)
-    depth = 0
-    while node is not None and getattr(node, "kind", None) == SCOPED_NAME_KIND and depth < 64:
-        depth += 1
+    seen = VisitedOnce()
+    while node is not None and getattr(node, "kind", None) == SCOPED_NAME_KIND and seen.first_time(node):
         parent = getattr(node, "parent", None)
         if getattr(parent, "kind", None) == owner_kind and getattr(parent, field, None) is node:
             return True
@@ -161,9 +161,8 @@ def is_type_query_argument(raw: object) -> bool:
         return False
 
     node = getattr(raw, "parent", None)
-    depth = 0
-    while node is not None and depth < 32:
-        depth += 1
+    seen = VisitedOnce()
+    while node is not None and seen.first_time(node):
         if getattr(node, "kind", None) == INVOCATION_EXPRESSION_KIND:
             left = getattr(node, "left", None)
             sys_ident = getattr(left, "systemIdentifier", None)

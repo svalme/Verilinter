@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .parser.elaborated_widths import ELABORATION_LIMIT_CODE
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 
 Diagnostic = dict[str, Any]
@@ -30,7 +31,14 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
             default_severity="error",
             message="Syntax error or parser failure reported by the parser.",
             confidence="definite",
-        )
+        ),
+        ELABORATION_LIMIT_CODE: RuleMetadata(
+            code=ELABORATION_LIMIT_CODE,
+            category="syntax_and_structure",
+            default_severity="warning",
+            message="A module has more distinct parameter assignments than the width walk covers.",
+            confidence="definite",
+        ),
     }
 
     for runner in (rule_runner, symbol_rule_runner, module_rule_runner):

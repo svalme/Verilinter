@@ -93,17 +93,12 @@ class Context:
     def iter_ancestors(self, include_self: bool = True) -> Iterator[BaseVNode]:
         """Iterate vnodes from current node up through ancestors towards the root."""
         node: "Context | None" = self
-        depth = 0
-        seen: set[int] = set()
+        seen: dict[int, "Context"] = {}  # holds each context so its address cannot be reused while listed
         if not include_self and node is not None:
-            seen.add(id(node))
+            seen[id(node)] = node
             node = node._parent
-        while node is not None and node._vnode is not None and depth < 256:
-            node_id = id(node)
-            if node_id in seen:
-                break
-            seen.add(node_id)
-            depth += 1
+        while node is not None and node._vnode is not None and id(node) not in seen:
+            seen[id(node)] = node
             yield node._vnode
             node = node._parent
 

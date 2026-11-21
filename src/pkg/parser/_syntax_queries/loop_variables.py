@@ -5,6 +5,7 @@ the body never holds a negative value, so a signed variable compared with an uns
 way."""
 from __future__ import annotations
 
+from ..visited_once import VisitedOnce
 from ..syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_KINDS,
@@ -19,8 +20,6 @@ from .expressions.operand_shapes import unwrap_parentheses
 from .shared import identifier_name
 
 _INCREMENTS = frozenset({POSTINCREMENT_EXPRESSION_KIND, PREINCREMENT_EXPRESSION_KIND})
-_MAX_DEPTH = 64
-_MAX_NODES = 20000
 
 
 def _declared_name(initializer: object) -> str | None:
@@ -59,10 +58,11 @@ def _counts_up(step: object, name: str) -> bool:
 def _written_in(body: object, name: str) -> bool:
     """True when a statement under `body` assigns, increments or decrements `name`."""
     pending = [body]
-    visited = 0
-    while pending and visited < _MAX_NODES:
+    seen = VisitedOnce()
+    while pending:
         node = pending.pop()
-        visited += 1
+        if not seen.first_time(node):
+            continue
         kind = getattr(node, "kind", None)
         if kind in ASSIGNMENT_KINDS and identifier_name(getattr(node, "left", None)) == name:
             return True
@@ -70,7 +70,7 @@ def _written_in(body: object, name: str) -> bool:
             return True
         if isinstance(node, SyntaxNode):
             pending.extend(child for child in node if isinstance(child, SyntaxNode))
-    return visited >= _MAX_NODES  # too large to read: say it may be written
+    return False
 
 
 def is_non_negative_loop_variable(expr: object) -> bool:
@@ -80,9 +80,8 @@ def is_non_negative_loop_variable(expr: object) -> bool:
     if not name:
         return False
     node = getattr(expr, "parent", None)
-    depth = 0
-    while node is not None and depth < _MAX_DEPTH:
-        depth += 1
+    seen = VisitedOnce()
+    while node is not None and seen.first_time(node):
         if getattr(node, "kind", None) == FOR_LOOP_STATEMENT_KIND:
             for initializer in getattr(node, "initializers", []):
                 if _declared_name(initializer) != name:

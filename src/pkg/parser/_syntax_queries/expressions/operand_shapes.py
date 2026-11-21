@@ -1,6 +1,7 @@
 """What an expression node is, without evaluating it: unwrapping parentheses, the operators whose width the context decides, width-bounded operands, and signedness casts."""
 from __future__ import annotations
 
+from ...visited_once import VisitedOnce
 from ...syntax_kinds import (
     CONDITIONAL_EXPRESSION_KIND,
     SIGNED_CAST_EXPRESSION_KIND,
@@ -34,14 +35,8 @@ def conditional_arms(expr: object) -> tuple[object, object] | None:
 def unwrap_parentheses(expr: object) -> object:
     """Recursively strip `ParenthesizedExpressionSyntax`, `SimplePropertyExprSyntax`,
     and `SimpleSequenceExprSyntax` wrappers down to the underlying expression."""
-    depth = 0
-    seen: set[int] = set()
-    while expr is not None and depth < 64:
-        eid = id(expr)
-        if eid in seen:
-            break
-        seen.add(eid)
-        depth += 1
+    seen = VisitedOnce()
+    while expr is not None and seen.first_time(expr):
         kind = getattr(expr, "kind", None)
         if kind == PARENTHESIZED_EXPRESSION_KIND:
             inner = getattr(expr, "expression", None)
@@ -118,10 +113,11 @@ def _only_fixed_constants(expr: object, scope: object) -> bool:
     from .symbol_resolution import resolve_symbol_in_scope
 
     pending = [expr]
-    visited = 0
-    while pending and visited < 2000:
+    seen = VisitedOnce()
+    while pending:
         node = pending.pop()
-        visited += 1
+        if not seen.first_time(node):
+            continue
         if getattr(node, "kind", None) == IDENTIFIER_NAME_KIND:
             symbol = resolve_symbol_in_scope(scope, identifier_name(node) or "")
             kind = getattr(getattr(symbol, "kind", None), "value", None)
@@ -129,7 +125,7 @@ def _only_fixed_constants(expr: object, scope: object) -> bool:
                 return False
         if isinstance(node, SyntaxNode):
             pending.extend(child for child in node if isinstance(child, SyntaxNode))
-    return visited < 2000
+    return True
 
 
 def has_operand_determined_sign(expr: object) -> bool:

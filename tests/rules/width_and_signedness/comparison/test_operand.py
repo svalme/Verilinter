@@ -100,7 +100,7 @@ def test_selectors_after_the_unpacked_dimensions_index_the_element_bits() -> Non
 
 @pytest.mark.parametrize("condition", ["P > 1", "P < 0", "u >= P"])
 def test_a_constant_whose_type_comes_from_its_value_is_skipped_by_every_comparison_rule(condition: str) -> None:
-    """`localparam P = 3` has no type and no range: its type is its value's (IEEE 1800-2017 6.20.2), so it declares no sign or range to compare."""
+    """`localparam P = 3` has no type and no range: its type is its value's, so it declares no sign or range to compare."""
     result = run_inline_lint_case(
         {
             "top.sv": f"""

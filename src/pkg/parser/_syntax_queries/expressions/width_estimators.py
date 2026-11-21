@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ...visited_once import VisitedOnce
 from ...syntax_kinds import (
     ADD_SUBTRACT_EXPRESSION_KINDS,
     BITWISE_BINARY_EXPRESSION_KINDS,
@@ -80,14 +81,8 @@ def simple_expression_width_and_signed(
     if kind == CONDITIONAL_EXPRESSION_KIND:
         branches = []
         curr = expr
-        depth_iter = 0
-        seen_ternary: set[int] = set()
-        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_ternary:
-                return None, None
-            seen_ternary.add(cid)
-            depth_iter += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             branches.append(getattr(curr, "left", None))
             curr = unwrap_parentheses(getattr(curr, "right", None))
         branches.append(curr)
@@ -125,14 +120,8 @@ def simple_expression_width_and_signed(
     if kind == ELEMENT_SELECT_EXPRESSION_KIND:
         nested_selectors: list[SyntaxNode] = []
         curr = expr
-        depth = 0
-        seen_curr: set[int] = set()
-        while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and depth < 64:
-            cid = id(curr)
-            if cid in seen_curr:
-                break
-            seen_curr.add(cid)
-            depth += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
             sel = getattr(curr, "select", None)
             if isinstance(sel, SyntaxNode):
                 nested_selectors.append(sel)
@@ -200,14 +189,8 @@ def expression_width_and_signed(scope: object, expr: SyntaxNode, tree: SyntaxTre
     if getattr(expr, "kind", None) in target_kinds:
         operands = []
         curr = expr
-        depth_iter = 0
-        seen_spine: set[int] = set()
-        while getattr(curr, "kind", None) in target_kinds and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_spine:
-                return None, None
-            seen_spine.add(cid)
-            depth_iter += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) in target_kinds and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -270,14 +253,8 @@ def natural_expression_width_and_signed(
     if kind in ADD_SUBTRACT_EXPRESSION_KINDS:
         operands = []
         curr = expr
-        depth_iter = 0
-        seen_spine: set[int] = set()
-        while getattr(curr, "kind", None) in ADD_SUBTRACT_EXPRESSION_KINDS and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_spine:
-                return None, None
-            seen_spine.add(cid)
-            depth_iter += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) in ADD_SUBTRACT_EXPRESSION_KINDS and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -302,14 +279,8 @@ def natural_expression_width_and_signed(
     if kind == MULTIPLY_EXPRESSION_KIND:
         operands = []
         curr = expr
-        depth_iter = 0
-        seen_spine: set[int] = set()
-        while getattr(curr, "kind", None) == MULTIPLY_EXPRESSION_KIND and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_spine:
-                return None, None
-            seen_spine.add(cid)
-            depth_iter += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == MULTIPLY_EXPRESSION_KIND and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -336,14 +307,8 @@ def natural_expression_width_and_signed(
     if kind == CONDITIONAL_EXPRESSION_KIND:
         branches = []
         curr = expr
-        depth_iter = 0
-        seen_ternary: set[int] = set()
-        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and depth_iter < 1024:
-            cid = id(curr)
-            if cid in seen_ternary:
-                return None, None
-            seen_ternary.add(cid)
-            depth_iter += 1
+        seen = VisitedOnce()
+        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             branches.append(getattr(curr, "left", None))
             curr = unwrap_parentheses(getattr(curr, "right", None))
         branches.append(curr)

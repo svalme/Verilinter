@@ -1,6 +1,7 @@
 """Sensitivity lists, edge events, clocks and resets of a procedural block, and the combinational or sequential style they decide."""
 from __future__ import annotations
 
+from ...visited_once import VisitedOnce
 from ...syntax_kinds import (
     ALWAYS_BLOCK_KIND,
     ALWAYS_FF_BLOCK_KIND,
@@ -262,9 +263,8 @@ def procedural_block_top_level_reset_names(raw: object) -> set[str]:
 
     reset_names: set[str] = set()
     curr = first_stmt
-    depth = 0
-    while is_conditional_statement(curr) and depth < 64:
-        depth += 1
+    seen = VisitedOnce()
+    while is_conditional_statement(curr) and seen.first_time(curr):
         pred = getattr(curr, "predicate", None)
         if isinstance(pred, SyntaxNode):
             for name, _ in iter_identifier_nodes(pred):
@@ -430,9 +430,8 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
             first_stmt = inner_stmt
 
         curr = first_stmt
-        depth = 0
-        while is_conditional_statement(curr) and depth < 64:
-            depth += 1
+        seen = VisitedOnce()
+        while is_conditional_statement(curr) and seen.first_time(curr):
             pred = getattr(curr, "predicate", None)
             if pred is not None and contains_descendant(pred, vnode.raw):
                 return False

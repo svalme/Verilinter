@@ -4,8 +4,6 @@ Several expression queries walk a fixed number of syntax levels and then stop, r
 logic at a greater depth then loses a finding or gains one that a shallow expression does not have."""
 from __future__ import annotations
 
-import pytest
-
 from tests.support.lint_harness import run_inline_lint_case
 from tests.support.termination import terminates_within
 
@@ -40,12 +38,9 @@ def test_self_comparison_is_found_below_the_parentheses_unwrapping_bound() -> No
     assert _count(_nested_parentheses_comparison(64), "SELF_COMPARISON") == 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="unwrapping parentheses stops after 64 levels and leaves the wrapper in place; the comparison of identical operands is missed",
-)
-def test_self_comparison_is_found_above_the_parentheses_unwrapping_bound() -> None:
-    assert _count(_nested_parentheses_comparison(65), "SELF_COMPARISON") == 1
+def test_self_comparison_is_found_at_any_parentheses_nesting_depth() -> None:
+    for levels in (10, 65, 130, 300, 900):
+        assert _count(_nested_parentheses_comparison(levels), "SELF_COMPARISON") == 1, levels
 
 
 def test_function_argument_binds_to_its_formal_at_any_call_nesting_depth() -> None:

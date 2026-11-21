@@ -376,6 +376,10 @@ When an input file contains syntax errors or invalid Verilog/SystemVerilog const
 - `PARSER_ERROR` diagnostics include the exact file path, line number, column, and the parser's descriptive error message.
 - The CLI exits with non-zero failure status (`1`).
 
+### Elaboration Limit
+
+Widths are recorded by walking the elaborated design once for each distinct parameter assignment of every module. A module that has more than 10000 distinct assignments (for example a module that instantiates itself twice per level with different parameters on every path, which has no end) is walked for its first 10000 assignments only. Verilinter then emits an `ELABORATION_LIMIT` diagnostic with severity `warning` and category `syntax_and_structure` at the module declaration, and the widths recorded inside that module may be incomplete. Other modules are not affected, and the run ends.
+
 ## Configuration File
 
 Verilinter supports TOML configuration.
