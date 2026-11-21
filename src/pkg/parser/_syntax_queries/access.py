@@ -240,45 +240,18 @@ def enclosing_assignment_expression(ctx: "Context") -> "BaseVNode | None":
     return None
 
 
-def is_combinational_driver_block(driver_block: "BaseVNode") -> bool:
-    from ..syntax_queries import is_combinational_style_always_block, is_continuous_assign
-
-    raw = driver_block.raw
-    return (
-        is_continuous_assign(raw)
-        or getattr(raw, "kind", None) == ALWAYS_COMB_BLOCK_KIND
-        or is_combinational_style_always_block(raw)
-    )
-
-
-def is_sequential_driver_block(driver_block: "BaseVNode") -> bool:
-    from .procedural.sensitivity_and_reset import is_sequential_style_procedural_block
-
-    return is_sequential_style_procedural_block(driver_block.raw)
-
-
-def is_initial_driver_block(driver_block: "BaseVNode") -> bool:
-    from ..syntax_kinds import INITIAL_BLOCK_KIND
-
-    return getattr(driver_block.raw, "kind", None) == INITIAL_BLOCK_KIND
-
-
 def driver_block_category(driver_block: "BaseVNode") -> str:
     """What owns the writes of a driver block: `tristate_continuous` (a continuous assign through a tri-state
     conditional), `continuous` (any other continuous assign), `initial`, `sequential`
     (a clocked block), `combinational` (`always_comb` or a level-sensitive `always`), `always` (any other
-    always block, such as `always_latch`) or `other`. Decided from the syntax kind of the block."""
+    always block, such as `always_latch`, or a plain `always` with no sensitivity list) or `other`. The kind
+    comes from `classify_block_kind`; a block it is silent about is `always` or `other` by its syntax kind."""
     from ..syntax_kinds import ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND, ALWAYS_LATCH_BLOCK_KIND
-    from ..syntax_queries import is_continuous_assign, is_tristate_continuous_assign
+    from .classifiers.block_kind import classify_block_kind
 
-    if is_continuous_assign(driver_block.raw):
-        return "tristate_continuous" if is_tristate_continuous_assign(driver_block.raw) else "continuous"
-    if is_initial_driver_block(driver_block):
-        return "initial"
-    if is_sequential_driver_block(driver_block):
-        return "sequential"
-    if is_combinational_driver_block(driver_block):
-        return "combinational"
+    kind = classify_block_kind(driver_block.raw)
+    if kind.has_value and kind.value is not None:
+        return kind.value
     if getattr(driver_block.raw, "kind", None) in (
         ALWAYS_BLOCK_KIND,
         ALWAYS_COMB_BLOCK_KIND,

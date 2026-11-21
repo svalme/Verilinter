@@ -24,10 +24,7 @@ from ._syntax_queries.access import (
     is_in_for_loop_header,
     is_nonblocking_assignment_node,
     identifier_is_assignment_lhs,
-    is_combinational_driver_block,
-    is_initial_driver_block,
     driver_block_category,
-    is_sequential_driver_block,
     is_state_register_reset_covered,
     is_within_async_reset_conditional,
     unary_write_operand,
@@ -74,6 +71,7 @@ from ._syntax_queries.package_scoping import (
     tree_has_package_declaration,
 )
 from ._syntax_queries.classifiers.assignment_style import classify_assignment_style
+from ._syntax_queries.classifiers.block_kind import classify_block_kind
 from ._syntax_queries.classifiers.clock import classify_clock
 from ._syntax_queries.classifiers.reset import classify_reset
 from ._syntax_queries.procedural.sensitivity_and_reset import (
@@ -383,6 +381,7 @@ __all__ = [
     "case_statement_selector_name",
     "case_statement_unique_or_priority",
     "classify_assignment_style",
+    "classify_block_kind",
     "classify_clock",
     "classify_reset",
     "edge_count_class",
@@ -480,7 +479,6 @@ __all__ = [
     "is_bind_directive_target",
     "is_block_statement",
     "is_blocking_assignment_token",
-    "is_combinational_driver_block",
     "is_case_generate_keyword_pair",
     "is_case_inside_token",
     "is_case_generate_node",
@@ -535,7 +533,6 @@ __all__ = [
     "is_if_generate_node",
     "is_immediate_assertion_node",
     "is_initial_block",
-    "is_initial_driver_block",
     "driver_block_category",
     "is_interface_declaration_node",
     "is_missing_timescale_directive",
@@ -587,7 +584,6 @@ __all__ = [
     "ROOT_PATH_SEGMENT",
     "member_selector_base_name",
     "is_sequence_declaration_node",
-    "is_sequential_driver_block",
     "is_shift_expression",
     "is_state_register_case",
     "is_state_register_reset_covered",

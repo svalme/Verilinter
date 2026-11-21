@@ -22,6 +22,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 ALLOWED_CALLERS: dict[str, set[str]] = {
     "classify_reset": {"pkg/handlers/statements/procedural_block_handler.py"},
     "classify_assignment_style": {"pkg/parser/_syntax_queries/procedural/branches.py"},
+    "classify_block_kind": {"pkg/parser/_syntax_queries/access.py"},
     "classify_clock": {"pkg/rules/naming_and_style/clock_signal_naming.py"},
     "edge_count_class": {
         "pkg/handlers/statements/procedural_block_handler.py",
