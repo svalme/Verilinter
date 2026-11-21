@@ -87,7 +87,7 @@ Each rule has one breadth file, `tests/breadth/<rule category>/<RULE_CODE>.sv`, 
 - `// breadth: clean | <what the rule must not report>`: a finding means the rule is too broad.
 - `// breadth: gap | <a known miss>`: a strict expected failure. It is a breadth case the rule should catch but does not yet; promote it to `reports` when the rule catches it. A `gap` expects at least one finding.
 - `// breadth: overreport | <a known over-report>`: a strict expected failure. It is a breadth case the rule should not report but still does (too broad, a fault in the rule); promote it to `clean` when the rule stops reporting it.
-- `// pair: <name>` on one `reports` and one `clean` breadth case ties a boundary: the two differ in the one detail that decides the outcome. `// pair: <name> | <category>` also names the cause the pair isolates, one of `stated/silent` (the code states a property or says nothing about it), `header/body` (an assignment is loop control or writes data), `wrapped/bare` (a branch has `begin ... end` or not), `assign/compare` (a token is an assignment or a comparison) and `written/expanded` (a construct is written in the file or comes from a macro). Both cases of a pair carry the same category; a pair with no tag is allowed, and a tag outside this list fails `tests/meta/test_breadth_pair_categories.py`. That test also requires each rule that reads a classifier (`NO_MIXED_RESET_STYLE`, `CLOCK_SIGNAL_NAMING`, `NO_MIXED_ASSIGNMENT_STYLE`) to have a pair in the category that pins what the classifier states.
+- `// pair: <name>` on one `reports` and one `clean` breadth case ties a boundary: the two differ in the one detail that decides the outcome. `// pair: <name> | <category>` also names the cause the pair isolates, one of `stated/silent` (the code states a property or says nothing about it), `header/body` (an assignment is loop control or writes data), `wrapped/bare` (a branch has `begin ... end` or not), `assign/compare` (a token is an assignment or a comparison) `written/expanded` (a construct is written in the file or comes from a macro) and `implied/silent` (the code does not say a property but what it writes, such as a sensitivity list, fixes it, or it writes nothing that does). Both cases of a pair carry the same category; a pair with no tag is allowed, and a tag outside this list fails `tests/meta/test_breadth_pair_categories.py`. That test also requires each rule that reads a classifier (`NO_MIXED_RESET_STYLE`, `CLOCK_SIGNAL_NAMING`, `NO_MIXED_ASSIGNMENT_STYLE`, `COMBINATIONAL_LOOP`) to have a pair in the category that pins what the classifier states.
 - `// expect: N` gives the number of findings of the rule (default 1 for `reports` and `gap`, 0 for `clean` and `overreport`).
 
 `tests/breadth/test_rule_breadth.py` runs them; `tests/meta/test_breadth_coverage.py` requires every rule to have a file with at least one `reports` and one `clean` breadth case, in its category folder. `tests/breadth/RULE_BREADTH_STATUS.txt` lists every rule with `yes` or `no` for whether it has a breadth file, and the meta test checks each line against the files; a `no` only becomes `yes`, so a new rule is listed as `yes` together with its breadth cases. The table below gives the case counts of the rules that have a file. When a fix or a verdict shows a case the catalog lacks (a false positive, a missed defect), add it to the rule's file in the same change.
@@ -141,7 +141,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 0 | 4 |
 | `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
 | `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 9 | 1 | 0 | 4 |
-| `COMBINATIONAL_LOOP` | `combinational_logic` | 3 | 3 | 0 | 0 | 2 |
+| `COMBINATIONAL_LOOP` | `combinational_logic` | 4 | 4 | 0 | 0 | 3 |
 | `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 0 | 1 |
@@ -303,6 +303,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `wrapped/bare` | 0 | 0 |
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
+| `implied/silent` | 1 | 1 |
 | (no category tag) | 551 | 171 |
 
 <!-- END BREADTH COVERAGE -->

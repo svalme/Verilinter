@@ -22,7 +22,7 @@ from pathlib import Path
 
 KINDS = ("reports", "clean", "gap", "overreport")
 KNOWN_FAULT_KINDS = ("gap", "overreport")
-PAIR_CATEGORIES = ("stated/silent", "header/body", "wrapped/bare", "assign/compare", "written/expanded")
+PAIR_CATEGORIES = ("stated/silent", "header/body", "wrapped/bare", "assign/compare", "written/expanded", "implied/silent")
 BREADTH_ROOT = Path(__file__).resolve().parents[1] / "breadth"
 
 

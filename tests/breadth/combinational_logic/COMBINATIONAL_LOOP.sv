@@ -56,3 +56,17 @@ module top(input logic [3:0] a, output logic [3:0] o);
     o = next_rd;
   end
 endmodule
+
+// breadth: reports | Two plain always blocks that wait on levels feed each other: the sensitivity list implies combinational logic.
+// pair: level-list-versus-delay-only | implied/silent
+module level_blocks_feed_each_other(output reg a, output reg b);
+  always @(b) a = ~b;
+  always @(a) b = a;
+endmodule
+
+// breadth: clean | Two plain always blocks that wait only on a delay write no sensitivity list, so they are not combinational logic and form no loop.
+// pair: level-list-versus-delay-only | implied/silent
+module delay_blocks_feed_each_other(output reg a, output reg b);
+  always #1 a = ~b;
+  always #1 b = a;
+endmodule

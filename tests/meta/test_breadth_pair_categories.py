@@ -13,11 +13,13 @@ pytestmark = pytest.mark.meta
 SNIPPET = "module top(output wire o);\n  assign o = 1'b0;\nendmodule\n"
 
 # classifier -> (the rule that reads it, the pair category that pins what it states). An assignment's style is stated
-# or silent by the loop header, so its pair is the header / body pair; the other classifiers have a stated / silent pair.
+# or silent by the loop header, so its pair is the header / body pair; a block's kind is implied by a sensitivity list or
+# absent, so its pair is implied / silent; the other classifiers have a stated / silent pair.
 CLASSIFIER_PAIRS = {
     "classify_reset": ("NO_MIXED_RESET_STYLE", "stated/silent"),
     "classify_clock": ("CLOCK_SIGNAL_NAMING", "stated/silent"),
     "classify_assignment_style": ("NO_MIXED_ASSIGNMENT_STYLE", "header/body"),
+    "classify_block_kind": ("COMBINATIONAL_LOOP", "implied/silent"),
 }
 
 
@@ -63,4 +65,4 @@ def test_each_classifier_rule_has_a_pair_that_pins_what_it_states(classifier: st
 
 
 def test_the_category_list_matches_the_documented_causes() -> None:
-    assert PAIR_CATEGORIES == ("stated/silent", "header/body", "wrapped/bare", "assign/compare", "written/expanded")
+    assert PAIR_CATEGORIES == ("stated/silent", "header/body", "wrapped/bare", "assign/compare", "written/expanded", "implied/silent")
