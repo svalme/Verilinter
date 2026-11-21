@@ -17,14 +17,7 @@ class RedeclaredVariableRule(BaseSymbolRule):
             for sym in scope.symbols.values():
                 if len(sym.declarations) > 1:
                     for loc in sym.declarations[1:]:
-                        diagnostic = {
-                            "code": self.code,
-                            "line": loc["line"],
-                            "col": loc["col"],
-                            "message": f"Redeclared symbol '{sym.name}' (first declared at line {sym.declarations[0]['line']})",
-                        }
-                        if "file" in loc:
-                            diagnostic["file"] = loc["file"]
+                        diagnostic = self.report_at(loc, f"Redeclared symbol '{sym.name}' (first declared at line {sym.declarations[0]['line']})")
                         diagnostics.append(diagnostic)
 
         return diagnostics

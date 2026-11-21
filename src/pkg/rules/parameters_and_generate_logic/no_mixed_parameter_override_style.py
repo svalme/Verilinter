@@ -17,15 +17,8 @@ class NoMixedParameterOverrideStyleRule(BaseSymbolRule):
             if inst.get("parameter_override_style") != "mixed":
                 continue
             loc = dict(inst.get("location") or {})
-            diagnostics.append(
-                {
-                    "code": self.code,
-                    "line": loc.get("line", 0),
-                    "col": loc.get("col", 0),
-                    "file": loc.get("file"),
-                    "message": (
-                        f"Instance '{inst.get('instance_name')}' mixes named and ordered parameter overrides"
-                    ),
-                }
+            message = (
+                f"Instance '{inst.get('instance_name')}' mixes named and ordered parameter overrides"
             )
+            diagnostics.append(self.report_at(loc, message))
         return diagnostics

@@ -179,12 +179,5 @@ class ReadBeforeWriteRule(BaseSymbolRule):
 
     def _diagnostic(self, sym: Symbol, event: UseEvent) -> dict[str, Any]:
         loc = event.get("location") or {}
-        diagnostic: dict[str, Any] = {
-            "code": self.code,
-            "line": loc.get("line", 0),
-            "col": loc.get("col", 0),
-            "message": f"Variable '{sym.name}' read before write",
-        }
-        if "file" in loc:
-            diagnostic["file"] = loc["file"]
+        diagnostic = self.report_at(loc, f"Variable '{sym.name}' read before write")
         return diagnostic

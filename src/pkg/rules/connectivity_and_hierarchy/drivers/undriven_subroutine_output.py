@@ -27,14 +27,7 @@ class UndrivenSubroutineOutputRule(BaseSymbolRule):
                     continue
 
                 loc = sym.declarations[0]
-                diagnostic = {
-                    "code": self.code,
-                    "line": loc["line"],
-                    "col": loc["col"],
-                    "message": f"Output '{sym.name}' of {scope.kind} '{scope.name}' is never assigned",
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
+                diagnostic = self.report_at(loc, f"Output '{sym.name}' of {scope.kind} '{scope.name}' is never assigned")
                 diagnostics.append(diagnostic)
 
         return diagnostics

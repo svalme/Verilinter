@@ -20,14 +20,7 @@ class UndefinedModuleRule(BaseSymbolRule):
             if modules.is_defined(name):
                 continue
 
-            diagnostic = {
-                "code": self.code,
-                "line": loc.get("line", 0),
-                "col": loc.get("col", 0),
-                "message": f"Instantiation of undefined module '{name}'",
-            }
-            if "file" in loc:
-                diagnostic["file"] = loc["file"]
+            diagnostic = self.report_at(loc, f"Instantiation of undefined module '{name}'")
             diagnostics.append(diagnostic)
 
         return diagnostics

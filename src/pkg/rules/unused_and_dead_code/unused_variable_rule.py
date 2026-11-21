@@ -25,14 +25,7 @@ class UnusedVariableRule(BaseSymbolRule):
                     and not sym.is_intentionally_unused
                 ):
                     loc = sym.declarations[0]
-                    diagnostic = {
-                        "code": self.code,
-                        "line": loc["line"],
-                        "col": loc["col"],
-                        "message": f"Unused variable '{sym.name}'",
-                    }
-                    if "file" in loc:
-                        diagnostic["file"] = loc["file"]
+                    diagnostic = self.report_at(loc, f"Unused variable '{sym.name}'")
                     diagnostics.append(diagnostic)
 
         return diagnostics

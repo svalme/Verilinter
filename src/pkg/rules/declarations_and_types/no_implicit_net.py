@@ -22,14 +22,7 @@ class NoImplicitNetRule(BaseSymbolRule):
                 continue
 
             loc = ref.symbol.uses[0]
-            diagnostic = {
-                "code": self.code,
-                "line": loc["line"],
-                "col": loc["col"],
-                "message": f"Implicit net '{ref.name}' is not allowed",
-            }
-            if "file" in loc:
-                diagnostic["file"] = loc["file"]
+            diagnostic = self.report_at(loc, f"Implicit net '{ref.name}' is not allowed")
             diagnostics.append(diagnostic)
 
         return diagnostics

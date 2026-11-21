@@ -17,15 +17,8 @@ class NoMixedPortConnectionStyleRule(BaseSymbolRule):
             if inst.get("connection_style") != "mixed":
                 continue
             loc = dict(inst.get("location") or {})
-            diagnostics.append(
-                {
-                    "code": self.code,
-                    "line": loc.get("line", 0),
-                    "col": loc.get("col", 0),
-                    "file": loc.get("file"),
-                    "message": (
-                        f"Instance '{inst.get('instance_name')}' mixes named and ordered port connections"
-                    ),
-                }
+            message = (
+                f"Instance '{inst.get('instance_name')}' mixes named and ordered port connections"
             )
+            diagnostics.append(self.report_at(loc, message))
         return diagnostics

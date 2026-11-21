@@ -27,12 +27,5 @@ class NullPortRule(Rule):
             msg = "Empty (null) port connection in module instance (perhaps extraneous comma)"
         else:
             msg = "Null port on module (perhaps extraneous comma)"
-        diagnostic: dict[str, Any] = {
-            "code": self.code,
-            "line": loc.get("line", 0),
-            "col": loc.get("col", 0),
-            "message": msg,
-        }
-        if "file" in loc:
-            diagnostic["file"] = loc["file"]
+        diagnostic = self.report_at(loc, msg)
         return diagnostic

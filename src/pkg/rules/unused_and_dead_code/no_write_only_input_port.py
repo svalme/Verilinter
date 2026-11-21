@@ -28,14 +28,7 @@ class NoWriteOnlyInputPortRule(BaseSymbolRule):
                     continue
 
                 loc = sym.declarations[0]
-                diagnostic = {
-                    "code": self.code,
-                    "line": loc["line"],
-                    "col": loc["col"],
-                    "message": f"Input port '{sym.name}' is written but never read",
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
+                diagnostic = self.report_at(loc, f"Input port '{sym.name}' is written but never read")
                 diagnostics.append(diagnostic)
 
         return diagnostics

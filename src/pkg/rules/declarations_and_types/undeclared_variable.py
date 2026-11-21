@@ -21,14 +21,7 @@ class UndeclaredVariableRule(BaseSymbolRule):
                 continue
 
             loc = ref.symbol.uses[0]
-            diagnostic = {
-                "code": self.code,
-                "line": loc["line"],
-                "col": loc["col"],
-                "message": f"Undeclared variable '{ref.name}'",
-            }
-            if "file" in loc:
-                diagnostic["file"] = loc["file"]
+            diagnostic = self.report_at(loc, f"Undeclared variable '{ref.name}'")
             diagnostics.append(diagnostic)
 
         return diagnostics

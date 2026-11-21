@@ -35,17 +35,11 @@ class NoMixedResetStyleRule(BaseSymbolRule):
                     first_style = style
                     continue
                 if style != first_style:
-                    diagnostic = {
-                        "code": self.code,
-                        "line": location["line"],
-                        "col": location["col"],
-                        "message": (
-                            f"Module '{module_name}' mixes synchronous- and asynchronous-reset-style "
-                            f"procedural blocks in the same module"
-                        ),
-                    }
-                    if "file" in location:
-                        diagnostic["file"] = location["file"]
+                    message = (
+                        f"Module '{module_name}' mixes synchronous- and asynchronous-reset-style "
+                        f"procedural blocks in the same module"
+                    )
+                    diagnostic = self.report_at(location, message)
                     diagnostics.append(diagnostic)
                     break
 

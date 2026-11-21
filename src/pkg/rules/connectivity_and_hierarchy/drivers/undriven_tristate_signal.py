@@ -39,17 +39,11 @@ class UndrivenTristateSignalRule(BaseSymbolRule):
                     continue
 
                 loc = driver.location
-                diagnostic = {
-                    "code": self.code,
-                    "line": loc["line"],
-                    "col": loc["col"],
-                    "message": (
-                        f"Signal '{sym.name}' is purely internal but only ever driven by a tri-state "
-                        f"assignment; nothing can drive it when disabled, so it always resolves to X/Z then"
-                    ),
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
+                message = (
+                    f"Signal '{sym.name}' is purely internal but only ever driven by a tri-state "
+                    f"assignment; nothing can drive it when disabled, so it always resolves to X/Z then"
+                )
+                diagnostic = self.report_at(loc, message)
                 diagnostics.append(diagnostic)
 
         return diagnostics

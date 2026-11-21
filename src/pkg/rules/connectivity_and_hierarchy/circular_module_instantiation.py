@@ -46,17 +46,11 @@ class CircularModuleInstantiationRule(BaseSymbolRule):
                     ):
                         continue
 
-                    diagnostic = {
-                        "code": self.code,
-                        "line": loc.get("line", 0),
-                        "col": loc.get("col", 0),
-                        "message": (
-                            "Circular module instantiation: "
-                            + " -> ".join(f"'{name}'" for name in cycle_nodes)
-                        ),
-                    }
-                    if "file" in loc:
-                        diagnostic["file"] = loc["file"]
+                    message = (
+                        "Circular module instantiation: "
+                        + " -> ".join(f"'{name}'" for name in cycle_nodes)
+                    )
+                    diagnostic = self.report_at(loc, message)
                     diagnostics.append(diagnostic)
 
             path.pop()

@@ -18,16 +18,9 @@ class NoWildcardPortConnectionRule(BaseSymbolRule):
             if not has_wildcard_port_connections(inst):
                 continue
             loc = dict(inst.get("location") or {})
-            diagnostics.append(
-                {
-                    "code": self.code,
-                    "line": loc.get("line", 0),
-                    "col": loc.get("col", 0),
-                    "file": loc.get("file"),
-                    "message": (
-                        f"Instance '{inst.get('instance_name')}' uses wildcard port connections (.*); "
-                        "prefer explicit named port bindings"
-                    ),
-                }
+            message = (
+                f"Instance '{inst.get('instance_name')}' uses wildcard port connections (.*); "
+                "prefer explicit named port bindings"
             )
+            diagnostics.append(self.report_at(loc, message))
         return diagnostics

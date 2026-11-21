@@ -23,15 +23,8 @@ class DuplicateModuleDefinitionRule(BaseSymbolRule):
 
             for scope in scopes[1:]:
                 loc = scope.location or {}
-                diagnostic = {
-                    "code": self.code,
-                    "line": loc.get("line", 0),
-                    "col": loc.get("col", 0),
-                    "message": f"Duplicate module '{name}' (first defined in {first_file})",
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
-                elif scope.file:
+                diagnostic = self.report_at(loc, f"Duplicate module '{name}' (first defined in {first_file})")
+                if "file" not in diagnostic and scope.file:
                     diagnostic["file"] = scope.file
                 diagnostics.append(diagnostic)
 

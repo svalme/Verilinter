@@ -23,12 +23,15 @@ class BaseDiagnostic(ABC):
     overlaps_with: tuple[str, ...] = ()
 
     def report(self, vnode: BaseVNode) -> dict[str, Any]:
-        loc = vnode.location or {}
+        return self.report_at(vnode.location or {})
+
+    def report_at(self, loc: dict[str, Any], message: str | None = None) -> dict[str, Any]:
+        """A finding at a stored location (a vnode's or a symbol's), with `file` and `expansion` when the location has them."""
         diagnostic: dict[str, Any] = {
             "code": self.code,
             "line": loc.get("line", 0),
             "col": loc.get("col", 0),
-            "message": self.message,
+            "message": self.message if message is None else message,
         }
         if "file" in loc:
             diagnostic["file"] = loc["file"]

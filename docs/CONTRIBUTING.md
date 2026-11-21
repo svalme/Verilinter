@@ -75,10 +75,12 @@ queries, and semantic models. Regexes should only be used as a targeted last res
 (such as identifier naming style conventions).
 
 **`BaseDiagnostic` is the shared base for both rule kinds (`Rule` and `BaseSymbolRule`).** It provides
-`report(vnode) -> dict` using `self.code`/`self.message`. If a rule needs a dynamic, per-instance message
-(the diagnostic needs to name a specific signal, line, etc. — most symbol/module rules do this by building the
-`dict` by hand in `run()`), a syntax `Rule` can override `report()` rather than being forced into a static
-`message` string; `NoIncompleteSensitivityListRule` does this. Don't invent a second diagnostic-shaping
+`report(vnode) -> dict` using `self.code`/`self.message`, and `report_at(location, message)` for a finding at a
+stored location (a symbol's declaration, an instance, an event). Both copy the file and the macro `expansion` of the
+location, so a rule never writes `"line"` and `"col"` itself (`tests/meta/test_rule_diagnostic_construction.py`). If a
+rule needs a dynamic, per-instance message (the diagnostic needs to name a specific signal, line, etc.), a syntax
+`Rule` can override `report()` rather than being forced into a static `message` string, and a symbol or module rule
+passes the message to `report_at()` in `run()`; `NoIncompleteSensitivityListRule` overrides `report()`. Don't invent a second diagnostic-shaping
 mechanism alongside `BaseDiagnostic` for that case.
 
 ## Code Style for Parser Helpers & Syntax Queries

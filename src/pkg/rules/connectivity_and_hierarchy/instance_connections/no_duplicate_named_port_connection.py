@@ -19,16 +19,9 @@ class NoDuplicateNamedPortConnectionRule(BaseSymbolRule):
             if not duplicates:
                 continue
             loc = dict(inst.get("location") or {})
-            diagnostics.append(
-                {
-                    "code": self.code,
-                    "line": loc.get("line", 0),
-                    "col": loc.get("col", 0),
-                    "file": loc.get("file"),
-                    "message": (
-                        f"Instance '{inst.get('instance_name')}' duplicates named port connections: "
-                        f"{', '.join(duplicates)}"
-                    ),
-                }
+            message = (
+                f"Instance '{inst.get('instance_name')}' duplicates named port connections: "
+                f"{', '.join(duplicates)}"
             )
+            diagnostics.append(self.report_at(loc, message))
         return diagnostics

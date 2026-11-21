@@ -41,14 +41,7 @@ class NoUndrivenSignalRule(BaseSymbolRule):
                     message = f"Signal '{sym.name}' is read but never driven"
 
                 loc = sym.declarations[0]
-                diagnostic = {
-                    "code": self.code,
-                    "line": loc["line"],
-                    "col": loc["col"],
-                    "message": message,
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
+                diagnostic = self.report_at(loc, message)
                 diagnostics.append(diagnostic)
 
         return diagnostics

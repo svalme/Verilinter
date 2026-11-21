@@ -65,18 +65,11 @@ class MultipleInstanceDriverConflictRule(BaseSymbolRule):
                     instance_name, port_name = instance_driver_parts(driver_id)
                     first_name, first_port = instance_driver_parts(prior[0])
                     loc = dict(event.get("driver_location") or {})
-                    diagnostics.append(
-                        {
-                            "code": self.code,
-                            "line": loc.get("line", 0),
-                            "col": loc.get("col", 0),
-                            "file": loc.get("file"),
-                            "message": (
-                                f"Instance '{instance_name}' drives output port '{port_name}' "
-                                f"onto '{sym.name}', which is also driven by instance "
-                                f"'{first_name}' port '{first_port}' in module "
-                                f"'{module.name if module is not None else ''}' -- possible multi-driver conflict"
-                            ),
-                        }
+                    message = (
+                        f"Instance '{instance_name}' drives output port '{port_name}' "
+                        f"onto '{sym.name}', which is also driven by instance "
+                        f"'{first_name}' port '{first_port}' in module "
+                        f"'{module.name if module is not None else ''}' -- possible multi-driver conflict"
                     )
+                    diagnostics.append(self.report_at(loc, message))
         return diagnostics

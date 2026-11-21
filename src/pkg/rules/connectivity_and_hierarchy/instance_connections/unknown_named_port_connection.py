@@ -19,16 +19,9 @@ class UnknownNamedPortConnectionRule(BaseSymbolRule):
             if not unknown:
                 continue
             loc = dict(inst.get("location") or {})
-            diagnostics.append(
-                {
-                    "code": self.code,
-                    "line": loc.get("line", 0),
-                    "col": loc.get("col", 0),
-                    "file": loc.get("file"),
-                    "message": (
-                        f"Instance '{inst.get('instance_name')}' names ports that do not exist on "
-                        f"module '{inst.get('child_module')}': {', '.join(unknown)}"
-                    ),
-                }
+            message = (
+                f"Instance '{inst.get('instance_name')}' names ports that do not exist on "
+                f"module '{inst.get('child_module')}': {', '.join(unknown)}"
             )
+            diagnostics.append(self.report_at(loc, message))
         return diagnostics

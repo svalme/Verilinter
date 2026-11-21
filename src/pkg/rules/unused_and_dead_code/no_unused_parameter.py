@@ -27,14 +27,7 @@ class NoUnusedParameterRule(BaseSymbolRule):
                     continue
 
                 loc = sym.declarations[0]
-                diagnostic: dict[str, Any] = {
-                    "code": self.code,
-                    "line": loc["line"],
-                    "col": loc["col"],
-                    "message": f"Unused parameter '{sym.name}'",
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
+                diagnostic = self.report_at(loc, f"Unused parameter '{sym.name}'")
                 diagnostics.append(diagnostic)
 
         return diagnostics

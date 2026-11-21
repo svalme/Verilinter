@@ -23,18 +23,11 @@ class PortConnectionWidthMismatchRule(BaseSymbolRule):
                 continue
             loc = dict(inst.get("location") or {})
             for port_name, port_width, expr_text, expr_width in width_mismatch_details(symbol_table, inst):
-                diagnostics.append(
-                    {
-                        "code": self.code,
-                        "line": loc.get("line", 0),
-                        "col": loc.get("col", 0),
-                        "file": loc.get("file"),
-                        "message": (
-                            f"Instance '{inst.get('instance_name')}' connects port '{port_name}' "
-                            f"width {port_width} to '{expr_text}' width {expr_width}"
-                        ),
-                    }
+                message = (
+                    f"Instance '{inst.get('instance_name')}' connects port '{port_name}' "
+                    f"width {port_width} to '{expr_text}' width {expr_width}"
                 )
+                diagnostics.append(self.report_at(loc, message))
         return diagnostics
 
 
@@ -52,19 +45,12 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
                 continue
             loc = dict(inst.get("location") or {})
             for port_name, port_width, expr_text, expr_width in width_unknown_details(symbol_table, inst):
-                diagnostics.append(
-                    {
-                        "code": self.code,
-                        "line": loc.get("line", 0),
-                        "col": loc.get("col", 0),
-                        "file": loc.get("file"),
-                        "message": (
-                            f"Cannot infer width confidently for instance '{inst.get('instance_name')}' "
-                            f"port '{port_name}' ({'known width ' + str(port_width) if port_width is not None else 'unknown port width'}) "
-                            f"connected to '{expr_text}' ({'known width ' + str(expr_width) if expr_width is not None else 'unknown expression width'})"
-                        ),
-                    }
+                message = (
+                    f"Cannot infer width confidently for instance '{inst.get('instance_name')}' "
+                    f"port '{port_name}' ({'known width ' + str(port_width) if port_width is not None else 'unknown port width'}) "
+                    f"connected to '{expr_text}' ({'known width ' + str(expr_width) if expr_width is not None else 'unknown expression width'})"
                 )
+                diagnostics.append(self.report_at(loc, message))
         return diagnostics
 
 
@@ -83,17 +69,10 @@ class PortConnectionSignednessMismatchRule(BaseSymbolRule):
             for port_name, port_signed, expr_text, expr_signed in signedness_mismatch_details(
                 symbol_table, inst
             ):
-                diagnostics.append(
-                    {
-                        "code": self.code,
-                        "line": loc.get("line", 0),
-                        "col": loc.get("col", 0),
-                        "file": loc.get("file"),
-                        "message": (
-                            f"Instance '{inst.get('instance_name')}' connects port '{port_name}' "
-                            f"({'signed' if port_signed else 'unsigned'}) to '{expr_text}' "
-                            f"({'signed' if expr_signed else 'unsigned'})"
-                        ),
-                    }
+                message = (
+                    f"Instance '{inst.get('instance_name')}' connects port '{port_name}' "
+                    f"({'signed' if port_signed else 'unsigned'}) to '{expr_text}' "
+                    f"({'signed' if expr_signed else 'unsigned'})"
                 )
+                diagnostics.append(self.report_at(loc, message))
         return diagnostics

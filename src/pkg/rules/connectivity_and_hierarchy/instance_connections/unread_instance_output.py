@@ -17,16 +17,9 @@ class UnreadInstanceOutputRule(BaseSymbolRule):
         for inst in symbol_table.instantiations:
             loc = dict(inst.get("location") or {})
             for port_name, signal_name in unread_instance_output_details(symbol_table, inst):
-                diagnostics.append(
-                    {
-                        "code": self.code,
-                        "line": loc.get("line", 0),
-                        "col": loc.get("col", 0),
-                        "file": loc.get("file"),
-                        "message": (
-                            f"Instance '{inst.get('instance_name')}' drives output port '{port_name}' "
-                            f"onto '{signal_name}', but that signal appears unused outside the connection"
-                        ),
-                    }
+                message = (
+                    f"Instance '{inst.get('instance_name')}' drives output port '{port_name}' "
+                    f"onto '{signal_name}', but that signal appears unused outside the connection"
                 )
+                diagnostics.append(self.report_at(loc, message))
         return diagnostics

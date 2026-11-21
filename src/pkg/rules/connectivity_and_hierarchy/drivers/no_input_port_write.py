@@ -30,14 +30,7 @@ class NoInputPortWriteRule(BaseSymbolRule):
 
                 for event in write_events(sym):
                     loc = event.get("location") or {}
-                    diagnostic: dict[str, Any] = {
-                        "code": self.code,
-                        "line": loc.get("line", 0),
-                        "col": loc.get("col", 0),
-                        "message": f"Input port '{sym.name}' should not be written",
-                    }
-                    if "file" in loc:
-                        diagnostic["file"] = loc["file"]
+                    diagnostic = self.report_at(loc, f"Input port '{sym.name}' should not be written")
                     diagnostics.append(diagnostic)
                     break
 

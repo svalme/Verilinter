@@ -50,16 +50,10 @@ class ProceduralAssignmentToInitializedVariableRule(BaseSymbolRule):
                     break
 
                 if has_proc_write:
-                    diagnostic: dict[str, Any] = {
-                        "code": self.code,
-                        "line": decl_loc["line"],
-                        "col": decl_loc["col"],
-                        "message": (
-                            f"Procedural assignment to declaration with initial value: '{sym.name}'"
-                        ),
-                    }
-                    if "file" in decl_loc:
-                        diagnostic["file"] = decl_loc["file"]
+                    message = (
+                        f"Procedural assignment to declaration with initial value: '{sym.name}'"
+                    )
+                    diagnostic = self.report_at(decl_loc, message)
                     diagnostics.append(diagnostic)
 
         return diagnostics

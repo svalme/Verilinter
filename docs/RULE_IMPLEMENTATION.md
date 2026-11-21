@@ -217,7 +217,8 @@ Diagnostics should be:
 - anchored as close as practical to the construct being banned or diagnosed
 
 If a rule needs a per-instance message, override `report()` or build the
-diagnostic in `run()` rather than weakening the whole rule shape.
+diagnostic in `run()` with `self.report_at(location, message)` rather than weakening the whole rule shape. Do
+not write the line and column of a finding by hand: `report_at()` also carries the file and the macro `expansion`.
 
 ### Metadata standard
 

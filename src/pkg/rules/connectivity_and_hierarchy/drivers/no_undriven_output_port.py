@@ -30,14 +30,7 @@ class NoUndrivenOutputPortRule(BaseSymbolRule):
                     continue
 
                 loc = sym.declarations[0]
-                diagnostic = {
-                    "code": self.code,
-                    "line": loc["line"],
-                    "col": loc["col"],
-                    "message": f"Output port '{sym.name}' is read but never driven",
-                }
-                if "file" in loc:
-                    diagnostic["file"] = loc["file"]
+                diagnostic = self.report_at(loc, f"Output port '{sym.name}' is read but never driven")
                 diagnostics.append(diagnostic)
 
         return diagnostics
