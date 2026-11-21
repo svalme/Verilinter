@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from collections.abc import Iterator
 from typing import Any
 
 from ...parser.syntax import is_mutually_exclusive_branch_pair
@@ -129,19 +130,29 @@ class CombinationalLoopRule(BaseSymbolRule):
         path_edges: list[_Edge | None] = []
         reported: set[frozenset[str]] = set()
 
-        def visit(node: str, incoming_loop_ids: frozenset[str], depth: int = 0, incoming_edge: _Edge | None = None) -> None:
-            if depth >= 256:
-                return
+        def enter(node: str, incoming_loop_ids: frozenset[str], incoming_edge: _Edge | None) -> Iterator[_Edge]:
             color[node] = _GRAY
             path.append((node, incoming_loop_ids))
             path_edges.append(incoming_edge)
+            return iter(graph.get(node, []))
 
-            for edge in graph.get(node, []):
+        for node_name in graph:
+            if color.get(node_name, _WHITE) != _WHITE:
+                continue
+            pending = [enter(node_name, frozenset(), None)]  # the edges still to follow from each node on the path
+            while pending:
+                edge = next(pending[-1], None)
+                if edge is None:
+                    pending.pop()
+                    finished, _loop_ids = path.pop()
+                    path_edges.pop()
+                    color[finished] = _BLACK
+                    continue
                 neighbor, loc, loop_ids = edge.write_name, edge.write_loc, edge.loop_ids
                 state = color.get(neighbor, _WHITE)
                 edge_loop_ids = frozenset(loop_ids)
                 if state == _WHITE:
-                    visit(neighbor, edge_loop_ids, depth + 1, edge)
+                    pending.append(enter(neighbor, edge_loop_ids, edge))
                 elif state == _GRAY:
                     cycle_start = next(i for i, (n, _) in enumerate(path) if n == neighbor)
                     cycle_edges = [e for e in path_edges[cycle_start + 1:] if e is not None] + [edge]
@@ -185,13 +196,5 @@ class CombinationalLoopRule(BaseSymbolRule):
                     )
                     diagnostic = self.report_at(loc, message)
                     diagnostics.append(diagnostic)
-
-            path.pop()
-            path_edges.pop()
-            color[node] = _BLACK
-
-        for node_name in graph:
-            if color.get(node_name, _WHITE) == _WHITE:
-                visit(node_name, frozenset())
 
         return diagnostics

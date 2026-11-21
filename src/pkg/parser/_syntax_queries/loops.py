@@ -22,7 +22,7 @@ from ..syntax_kinds import (
     WAIT_STATEMENT_KIND,
     WHILE_TOKEN_KIND,
 )
-from ..traversal_guard import guarded_traversal
+from ..visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .expressions.constant_evaluation import evaluate_constant_expression
 from .expressions.operand_shapes import unwrap_parentheses
@@ -115,9 +115,8 @@ def _call_may_block(callee: object) -> bool:
         return True
     name = identifier_name(getattr(callee, "identifier", None))
     scope = getattr(callee, "parent", None)
-    for _ in range(64):
-        if scope is None:
-            return True
+    seen = VisitedOnce()
+    while scope is not None and seen.first_time(scope):
         declaration = _find_subroutine_in_container_syntax(scope, name) if name else None
         if declaration is not None:
             return getattr(declaration, "kind", None) != FUNCTION_DECLARATION_KIND
@@ -125,18 +124,30 @@ def _call_may_block(callee: object) -> bool:
     return True
 
 
-@guarded_traversal(max_depth=64, default=False)
 def has_loop_exit_or_timing_control(statement_node: object, allow_break: bool = True) -> bool:
     """True if `statement_node` contains an escape statement (`break`, `return`,
     `disable`, `$finish`, `$fatal`, `$stop`, `$exit`), a timing/event control
     (`#`, `@`, `wait`), or a call statement to a task or method, which may
     block, that prevents an infinite loop from hanging simulation.
     Breaks inside nested child loops do not escape the outer loop."""
-    if statement_node is None:
-        return False
-
     from ..syntax import raw_node_children
 
+    pending = [(statement_node, allow_break)]
+    seen = VisitedOnce()
+    while pending:
+        node, breaks_escape = pending.pop()
+        if node is None or not seen.first_time(node):
+            continue
+        if _is_exit_or_timing_control(node, breaks_escape):
+            return True
+        # a `break` inside a nested loop ends that loop only
+        children_break = False if getattr(node, "kind", None) in LOOP_STATEMENT_KINDS else breaks_escape
+        pending.extend((child, children_break) for child in reversed(list(raw_node_children(node))))
+    return False
+
+
+def _is_exit_or_timing_control(statement_node: object, allow_break: bool) -> bool:
+    """True if this node itself, not what is below it, is an escape, a timing control or a call that may block."""
     kind = getattr(statement_node, "kind", None)
 
     if kind in _EXIT_OR_TIMING_KINDS:
@@ -156,14 +167,6 @@ def has_loop_exit_or_timing_control(statement_node: object, allow_break: bool = 
             return True
         if expr_kind == INVOCATION_EXPRESSION_KIND and sys_name is None and _call_may_block(callee):
             return True
-
-    is_nested_loop = kind in LOOP_STATEMENT_KINDS
-    child_allow_break = False if is_nested_loop else allow_break
-
-    for child in raw_node_children(statement_node):
-        if has_loop_exit_or_timing_control(child, allow_break=child_allow_break):
-            return True
-
     return False
 
 

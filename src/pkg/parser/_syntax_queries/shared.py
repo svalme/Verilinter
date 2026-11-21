@@ -1,4 +1,5 @@
 from ..types import RawNode, SyntaxNode, SyntaxTree, Token
+from ..visited_once import VisitedOnce
 
 
 def source_text_for_node(raw: object, tree: SyntaxTree | None) -> str | None:
@@ -38,15 +39,16 @@ def raw_node_children(raw: object) -> list[RawNode]:
         return []
 
 
-def same_expression(first: object, second: object, max_nodes: int = 4096) -> bool:
+def same_expression(first: object, second: object) -> bool:
     """True when two syntax nodes have the same shape and the same token at every leaf, so `r[i]` is the
     same reference as `r[i]` and a different one from `r[i-1]`, `r[j]` or `r`. Whitespace and comments
-    do not count. Two nodes that are too large to compare in `max_nodes` steps are reported as different."""
+    do not count."""
     pending: list[tuple[object, object]] = [(first, second)]
-    for _ in range(max_nodes):
-        if not pending:
-            return True
+    seen = VisitedOnce()
+    while pending:
         a, b = pending.pop()
+        if not seen.first_time(a):
+            continue
         a_is_token, b_is_token = isinstance(a, Token), isinstance(b, Token)
         if a_is_token or b_is_token:
             if not (a_is_token and b_is_token):
@@ -60,7 +62,7 @@ def same_expression(first: object, second: object, max_nodes: int = 4096) -> boo
         if len(a_children) != len(b_children):
             return False
         pending.extend(zip(a_children, b_children))
-    return False
+    return True
 
 
 def simple_identifier_text(expr_text: str | None) -> str | None:
@@ -89,9 +91,8 @@ def source_position(sm: object, start: object) -> dict[str, object]:
     written elsewhere: it is reported at the outermost macro use, with `expansion` naming the macro whose
     body holds it and the place in that body (`macro`, `file`, `line`, `col`)."""
     position = start
-    for _ in range(16):
-        if not sm.isMacroArgLoc(position):
-            break
+    seen = VisitedOnce()
+    while sm.isMacroArgLoc(position) and seen.first_time(position):
         position = sm.getOriginalLoc(position)
     result: dict[str, object]
     if not sm.isMacroLoc(position):
@@ -100,9 +101,8 @@ def source_position(sm: object, start: object) -> dict[str, object]:
     body = sm.getOriginalLoc(position)
     expansion = {"macro": str(sm.getMacroName(position)), **_where(sm, body)}
     use = position
-    for _ in range(32):
-        if not sm.isMacroLoc(use):
-            break
+    seen = VisitedOnce()
+    while sm.isMacroLoc(use) and seen.first_time(use):
         use = sm.getExpansionLoc(use)
     result = dict(_where(sm, use))
     result["expansion"] = expansion

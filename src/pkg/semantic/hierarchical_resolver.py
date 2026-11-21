@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..parser.syntax import ROOT_PATH_SEGMENT
+from ..parser.visited_once import VisitedOnce
 from .module_resolver import ModuleResolver
 from .scope import Scope
 from .scope_kinds import ScopeKind
@@ -13,7 +14,6 @@ from .symbol import Symbol
 if TYPE_CHECKING:
     from .symbol_table import SymbolTable
 
-_MAX_DEPTH = 64
 _NAMED_BLOCK_KINDS = frozenset({ScopeKind.GENERATE_BLOCK, ScopeKind.BLOCK})
 
 
@@ -62,9 +62,8 @@ class HierarchicalNameResolver:
         if symbol is not None:
             return self._instance_scope(symbol)
         scope: Scope | None = from_scope
-        for _ in range(_MAX_DEPTH):
-            if scope is None:
-                break
+        seen = VisitedOnce()
+        while scope is not None and seen.first_time(scope):
             found = self._named_child(scope, first)
             if found is not None:
                 return found
@@ -82,16 +81,20 @@ class HierarchicalNameResolver:
         type_name = symbol.interface_type_name
         return self._modules.scope(type_name)
 
-    def _named_child(self, scope: Scope, name: str, depth: int = 0) -> Scope | None:
+    def _named_child(self, scope: Scope, name: str) -> Scope | None:
         """A generate or procedural block labelled `name` directly in `scope`, looking through the
         unlabelled scope a loop generate opens around its body."""
-        if depth >= _MAX_DEPTH:
-            return None
-        for child in scope.children:
-            if child.name == name and child.kind in _NAMED_BLOCK_KINDS:
-                return child
-            if child.kind == ScopeKind.GENERATE_FOR and child.name is None:
-                found = self._named_child(child, name, depth + 1)
-                if found is not None:
-                    return found
+        pending = [scope]
+        seen = VisitedOnce()
+        while pending:
+            current = pending.pop()
+            if not seen.first_time(current):
+                continue
+            unlabelled_loops = []
+            for child in current.children:
+                if child.name == name and child.kind in _NAMED_BLOCK_KINDS:
+                    return child
+                if child.kind == ScopeKind.GENERATE_FOR and child.name is None:
+                    unlabelled_loops.append(child)
+            pending.extend(reversed(unlabelled_loops))
         return None

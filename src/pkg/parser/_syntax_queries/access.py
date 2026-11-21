@@ -5,20 +5,19 @@ from ..syntax_kinds import (
     NONBLOCKING_ASSIGNMENT_KIND,
     PRIMITIVE_INSTANTIATION_KIND,
 )
-from ..traversal_guard import guarded_traversal
+from ..preorder import preorder
+from ..visited_once import VisitedOnce
 from ..types import ProceduralBlockNode, SyntaxNode
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import raw_node_children
 
 
-@guarded_traversal(max_depth=64, default=False)
+def _syntax_children(node: object) -> list[SyntaxNode]:
+    return [child for child in raw_node_children(node) if isinstance(child, SyntaxNode)]
+
+
 def contains_descendant(root: SyntaxNode, target: SyntaxNode) -> bool:
-    if root is target:
-        return True
-    for child in raw_node_children(root):
-        if isinstance(child, SyntaxNode) and contains_descendant(child, target):
-            return True
-    return False
+    return any(node is target for node in preorder(root, _syntax_children))
 
 
 def assignment_left(raw: object) -> SyntaxNode | None:
@@ -50,29 +49,26 @@ def unary_write_operand(raw: object) -> SyntaxNode | None:
     return operand if isinstance(operand, SyntaxNode) else None
 
 
-@guarded_traversal(max_depth=64, default=False)
 def _selectors_containing_identifier(raw: object, raw_identifier: SyntaxNode) -> bool:
-    if not isinstance(raw, SyntaxNode):
-        return False
+    """True when `raw_identifier` sits inside a select of `raw` or of a node on the way down to it."""
+    seen = VisitedOnce()
+    current = raw
+    while isinstance(current, SyntaxNode) and seen.first_time(current):
+        selectors = getattr(current, "selectors", None)
+        if selectors is not None:
+            for selector in selectors:
+                if isinstance(selector, SyntaxNode) and contains_descendant(selector, raw_identifier):
+                    return True
 
-    selectors = getattr(raw, "selectors", None)
-    if selectors is not None:
-        for selector in selectors:
-            if isinstance(selector, SyntaxNode) and contains_descendant(selector, raw_identifier):
-                return True
+        select = getattr(current, "select", None)
+        if select is not None and isinstance(select, SyntaxNode) and contains_descendant(select, raw_identifier):
+            return True
 
-    select = getattr(raw, "select", None)
-    if select is not None and isinstance(select, SyntaxNode) and contains_descendant(select, raw_identifier):
-        return True
+        if getattr(current, "kind", None) == ELEMENT_SELECT_KIND:
+            return contains_descendant(current, raw_identifier)
 
-    if getattr(raw, "kind", None) == ELEMENT_SELECT_KIND:
-        return contains_descendant(raw, raw_identifier)
-
-    for child in raw_node_children(raw):
-        if isinstance(child, SyntaxNode) and contains_descendant(child, raw_identifier):
-            if _selectors_containing_identifier(child, raw_identifier):
-                return True
-
+        # the identifier is in one child at most, so the search continues in that child
+        current = next((child for child in _syntax_children(current) if contains_descendant(child, raw_identifier)), None)
     return False
 
 
@@ -111,9 +107,8 @@ def syntax_identifier_access_modes(raw_identifier: SyntaxNode) -> tuple[bool, bo
     """`(reads, writes)` of an identifier occurrence, from its syntax ancestors alone."""
     ancestors: list[object] = []
     current = getattr(raw_identifier, "parent", None)
-    for _ in range(256):
-        if current is None:
-            break
+    seen = VisitedOnce()
+    while current is not None and seen.first_time(current):
         ancestors.append(current)
         current = getattr(current, "parent", None)
     return _identifier_access_modes_over_ancestors(ancestors, raw_identifier)
@@ -356,21 +351,20 @@ def is_within_async_reset_conditional(ctx: "Context") -> bool:
     return False
 
 
-@guarded_traversal(max_depth=64, default=False)
+def _same_block_children(node: object) -> list[SyntaxNode]:
+    """The syntax children of `node` that belong to the procedural block it is in."""
+    return [child for child in _syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
+
+
 def _statement_assigns_register(raw: object, register_name: str) -> bool:
     from ..syntax_queries import assignment_target_names
 
-    if (
-        getattr(raw, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND
-        and register_name in assignment_target_names(raw)
-    ):
-        return True
-
-    for child in raw_node_children(raw):
-        if isinstance(child, SyntaxNode) and not isinstance(child, ProceduralBlockNode):
-            if _statement_assigns_register(child, register_name):
-                return True
-    return False
+    if raw is None:
+        return False
+    return any(
+        getattr(node, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and register_name in assignment_target_names(node)
+        for node in preorder(raw, _same_block_children)
+    )
 
 
 def is_state_register_reset_covered(block_raw: object, register_name: str) -> bool:
@@ -408,19 +402,12 @@ def is_state_register_reset_covered(block_raw: object, register_name: str) -> bo
     if not reset_names:
         return False
 
-    @guarded_traversal(max_depth=64, default=False)
-    def _walk(node: object) -> bool:
-        if is_conditional_statement(node) and _conditional_references_any_name(node, reset_names):
-            if _statement_assigns_register(getattr(node, "statement", None), register_name):
-                return True
-
-        for child in raw_node_children(node):
-            if isinstance(child, SyntaxNode) and not isinstance(child, ProceduralBlockNode):
-                if _walk(child):
-                    return True
-        return False
-
-    return _walk(block_raw)
+    return any(
+        is_conditional_statement(node)
+        and _conditional_references_any_name(node, reset_names)
+        and _statement_assigns_register(getattr(node, "statement", None), register_name)
+        for node in preorder(block_raw, _same_block_children)
+    )
 
 
 def identifier_is_assignment_lhs(ctx: "Context", raw_identifier: SyntaxNode) -> bool:

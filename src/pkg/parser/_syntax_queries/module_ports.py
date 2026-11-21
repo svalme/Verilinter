@@ -10,15 +10,12 @@ from ..syntax_kinds import (
     MODULE_DECLARATION_KIND,
     PORT_DECLARATION_KIND,
 )
-from ..traversal_guard import guarded_generator
+from ..preorder import preorder
 from ..types import SyntaxTree
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
 from .module_file import module_declaration_name
 from .instantiation import instantiation_type_name
 from .shared import identifier_name, raw_node_children
-
-_MAX_PORTS = 4096
-
 
 def _declarator_names(raw: object) -> list[str]:
     """The names declared by a port node: one per declarator."""
@@ -27,7 +24,7 @@ def _declarator_names(raw: object) -> list[str]:
     if declarators is None:
         declarator = getattr(raw, "declarator", None)
         declarators = [declarator] if declarator is not None else []
-    for declarator in list(declarators)[:_MAX_PORTS]:
+    for declarator in declarators:
         name = identifier_name(getattr(declarator, "name", None)) or getattr(getattr(declarator, "name", None), "value", None)
         if isinstance(name, str) and name:
             names.append(name)
@@ -39,7 +36,7 @@ def module_port_directions(module: object) -> list[tuple[str, str | None]]:
     for a port with no direction keyword (an interface port)."""
     ports: list[tuple[str, str | None]] = []
     header_ports = getattr(getattr(module, "header", None), "ports", None)
-    for item in _ansi_port_list_items(header_ports)[:_MAX_PORTS]:
+    for item in _ansi_port_list_items(header_ports):
         if getattr(getattr(item, "header", None), "kind", None) == INTERFACE_PORT_HEADER_KIND:
             direction = None
         else:
@@ -47,7 +44,7 @@ def module_port_directions(module: object) -> list[tuple[str, str | None]]:
         ports.extend((name, direction) for name in _declarator_names(item))
     if ports:
         return ports
-    for member in list(getattr(module, "members", None) or ())[:_MAX_PORTS]:
+    for member in getattr(module, "members", None) or ():
         if getattr(member, "kind", None) == PORT_DECLARATION_KIND:
             direction = _explicit_port_direction(member)
             ports.extend((name, direction) for name in _declarator_names(member))
@@ -69,12 +66,10 @@ def module_ports_in_file(tree: SyntaxTree) -> dict[str, list[tuple[str, str | No
     return found
 
 
-@guarded_generator(max_depth=128)
 def _iter_instantiations(node: object) -> Iterator[object]:
-    if getattr(node, "kind", None) == HIERARCHY_INSTANTIATION_KIND:
-        yield node
-    for child in raw_node_children(node):
-        yield from _iter_instantiations(child)
+    for found in preorder(node, raw_node_children):
+        if getattr(found, "kind", None) == HIERARCHY_INSTANTIATION_KIND:
+            yield found
 
 
 def instantiated_module_names(tree: SyntaxTree) -> list[str]:

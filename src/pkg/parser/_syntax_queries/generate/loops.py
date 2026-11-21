@@ -18,6 +18,7 @@ from ...syntax_kinds import (
     PREINCREMENT_EXPRESSION_KIND,
     SUBTRACT_ASSIGNMENT_KIND,
 )
+from ...visited_once import VisitedOnce
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .blocks import loop_generate_genvar_name, taken_case_item
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node
@@ -25,7 +26,6 @@ from ..shared import identifier_name
 
 _MAX_ITERATIONS = 256
 _MAX_BINDINGS = 1024
-_MAX_ANCESTORS = 128
 
 Binding = dict[str, int]
 
@@ -156,7 +156,8 @@ def generate_bindings(raw: object, scope: object) -> list[Binding] | None:
     loops: list[object] = []
     conditionals: list[tuple[object, object]] = []
     child = raw
-    for _ in range(_MAX_ANCESTORS):
+    seen = VisitedOnce()
+    while seen.first_time(child):
         parent = getattr(child, "parent", None)
         if parent is None:
             break

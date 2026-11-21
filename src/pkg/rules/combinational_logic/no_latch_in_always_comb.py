@@ -21,7 +21,8 @@ from ...parser.syntax import (
     procedural_block_statement,
     unconditional_assignment_targets,
 )
-from ...parser.traversal_guard import guarded_traversal
+from ...parser.iterative_recursion import iterative
+from ...parser.visited_once import VisitedOnce
 from ...parser.types import ProceduralBlockNode, SyntaxNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -31,14 +32,12 @@ if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-_MAX_PARENT_STEPS = 128
-
-
 def _is_for_loop_header_assignment(assignment: object) -> bool:
     """True for an assignment in the init or step clause of a `for` loop (`k = 0`, `k = k + 1`). A loop
     variable is a temporary, not storage the block leaves unassigned."""
     child = assignment
-    for _ in range(_MAX_PARENT_STEPS):
+    seen = VisitedOnce()
+    while seen.first_time(child):
         parent = getattr(child, "parent", None)
         if parent is None:
             return False
@@ -57,7 +56,7 @@ def _conditional_assignment_targets(statement: SyntaxNode) -> set[str]:
     return names
 
 
-@guarded_traversal(max_depth=64, default=(False, set()))
+@iterative(default=(False, set()))
 def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -> tuple[bool, set[str]]:
     """Analyzes a statement or block for latch inference in combinational logic.
 
@@ -67,7 +66,7 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
         current_assigned = set(assigned_before)
         block_always: set[str] = set()
         for child in iter_statement_nodes(statement):
-            has_latch, child_always = _analyze_statement_latch(child, current_assigned)
+            has_latch, child_always = (yield _analyze_statement_latch.descend(child, current_assigned))
             if has_latch:
                 return True, set()
             current_assigned.update(child_always)
@@ -83,17 +82,17 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
             targets = _conditional_assignment_targets(body)
             if any(name not in assigned_before for name in targets):
                 return True, set()
-            has_latch, _ = _analyze_statement_latch(body, assigned_before)
+            has_latch, _ = (yield _analyze_statement_latch.descend(body, assigned_before))
             return has_latch, set()
 
         else_body = conditional_statement_else_body(statement)
         if body is None or else_body is None:
             return False, set()
 
-        has_latch_then, always_then = _analyze_statement_latch(body, assigned_before)
+        has_latch_then, always_then = (yield _analyze_statement_latch.descend(body, assigned_before))
         if has_latch_then:
             return True, set()
-        has_latch_else, always_else = _analyze_statement_latch(else_body, assigned_before)
+        has_latch_else, always_else = (yield _analyze_statement_latch.descend(else_body, assigned_before))
         if has_latch_else:
             return True, set()
 
@@ -117,7 +116,7 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
                     targets = _conditional_assignment_targets(clause)
                     if any(name not in assigned_before for name in targets):
                         return True, set()
-                    has_latch, _ = _analyze_statement_latch(clause, assigned_before)
+                    has_latch, _ = (yield _analyze_statement_latch.descend(clause, assigned_before))
                     if has_latch:
                         return True, set()
             return False, set()
@@ -128,7 +127,7 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
             clause = case_item_clause(it)
             if clause is None:
                 continue
-            has_latch, always = _analyze_statement_latch(clause, assigned_before)
+            has_latch, always = (yield _analyze_statement_latch.descend(clause, assigned_before))
             if has_latch:
                 return True, set()
             item_always.append(always)

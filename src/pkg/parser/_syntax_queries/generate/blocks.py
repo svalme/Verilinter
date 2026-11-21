@@ -1,6 +1,7 @@
 """Generate-block shape queries: labeled/unlabeled `begin...end` bodies of
 if/loop/case-generate branches, and label redefinition between generate constructs."""
 
+from ...visited_once import VisitedOnce
 from ...syntax_kinds import GENERATE_BLOCK_KIND, GENVAR_KEYWORD_KIND
 
 
@@ -47,9 +48,6 @@ def generate_block_label(raw: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-_MAX_GENERATE_ANCESTORS = 64
-
-
 def generate_construct_labels(raw: object) -> set[str]:
     """The explicit labels the generate blocks of one construct can put in their scope: an if-generate
     with its whole else and else-if chain, a case-generate, a loop-generate, or a bare generate block.
@@ -61,7 +59,8 @@ def generate_construct_labels(raw: object) -> set[str]:
     found: list[str | None] = []
     if is_if_generate_node(raw):
         node: object = raw
-        for _ in range(_MAX_GENERATE_ANCESTORS):
+        seen = VisitedOnce()
+        while seen.first_time(node):
             found.append(generate_block_label(getattr(node, "block", None)))
             clause = getattr(getattr(node, "elseClause", None), "clause", None)
             if not is_if_generate_node(clause):
@@ -87,9 +86,8 @@ def _scope_constructs(raw: object) -> list[object] | None:
     if getattr(parent, "members", None) is None:
         return None
     scope = parent
-    for _ in range(_MAX_GENERATE_ANCESTORS):
-        if getattr(scope, "kind", None) != GENERATE_REGION_KIND:
-            break
+    seen = VisitedOnce()
+    while getattr(scope, "kind", None) == GENERATE_REGION_KIND and seen.first_time(scope):
         scope = getattr(scope, "parent", None)
     members: list[object] = []
     for member in getattr(scope, "members", None) or ():
@@ -155,7 +153,8 @@ def in_inactive_generate_branch(raw: object, scope: object) -> bool:
     from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
     child = raw
-    for _ in range(_MAX_GENERATE_ANCESTORS):
+    seen = VisitedOnce()
+    while seen.first_time(child):
         parent = getattr(child, "parent", None)
         if parent is None:
             return False

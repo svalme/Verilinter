@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from ...visited_once import VisitedOnce
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
-from ...traversal_guard import guarded_generator
+from ...preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
 from ..shared import identifier_name, same_expression
 from .blocks import node_syntax_children
@@ -13,20 +13,19 @@ from .blocks import node_syntax_children
 BranchSignature = tuple[tuple[str, int], ...]
 
 
-@guarded_generator(max_depth=128)
+def _same_block_children(node: object) -> list[object]:
+    return [child for child in node_syntax_children(node) if isinstance(child, SyntaxNode) and not isinstance(child, ProceduralBlockNode)]
+
+
 def iter_assignment_nodes(node: SyntaxNode) -> Iterator[SyntaxNode]:
     from ...syntax_queries import is_assignment_expression
 
     if not isinstance(node, SyntaxNode):
         return
 
-    if is_assignment_expression(node):
-        yield node
-
-    for child in node_syntax_children(node):
-        if isinstance(child, ProceduralBlockNode):
-            continue
-        yield from iter_assignment_nodes(child)
+    for current in preorder(node, _same_block_children):
+        if is_assignment_expression(current):
+            yield current
 
 
 def _enclosing_statement_parent(node: object) -> object:

@@ -477,23 +477,24 @@ def guarded_generator(
 def ast_descendants_iter(
     root: object,
     stop_at: tuple[type, ...] | Callable[[object], bool] | None = None,
-    max_depth: int = 128,
+    max_depth: int | None = None,
 ) -> Iterator[object]:
     """Iteratively walk descendants of `root` using an explicit DFS stack.
 
-    Eliminates Python call-stack recursion entirely while retaining active-path
-    cycle protection and bounded depth.
+    Eliminates Python call-stack recursion entirely. A node reached twice is visited the first time only.
+    A caller that wants a depth limit passes `max_depth`, and the walk records a truncation event where it cuts;
+    with none the walk ends when the tree does.
     """
     if root is None:
         return
 
     # stack entry: (node, depth)
     stack: list[tuple[object, int]] = [(root, 0)]
-    active_path: set[int] = set()
+    seen: dict[int, object] = {}  # holds the nodes, so an address cannot be reused while the walk runs
 
     while stack:
         curr, depth = stack.pop()
-        if depth >= max_depth:
+        if max_depth is not None and depth >= max_depth:
             record_truncation(
                 query_name="ast_descendants_iter",
                 node=curr,
@@ -504,8 +505,9 @@ def ast_descendants_iter(
             continue
 
         cid = id(getattr(curr, "raw", curr))
-        if cid in active_path:
+        if cid in seen:
             continue
+        seen[cid] = curr
 
         if curr is not root:
             yield curr

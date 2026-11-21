@@ -43,7 +43,7 @@ from ...syntax_kinds import (
     WILDCARD_EQUALITY_EXPRESSION_KIND,
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
-from ...traversal_guard import guarded_traversal
+from ...iterative_recursion import iterative
 from ...types import SyntaxNode
 from ..literals import constant_integer_value
 from ..shared import identifier_name
@@ -113,7 +113,7 @@ def _declared_bits(argument: object, scope: object) -> int | None:
     return whole_width if isinstance(whole_width, int) else None
 
 
-@guarded_traversal(max_depth=64, default=None)
+@iterative(default=None)
 def evaluate_constant_expression(
     expr: object,
     scope: object = None,
@@ -186,28 +186,28 @@ def evaluate_constant_expression(
     # Type casts that keep the value: `unsigned'(x)`, `signed'(x)` and `int'(x)` of a small constant.
     # A size cast (`8'(x)`) or a named type can change the value, so those are left unknown.
     if kind == SIGNED_CAST_EXPRESSION_KIND:
-        return evaluate_constant_expression(getattr(expr, "inner", None), scope=scope, _visited=_visited)
+        return (yield evaluate_constant_expression.descend(getattr(expr, "inner", None), scope=scope, _visited=_visited))
     if kind == CAST_EXPRESSION_KIND and getattr(getattr(expr, "left", None), "kind", None) in INTEGER_TYPE_KINDS:
-        return evaluate_constant_expression(getattr(expr, "right", None), scope=scope, _visited=_visited)
+        return (yield evaluate_constant_expression.descend(getattr(expr, "right", None), scope=scope, _visited=_visited))
 
     # 3. Unary expressions
     if kind == UNARY_PLUS_EXPRESSION_KIND:
         op = getattr(expr, "operand", None) or getattr(expr, "expression", None)
-        return evaluate_constant_expression(op, scope=scope, _visited=_visited)
+        return (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
 
     if kind == UNARY_MINUS_EXPRESSION_KIND:
         op = getattr(expr, "operand", None) or getattr(expr, "expression", None)
-        val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+        val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
         return -val if val is not None else None
 
     if kind == UNARY_BITWISE_NOT_EXPRESSION_KIND:
         op = getattr(expr, "operand", None) or getattr(expr, "expression", None)
-        val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+        val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
         return ~val if val is not None else None
 
     if kind == UNARY_LOGICAL_NOT_EXPRESSION_KIND:
         op = getattr(expr, "operand", None) or getattr(expr, "expression", None)
-        val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+        val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
         return (1 if val == 0 else 0) if val is not None else None
 
     # 4. Invocations ($clog2)
@@ -221,7 +221,7 @@ def evaluate_constant_expression(
             if params and len(params) == 1:
                 arg = params[0]
                 arg_expr = getattr(arg, "expr", getattr(arg, "expression", None))
-                arg_val = evaluate_constant_expression(arg_expr, scope=scope, _visited=_visited)
+                arg_val = (yield evaluate_constant_expression.descend(arg_expr, scope=scope, _visited=_visited))
                 if arg_val is not None:
                     return (arg_val - 1).bit_length() if arg_val > 0 else 0
         if fn_name == "$bits":
@@ -237,15 +237,15 @@ def evaluate_constant_expression(
         while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             cond_raw = getattr(curr, "predicate", None) or getattr(curr, "condition", None)
             cond_expr = _extract_predicate_expression(cond_raw)
-            cond_val = evaluate_constant_expression(cond_expr, scope=scope, _visited=_visited)
+            cond_val = (yield evaluate_constant_expression.descend(cond_expr, scope=scope, _visited=_visited))
             if cond_val is None:
                 return None
             if cond_val != 0:
                 true_expr = getattr(curr, "left", None)
-                return evaluate_constant_expression(true_expr, scope=scope, _visited=_visited)
+                return (yield evaluate_constant_expression.descend(true_expr, scope=scope, _visited=_visited))
             curr = unwrap_parentheses(getattr(curr, "right", None))
 
-        return evaluate_constant_expression(curr, scope=scope, _visited=_visited)
+        return (yield evaluate_constant_expression.descend(curr, scope=scope, _visited=_visited))
 
     # 6. Associative binary expressions: iteratively unwind left spines in O(1) recursion depth
     if kind in (
@@ -268,7 +268,7 @@ def evaluate_constant_expression(
         if kind == ADD_EXPRESSION_KIND:
             total = 0
             for op in operands:
-                val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
                 if val is None:
                     return None
                 total += val
@@ -278,7 +278,7 @@ def evaluate_constant_expression(
             first = True
             total = 0
             for op in operands:
-                val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
                 if val is None:
                     return None
                 if first:
@@ -291,7 +291,7 @@ def evaluate_constant_expression(
         if kind == MULTIPLY_EXPRESSION_KIND:
             total = 1
             for op in operands:
-                val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
                 if val is None:
                     return None
                 total *= val
@@ -301,7 +301,7 @@ def evaluate_constant_expression(
             first = True
             total = 0
             for op in operands:
-                val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
                 if val is None:
                     return None
                 if first:
@@ -314,7 +314,7 @@ def evaluate_constant_expression(
         if kind == BINARY_OR_EXPRESSION_KIND:
             total = 0
             for op in operands:
-                val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
                 if val is None:
                     return None
                 total |= val
@@ -323,7 +323,7 @@ def evaluate_constant_expression(
         if kind == BINARY_XOR_EXPRESSION_KIND:
             total = 0
             for op in operands:
-                val = evaluate_constant_expression(op, scope=scope, _visited=_visited)
+                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
                 if val is None:
                     return None
                 total ^= val
@@ -334,8 +334,8 @@ def evaluate_constant_expression(
         left = getattr(expr, "left", None)
         right = getattr(expr, "right", None)
         if left is not None and right is not None:
-            l_val = evaluate_constant_expression(left, scope=scope, _visited=_visited)
-            r_val = evaluate_constant_expression(right, scope=scope, _visited=_visited)
+            l_val = (yield evaluate_constant_expression.descend(left, scope=scope, _visited=_visited))
+            r_val = (yield evaluate_constant_expression.descend(right, scope=scope, _visited=_visited))
             if l_val is not None and r_val is not None:
                 if kind == DIVIDE_EXPRESSION_KIND:
                     if r_val == 0:

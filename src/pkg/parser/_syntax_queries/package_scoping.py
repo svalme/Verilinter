@@ -10,6 +10,7 @@ from ..syntax_kinds import (
     SCOPED_NAME_KIND,
     STAR_TOKEN_KIND,
 )
+from ..visited_once import VisitedOnce
 from .shared import identifier_name
 
 
@@ -61,13 +62,11 @@ def hierarchical_path_prefix(raw: object) -> list[str] | None:
     return _path_segments(getattr(parent, "left", None))
 
 
-_MAX_PATH_SEGMENTS = 64
-
-
 def _path_segments(node: object) -> list[str] | None:
     """Segment names of a `.`-joined path, left to right, read by walking down the left side."""
     names: list[str] = []
-    for _ in range(_MAX_PATH_SEGMENTS):
+    seen = VisitedOnce()
+    while seen.first_time(node):
         if getattr(node, "kind", None) != SCOPED_NAME_KIND:
             first = _path_segment_name(node)
             if first is None:

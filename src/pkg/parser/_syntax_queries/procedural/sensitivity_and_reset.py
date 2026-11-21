@@ -1,6 +1,8 @@
 """Sensitivity lists, edge events, clocks and resets of a procedural block, and the combinational or sequential style they decide."""
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from ...visited_once import VisitedOnce
 from ...syntax_kinds import (
     ALWAYS_BLOCK_KIND,
@@ -11,7 +13,7 @@ from ...syntax_kinds import (
     INVOCATION_EXPRESSION_KIND,
     TIMING_CONTROL_STATEMENT_KIND,
 )
-from ...traversal_guard import guarded_traversal
+from ...preorder import preorder
 from ...types import (
     BinaryEventExpressionNode,
     ImplicitEventControlNode,
@@ -23,31 +25,33 @@ from ..shared import identifier_name
 from .blocks import iter_identifier_nodes, iter_identifier_reads
 
 
+def _event_expression_parts(node: object) -> list[object]:
+    if isinstance(node, ParenthesizedEventExpressionNode):
+        return [getattr(node, "expr", None)]
+    if isinstance(node, BinaryEventExpressionNode):
+        return [getattr(node, "left", None), getattr(node, "right", None)]
+    return []
+
+
+def _event_expressions(node: object) -> Iterator[object]:
+    """The events of an event expression, left to right, looking through parentheses and `or`/`,`."""
+    return (current for current in preorder(node, _event_expression_parts) if current is not None)
+
+
 def _collect_sensitivity_events(node: object) -> tuple[set[str], bool]:
     from ...syntax_queries import is_negedge_event, is_posedge_event
 
     names: set[str] = set()
     has_edge = False
 
-    @guarded_traversal(max_depth=64, default=None)
-    def _collect(current: object) -> None:
-        nonlocal has_edge
-        if current is None:
-            return
-        if isinstance(current, ParenthesizedEventExpressionNode):
-            _collect(getattr(current, "expr", None))
-        elif isinstance(current, BinaryEventExpressionNode):
-            _collect(getattr(current, "left", None))
-            _collect(getattr(current, "right", None))
-        elif isinstance(current, SignalEventExpressionNode):
+    for current in _event_expressions(node):
+        if isinstance(current, SignalEventExpressionNode):
             if is_posedge_event(current) or is_negedge_event(current):
                 has_edge = True
             expr = getattr(current, "expr", None)
             if isinstance(expr, SyntaxNode):
                 for name, _identifier in iter_identifier_nodes(expr):
                     names.add(name)
-
-    _collect(node)
     return names, has_edge
 
 
@@ -123,17 +127,8 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
     edge_count = 0
     events: list[tuple[str, str]] = []
 
-    @guarded_traversal(max_depth=64, default=None)
-    def _walk(current: object) -> None:
-        nonlocal edge_count
-        if current is None:
-            return
-        if isinstance(current, ParenthesizedEventExpressionNode):
-            _walk(getattr(current, "expr", None))
-        elif isinstance(current, BinaryEventExpressionNode):
-            _walk(getattr(current, "left", None))
-            _walk(getattr(current, "right", None))
-        elif isinstance(current, SignalEventExpressionNode):
+    for current in _event_expressions(getattr(event_control, "expr", None)):
+        if isinstance(current, SignalEventExpressionNode):
             if is_posedge_event(current):
                 edge = "posedge"
             elif is_negedge_event(current):
@@ -150,7 +145,6 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
                     if first_name is not None:
                         events.append((edge, first_name))
 
-    _walk(getattr(event_control, "expr", None))
     return edge_count, events
 
 

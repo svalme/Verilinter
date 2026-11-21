@@ -12,7 +12,7 @@ from ...parser.syntax import (
     compound_assignment_target_and_rhs,
     simple_expression_width_and_signed,
 )
-from ...parser.traversal_guard import guarded_traversal
+from ...parser.visited_once import VisitedOnce
 from ...parser._syntax_queries.node_cache import MISSING, node_cache_get, node_cache_put
 from ...parser.types import (
     BinaryExpressionNode,
@@ -74,39 +74,42 @@ def _check_index_selector_width_mismatch(
     return None
 
 
-def _check_target_selectors(target: object, ctx: "Context", tree: object, depth: int = 0) -> tuple[int, int] | None:
-    if depth >= 64:
-        return None
-    if getattr(target, "is_concatenated", False):
-        for elem in getattr(target, "elements", []):
-            mismatch = _check_target_selectors(elem, ctx, tree, depth + 1)
+def _check_target_selectors(target: object, ctx: "Context", tree: object) -> tuple[int, int] | None:
+    pending = [target]
+    seen = VisitedOnce()
+    while pending:
+        current = pending.pop()
+        if not seen.first_time(current):
+            continue
+        if getattr(current, "is_concatenated", False):
+            pending.extend(reversed(list(getattr(current, "elements", []))))
+            continue
+        lhs_sels = getattr(current, "selectors", None)
+        base_sym = getattr(current, "base_symbol", None)
+        if lhs_sels and base_sym:
+            mismatch = _check_index_selector_width_mismatch(lhs_sels, base_sym, ctx, tree)
             if mismatch is not None:
                 return mismatch
-        return None
-    lhs_sels = getattr(target, "selectors", None)
-    base_sym = getattr(target, "base_symbol", None)
-    if lhs_sels and base_sym:
-        return _check_index_selector_width_mismatch(lhs_sels, base_sym, ctx, tree)
     return None
 
 
-@guarded_traversal(max_depth=64, default=None)
 def _check_selects(node: object, scope: object, ctx: "Context", tree: object) -> tuple[int, int] | None:
-    if node is None:
-        return None
-    name, selectors = extract_assignment_target_and_selectors(node)
-    if name and selectors:
-        sym = named_symbol(scope, name)
-        if sym is not None:
-            mismatch = _check_index_selector_width_mismatch(selectors, sym, ctx, tree)
-            if mismatch is not None:
-                return mismatch
-    if isinstance(node, SyntaxNode):
-        for child in node:
-            if isinstance(child, SyntaxNode):
-                res = _check_selects(child, scope, ctx, tree)
-                if res is not None:
-                    return res
+    """The first index-width mismatch in `node` or below it, searching parents before children, in source order."""
+    pending = [node]
+    seen = VisitedOnce()
+    while pending:
+        current = pending.pop()
+        if current is None or not seen.first_time(current):
+            continue
+        name, selectors = extract_assignment_target_and_selectors(current)
+        if name and selectors:
+            sym = named_symbol(scope, name)
+            if sym is not None:
+                mismatch = _check_index_selector_width_mismatch(selectors, sym, ctx, tree)
+                if mismatch is not None:
+                    return mismatch
+        if isinstance(current, SyntaxNode):
+            pending.extend(reversed([child for child in current if isinstance(child, SyntaxNode)]))
     return None
 
 

@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from typing import Any
 
 from ..base_symbol_rule import BaseSymbolRule
@@ -24,16 +25,25 @@ class CircularModuleInstantiationRule(BaseSymbolRule):
         path: list[str] = []
         reported: set[frozenset[str]] = set()
 
-        def visit(node: str, depth: int = 0) -> None:
-            if depth >= 256:
-                return
+        def enter(node: str) -> Iterator[tuple[str, Any]]:
             color[node] = _GRAY
             path.append(node)
+            return iter(graph.get(node, []))
 
-            for neighbor, loc in graph.get(node, []):
+        for module_name in graph:
+            if color.get(module_name, _WHITE) != _WHITE:
+                continue
+            pending = [enter(module_name)]  # the edges still to follow from each module on the path
+            while pending:
+                edge = next(pending[-1], None)
+                if edge is None:
+                    pending.pop()
+                    color[path.pop()] = _BLACK
+                    continue
+                neighbor, loc = edge
                 state = color.get(neighbor, _WHITE)
                 if state == _WHITE:
-                    visit(neighbor, depth + 1)
+                    pending.append(enter(neighbor))
                 elif state == _GRAY:
                     cycle_start = path.index(neighbor)
                     cycle_nodes = path[cycle_start:] + [neighbor]
@@ -52,12 +62,5 @@ class CircularModuleInstantiationRule(BaseSymbolRule):
                     )
                     diagnostic = self.report_at(loc, message)
                     diagnostics.append(diagnostic)
-
-            path.pop()
-            color[node] = _BLACK
-
-        for module_name in graph:
-            if color.get(module_name, _WHITE) == _WHITE:
-                visit(module_name)
 
         return diagnostics

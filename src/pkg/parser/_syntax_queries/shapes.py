@@ -13,7 +13,6 @@ from ..syntax_kinds import (
     UNARY_MINUS_EXPRESSION_KIND,
     UNARY_PLUS_EXPRESSION_KIND,
 )
-from ..traversal_guard import guarded_traversal
 from ..types import IdentifierSelectNameNode, SyntaxNode
 from .declarators import (
     declarator_has_initializer,
@@ -150,7 +149,6 @@ def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> b
     return False
 
 
-@guarded_traversal(max_depth=64, default=(None, []))
 def extract_assignment_target_and_selectors(
     raw: object,
 ) -> tuple[str | None, list[SyntaxNode]]:
@@ -160,34 +158,30 @@ def extract_assignment_target_and_selectors(
     if raw is None:
         return None, []
 
-    from ..syntax_kinds import (
-        ELEMENT_SELECT_EXPRESSION_KIND,
-        IDENTIFIER_NAME_KIND,
-        IDENTIFIER_SELECT_NAME_KIND,
-    )
+    from ..syntax_kinds import ELEMENT_SELECT_EXPRESSION_KIND
+
+    nested_selectors: list[SyntaxNode] = []
+    curr = raw
+    seen = VisitedOnce()
+    while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
+        sel = getattr(curr, "select", None)
+        if isinstance(sel, SyntaxNode):
+            nested_selectors.append(sel)
+        curr = getattr(curr, "left", None)
+    base_name, base_selectors = _base_name_and_selectors(curr)
+    return base_name, base_selectors + list(reversed(nested_selectors))
+
+
+def _base_name_and_selectors(raw: object) -> tuple[str | None, list[SyntaxNode]]:
+    """The name and own selectors of what an element-select chain ends in."""
+    from ..syntax_kinds import IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND
 
     kind = getattr(raw, "kind", None)
-    if kind == IDENTIFIER_NAME_KIND:
-        ident = getattr(raw, "identifier", None)
-        name = getattr(ident, "value", None)
-        return (name if isinstance(name, str) and name else None), []
-    if kind == IDENTIFIER_SELECT_NAME_KIND:
-        ident = getattr(raw, "identifier", None)
-        name = getattr(ident, "value", None)
-        selectors = getattr(raw, "selectors", None)
+    if kind in (IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND):
+        name = getattr(getattr(raw, "identifier", None), "value", None)
+        selectors = getattr(raw, "selectors", None) if kind == IDENTIFIER_SELECT_NAME_KIND else None
         sels = [s for s in selectors if isinstance(s, SyntaxNode)] if selectors else []
         return (name if isinstance(name, str) and name else None), sels
-    if kind == ELEMENT_SELECT_EXPRESSION_KIND:
-        nested_selectors: list[SyntaxNode] = []
-        curr = raw
-        seen = VisitedOnce()
-        while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
-            sel = getattr(curr, "select", None)
-            if isinstance(sel, SyntaxNode):
-                nested_selectors.append(sel)
-            curr = getattr(curr, "left", None)
-        base_name, base_selectors = extract_assignment_target_and_selectors(curr)
-        return base_name, base_selectors + list(reversed(nested_selectors))
     name = identifier_name(raw)
     return (name if isinstance(name, str) and name else None), []
 

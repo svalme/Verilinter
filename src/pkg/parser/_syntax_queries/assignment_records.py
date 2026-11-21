@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from ..syntax_kinds import CONCATENATION_EXPRESSION_KIND, DOT_TOKEN_KIND, NONBLOCKING_ASSIGNMENT_KIND, SCOPED_NAME_KIND, SHIFT_ASSIGNMENT_KINDS
-from ..traversal_guard import guarded_traversal
+from ..visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .access import assignment_left, assignment_right, enclosing_continuous_assign, enclosing_procedural_block
 from .declarators import declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name
@@ -11,7 +11,6 @@ from .shapes import extract_assignment_target_and_selectors
 from .write_regions import write_region_of_identifier
 
 _RECORD_CACHE_TAG = "assignment_record"
-_MAX_TARGET_DEPTH = 64
 
 
 def driver_id_of(driver_block: object) -> str:
@@ -27,11 +26,13 @@ def statement_id_of(location: dict) -> str:
 
 def _base_reference(raw: object) -> object:
     """The leftmost name of a dotted reference: `t[1]` for `t[1].b[2]`, the node itself otherwise."""
-    for _ in range(_MAX_TARGET_DEPTH):
-        if getattr(raw, "kind", None) == SCOPED_NAME_KIND and getattr(getattr(raw, "separator", None), "kind", None) == DOT_TOKEN_KIND:
-            raw = getattr(raw, "left", None)
-            continue
-        break
+    seen = VisitedOnce()
+    while (
+        getattr(raw, "kind", None) == SCOPED_NAME_KIND
+        and getattr(getattr(raw, "separator", None), "kind", None) == DOT_TOKEN_KIND
+        and seen.first_time(raw)
+    ):
+        raw = getattr(raw, "left", None)
     return raw
 
 
@@ -49,20 +50,22 @@ def assignment_kind_of(raw: object, continuous: bool = False):
     return AssignmentKind.CONTINUOUS if continuous else AssignmentKind.BLOCKING
 
 
-@guarded_traversal(max_depth=64, default=())
 def target_leaves(left: object) -> tuple:
     """The written references of a left-hand side as syntax nodes, in source order: the node itself,
     or each member of a concatenation. Parentheses are removed."""
     from ..syntax_queries import unwrap_parentheses
 
-    left = unwrap_parentheses(left)
-    if getattr(left, "kind", None) == CONCATENATION_EXPRESSION_KIND:
-        found: list = []
-        for member in getattr(left, "expressions", None) or ():
-            if isinstance(member, SyntaxNode):
-                found.extend(target_leaves(member))
-        return tuple(found)
-    return (left,)
+    found: list = []
+    pending = [left]
+    seen = VisitedOnce()
+    while pending:
+        node = unwrap_parentheses(pending.pop())
+        if getattr(node, "kind", None) != CONCATENATION_EXPRESSION_KIND:
+            found.append(node)
+        elif seen.first_time(node):
+            members = [member for member in getattr(node, "expressions", None) or () if isinstance(member, SyntaxNode)]
+            pending.extend(reversed(members))
+    return tuple(found)
 
 
 @dataclass(frozen=True)

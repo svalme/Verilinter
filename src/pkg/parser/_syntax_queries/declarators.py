@@ -29,7 +29,7 @@ from ..syntax_kinds import (
     PORT_DECLARATION_KIND,
     PORT_DIRECTION_TOKEN_KINDS,
 )
-from ..traversal_guard import guarded_generator
+from ..preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
 from .node_cache import MISSING, memoized_node_query, node_cache_get, node_cache_put
@@ -169,15 +169,17 @@ def _explicit_port_direction(raw: object) -> str | None:
     return PORT_DIRECTION_TOKEN_KINDS.get(getattr(direction, "kind", None))
 
 
-@guarded_generator(max_depth=64)
 def _iter_ansi_ports(node: object) -> Iterator[object]:
-    for child in raw_node_children(node):
-        if not isinstance(child, SyntaxNode):
-            continue
-        if getattr(child, "kind", None) in ANSI_PORT_KINDS:
-            yield child
-        else:
-            yield from _iter_ansi_ports(child)
+    """The ANSI ports below `node` in source order; the search does not go into a port."""
+
+    def children(current: object) -> list[object]:
+        if current is not node and getattr(current, "kind", None) in ANSI_PORT_KINDS:
+            return []
+        return [child for child in raw_node_children(current) if isinstance(child, SyntaxNode)]
+
+    for found in preorder(node, children):
+        if found is not node and getattr(found, "kind", None) in ANSI_PORT_KINDS:
+            yield found
 
 
 def _module_cache(ctx: object) -> dict[object, object] | None:

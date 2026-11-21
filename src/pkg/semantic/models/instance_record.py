@@ -4,8 +4,20 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from ...parser.iterative_recursion import iterative
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
+
+
+@iterative(default=())
+def _as_tuples(item: Any):
+    """`item` with every list inside it, at any depth, replaced by a tuple (the store gives lists back for tuples)."""
+    if not isinstance(item, (list, tuple)):
+        return item
+    parts = []
+    for part in item:
+        parts.append((yield _as_tuples.descend(part)) if isinstance(part, (list, tuple)) else part)
+    return tuple(parts)
 
 
 @dataclass
@@ -82,15 +94,7 @@ class InstanceRecord(Mapping[str, Any]):
 
         raw_sig = data.get("generate_branch_signature", ())
         if isinstance(raw_sig, (list, tuple)):
-            # Deep convert lists to tuples if needed
-            def _to_tuple(item: Any, depth: int = 0) -> Any:
-                if depth >= 32:
-                    return ()
-                if isinstance(item, (list, tuple)):
-                    return tuple(_to_tuple(x, depth + 1) for x in item)
-                return item
-
-            sig = tuple(_to_tuple(x) for x in raw_sig)
+            sig = _as_tuples(raw_sig)
         else:
             sig = ()
 

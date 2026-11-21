@@ -87,23 +87,30 @@ def has_self_determined_type(expr: object) -> bool:
     return getattr(unwrap_parentheses(expr), "kind", None) in _SELF_DETERMINED_KINDS
 
 
-def has_only_non_negative_constant_values(expr: object, scope: object = None, depth: int = 0) -> bool:
+def has_only_non_negative_constant_values(expr: object, scope: object = None) -> bool:
     """True when every value `expr` can take is a constant that is not negative: a constant expression whose
     evaluated value is non-negative (`2**31 - 1`, a parameter of known value), or a conditional whose arms all are
     (`c ? 8 : 9`). Such a value reads the same signed or unsigned, so its signedness changes nothing. `~0` is
     -1, so it does not qualify."""
     from .constant_evaluation import evaluate_constant_expression
 
-    if depth >= 32:
-        return False
-    expr = unwrap_parentheses(expr)
-    if getattr(expr, "kind", None) == CONDITIONAL_EXPRESSION_KIND:
-        arms = (getattr(expr, "left", None), getattr(expr, "right", None))
-        return all(arm is not None and has_only_non_negative_constant_values(arm, scope, depth + 1) for arm in arms)
-    if not _only_fixed_constants(expr, scope):
-        return False
-    value = evaluate_constant_expression(expr, scope=scope)
-    return isinstance(value, int) and value >= 0
+    pending = [expr]
+    seen = VisitedOnce()
+    while pending:
+        current = unwrap_parentheses(pending.pop())
+        if getattr(current, "kind", None) == CONDITIONAL_EXPRESSION_KIND:
+            arms = (getattr(current, "left", None), getattr(current, "right", None))
+            if any(arm is None for arm in arms):
+                return False
+            if seen.first_time(current):
+                pending.extend(arms)
+            continue
+        if not _only_fixed_constants(current, scope):
+            return False
+        value = evaluate_constant_expression(current, scope=scope)
+        if not (isinstance(value, int) and value >= 0):
+            return False
+    return True
 
 
 def _only_fixed_constants(expr: object, scope: object) -> bool:
@@ -159,12 +166,14 @@ def is_sign_neutral_expression(expr: object) -> bool:
     signed by the language but reads the same value in a signed or an unsigned context. Signedness-mismatch
     rules ask this before comparing signedness, so each of them need not decide it again. A shift takes
     its signedness from the shifted operand, so `1 << n` is neutral too."""
-    for _ in range(32):
+    seen = VisitedOnce()
+    while True:
         expr = unwrap_parentheses(expr)
         if getattr(expr, "kind", None) not in SHIFT_EXPRESSION_KINDS:
             return is_unsized_literal(expr)
+        if not seen.first_time(expr):
+            return False
         expr = getattr(expr, "left", None)
-    return False
 
 
 def signedness_cast(expr: object) -> tuple[object, bool] | None:
@@ -190,11 +199,11 @@ def signedness_cast(expr: object) -> tuple[object, bool] | None:
 
 def has_explicit_signedness_cast(expr: object) -> bool:
     """Whether a cast explicitly sets result signedness, including a shift LHS."""
-    for _ in range(32):
+    seen = VisitedOnce()
+    while True:
         expr = unwrap_parentheses(expr)
         if signedness_cast(expr) is not None:
             return True
-        if getattr(expr, "kind", None) not in SHIFT_EXPRESSION_KINDS:
+        if getattr(expr, "kind", None) not in SHIFT_EXPRESSION_KINDS or not seen.first_time(expr):
             return False
         expr = getattr(expr, "left", None)
-    return False

@@ -46,6 +46,7 @@ def test_exported_syntax_queries_mock_safety() -> None:
 
     plain_mock = Mock()
     plain_mock.stack = []
+    plain_mock.parent = None  # a chain of parents ends at the root; a Mock would invent a new parent for ever
 
     for name in dir(sq):
         if name.startswith("_"):

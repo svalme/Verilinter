@@ -1,12 +1,11 @@
 from ..syntax_kinds import DOT_TOKEN_KIND, SCOPED_NAME_KIND
 from ...semantic.write_region import FIELD, INDEX, NEVER, RANGE, span_step
-from ..traversal_guard import guarded_traversal
+from ..visited_once import VisitedOnce
 from .expressions.constant_evaluation import evaluate_constant_expression
 from .generate.loops import evaluate_under, generate_bindings
 from .shapes import element_select_index_or_range
 from .shared import identifier_name
 
-_MAX_MEMBER_DEPTH = 32
 
 
 def _selector_values(selector: object, scope: object, binding: dict[str, int]) -> tuple[str, int | None, int | None] | None:
@@ -50,7 +49,6 @@ def _selector_steps(
     return steps
 
 
-@guarded_traversal(max_depth=64, default=())
 def write_region_of_identifier(raw_identifier: object, scope: object) -> tuple[tuple[object, ...], ...]:
     """The part of its symbol that a write through `raw_identifier` touches (see `semantic.write_region`).
 
@@ -62,7 +60,8 @@ def write_region_of_identifier(raw_identifier: object, scope: object) -> tuple[t
         return ((NEVER,),)
     steps = _selector_steps(getattr(raw_identifier, "selectors", None), scope, bindings)
     node = raw_identifier
-    for _ in range(_MAX_MEMBER_DEPTH):
+    seen = VisitedOnce()
+    while seen.first_time(node):
         parent = getattr(node, "parent", None)
         if (
             getattr(parent, "kind", None) != SCOPED_NAME_KIND

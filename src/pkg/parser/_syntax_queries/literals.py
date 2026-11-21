@@ -31,6 +31,7 @@ from ..syntax_kinds import (
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
 from ..types import IDENTIFIER_NAME_NODE_TYPES, ProceduralBlockNode, DeclaratorNode
+from ..visited_once import VisitedOnce
 
 
 def is_assignment_expression(raw: object) -> bool:
@@ -114,13 +115,12 @@ def is_unsized_literal_in_flagged_value_context(raw: object) -> bool:
     declarator = getattr(assignment, "parent", None)
     if isinstance(declarator, DeclaratorNode) and getattr(assignment, "expr", None) is raw:
         ancestor = declarator.parent
-        for _ in range(32):
-            if ancestor is None:
-                return True
+        seen = VisitedOnce()
+        while ancestor is not None and seen.first_time(ancestor):
             if getattr(ancestor, "kind", None) in (*PARAMETER_DECLARATION_KINDS, ENUM_TYPE_KIND, FOR_LOOP_STATEMENT_KIND):
                 return False
             ancestor = getattr(ancestor, "parent", None)
-        return False
+        return ancestor is None
     if getattr(assignment, "kind", None) not in SIMPLE_ASSIGNMENT_KINDS:
         return False
     if getattr(assignment, "right", None) is not raw:
@@ -211,9 +211,8 @@ def _is_wildcard_match_operand(raw: object) -> bool:
     expression, an operand of `==?`/`!=?`, or the right-hand set of `inside`."""
     child = raw
     parent = getattr(raw, "parent", None)
-    for _ in range(64):
-        if parent is None:
-            return False
+    seen = VisitedOnce()
+    while parent is not None and seen.first_time(parent):
         kind = getattr(parent, "kind", None)
         if kind in (WILDCARD_EQUALITY_EXPRESSION_KIND, WILDCARD_INEQUALITY_EXPRESSION_KIND):
             return True

@@ -6,7 +6,7 @@ named type that resolves to a typedef whose width is known.
 from __future__ import annotations
 
 from ...syntax_kinds import ENUM_TYPE_KIND, IDENTIFIER_SELECT_NAME_KIND, NAMED_TYPE_KIND, SCOPED_NAME_KIND
-from ...traversal_guard import guarded_traversal
+from ...iterative_recursion import iterative
 from ...types import SyntaxNode
 from ..shared import identifier_name
 from .constant_evaluation import evaluate_constant_expression
@@ -76,6 +76,7 @@ def _named_type_symbol(data_type: object, scope: object) -> object | None:
     return symbol
 
 
+@iterative(node_arg="data_type", default=None)
 def packed_member_widths(data_type: object, scope: object) -> dict[str, int] | None:
     """`{member name: width}` of a packed struct or union, or None for any other type or when a member's
     width is unknown."""
@@ -87,7 +88,7 @@ def packed_member_widths(data_type: object, scope: object) -> dict[str, int] | N
     for member in members:
         if not isinstance(member, SyntaxNode):
             continue
-        member_width, _signed = packed_type_width_and_signed(getattr(member, "type", None), scope)
+        member_width, _signed = (yield packed_type_width_and_signed.descend(getattr(member, "type", None), scope))
         if member_width is None:
             return None
         for declarator in getattr(member, "declarators", ()) or ():
@@ -101,7 +102,7 @@ def packed_member_widths(data_type: object, scope: object) -> dict[str, int] | N
     return widths
 
 
-@guarded_traversal(node_arg="data_type", max_depth=32, default=(None, None))
+@iterative(node_arg="data_type", default=(None, None))
 def packed_type_width_and_signed(data_type: object, scope: object) -> tuple[int | None, bool | None]:
     """`(width, signed)` of a data type, with None for each part that is not known."""
     if data_type is None:
@@ -121,7 +122,7 @@ def packed_type_width_and_signed(data_type: object, scope: object) -> tuple[int 
 
     members = getattr(data_type, "members", None)
     if members is not None and kind != ENUM_TYPE_KIND:
-        widths = packed_member_widths(data_type, scope)
+        widths = (yield packed_member_widths.descend(data_type, scope))
         if widths is None:
             return None, None
         widths_by_member = [widths[name] for name in widths]
@@ -133,7 +134,7 @@ def packed_type_width_and_signed(data_type: object, scope: object) -> tuple[int 
         base = getattr(data_type, "baseType", None)
         if base is None:
             return 32, True
-        return packed_type_width_and_signed(base, scope)
+        return (yield packed_type_width_and_signed.descend(base, scope))
 
     if keyword in _ATOM_WIDTHS:
         signed = signing != "unsigned" and keyword not in _UNSIGNED_BY_DEFAULT

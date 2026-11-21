@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from ..syntax_kinds import NONBLOCKING_ASSIGNMENT_KIND, MODULE_DECLARATION_KIND, ALWAYS_COMB_BLOCK_KIND, CONDITIONAL_STATEMENT_KIND
 from ..traversal_guard import ast_descendants_iter
+from ..visited_once import VisitedOnce
 from ..types import DeclaratorNode
 from .declarators import declarator_name
 from .shared import identifier_name
@@ -208,7 +209,8 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
                 destination = resolve_case_item_value(rhs, ctx.scope())
                 guards = []
                 child = assignment
-                for _ in range(128):
+                seen = VisitedOnce()
+                while seen.first_time(child):
                     parent = getattr(child, "parent", None)
                     if parent is None or parent == item:
                         break

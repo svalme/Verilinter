@@ -30,7 +30,7 @@ from ..parser.syntax import (
     literal_width_and_signed,
     natural_expression_width_and_signed,
 )
-from ..parser.traversal_guard import guarded_traversal
+from ..parser.iterative_recursion import iterative
 from ..parser.type_origin import TypeOrigin
 from .expr_type import ExprType, WidthDetermination
 from .scope import width_record_of
@@ -74,6 +74,10 @@ class ExpressionTypeResolver:
         estimator: Estimator = natural_expression_width_and_signed,
         operand_of_operator: bool = False,
     ) -> TypedExpression:
+        return self._typed(scope, expr, tree, estimator, operand_of_operator)
+
+    @iterative(node_arg="expr", default=lambda expr: TypedExpression(ExprType(None, None, _determination(expr)), WidthSource.UNKNOWN, None))
+    def _typed(self, scope: object, expr: object, tree: object, estimator: Estimator, operand_of_operator: bool):
         resolved = WidthSourceResolver(self._record, estimator).resolve(scope, expr, tree)
         width = resolved.estimator_width
         source = WidthSource.ESTIMATOR_DEFAULTS if width is not None else WidthSource.UNKNOWN
@@ -83,10 +87,12 @@ class ExpressionTypeResolver:
         own_sign = has_self_determined_type(expr) if operand_of_operator else has_operand_determined_sign(expr)
         if resolved.source is not WidthSource.UNKNOWN and resolved.elaborated_widths and own_sign:
             signed = resolved.signed if resolved.signed is not None else signed
-        bound = self._lower_bound(scope, expr, tree, estimator, operand_of_operator) if width is None else None
+        bound = None
+        if width is None:
+            bound = yield ExpressionTypeResolver._lower_bound.descend(self, scope, expr, tree, estimator, operand_of_operator)
         return TypedExpression(ExprType(width, signed, _determination(expr), bound), source, resolved.origin)
 
-    @guarded_traversal(max_depth=64, default=None, node_arg="expr")
+    @iterative(node_arg="expr", default=None)
     def _lower_bound(self, scope: object, expr: object, tree: object, estimator: Estimator, operand_of_operator: bool) -> int | None:
         """For an expression with no width, how many bits it is known to have at least, or None.
 
@@ -104,7 +110,7 @@ class ExpressionTypeResolver:
             if literal is not None and literal[0] is None:
                 saw_widthless_literal = True
                 continue
-            arm_type = self.type_of(scope, arm, tree, estimator, operand_of_operator).type
+            arm_type = (yield ExpressionTypeResolver._typed.descend(self, scope, arm, tree, estimator, operand_of_operator)).type
             known = arm_type.width if arm_type.is_width_known else arm_type.lower_bound
             if known is None:
                 return None

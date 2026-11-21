@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from ...syntax_kinds import DATA_DECLARATION_KINDS, PARALLEL_BLOCK_STATEMENT_KIND, SEQUENTIAL_BLOCK_STATEMENT_KIND
-from ...traversal_guard import guarded_generator
+from ...preorder import preorder
+from ...visited_once import VisitedOnce
 from ...types import ProceduralBlockNode, SyntaxNode
 from ..shared import identifier_name
 
@@ -45,40 +46,40 @@ def iter_identifier_reads(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
     if not isinstance(root, SyntaxNode):
         return
 
-    @guarded_generator(max_depth=128)
-    def _walk(node: SyntaxNode, ancestors: list[object]) -> Iterator[tuple[str, SyntaxNode]]:
+    ancestors: list[object] = []  # the nodes from `root` down to the parent of the one being looked at
+    pending: list[tuple[SyntaxNode, int]] = [(root, 0)]
+    seen = VisitedOnce()
+    while pending:
+        node, depth = pending.pop()
+        if not seen.first_time(node):
+            continue
+        del ancestors[depth:]
         if is_identifier_name_node(node):
             name = identifier_name(node)
             if name:
                 is_read, _is_write = _identifier_access_modes_over_ancestors(ancestors, node)
                 if is_read:
                     yield name, node
-
         ancestors.append(node)
-        try:
-            for child in node_syntax_children(node):
-                if not isinstance(child, ProceduralBlockNode):
-                    yield from _walk(child, ancestors)
-        finally:
-            ancestors.pop()
-
-    yield from _walk(root, [])
+        children = [child for child in node_syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
+        pending.extend((child, depth + 1) for child in reversed(children))
 
 
-@guarded_generator(max_depth=128)
+def _syntax_children(node: object) -> list[object]:
+    return [child for child in node_syntax_children(node) if isinstance(child, SyntaxNode)]
+
+
 def iter_identifier_nodes(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
     from ...syntax_queries import identifier_name, is_identifier_name_node
 
     if not isinstance(root, SyntaxNode):
         return
 
-    if is_identifier_name_node(root):
-        name = identifier_name(root)
-        if name:
-            yield name, root
-
-    for child in node_syntax_children(root):
-        yield from iter_identifier_nodes(child)
+    for node in preorder(root, _syntax_children):
+        if is_identifier_name_node(node):
+            name = identifier_name(node)
+            if name:
+                yield name, node
 
 
 def procedural_nesting_depth(ctx: "Context") -> int:
