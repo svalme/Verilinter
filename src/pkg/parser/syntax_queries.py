@@ -73,10 +73,10 @@ from ._syntax_queries.package_scoping import (
     scoped_name_package_qualifier,
     tree_has_package_declaration,
 )
+from ._syntax_queries.classifiers.reset import classify_reset
 from ._syntax_queries.procedural.sensitivity_and_reset import (
     async_reset_signal_edges,
     async_reset_signal_names,
-    block_reset_evidence,
     edge_count_class,
     enclosing_combinational_style_always_block,
     is_async_reset_read_as_data,
@@ -376,12 +376,12 @@ __all__ = [
     "assignment_is_implicit_real_conversion",
     "async_reset_signal_edges",
     "async_reset_signal_names",
-    "block_reset_evidence",
     "binary_operands",
     "branch_exclusivity_signature",
     "case_item_clause",
     "case_statement_selector_name",
     "case_statement_unique_or_priority",
+    "classify_reset",
     "edge_count_class",
     "construct_branch_metadata",
     "clocking_declaration_event",

@@ -1,6 +1,7 @@
 from typing import Any
 
 from ..base_symbol_rule import BaseSymbolRule
+from ...semantic.classification import Classification
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.base_vnode import Location
 from ..symbol_rule_runner import symbol_rule_runner
@@ -15,19 +16,20 @@ class NoMixedResetStyleRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []
 
-        by_module: dict[str, list[tuple[str, Location, frozenset[str]]]] = {}
-        for module_name, style, location, names in symbol_table.reset_style_events:
-            by_module.setdefault(module_name, []).append((style, location, names))
+        by_module: dict[str, list[tuple[Classification[str], Location]]] = {}
+        for module_name, reset, location in symbol_table.reset_style_events:
+            by_module.setdefault(module_name, []).append((reset, location))
 
         for module_name, module_events in by_module.items():
             # A block has a reset style only when it states a reset. An asynchronous block states one by
             # its edge signal; a synchronous block states one only by testing, in its top-level condition,
             # a signal the module also uses as an asynchronous reset. A block with no reset has no style.
-            async_resets = frozenset().union(*(names for style, _loc, names in module_events if style == "async"))
+            stated = [(reset, location) for reset, location in module_events if reset.is_stated]
+            async_resets = frozenset().union(*(reset.evidence for reset, _loc in stated if reset.value == "async"))
             events = [
-                (style, location)
-                for style, location, names in module_events
-                if style == "async" or names & async_resets
+                (reset.value, location)
+                for reset, location in stated
+                if reset.value == "async" or reset.evidence & async_resets
             ]
             first_style: str | None = None
             for style, location in events:

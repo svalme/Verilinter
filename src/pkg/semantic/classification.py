@@ -1,0 +1,38 @@
+"""The outcome of classifying a property of the code, and whether the code states it."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Generic, TypeVar
+
+if TYPE_CHECKING:
+    from ..vnodes.base_vnode import Expansion
+
+T = TypeVar("T")
+
+
+class Statedness(StrEnum):
+    STATED = "stated"  # the code says it, at this place
+    EXPANDED = "expanded"  # the code says it, in a macro body written elsewhere
+    SILENT = "silent"  # the code says nothing about the property
+    UNSEEN = "unseen"  # something this analysis cannot see may state it (an unresolved import, an unknown macro)
+
+
+@dataclass(frozen=True)
+class Classification(Generic[T]):
+    status: Statedness
+    value: T | None = None  # set for STATED and EXPANDED, None otherwise
+    evidence: frozenset[str] = frozenset()  # the names the value rests on
+    expansion: Expansion | None = None  # for EXPANDED: the macro and the place in its body
+
+    @property
+    def is_stated(self) -> bool:
+        return self.status in (Statedness.STATED, Statedness.EXPANDED)
+
+    @classmethod
+    def stated(cls, value: T, evidence: frozenset[str] = frozenset()) -> Classification[T]:
+        return cls(Statedness.STATED, value, evidence)
+
+    @classmethod
+    def silent(cls) -> Classification[T]:
+        return cls(Statedness.SILENT)

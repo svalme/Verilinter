@@ -1,0 +1,64 @@
+"""`classify_reset` states a reset only when the block's own code states it; a block with no reset is silent."""
+from __future__ import annotations
+
+import pyslang as sl
+import pytest
+
+from src.pkg.parser._syntax_queries.classifiers.reset import classify_reset
+from src.pkg.semantic.classification import Classification, Statedness
+
+
+def _classify(block: str) -> Classification[str]:
+    tree = sl.SyntaxTree.fromText(
+        f"module m(input logic clk, rst_n, en, a, b, d, output logic q); {block} endmodule"
+    )
+    found = []
+
+    def walk(node) -> None:
+        if node.kind.name in ("AlwaysBlock", "AlwaysFFBlock", "AlwaysCombBlock"):
+            found.append(node)
+        for child in node:
+            if child is not None and isinstance(child, sl.SyntaxNode):
+                walk(child)
+
+    walk(tree.root)
+    return classify_reset(found[0])
+
+
+def test_edge_signal_tested_in_the_top_level_condition_states_an_async_reset() -> None:
+    result = _classify("always_ff @(posedge clk or negedge rst_n) if (!rst_n) q <= 0; else q <= d;")
+
+    assert result.status is Statedness.STATED
+    assert result.value == "async"
+    assert result.evidence == {"rst_n"}
+
+
+def test_second_edge_never_tested_states_no_reset() -> None:
+    result = _classify("always_ff @(posedge clk or posedge a) q <= d;")
+
+    assert result.status is Statedness.SILENT
+    assert result.value is None
+    assert not result.is_stated
+
+
+def test_single_edge_block_with_no_reset_is_silent() -> None:
+    assert _classify("always_ff @(posedge clk) q <= d;").status is Statedness.SILENT
+
+
+def test_single_edge_block_testing_a_signal_states_a_sync_candidate_with_its_signals() -> None:
+    result = _classify("always_ff @(posedge clk) if (!rst_n) q <= 0; else q <= d;")
+
+    assert result.status is Statedness.STATED
+    assert result.value == "sync"
+    assert result.evidence == {"rst_n"}
+
+
+def test_block_without_edges_is_silent() -> None:
+    assert _classify("always_comb q = d;").status is Statedness.SILENT
+
+
+def test_only_stated_and_expanded_classifications_carry_a_value() -> None:
+    assert Classification.stated("sync").is_stated
+    assert Classification(Statedness.EXPANDED, "sync").is_stated
+    assert not Classification.silent().is_stated
+    assert not Classification(Statedness.UNSEEN).is_stated
