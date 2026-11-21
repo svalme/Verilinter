@@ -162,7 +162,7 @@ class TestNoMixedResetStyleRule:
         assert len(diagnostics) == 1
 
     def test_does_not_flag_when_module_also_has_a_combinational_block(self) -> None:
-        # `classify_reset_style` only classifies `always`/`always_ff` blocks
+        # `edge_count_class` only classifies `always`/`always_ff` blocks
         # gated by a genuine edge-sensitive timing control; an `always_comb`
         # block returns `None` and is never recorded as a reset-style event
         # at all, so it cannot itself create a mismatch alongside a single

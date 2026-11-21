@@ -57,7 +57,7 @@ def _module_member_write_summaries(
     module_raw: object,
     module_cache: dict[object, object] | None,
 ) -> tuple[_MemberWriteSummary, ...]:
-    from ..syntax_queries import assignment_view, classify_reset_style, iter_assignment_nodes
+    from ..syntax_queries import assignment_view, edge_count_class, iter_assignment_nodes
 
     cached = node_cache_get(module_cache, "module_fsm_index", module_raw)
     if cached is not MISSING:
@@ -65,7 +65,7 @@ def _module_member_write_summaries(
 
     summaries: list[_MemberWriteSummary] = []
     for member in getattr(module_raw, "members", ()):
-        is_seq = classify_reset_style(member) in ("sync", "async")
+        is_seq = edge_count_class(member) in ("sync", "async")
         written: set[str] = set()
         nb_targets: set[str] = set()
         nb_rhs: dict[str, set[str]] = {}
@@ -106,7 +106,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     """
     from ..syntax_queries import (
         assignment_target_names, assignment_view,
-        classify_reset_style, enclosing_procedural_block,
+        edge_count_class, enclosing_procedural_block,
         is_case_statement, is_combinational_style_always_block,
         iter_assignment_nodes, case_statement_items, case_item_expressions,
         is_state_register_reset_covered,
@@ -146,7 +146,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
         return _finish(None)
     sequential = None
     next_state = None
-    if classify_reset_style(block.raw) in ("sync", "async"):
+    if edge_count_class(block.raw) in ("sync", "async"):
         if not any(getattr(a, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and
                    state in assignment_target_names(a)
                    for a in iter_assignment_nodes(block.raw)):

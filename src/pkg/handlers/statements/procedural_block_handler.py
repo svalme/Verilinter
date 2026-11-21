@@ -11,7 +11,7 @@ from ...parser.syntax import (
     ALWAYS_LATCH_BLOCK_KIND,
     async_reset_signal_names,
     block_reset_evidence,
-    classify_reset_style,
+    edge_count_class,
     is_combinational_style_always_block,
     missing_sensitivity_trigger_nodes,
     procedural_block_assignment_triggers,
@@ -43,7 +43,7 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
         # standard of not putting handler state behind a fact a rule could derive
         # statelessly -- here it can, but only cheaply if computed once per block.
         mix_trigger, multi_nb_triggers = procedural_block_assignment_triggers(vnode.raw)
-        reset_style = classify_reset_style(vnode.raw)
+        reset_style = edge_count_class(vnode.raw)
         async_reset_names = (
             frozenset(async_reset_signal_names(vnode.raw))
             if reset_style == "async"

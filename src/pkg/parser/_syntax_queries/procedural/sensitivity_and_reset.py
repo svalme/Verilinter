@@ -148,7 +148,10 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
     return edge_count, events
 
 
-def classify_reset_style(raw: object) -> str | None:
+def edge_count_class(raw: object) -> str | None:
+    """How many edge-qualified signals a block's sensitivity list names: one is `"sync"`, two or more `"async"`,
+    none `None`. It counts edges and says nothing about a reset: `always_ff @(posedge clk)` with no reset is
+    `"sync"`. The reset a block states is `block_reset_evidence`."""
     edge_count, _events = _inspect_edge_events(raw)
     if edge_count == 1:
         return "sync"
@@ -179,7 +182,7 @@ def block_reset_evidence(raw: object) -> tuple[str, frozenset[str]] | None:
 def async_reset_signal_names(raw: object) -> set[str]:
     """Return the names of every edge-qualified signal in `raw`'s (an
     AlwaysBlock/AlwaysFFBlock) sensitivity list, when it classifies as an
-    async-reset block (2+ edge-qualified signals, see `classify_reset_style`)
+    async-reset block (2+ edge-qualified signals, see `edge_count_class`)
     -- else an empty set. A sync-reset block's reset signal isn't in the
     sensitivity list at all and has no structural marker distinguishing it
     from any other identifier, so it can't be identified this way -- see
@@ -195,7 +198,7 @@ def sync_clock_signal_name(raw: object) -> str | None:
     """Return the sole edge-qualified signal name in `raw`'s (an
     AlwaysBlock/AlwaysFFBlock) sensitivity list, when it classifies as a
     sync block (exactly one edge-qualified signal -- unambiguously the clock,
-    see `classify_reset_style`), else `None`. Deliberately does not attempt an
+    see `edge_count_class`), else `None`. Deliberately does not attempt an
     async block (2+ edge-qualified signals) -- same "don't guess which one is
     the clock" restraint as `async_reset_signal_names`.
     """
@@ -209,7 +212,7 @@ def sync_clock_signal_name(raw: object) -> str | None:
 def async_reset_signal_edges(raw: object) -> dict[str, str]:
     """Async-block companion to `async_reset_signal_names` that keeps each
     edge-qualified signal's polarity (`"posedge"`/`"negedge"`) instead of
-    discarding it into a flat set. Only populated when `classify_reset_style`
+    discarding it into a flat set. Only populated when `edge_count_class`
     is `"async"` -- same async-only scope as `async_reset_signal_names`, used
     by `RESET_SIGNAL_NAMING` to check every edge-qualified name's suffix
     convention without needing to guess which one is "the reset".

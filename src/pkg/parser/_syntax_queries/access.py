@@ -393,7 +393,7 @@ def is_state_register_reset_covered(block_raw: object, register_name: str) -> bo
     Returns `False` immediately when the block has no async-reset signals at
     all (`async_reset_signal_names` is empty) -- a sync-reset signal has no
     structural marker to find it by, so a sync-classified block is never
-    checked here at all (the rule itself gates on `classify_reset_style(...)
+    checked here at all (the rule itself gates on `edge_count_class(...)
     == "async"` before ever calling this).
     """
     from ..syntax_queries import async_reset_signal_names, is_conditional_statement

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...parser.syntax import (
-    classify_reset_style,
+    edge_count_class,
     is_case_statement,
     state_machine_model,
 )
@@ -21,7 +21,7 @@ def _is_missing_state_register_reset(vnode: BaseVNode, ctx: "Context") -> bool:
     if model is None:
         return False
 
-    if classify_reset_style(model.sequential_block) != "async":
+    if edge_count_class(model.sequential_block) != "async":
         return False
 
     return not model.reset_covered
