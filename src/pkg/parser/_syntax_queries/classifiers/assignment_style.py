@@ -1,0 +1,21 @@
+"""The style of a procedural assignment: blocking or non-blocking."""
+from __future__ import annotations
+
+from ....semantic.classification import Classification
+from ...syntax_kinds import CONTINUOUS_ASSIGN_KIND
+from ..assignment_records import assignment_kind_of
+from ..literals import is_loop_control_assignment
+
+
+def classify_assignment_style(raw: object) -> Classification[str]:
+    """The style a procedural assignment states: `"blocking"` or `"nonblocking"`, else silent.
+
+    The operator states the style (`=` and a compound `+=` are blocking, `<=` is non-blocking). An assignment
+    in the header of a `for` loop or a loop generate counts iterations, and the loop body writes the data, so
+    it states no style; a continuous `assign` states none either. A node that is not an assignment is silent."""
+    kind = assignment_kind_of(raw)
+    if kind is None or is_loop_control_assignment(raw):
+        return Classification.silent()
+    if getattr(getattr(raw, "parent", None), "kind", None) == CONTINUOUS_ASSIGN_KIND:
+        return Classification.silent()
+    return Classification.stated("nonblocking" if kind.name == "NONBLOCKING" else "blocking")

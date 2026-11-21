@@ -73,6 +73,7 @@ from ._syntax_queries.package_scoping import (
     scoped_name_package_qualifier,
     tree_has_package_declaration,
 )
+from ._syntax_queries.classifiers.assignment_style import classify_assignment_style
 from ._syntax_queries.classifiers.clock import classify_clock
 from ._syntax_queries.classifiers.reset import classify_reset
 from ._syntax_queries.procedural.sensitivity_and_reset import (
@@ -381,6 +382,7 @@ __all__ = [
     "case_item_clause",
     "case_statement_selector_name",
     "case_statement_unique_or_priority",
+    "classify_assignment_style",
     "classify_clock",
     "classify_reset",
     "edge_count_class",

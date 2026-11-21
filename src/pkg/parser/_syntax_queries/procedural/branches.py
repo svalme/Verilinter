@@ -80,9 +80,8 @@ def procedural_block_assignment_triggers(
     if not isinstance(block_raw, SyntaxNode):
         return None, {}
 
-    from ....semantic.models.assignment_record import AssignmentKind
     from ..assignment_records import assignment_view
-    from ..literals import is_loop_control_assignment
+    from ..classifiers.assignment_style import classify_assignment_style
 
     mix_trigger: SyntaxNode | None = None
     first_is_nonblocking: bool | None = None
@@ -90,12 +89,13 @@ def procedural_block_assignment_triggers(
     seen_targets_by_name: dict[str, list[tuple[object, object]]] = {}
 
     for node in iter_assignment_nodes(block_raw):
-        if is_loop_control_assignment(node):
+        style = classify_assignment_style(node)
+        if not style.is_stated:
             continue
         view = assignment_view(node)
         if view is None:
             continue
-        is_nonblocking = view.kind == AssignmentKind.NONBLOCKING
+        is_nonblocking = style.value == "nonblocking"
         if first_is_nonblocking is None:
             first_is_nonblocking = is_nonblocking
         elif mix_trigger is None and is_nonblocking != first_is_nonblocking:

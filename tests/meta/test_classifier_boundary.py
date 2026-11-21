@@ -21,6 +21,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 # function -> files that call it (the files that define it or only re-export it are not callers)
 ALLOWED_CALLERS: dict[str, set[str]] = {
     "classify_reset": {"pkg/handlers/statements/procedural_block_handler.py"},
+    "classify_assignment_style": {"pkg/parser/_syntax_queries/procedural/branches.py"},
     "classify_clock": {"pkg/rules/naming_and_style/clock_signal_naming.py"},
     "edge_count_class": {
         "pkg/handlers/statements/procedural_block_handler.py",
