@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import sync_clock_signal_name
+from ...parser.syntax import classify_clock
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -21,9 +21,10 @@ class ClockSignalNamingRule(Rule):
     target_node_types = (ProceduralBlockNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        name = sync_clock_signal_name(vnode.raw)
-        if name is None:
+        clock = classify_clock(vnode.raw)
+        if not clock.is_stated or clock.value is None:
             return False
+        name = clock.value
         # A clock that is a port carries the direction suffix the port naming rule requires (`clk_i`), so the
         # suffix is not part of the clock name; a clock that is not a port has no such suffix to take off.
         symbol = named_symbol(ctx.scope(), name)

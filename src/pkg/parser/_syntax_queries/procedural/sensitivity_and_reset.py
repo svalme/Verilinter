@@ -175,21 +175,6 @@ def async_reset_signal_names(raw: object) -> set[str]:
     return {name for _edge, name in events}
 
 
-def sync_clock_signal_name(raw: object) -> str | None:
-    """Return the sole edge-qualified signal name in `raw`'s (an
-    AlwaysBlock/AlwaysFFBlock) sensitivity list, when it classifies as a
-    sync block (exactly one edge-qualified signal -- unambiguously the clock,
-    see `edge_count_class`), else `None`. Deliberately does not attempt an
-    async block (2+ edge-qualified signals) -- same "don't guess which one is
-    the clock" restraint as `async_reset_signal_names`.
-    """
-    edge_count, events = _inspect_edge_events(raw)
-    if edge_count != 1:
-        return None
-    names = {name for _edge, name in events}
-    return next(iter(names)) if len(names) == 1 else None
-
-
 def async_reset_signal_edges(raw: object) -> dict[str, str]:
     """Async-block companion to `async_reset_signal_names` that keeps each
     edge-qualified signal's polarity (`"posedge"`/`"negedge"`) instead of

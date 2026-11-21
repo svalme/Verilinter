@@ -181,6 +181,14 @@ A Python module stays under 700 lines (`tests/meta/test_file_size_limits.py`); t
 - A new lookup call site is added to `tests/meta/test_name_lookup_boundary.py`. The test names the resolver an area may use, and a call that goes around it fails.
 - A module that grows a second kind of lookup moves the lookup into the area's resolver in the same change, as with any module that holds several concerns.
 
+### Classifiers
+
+- A query that sorts a construct into a class of a property the code has to state (the reset or the clock of a block, an assignment style) returns a `Classification` (`semantic/classification.py`), is named `classify_*` and lives in `parser/_syntax_queries/classifiers/`, one module per property. It returns `SILENT` when the code does not say, never the nearest class, and puts the names the value rests on in `evidence`.
+- A query that only counts or measures (edges, bits, depth) is named for what it returns and is not used to decide such a property; a rule never compares its result with a class string to decide one.
+- A rule reads a classification through `is_stated` and `value`, and compares stated values only.
+- A new call of a classifier is added to `tests/meta/test_classifier_boundary.py`; a rule that reads a bare count is an exception to move onto a classifier, and the number of those does not grow.
+- A new classifier has a unit test for each way the property is stated and for the silent case beside it, and breadth pairs that differ only in whether it is stated (`TESTING.md`, breadth).
+
 ### Exceptions to the 700-line rule
 
 An exception is for a file that is long without being several concerns, such as a table. It is allowed only when all of these are done in the same change, and the maintainer is told in the commit message or the session:

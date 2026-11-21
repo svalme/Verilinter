@@ -1,0 +1,52 @@
+"""`classify_clock` states a clock only when the block's sensitivity list names exactly one edge signal."""
+from __future__ import annotations
+
+import pyslang as sl
+import pytest
+
+from src.pkg.parser._syntax_queries.classifiers.clock import classify_clock
+from src.pkg.semantic.classification import Classification, Statedness
+
+
+def _classify(block: str) -> Classification[str]:
+    tree = sl.SyntaxTree.fromText(f"module m(input logic [3:0] clks, input logic clk, rst_n, a, d, output logic q); {block} endmodule")
+    found = []
+
+    def walk(node) -> None:
+        if node.kind.name in ("AlwaysBlock", "AlwaysFFBlock", "AlwaysCombBlock", "InitialBlock"):
+            found.append(node)
+        for child in node:
+            if child is not None and isinstance(child, sl.SyntaxNode):
+                walk(child)
+
+    walk(tree.root)
+    return classify_clock(found[0])
+
+
+@pytest.mark.parametrize("edge", ["posedge", "negedge"])
+def test_one_edge_signal_is_the_stated_clock(edge: str) -> None:
+    result = _classify(f"always_ff @({edge} clk) q <= d;")
+
+    assert result.status is Statedness.STATED
+    assert result.value == "clk"
+    assert result.evidence == {"clk"}
+
+
+def test_edge_on_a_select_is_an_edge_of_the_selected_signal() -> None:
+    assert _classify("always_ff @(posedge clks[1]) q <= d;").value == "clks"
+
+
+def test_several_edges_do_not_say_which_is_the_clock() -> None:
+    result = _classify("always_ff @(posedge clk or negedge rst_n) if (!rst_n) q <= 0; else q <= d;")
+
+    assert result.status is Statedness.SILENT
+    assert result.value is None
+
+
+def test_two_edges_of_one_signal_are_silent() -> None:
+    assert _classify("always_ff @(posedge clk or negedge clk) q <= d;").status is Statedness.SILENT
+
+
+@pytest.mark.parametrize("block", ["always_comb q = d;", "always @(a) q = d;", "always @* q = d;", "initial q = 0;"])
+def test_block_without_an_edge_states_no_clock(block: str) -> None:
+    assert _classify(block).status is Statedness.SILENT

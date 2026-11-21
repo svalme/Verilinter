@@ -73,6 +73,7 @@ from ._syntax_queries.package_scoping import (
     scoped_name_package_qualifier,
     tree_has_package_declaration,
 )
+from ._syntax_queries.classifiers.clock import classify_clock
 from ._syntax_queries.classifiers.reset import classify_reset
 from ._syntax_queries.procedural.sensitivity_and_reset import (
     async_reset_signal_edges,
@@ -88,7 +89,6 @@ from ._syntax_queries.procedural.sensitivity_and_reset import (
     procedural_block_edge_events,
     procedural_block_sensitivity_names,
     procedural_block_top_level_reset_names,
-    sync_clock_signal_name,
 )
 from ._syntax_queries.procedural.branches import (
     branch_exclusivity_signature,
@@ -381,6 +381,7 @@ __all__ = [
     "case_item_clause",
     "case_statement_selector_name",
     "case_statement_unique_or_priority",
+    "classify_clock",
     "classify_reset",
     "edge_count_class",
     "construct_branch_metadata",
@@ -654,7 +655,6 @@ __all__ = [
     "sized_literal_overflow",
     "source_text_for_node",
     "subroutine_formal_direction",
-    "sync_clock_signal_name",
     "system_task_name",
     "tree_has_package_declaration",
     "genvar_declaration_names_and_locations",
