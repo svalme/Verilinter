@@ -140,7 +140,7 @@ module homogeneous_async_blocks (
 endmodule
 
 // breadth: reports | Two synchronous blocks that apply the module's asynchronous reset, beside an asynchronous block, are reported.
-// pair: p4
+// pair: p4 | stated/silent
 module sync_blocks_use_the_async_reset (
     input  wire clk,
     input  wire rst_n,
@@ -168,7 +168,7 @@ module sync_blocks_use_the_async_reset (
 endmodule
 
 // breadth: clean | Clocked blocks with no reset state no reset style, so they do not mix with an asynchronous reset block.
-// pair: p4
+// pair: p4 | stated/silent
 module blocks_without_reset_beside_async (
     input  wire clk,
     input  wire rst_n,

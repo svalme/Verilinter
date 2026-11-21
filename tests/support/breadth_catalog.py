@@ -10,7 +10,8 @@ the next marker:
     //                       reports it (too broad), a fault in the rule; strict xfail
 
 Optional lines directly under the marker: `// pair: <name>` ties a `reports` breadth case to the `clean` breadth case that
-differs from it in the one detail that decides the outcome (a boundary), and `// expect: N` gives the number of
+differs from it in the one detail that decides the outcome (a boundary); `// pair: <name> | <category>` also names the
+cause the pair isolates (one of `PAIR_CATEGORIES`), and both cases of a pair carry the same one. `// expect: N` gives the number of
 findings of the rule (default 1 for `reports` and `gap`, 0 for `clean` and `overreport`). A `gap` expects at least one
 finding: a case the rule should not report is an `overreport`.
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 
 KINDS = ("reports", "clean", "gap", "overreport")
 KNOWN_FAULT_KINDS = ("gap", "overreport")
+PAIR_CATEGORIES = ("stated/silent", "header/body", "wrapped/bare", "assign/compare", "written/expanded")
 BREADTH_ROOT = Path(__file__).resolve().parents[1] / "breadth"
 
 
@@ -33,6 +35,7 @@ class BreadthCase:
     expect: int
     pair: str | None
     path: Path
+    pair_category: str | None = None
 
     @property
     def id(self) -> str:
@@ -49,9 +52,11 @@ def parse_breadth_cases(path: Path) -> list[BreadthCase]:
             if current is not None:
                 breadth_cases.append(_finish(rule, current, path))
             kind, _, title = stripped[len("// breadth:"):].partition("|")
-            current = {"kind": kind.strip(), "title": title.strip(), "lines": [], "pair": None, "expect": None}
+            current = {"kind": kind.strip(), "title": title.strip(), "lines": [], "pair": None, "pair_category": None, "expect": None}
         elif current is not None and stripped.startswith("// pair:") and not current["lines"]:
-            current["pair"] = stripped[len("// pair:"):].strip()
+            name, _, category = stripped[len("// pair:"):].partition("|")
+            current["pair"] = name.strip()
+            current["pair_category"] = category.strip() or None
         elif current is not None and stripped.startswith("// expect:") and not current["lines"]:
             current["expect"] = int(stripped[len("// expect:"):].strip())
         elif current is not None:
@@ -68,7 +73,10 @@ def _finish(rule: str, current: dict, path: Path) -> BreadthCase:
     expect = current["expect"] if current["expect"] is not None else (1 if kind in ("reports", "gap") else 0)
     if kind == "gap" and expect == 0:
         raise ValueError(f"{path}: a `gap` is a missed finding and expects at least one; a case the rule should not report is an `overreport`")
-    return BreadthCase(rule, kind, current["title"], "\n".join(current["lines"]).strip("\n") + "\n", expect, current["pair"], path)
+    category = current["pair_category"]
+    if category is not None and category not in PAIR_CATEGORIES:
+        raise ValueError(f"{path}: unknown pair category {category!r}; use one of {PAIR_CATEGORIES}")
+    return BreadthCase(rule, kind, current["title"], "\n".join(current["lines"]).strip("\n") + "\n", expect, current["pair"], path, category)
 
 
 def all_breadth_files() -> list[Path]:

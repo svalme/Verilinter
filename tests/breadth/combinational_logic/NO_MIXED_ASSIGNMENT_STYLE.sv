@@ -117,7 +117,7 @@ module compound_with_blocking (
 endmodule
 
 // breadth: reports | A blocking statement in the body of a loop of nonblocking writes in always_ff is reported.
-// pair: p5
+// pair: p5 | header/body
 module for_loop_body_mixed (
     input  wire clk,
     input  wire [3:0] d,
@@ -133,7 +133,7 @@ module for_loop_body_mixed (
 endmodule
 
 // breadth: clean | For-loop header assignments are loop control and do not mix with nonblocking body writes in always_ff.
-// pair: p5
+// pair: p5 | header/body
 module for_loop_header_with_nonblocking (
     input  wire clk,
     output reg  [3:0] arr [0:3]
@@ -146,7 +146,7 @@ module for_loop_header_with_nonblocking (
 endmodule
 
 // breadth: reports | A blocking assignment beside a loop of nonblocking writes in always_ff is reported.
-// pair: p6
+// pair: p6 | header/body
 module blocking_beside_loop (
     input  wire clk,
     input  wire [3:0] d,
@@ -163,7 +163,7 @@ module blocking_beside_loop (
 endmodule
 
 // breadth: clean | A predeclared loop variable with an initializer, a condition and an increment step is loop control in always_ff.
-// pair: p6
+// pair: p6 | header/body
 module for_loop_predeclared_variable (
     input  wire clk,
     input  wire [3:0] d,

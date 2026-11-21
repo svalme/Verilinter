@@ -87,7 +87,7 @@ Each rule has one breadth file, `tests/breadth/<rule category>/<RULE_CODE>.sv`, 
 - `// breadth: clean | <what the rule must not report>`: a finding means the rule is too broad.
 - `// breadth: gap | <a known miss>`: a strict expected failure. It is a breadth case the rule should catch but does not yet; promote it to `reports` when the rule catches it. A `gap` expects at least one finding.
 - `// breadth: overreport | <a known over-report>`: a strict expected failure. It is a breadth case the rule should not report but still does (too broad, a fault in the rule); promote it to `clean` when the rule stops reporting it.
-- `// pair: <name>` on one `reports` and one `clean` breadth case ties a boundary: the two differ in the one detail that decides the outcome.
+- `// pair: <name>` on one `reports` and one `clean` breadth case ties a boundary: the two differ in the one detail that decides the outcome. `// pair: <name> | <category>` also names the cause the pair isolates, one of `stated/silent` (the code states a property or says nothing about it), `header/body` (an assignment is loop control or writes data), `wrapped/bare` (a branch has `begin ... end` or not), `assign/compare` (a token is an assignment or a comparison) and `written/expanded` (a construct is written in the file or comes from a macro). Both cases of a pair carry the same category; a pair with no tag is allowed, and a tag outside this list fails `tests/meta/test_breadth_pair_categories.py`. That test also requires each rule that reads a classifier (`NO_MIXED_RESET_STYLE`, `CLOCK_SIGNAL_NAMING`, `NO_MIXED_ASSIGNMENT_STYLE`) to have a pair in the category that pins what the classifier states.
 - `// expect: N` gives the number of findings of the rule (default 1 for `reports` and `gap`, 0 for `clean` and `overreport`).
 
 `tests/breadth/test_rule_breadth.py` runs them; `tests/meta/test_breadth_coverage.py` requires every rule to have a file with at least one `reports` and one `clean` breadth case, in its category folder. `tests/breadth/RULE_BREADTH_STATUS.txt` lists every rule with `yes` or `no` for whether it has a breadth file, and the meta test checks each line against the files; a `no` only becomes `yes`, so a new rule is listed as `yes` together with its breadth cases. The table below gives the case counts of the rules that have a file. When a fix or a verdict shows a case the catalog lacks (a false positive, a missed defect), add it to the rule's file in the same change.
@@ -211,7 +211,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `INFINITELOOP` | `maintainability_and_complexity` | 6 | 6 | 0 | 0 | 5 |
 | `NO_ELSE_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 6 | 8 | 0 | 0 | 6 |
 | `NO_IF_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 7 | 6 | 0 | 0 | 4 |
-| `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 6 | 8 | 0 | 0 | 5 |
+| `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 9 | 11 | 0 | 0 | 8 |
 | `INSTANCE_NAME_PREFIX` | `naming_and_style` | 5 | 5 | 0 | 1 | 5 |
 | `MODULE_FILENAME_MISMATCH` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
 | `MODULE_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
@@ -295,6 +295,15 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `PORT_CONNECTION_WIDTH_MISMATCH` | `width_and_signedness` | 7 | 8 | 0 | 0 | 5 |
 | `PORT_CONNECTION_WIDTH_UNKNOWN` | `width_and_signedness` | 2 | 11 | 0 | 0 | 2 |
 | `SHIFT_AMOUNT_OUT_OF_RANGE` | `width_and_signedness` | 26 | 21 | 1 | 2 | 18 |
+
+| Pair category | Pairs | Rules |
+|---|---|---|
+| `stated/silent` | 4 | 2 |
+| `header/body` | 2 | 1 |
+| `wrapped/bare` | 0 | 0 |
+| `assign/compare` | 0 | 0 |
+| `written/expanded` | 0 | 0 |
+| (no category tag) | 551 | 171 |
 
 <!-- END BREADTH COVERAGE -->
 

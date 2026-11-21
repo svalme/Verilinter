@@ -110,3 +110,77 @@ module input_clock_port_wrong_stem(input wire ck_i, output reg q);
     q <= 1'b0;
   end
 endmodule
+
+// breadth: reports | Single-edge procedural block clocked by non-compliant clock signal name states its clock and is reported.
+// pair: single_edge_vs_two_edges | stated/silent
+module single_edge_vs_two_edges_reported (
+    input  logic sig_a,
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge sig_a) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | Dual-edge procedural block with an asynchronous reset does not state which edge is the clock and is not reported.
+// pair: single_edge_vs_two_edges | stated/silent
+module single_edge_vs_two_edges_clean (
+    input  logic sig_a,
+    input  logic rst_n,
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge sig_a or negedge rst_n) begin
+    if (!rst_n) q <= 1'b0;
+    else        q <= d;
+  end
+endmodule
+
+// breadth: reports | Edge-triggered procedural block clocked by non-compliant signal name states its clock and is reported.
+// pair: single_edge_vs_zero_edges | stated/silent
+module single_edge_vs_zero_edges_reported (
+    input  logic sig_a,
+    input  logic d,
+    output logic q
+);
+  always @(posedge sig_a) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | Level-sensitive procedural block without edge events states no clock and is not reported.
+// pair: single_edge_vs_zero_edges | stated/silent
+module single_edge_vs_zero_edges_clean (
+    input  logic sig_a,
+    input  logic d,
+    output logic q
+);
+  always @(sig_a) begin
+    q = d;
+  end
+endmodule
+
+// breadth: reports | Single-edge procedural block with non-compliant clock signal states its clock and is reported.
+// pair: single_edge_vs_opposite_edges | stated/silent
+module single_edge_vs_opposite_edges_reported (
+    input  logic sig_a,
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge sig_a) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | Procedural block sensitive to both posedge and negedge of the same signal states no clock and is not reported.
+// pair: single_edge_vs_opposite_edges | stated/silent
+module single_edge_vs_opposite_edges_clean (
+    input  logic sig_a,
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge sig_a or negedge sig_a) begin
+    q <= d;
+  end
+endmodule
