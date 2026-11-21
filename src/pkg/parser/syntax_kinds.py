@@ -350,6 +350,7 @@ CASEZ_KEYWORD_TOKEN_KIND = _token_kind("CaseZKeyword")
 ENDCASE_KEYWORD_TOKEN_KIND = _token_kind("EndCaseKeyword")
 POSEDGE_KEYWORD_TOKEN_KIND = _token_kind("PosEdgeKeyword")
 NEGEDGE_KEYWORD_TOKEN_KIND = _token_kind("NegEdgeKeyword")
+EDGE_KEYWORD_TOKEN_KIND = _token_kind("EdgeKeyword")
 EQUALS_TOKEN_KIND = _token_kind("Equals")
 LESS_THAN_EQUALS_TOKEN_KIND = _token_kind("LessThanEquals")
 INOUT_KEYWORD_TOKEN_KIND = _token_kind("InOutKeyword")
@@ -925,6 +926,7 @@ __all__ = [
     "NET_DECLARATION_KINDS",
     "NONBLOCKING_ASSIGNMENT_KIND",
     "NONBLOCKING_EVENT_TRIGGER_STATEMENT_KIND",
+    "EDGE_KEYWORD_TOKEN_KIND",
     "NEGEDGE_KEYWORD_TOKEN_KIND",
     "ORDERED_ARGUMENT_KIND",
     "ORDERED_PARAM_ASSIGNMENT_KIND",

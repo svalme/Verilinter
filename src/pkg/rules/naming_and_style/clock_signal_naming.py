@@ -26,8 +26,10 @@ class ClockSignalNamingRule(Rule):
             return False
         name = clock.value
         # A clock that is a port carries the direction suffix the port naming rule requires (`clk_i`), so the
-        # suffix is not part of the clock name; a clock that is not a port has no such suffix to take off.
-        symbol = named_symbol(ctx.scope(), name)
-        if symbol is not None and symbol.is_port:
-            name = without_port_direction_suffix(name, symbol.port_direction)
+        # suffix is not part of the clock name; a clock that is not a port has no such suffix to take off. A
+        # qualified clock (`bus.clk`, `pkg::clk`) is a member of something else, not a name in this scope.
+        if clock.evidence == {name}:
+            symbol = named_symbol(ctx.scope(), name)
+            if symbol is not None and symbol.is_port:
+                name = without_port_direction_suffix(name, symbol.port_direction)
         return name != "clk" and not name.endswith("_clk")

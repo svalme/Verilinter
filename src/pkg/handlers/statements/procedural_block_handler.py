@@ -10,6 +10,7 @@ from ...parser.syntax import (
     ALWAYS_FF_BLOCK_KIND,
     ALWAYS_LATCH_BLOCK_KIND,
     async_reset_signal_names,
+    branch_exclusivity_signature,
     classify_reset,
     edge_count_class,
     is_combinational_style_always_block,
@@ -61,7 +62,12 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
 
         module_scope = enclosing_module_scope(ctx.scope())
         if module_scope is not None and module_scope.name:
-            symbol_table.register_reset_style_event(module_scope.name, classify_reset(vnode.raw), vnode.location)
+            symbol_table.register_reset_style_event(
+                module_scope.name,
+                classify_reset(vnode.raw),
+                vnode.location,
+                branch_exclusivity_signature(vnode.raw, vnode.tree),
+            )
 
         return ctx
 

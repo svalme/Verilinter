@@ -184,3 +184,87 @@ module single_edge_vs_opposite_edges_clean (
     q <= d;
   end
 endmodule
+
+// breadth: reports | A clock qualified by a package scope is judged by its own name: sig_a is neither clk nor ends in _clk.
+// pair: package_scoped_clock
+package sig_pkg;
+  logic sig_a;
+endpackage
+
+module package_scoped_clock_reported (
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge sig_pkg::sig_a) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | A clock qualified by a package scope is judged by its own name, so a package named anything may hold a clock named clk.
+// pair: package_scoped_clock
+package ck_pkg;
+  logic clk;
+endpackage
+
+module package_scoped_clock_clean (
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge ck_pkg::clk) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: reports | A clock that is a member of an interface port is judged by its own name: sig_a is neither clk nor ends in _clk.
+// pair: interface_member_clock
+interface sig_if;
+  logic sig_a;
+endinterface
+
+module interface_member_clock_reported (
+    sig_if bus,
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge bus.sig_a) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | A clock that is a member of an interface port is judged by its own name, so a port named anything may hold a clock named clk.
+// pair: interface_member_clock
+interface ck_if;
+  logic clk;
+endinterface
+
+module interface_member_clock_clean (
+    ck_if bus,
+    input  logic d,
+    output logic q
+);
+  always_ff @(posedge bus.clk) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: reports | An edge event on a signal states that signal as the clock, as a rising or falling edge does, so a clock named sig_a is reported.
+module edge_event_states_the_clock (
+    input  logic sig_a,
+    input  logic d,
+    output logic q
+);
+  always @(edge sig_a) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | An edge event on a signal named clk states a clock that follows the convention and is not reported.
+module edge_event_clock_named_clk (
+    input  logic clk,
+    input  logic d,
+    output logic q
+);
+  always @(edge clk) begin
+    q <= d;
+  end
+endmodule

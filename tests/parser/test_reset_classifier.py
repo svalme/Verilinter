@@ -62,3 +62,26 @@ def test_only_stated_and_expanded_classifications_carry_a_value() -> None:
     assert Classification(Statedness.EXPANDED, "sync").is_stated
     assert not Classification.silent().is_stated
     assert not Classification(Statedness.UNSEEN).is_stated
+
+
+def test_a_reset_that_is_an_interface_member_is_stated_with_its_whole_path() -> None:
+    tree = sl.SyntaxTree.fromText(
+        "interface ifc; logic clk, rst_n; endinterface "
+        "module m(ifc bus, input logic d, output logic q); "
+        "always_ff @(posedge bus.clk or negedge bus.rst_n) if (!bus.rst_n) q <= 0; else q <= d; endmodule"
+    )
+    found = []
+
+    def walk(node) -> None:
+        if node.kind.name == "AlwaysFFBlock":
+            found.append(node)
+        for child in node:
+            if child is not None and isinstance(child, sl.SyntaxNode):
+                walk(child)
+
+    walk(tree.root)
+    result = classify_reset(found[0])
+
+    assert result.status is Statedness.STATED
+    assert result.value == "async"
+    assert result.evidence == {"bus.rst_n"}

@@ -284,3 +284,165 @@ module single_reset_used_one_style (
     else     q <= d;
   end
 endmodule
+
+// breadth: reports | An asynchronous-reset block and a synchronous-reset block in two independent generate branches can be built together and are reported.
+// pair: generate_branches_built_together
+module independent_generate_branches #(
+    parameter bit ASYNC_ON = 1'b1,
+    parameter bit SYNC_ON = 1'b1
+) (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  if (ASYNC_ON) begin : g_async
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) q1 <= 1'b0;
+      else        q1 <= d1;
+    end
+  end
+  if (SYNC_ON) begin : g_sync
+    always_ff @(posedge clk) begin
+      if (!rst_n) q2 <= 1'b0;
+      else        q2 <= d2;
+    end
+  end
+endmodule
+
+// breadth: clean | An asynchronous-reset block and a synchronous-reset block in the two branches of one generate if are never built together and are not reported.
+// pair: generate_branches_built_together
+module exclusive_generate_branches #(
+    parameter bit USE_ASYNC = 1'b1
+) (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  if (USE_ASYNC) begin : g_async
+    always_ff @(posedge clk or negedge rst_n) begin
+      if (!rst_n) q1 <= 1'b0;
+      else        q1 <= d1;
+    end
+  end else begin : g_sync
+    always_ff @(posedge clk) begin
+      if (!rst_n) q2 <= 1'b0;
+      else        q2 <= d2;
+    end
+  end
+endmodule
+
+// breadth: reports | A reset that is a member of an interface port, tested in a synchronous block beside an asynchronous block on the same member, is reported.
+// pair: interface_member_reset | stated/silent
+interface rst_if;
+  logic clk;
+  logic rst_n;
+endinterface
+
+module interface_member_reset_reported (
+    rst_if bus,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge bus.clk or negedge bus.rst_n) begin
+    if (!bus.rst_n) q1 <= 1'b0;
+    else            q1 <= d1;
+  end
+
+  always_ff @(posedge bus.clk) begin
+    if (!bus.rst_n) q2 <= 1'b0;
+    else            q2 <= d2;
+  end
+endmodule
+
+// breadth: clean | A synchronous block that does not test the interface member the asynchronous block uses as its reset states no reset and is not reported.
+// pair: interface_member_reset | stated/silent
+interface rst_if_silent;
+  logic clk;
+  logic rst_n;
+endinterface
+
+module interface_member_reset_clean (
+    rst_if_silent bus,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge bus.clk or negedge bus.rst_n) begin
+    if (!bus.rst_n) q1 <= 1'b0;
+    else            q1 <= d1;
+  end
+
+  always_ff @(posedge bus.clk) begin
+    q2 <= d2;
+  end
+endmodule
+
+// breadth: gap | A block whose top-level statement is a case on the reset signal is not recognized as stating a reset, so its mix with a synchronous-reset block is missed.
+module case_on_the_reset_signal (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    case (rst_n)
+      1'b0:    q1 <= 1'b0;
+      default: q1 <= d1;
+    endcase
+  end
+
+  always_ff @(posedge clk) begin
+    if (!rst_n) q2 <= 1'b0;
+    else        q2 <= d2;
+  end
+endmodule
+
+// breadth: gap | A block whose only statement assigns through a conditional expression on the reset signal is not recognized as stating a reset, so its mix with a synchronous-reset block is missed.
+module ternary_on_the_reset_signal (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    q1 <= !rst_n ? 1'b0 : d1;
+  end
+
+  always_ff @(posedge clk) begin
+    if (!rst_n) q2 <= 1'b0;
+    else        q2 <= d2;
+  end
+endmodule
+
+// breadth: gap | A reset test that follows another statement in the block is not recognized as stating a reset, so its mix with a synchronous-reset block is missed.
+module reset_test_after_another_statement (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    q1 <= d1;
+    if (!rst_n) q1 <= 1'b0;
+  end
+
+  always_ff @(posedge clk) begin
+    if (!rst_n) q2 <= 1'b0;
+    else        q2 <= d2;
+  end
+endmodule

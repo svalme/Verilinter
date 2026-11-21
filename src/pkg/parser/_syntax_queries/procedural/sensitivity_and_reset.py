@@ -22,7 +22,7 @@ from ...types import (
     SyntaxNode,
 )
 from ..shared import identifier_name
-from .blocks import iter_identifier_nodes, iter_identifier_reads
+from .blocks import iter_identifier_nodes, iter_identifier_reads, qualified_reference_paths, reference_path
 
 
 def _event_expression_parts(node: object) -> list[object]:
@@ -39,14 +39,14 @@ def _event_expressions(node: object) -> Iterator[object]:
 
 
 def _collect_sensitivity_events(node: object) -> tuple[set[str], bool]:
-    from ...syntax_queries import is_negedge_event, is_posedge_event
+    from ...syntax_queries import is_any_edge_event, is_negedge_event, is_posedge_event
 
     names: set[str] = set()
     has_edge = False
 
     for current in _event_expressions(node):
         if isinstance(current, SignalEventExpressionNode):
-            if is_posedge_event(current) or is_negedge_event(current):
+            if is_posedge_event(current) or is_negedge_event(current) or is_any_edge_event(current):
                 has_edge = True
             expr = getattr(current, "expr", None)
             if isinstance(expr, SyntaxNode):
@@ -109,9 +109,10 @@ def is_sequential_style_procedural_block(raw: object) -> bool:
 
 def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
     """Walk `raw`'s sensitivity-list event expression once, returning
-    `(edge_clause_count, [(edge_kind, signal_name), ...])`.
+    `(edge_clause_count, [(edge_kind, signal_path), ...])`. The kind is `"posedge"`, `"negedge"` or `"any"` (an
+    `edge` event); the path is the reference as written without its selects (`reference_path`).
     """
-    from ...syntax_queries import is_negedge_event, is_posedge_event
+    from ...syntax_queries import is_any_edge_event, is_negedge_event, is_posedge_event
 
     if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
         return 0, []
@@ -133,17 +134,20 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
                 edge = "posedge"
             elif is_negedge_event(current):
                 edge = "negedge"
+            elif is_any_edge_event(current):
+                edge = "any"
             else:
                 edge = None
             if edge is not None:
                 edge_count += 1
                 expr = getattr(current, "expr", None)
                 if isinstance(expr, SyntaxNode):
-                    # The event is on the first name in the expression: the signal itself, not an index inside
-                    # its select (`posedge clks_i[i]` is an edge of `clks_i`, and `i` is not a second event).
-                    first_name = next((name for name, _identifier in iter_identifier_nodes(expr)), None)
-                    if first_name is not None:
-                        events.append((edge, first_name))
+                    # The event is on the signal the expression names: `bus.clk` and `pkg::clk` as written, and
+                    # not an index inside a select (`posedge clks_i[i]` is an edge of `clks_i`, and `i` is not a
+                    # second event).
+                    path = reference_path(expr) or next((name for name, _identifier in iter_identifier_nodes(expr)), None)
+                    if path is not None:
+                        events.append((edge, path))
 
     return edge_count, events
 
@@ -232,6 +236,7 @@ def procedural_block_top_level_reset_names(raw: object) -> set[str]:
         if isinstance(pred, SyntaxNode):
             for name, _ in iter_identifier_nodes(pred):
                 reset_names.add(name)
+            reset_names.update(qualified_reference_paths(pred))
         else_clause = getattr(curr, "elseClause", None)
         if else_clause is None:
             break

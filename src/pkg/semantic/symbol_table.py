@@ -32,8 +32,9 @@ class SymbolTable:
         self.instantiations: list[InstanceRecord] = []
         # asks slang whether an instantiation cycle (module names) recurses without end; None when no sources are at hand
         self.recursion_check: Callable[[Sequence[str]], bool] | None = None
-        # (module_name, the reset the block states ("sync"|"async", with the signals it rests on) or silent, location)
-        self.reset_style_events: list[tuple[str, Classification[str], Location]] = []
+        # (module_name, the reset the block states ("sync"|"async", with the signals it rests on) or silent, location,
+        # the generate branches the block is in: branches of one construct are never built together)
+        self.reset_style_events: list[tuple[str, Classification[str], Location, tuple[tuple[str, int], ...]]] = []
         self.driver_kinds: dict[str, DriverKind] = {}
         self.branch_constructs: dict[str, tuple[set[int] | None, tuple[tuple[str, int], ...]]] = {}
         self.pending_hierarchical_uses: list[tuple[Scope, list[str], str, Location | None, dict[str, object]]] = []
@@ -116,9 +117,16 @@ class SymbolTable:
         inst = record if isinstance(record, InstanceRecord) else InstanceRecord.from_dict(record)
         self.instantiations.append(inst)
 
-    def register_reset_style_event(self, module_name: str, reset: Classification[str], location: Location) -> None:
-        """Record the reset a procedural block in `module_name` states (or that it is silent), for `NO_MIXED_RESET_STYLE`."""
-        self.reset_style_events.append((module_name, reset, location))
+    def register_reset_style_event(
+        self,
+        module_name: str,
+        reset: Classification[str],
+        location: Location,
+        branch_signature: tuple[tuple[str, int], ...] = (),
+    ) -> None:
+        """Record the reset a procedural block in `module_name` states (or that it is silent), and the generate
+        branches it sits in, for `NO_MIXED_RESET_STYLE`."""
+        self.reset_style_events.append((module_name, reset, location, branch_signature))
 
     def record_driver_kind(self, driver_id: str, kind: DriverKind) -> None:
         """Record what owns the writes of `driver_id`: a continuous assign or a kind of procedural block."""

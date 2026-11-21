@@ -140,7 +140,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_SEQUENCE_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
 | `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 0 | 4 |
 | `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
-| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 4 | 9 | 1 | 0 | 4 |
+| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 6 | 11 | 4 | 0 | 6 |
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 4 | 4 | 0 | 0 | 3 |
 | `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
@@ -211,7 +211,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `INFINITELOOP` | `maintainability_and_complexity` | 6 | 6 | 0 | 0 | 5 |
 | `NO_ELSE_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 6 | 8 | 0 | 0 | 6 |
 | `NO_IF_WITHOUT_BEGIN_END` | `maintainability_and_complexity` | 7 | 6 | 0 | 0 | 4 |
-| `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 9 | 11 | 0 | 0 | 8 |
+| `CLOCK_SIGNAL_NAMING` | `naming_and_style` | 12 | 14 | 0 | 0 | 10 |
 | `INSTANCE_NAME_PREFIX` | `naming_and_style` | 5 | 5 | 0 | 1 | 5 |
 | `MODULE_FILENAME_MISMATCH` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
 | `MODULE_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
@@ -298,13 +298,13 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 
 | Pair category | Pairs | Rules |
 |---|---|---|
-| `stated/silent` | 4 | 2 |
+| `stated/silent` | 5 | 2 |
 | `header/body` | 2 | 1 |
 | `wrapped/bare` | 0 | 0 |
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 551 | 171 |
+| (no category tag) | 554 | 171 |
 
 <!-- END BREADTH COVERAGE -->
 

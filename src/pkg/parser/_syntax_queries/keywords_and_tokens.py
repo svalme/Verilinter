@@ -26,6 +26,7 @@ from ..syntax_kinds import (
     INSIDE_TOKEN_KIND,
     LESS_THAN_EQUALS_TOKEN_KIND,
     NONBLOCKING_ASSIGNMENT_KIND,
+    EDGE_KEYWORD_TOKEN_KIND,
     NEGEDGE_KEYWORD_TOKEN_KIND,
     POSEDGE_KEYWORD_TOKEN_KIND,
     PRIORITY_KEYWORD_TOKEN_KIND,
@@ -388,3 +389,9 @@ def is_posedge_event(raw: object) -> bool:
 def is_negedge_event(raw: object) -> bool:
     edge = getattr(raw, "edge", None)
     return getattr(edge, "kind", edge) == NEGEDGE_KEYWORD_TOKEN_KIND
+
+
+def is_any_edge_event(raw: object) -> bool:
+    """True for an `edge` event (`@(edge clk)`): one event that triggers on both transitions of the signal."""
+    edge = getattr(raw, "edge", None)
+    return getattr(edge, "kind", edge) == EDGE_KEYWORD_TOKEN_KIND

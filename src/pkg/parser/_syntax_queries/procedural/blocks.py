@@ -2,7 +2,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from ...syntax_kinds import DATA_DECLARATION_KINDS, PARALLEL_BLOCK_STATEMENT_KIND, SEQUENTIAL_BLOCK_STATEMENT_KIND
+from ...syntax_kinds import (
+    DATA_DECLARATION_KINDS,
+    PARALLEL_BLOCK_STATEMENT_KIND,
+    SCOPED_NAME_KIND,
+    SEQUENTIAL_BLOCK_STATEMENT_KIND,
+)
 from ...preorder import preorder
 from ...visited_once import VisitedOnce
 from ...types import ProceduralBlockNode, SyntaxNode
@@ -80,6 +85,52 @@ def iter_identifier_nodes(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
             name = identifier_name(node)
             if name:
                 yield name, node
+
+
+def reference_path(node: object) -> str | None:
+    """The reference a name expression writes, with its selects taken off: `clk` for `clk` and `clks[i]`,
+    `bus.clk` for `bus.clk`, `pkg::clk` for `pkg::clk`, `buses.clk` for `buses[0].clk`. `None` when the expression
+    is not a name or a qualified name. Two references name the same signal only when their paths are equal."""
+    from ...syntax_queries import is_identifier_name_node
+
+    pieces: list[str] = []
+    seen = VisitedOnce()
+    current = node
+    while getattr(current, "kind", None) == SCOPED_NAME_KIND and seen.first_time(current):
+        right = getattr(current, "right", None)
+        name = identifier_name(right) if is_identifier_name_node(right) else None
+        if name is None:
+            return None
+        pieces.append(name)
+        pieces.append(str(getattr(current, "separator", "")).strip())
+        current = getattr(current, "left", None)
+    base = identifier_name(current) if is_identifier_name_node(current) else None
+    if base is None:
+        return None
+    return base + "".join(reversed(pieces))
+
+
+def signal_leaf(path: str) -> str:
+    """The last name of a reference path from `reference_path`: `clk` for `bus.clk` and for `pkg::clk`."""
+    dot, scope = path.rfind("."), path.rfind("::")
+    if dot > scope:
+        return path[dot + 1 :]
+    return path[scope + 2 :] if scope >= 0 else path
+
+
+def qualified_reference_paths(root: SyntaxNode) -> set[str]:
+    """The paths of the qualified references (`bus.rst_n`, `pkg::rst`) in `root`, each as the whole reference."""
+    paths: set[str] = set()
+    for node in preorder(root, _syntax_children):
+        if getattr(node, "kind", None) != SCOPED_NAME_KIND:
+            continue
+        parent = getattr(node, "parent", None)
+        if getattr(parent, "kind", None) == SCOPED_NAME_KIND and getattr(parent, "left", None) is node:
+            continue
+        path = reference_path(node)
+        if path is not None:
+            paths.add(path)
+    return paths
 
 
 def procedural_nesting_depth(ctx: "Context") -> int:
