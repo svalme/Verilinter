@@ -24,7 +24,13 @@ from ...types import (
 )
 from ..expressions.operand_shapes import unwrap_parentheses
 from ..shared import identifier_name
-from .blocks import iter_identifier_nodes, iter_identifier_reads, qualified_reference_paths, reference_path
+from .blocks import (
+    enclosing_qualified_reference,
+    iter_identifier_nodes,
+    iter_identifier_reads,
+    reference_path,
+    referenced_signal_names,
+)
 
 
 def _event_expression_parts(node: object) -> list[object]:
@@ -264,9 +270,7 @@ def procedural_block_top_level_reset_names(raw: object) -> set[str]:
     (`procedural_block_reset_predicates`)."""
     reset_names: set[str] = set()
     for pred in procedural_block_reset_predicates(raw):
-        for name, _ in iter_identifier_nodes(pred):
-            reset_names.add(name)
-        reset_names.update(qualified_reference_paths(pred))
+        reset_names.update(referenced_signal_names(pred))
     return reset_names
 
 
@@ -362,6 +366,14 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
     name = identifier_name(vnode.raw)
     if not name:
         return False
+
+    # A name inside a qualified reference is judged as the whole reference, on its last name only: `bus.rst_n`
+    # is not the plain `rst_n`, and `bus` alone is not a reset.
+    qualified = enclosing_qualified_reference(vnode.raw)
+    if qualified is not None:
+        name, is_last_name = qualified
+        if name is None or not is_last_name:
+            return False
 
     module_frame = getattr(ctx, "module_frame", None)
     if module_frame is not None:

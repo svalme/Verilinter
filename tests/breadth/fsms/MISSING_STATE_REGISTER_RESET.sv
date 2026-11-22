@@ -234,3 +234,41 @@ module enum_state_async_reset_covered (
     endcase
   end
 endmodule
+
+// breadth: clean | A qualified asynchronous reset tested in the reset branch covers the state register.
+// pair: qualified-reset-covers-state-vs-other-signal
+package rst_pkg;
+  logic rst_n;
+endpackage
+module top(input clk, input d, output logic o);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_pkg::rst_n) begin
+    if (!rst_pkg::rst_n) state <= IDLE;
+    else case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: reports | A branch that tests a plain signal named like the qualified asynchronous reset is not the reset branch.
+// pair: qualified-reset-covers-state-vs-other-signal
+package rst_pkg;
+  logic rst_n;
+endpackage
+module top(input clk, input rst_n, input d, output logic o);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_pkg::rst_n) begin
+    if (!rst_n) state <= IDLE;
+    else case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+  end
+  assign o = state == DONE;
+endmodule

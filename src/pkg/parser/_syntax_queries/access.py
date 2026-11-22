@@ -273,7 +273,7 @@ def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
 
 
 def _conditional_references_any_name(raw: object, names: set[str] | frozenset[str]) -> bool:
-    from .procedural.blocks import iter_identifier_nodes
+    from .procedural.blocks import referenced_signal_names
 
     predicate = getattr(raw, "predicate", None)
     conditions = getattr(predicate, "conditions", None) or []
@@ -281,9 +281,8 @@ def _conditional_references_any_name(raw: object, names: set[str] | frozenset[st
         expr = getattr(condition, "expr", None)
         if expr is None:
             continue
-        for name, _identifier in iter_identifier_nodes(expr):
-            if name in names:
-                return True
+        if referenced_signal_names(expr) & set(names):
+            return True
     return False
 
 

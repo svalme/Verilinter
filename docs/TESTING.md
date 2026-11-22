@@ -138,7 +138,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_PROPERTY_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
 | `NO_RANDSEQUENCE` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
 | `NO_SEQUENCE_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
-| `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 0 | 4 |
+| `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 8 | 8 | 0 | 0 | 6 |
 | `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
 | `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 8 | 13 | 3 | 0 | 7 |
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 4 | 4 | 0 | 0 | 3 |
@@ -202,7 +202,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `REDECLARED_VARIABLE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
 | `UNDECLARED_VARIABLE` | `declarations_and_types` | 3 | 6 | 1 | 0 | 2 |
 | `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 4 | 6 | 0 | 0 | 4 |
-| `MISSING_STATE_REGISTER_RESET` | `fsms` | 4 | 6 | 0 | 0 | 4 |
+| `MISSING_STATE_REGISTER_RESET` | `fsms` | 5 | 7 | 0 | 0 | 5 |
 | `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ALWAYS_LATCH` | `latches` | 4 | 2 | 0 | 0 | 1 |
 | `NO_LATCH_IN_ALWAYS_LATCH` | `latches` | 5 | 6 | 0 | 0 | 4 |
@@ -304,7 +304,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 554 | 171 |
+| (no category tag) | 557 | 171 |
 
 <!-- END BREADTH COVERAGE -->
 

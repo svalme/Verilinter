@@ -115,3 +115,57 @@ module top(input clk, input d, output logic q);
     q <= d;
   end
 endmodule
+
+// breadth: reports | An asynchronous reset that is a qualified reference is reported when it is read as data.
+// pair: qualified-reset-data-vs-same-leaf-name
+package rst_pkg;
+  logic rst_n;
+endpackage
+module top(input clk, input d, output logic q, output logic o);
+  always_ff @(posedge clk or negedge rst_pkg::rst_n) begin
+    if (!rst_pkg::rst_n) q <= 1'b0;
+    else q <= d;
+  end
+  assign o = rst_pkg::rst_n & d;
+endmodule
+
+// breadth: clean | A plain signal with the same last name as the qualified asynchronous reset is another signal.
+// pair: qualified-reset-data-vs-same-leaf-name
+package rst_pkg;
+  logic rst_n;
+endpackage
+module top(input clk, input rst_n, input d, output logic q, output logic o);
+  always_ff @(posedge clk or negedge rst_pkg::rst_n) begin
+    if (!rst_pkg::rst_n) q <= 1'b0;
+    else q <= d;
+  end
+  assign o = rst_n & d;
+endmodule
+
+// breadth: reports | An asynchronous reset that is an interface member is reported when it is read as data.
+// pair: interface-reset-data-vs-other-member
+interface rst_if;
+  logic rst_n;
+  logic en;
+endinterface
+module top(rst_if b, input clk, input d, output logic q, output logic o);
+  always_ff @(posedge clk or negedge b.rst_n) begin
+    if (!b.rst_n) q <= 1'b0;
+    else q <= d;
+  end
+  assign o = b.rst_n & d;
+endmodule
+
+// breadth: clean | Another member of the same interface is not the asynchronous reset.
+// pair: interface-reset-data-vs-other-member
+interface rst_if;
+  logic rst_n;
+  logic en;
+endinterface
+module top(rst_if b, input clk, input d, output logic q, output logic o);
+  always_ff @(posedge clk or negedge b.rst_n) begin
+    if (!b.rst_n) q <= 1'b0;
+    else q <= d;
+  end
+  assign o = b.en & d;
+endmodule

@@ -110,6 +110,27 @@ def reference_path(node: object) -> str | None:
     return base + "".join(reversed(pieces))
 
 
+def enclosing_qualified_reference(node: object) -> tuple[str | None, bool] | None:
+    """For a name that is a part of a qualified reference (`bus` or `rst_n` in `bus.rst_n`, `pkg` or `rst_n` in
+    `pkg::rst_n`): the path of the whole reference (`None` when it is not a plain path) and whether `node` is its
+    last name. `None` when `node` is not part of a qualified reference."""
+    current = node
+    seen = VisitedOnce()
+    while getattr(getattr(current, "parent", None), "kind", None) == SCOPED_NAME_KIND and seen.first_time(current):
+        current = current.parent
+    if current is node:
+        return None
+    return reference_path(current), getattr(current, "right", None) is node
+
+
+def referenced_signal_names(root: SyntaxNode) -> set[str]:
+    """The signals `root` reads by name: each plain name, and each qualified reference as its whole path. A name
+    that is a part of a qualified reference (`rst_n` in `bus.rst_n`) is not a plain name of its own."""
+    names = {name for name, node in iter_identifier_nodes(root) if enclosing_qualified_reference(node) is None}
+    names.update(qualified_reference_paths(root))
+    return names
+
+
 def signal_leaf(path: str) -> str:
     """The last name of a reference path from `reference_path`: `clk` for `bus.clk` and for `pkg::clk`."""
     dot, scope = path.rfind("."), path.rfind("::")
