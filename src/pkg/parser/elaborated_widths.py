@@ -268,6 +268,8 @@ class ElaboratedWidths:
 
     def _add_instance(self, instance: object, parent_module: str, name: str) -> None:
         for connection in instance.portConnections:
+            if connection.port.kind == sl.SymbolKind.InterfacePort:
+                continue  # an interface port connects an interface, which has no data type to compare
             port_type = connection.port.type
             if not port_type.isIntegral:
                 continue

@@ -346,3 +346,18 @@ def test_finite_tree_records_the_widths_of_its_deepest_module(tmp_path: Path) ->
     )
 
     assert _width_of(record, path, text, "{i, i}") == 8
+
+
+def test_an_interface_port_connection_does_not_stop_the_width_record(tmp_path: Path) -> None:
+    text = (
+        "interface ifc; logic a; endinterface\n"
+        "module child(ifc p, input logic [3:0] d, output logic q); assign q = p.a ^ d[0]; endmodule\n"
+        "module top(input logic [3:0] wide, output logic q);\n"
+        "  ifc i();\n"
+        "  child u(.p(i), .d(wide), .q(q));\n"
+        "endmodule\n"
+    )
+
+    record, path, source = _build(tmp_path, text)
+
+    assert _width_of(record, path, source, "wide", occurrence=1) == 4
