@@ -320,6 +320,7 @@ Markers registered in `pyproject.toml`:
 - `integration`: multi-file, representative RTL, and end-to-end linting.
 - `meta`: fixture validity, registration manifest checks, and doc sync.
 - `stress`: malformed AST, cyclical graph, and loop immunity stress tests.
+- `slow`: depth and scale tests that take seconds each (a deep nesting or a large count that still has to end with the same findings). The default run leaves them out (`addopts = -m 'not slow'`); run them with `python -m pytest -m slow`, and before a change to a walk, a scope or a shared query.
 
 ## Parsing patterns
 
