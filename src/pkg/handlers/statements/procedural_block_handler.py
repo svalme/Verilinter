@@ -64,7 +64,7 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
         if module_scope is not None and module_scope.name:
             symbol_table.register_reset_style_event(
                 module_scope.name,
-                classify_reset(vnode.raw),
+                classify_reset(vnode.raw, vnode.tree),
                 vnode.location,
                 branch_exclusivity_signature(vnode.raw, vnode.tree),
             )

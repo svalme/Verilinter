@@ -44,6 +44,12 @@ class Classification(Generic[T]):
         return cls(Statedness.STATED, value, evidence)
 
     @classmethod
+    def expanded(
+        cls, value: T, evidence: frozenset[str], expansion: Expansion
+    ) -> Classification[T]:
+        return cls(Statedness.EXPANDED, value, evidence, expansion)
+
+    @classmethod
     def implied(cls, value: T, evidence: frozenset[str] = frozenset()) -> Classification[T]:
         return cls(Statedness.IMPLIED, value, evidence)
 

@@ -255,3 +255,53 @@ def test_reset_shapes_silent_by_decision(body: str) -> None:
     assert result.value is None
     assert not result.is_stated
 
+
+def _classify_with_tree(src: str) -> Classification[str]:
+    tree = sl.SyntaxTree.fromText(src)
+    found = []
+
+    def walk(node: sl.SyntaxNode) -> None:
+        if node.kind.name in ("AlwaysBlock", "AlwaysFFBlock"):
+            found.append(node)
+        for child in node:
+            if child is not None and isinstance(child, sl.SyntaxNode):
+                walk(child)
+
+    walk(tree.root)
+    assert found, f"No procedural block found in: {src}"
+    return classify_reset(found[0], tree)
+
+
+def test_reset_stated_in_a_macro_body_is_expanded_with_the_macro() -> None:
+    result = _classify_with_tree(
+        """
+        `define RESET_IF(rst, val) if (!rst) val <= 0; else
+        module m(input logic clk, rst_n, d, output logic q);
+          always_ff @(posedge clk or negedge rst_n) begin
+            `RESET_IF(rst_n, q)
+            q <= d;
+          end
+        endmodule
+        """
+    )
+
+    assert result.status is Statedness.EXPANDED
+    assert result.is_stated
+    assert result.value == "async"
+    assert result.evidence == {"rst_n"}
+    assert result.expansion is not None
+    assert result.expansion["macro"] == "RESET_IF"
+
+
+def test_reset_written_at_the_block_is_stated_even_when_the_clock_comes_from_a_macro() -> None:
+    result = _classify_with_tree(
+        """
+        `define CLK_EDGE posedge clk
+        module m(input logic clk, rst_n, d, output logic q);
+          always_ff @(`CLK_EDGE) if (!rst_n) q <= 0; else q <= d;
+        endmodule
+        """
+    )
+
+    assert result.status is Statedness.STATED
+    assert result.expansion is None
