@@ -183,3 +183,21 @@ endmodule
 module top(input wire c, input wire [3:0] d, output wire [7:0] o);
   assign o = c ? d : 0;
 endmodule
+
+// breadth: reports | A wider net assigned to a narrower register inside a generate loop body is reported.
+// pair: generate-loop-body-width
+module top(output reg [3:0] rw);
+  wire [4:0] w = 5'd1;
+  for (genvar g = 0; g < 1; ++g) begin : gen_assign
+    initial rw = w;
+  end
+endmodule
+
+// breadth: clean | The same assignment with a target as wide as the net inside a generate loop body is not reported.
+// pair: generate-loop-body-width
+module top(output reg [4:0] rw);
+  wire [4:0] w = 5'd1;
+  for (genvar g = 0; g < 1; ++g) begin : gen_assign
+    initial rw = w;
+  end
+endmodule

@@ -146,7 +146,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 0 | 1 |
 | `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 6 | 10 | 0 | 0 | 6 |
-| `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 4 | 9 | 2 | 0 | 3 |
+| `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 5 | 10 | 2 | 0 | 4 |
 | `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 7 | 7 | 0 | 0 | 5 |
 | `NO_PRIMITIVE_DECLARATION` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
 | `NO_SELF_ASSIGNMENT` | `combinational_logic` | 3 | 2 | 0 | 0 | 1 |
@@ -284,12 +284,12 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 34 | 20 | 3 | 1 | 16 |
 | `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 17 | 0 | 0 | 11 |
 | `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 35 | 22 | 1 | 1 | 16 |
-| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 15 | 14 | 0 | 0 | 10 |
+| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 16 | 15 | 0 | 0 | 11 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 0 | 17 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 25 | 24 | 1 | 1 | 18 |
 | `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 35 | 30 | 0 | 0 | 25 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 0 | 1 | 5 |
-| `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 10 | 7 | 1 | 0 | 4 |
+| `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 11 | 8 | 1 | 0 | 5 |
 | `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 0 | 4 |
 | `PORT_CONNECTION_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 9 | 5 | 2 | 0 | 3 |
 | `PORT_CONNECTION_WIDTH_MISMATCH` | `width_and_signedness` | 7 | 8 | 0 | 0 | 5 |
@@ -304,7 +304,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 559 | 171 |
+| (no category tag) | 562 | 171 |
 
 <!-- END BREADTH COVERAGE -->
 

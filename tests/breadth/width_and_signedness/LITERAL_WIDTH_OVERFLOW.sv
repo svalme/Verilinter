@@ -104,3 +104,15 @@ endmodule
 module top(output logic [3:0] o);
   assign o = -4'd20;
 endmodule
+
+// breadth: reports | A sized literal whose value needs more bits than declared on the right of a nonblocking assignment is reported.
+// pair: procedural-assignment-literal-overflow
+module top(input clk, output reg [7:0] q);
+  always @(posedge clk) q <= 8'd500;
+endmodule
+
+// breadth: clean | A sized literal at the largest value of its width on the right of a nonblocking assignment is not reported.
+// pair: procedural-assignment-literal-overflow
+module top(input clk, output reg [7:0] q);
+  always @(posedge clk) q <= 8'd255;
+endmodule

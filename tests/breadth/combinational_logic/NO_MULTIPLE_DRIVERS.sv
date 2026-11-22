@@ -152,3 +152,17 @@ module top(input sel, input sel2, input d, output logic v);
     if (sel2) v = 1'b1;
   end
 endmodule
+
+// breadth: reports | A variable written by two plain always blocks with different sensitivity lists is reported: the lists do not make the writes exclusive.
+// pair: plain-always-whole-variable-vs-disjoint-bits
+module top(input a, input b, output logic y);
+  always @(a) y = 1'b1;
+  always @(b) y = 1'b0;
+endmodule
+
+// breadth: clean | The same two plain always blocks writing different bits of one vector are not reported.
+// pair: plain-always-whole-variable-vs-disjoint-bits
+module top(input a, input b, output logic [1:0] y);
+  always @(a) y[0] = 1'b1;
+  always @(b) y[1] = 1'b0;
+endmodule
