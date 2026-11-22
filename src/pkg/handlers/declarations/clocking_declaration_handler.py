@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from ...parser.syntax import clocking_declaration_event, clocking_declaration_signals
 from ...parser.types import ClockingDeclarationNode
+from ...semantic.driver_resolver import clocking_driver_id
 from ...semantic.symbol import Symbol
 from ...semantic.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
@@ -21,7 +22,7 @@ class ClockingDeclarationHandler(SyntaxNodeHandler):
 
     def update_context(self, ctx: Context, vnode: SyntaxVNode, symbol_table: SymbolTable) -> Context:
         clocking_loc = vnode.location or {}
-        driver_id = f"clocking:{clocking_loc.get('file', '')}:{clocking_loc.get('line', 0)}:{clocking_loc.get('col', 0)}"
+        driver_id = clocking_driver_id(clocking_loc)
 
         scope = ctx.scope()
         signals = clocking_declaration_signals(vnode.raw, vnode.tree)

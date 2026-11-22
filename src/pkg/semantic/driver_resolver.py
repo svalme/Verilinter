@@ -13,6 +13,19 @@ if TYPE_CHECKING:
     from .symbol_table import SymbolTable
 
 
+CLOCKING_DRIVER_PREFIX = "clocking:"
+
+
+def clocking_driver_id(location: Location | None) -> str:
+    """The driver id of a clocking block declared at `location`: its outputs write the signals it names."""
+    loc = location or {}
+    return f"{CLOCKING_DRIVER_PREFIX}{loc.get('file', '')}:{loc.get('line', 0)}:{loc.get('col', 0)}"
+
+
+def is_clocking_driver_id(driver_id: object) -> bool:
+    return isinstance(driver_id, str) and driver_id.startswith(CLOCKING_DRIVER_PREFIX)
+
+
 @dataclass(frozen=True)
 class Driver:
     """One driver of a symbol: the procedural block, continuous assign or instance port that owns a set of

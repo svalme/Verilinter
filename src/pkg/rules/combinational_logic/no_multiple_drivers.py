@@ -2,7 +2,7 @@ from typing import Any
 
 from ..base_symbol_rule import BaseSymbolRule
 from ...parser.syntax import is_mutually_exclusive_branch_pair
-from ...semantic.driver_resolver import DriverResolver
+from ...semantic.driver_resolver import DriverResolver, is_clocking_driver_id
 from ...semantic.write_region import regions_may_overlap
 from ...semantic.symbol import UseEvent
 from ...semantic.symbol_table import SymbolTable
@@ -44,6 +44,8 @@ class NoMultipleDriversRule(BaseSymbolRule):
                 conflict: tuple[Location, UseEvent] | None = None
                 for i in range(len(ordered)):
                     for other_id in ordered[i + 1 :]:
+                        if self._clocking_pair_is_legal(sym, ordered[i], other_id, DriverResolver(symbol_table)):
+                            continue
                         second = self._first_conflicting_write(writes_by_driver[ordered[i]], writes_by_driver[other_id])
                         if second is not None:
                             conflict = (driver_locations[ordered[i]], second)
@@ -66,6 +68,21 @@ class NoMultipleDriversRule(BaseSymbolRule):
                 diagnostics.append(diagnostic)
 
         return diagnostics
+
+    @staticmethod
+    def _clocking_pair_is_legal(sym: Any, first_id: str, other_id: str, resolver: DriverResolver) -> bool:
+        """A clocking block output is a driver that conflicts only with a continuous assignment to a variable.
+        Two clocking blocks driving one signal, a procedural write beside a clocking output, and any driver
+        beside a clocking output on a net are legal; the last write or the resolved value wins."""
+        first_clocking, other_clocking = is_clocking_driver_id(first_id), is_clocking_driver_id(other_id)
+        if not (first_clocking or other_clocking):
+            return False
+        if first_clocking and other_clocking:
+            return True
+        if sym.is_declared_net:
+            return True
+        kind = resolver.kind_of(other_id if first_clocking else first_id)
+        return kind is not None and not kind.is_continuous
 
     @staticmethod
     def _first_conflicting_write(first_writes: list[UseEvent], other_writes: list[UseEvent]) -> UseEvent | None:

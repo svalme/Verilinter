@@ -390,6 +390,18 @@ def declarator_port_direction(ctx: "Context") -> str | None:
     return None
 
 
+def declarator_is_net_declaration(ctx: "Context") -> bool:
+    """True if the declarator belongs to a net declaration (`wire w;`, `tri t;`). A port is not judged here: its
+    header says whether it is a net only through its type, so a port that is a net is not recognized."""
+    for ancestor in ctx.iter_ancestors():
+        kind = getattr(ancestor.raw, "kind", None)
+        if kind in NET_DECLARATION_KINDS:
+            return True
+        if kind in DATA_DECLARATION_KINDS or kind in ALL_PORT_DECLARATION_KINDS or kind in PARAMETER_DECLARATION_KINDS:
+            return False
+    return False
+
+
 def declarator_is_event(ctx: "Context") -> bool:
     """True if the declarator's declared data type is `event`."""
     if EVENT_TYPE_KIND is None:

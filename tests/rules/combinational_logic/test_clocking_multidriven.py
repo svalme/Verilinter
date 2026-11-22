@@ -38,7 +38,8 @@ class TestClockingMultiDriven:
         assert len(diags) == 1
         assert "Variable 'sig' is written from multiple drivers" in diags[0]["message"]
 
-    def test_always_and_clocking_output_conflict(self) -> None:
+    def test_always_and_clocking_output_do_not_conflict(self) -> None:
+        """The language allows a procedural write beside a clocking output; the last write wins."""
         code = """
         module top(input wire clk);
             logic sig;
@@ -48,11 +49,10 @@ class TestClockingMultiDriven:
             always @(posedge clk) sig <= 1'b1;
         endmodule
         """
-        diags = _diagnostics(code)
-        assert len(diags) == 1
-        assert "Variable 'sig' is written from multiple drivers" in diags[0]["message"]
+        assert _diagnostics(code) == []
 
-    def test_two_clocking_blocks_conflict(self) -> None:
+    def test_two_clocking_blocks_do_not_conflict(self) -> None:
+        """The language allows one signal to be an output of several clocking blocks; the last drive wins."""
         code = """
         module top(input wire clk);
             logic sig;
@@ -64,9 +64,20 @@ class TestClockingMultiDriven:
             endclocking
         endmodule
         """
-        diags = _diagnostics(code)
-        assert len(diags) == 1
-        assert "Variable 'sig' is written from multiple drivers" in diags[0]["message"]
+        assert _diagnostics(code) == []
+
+    def test_net_continuous_assign_and_clocking_output_do_not_conflict(self) -> None:
+        """The drivers of a net are resolved, so a clocking output beside an assignment is legal."""
+        code = """
+        module top(input wire clk);
+            wire sig;
+            clocking cb @(posedge clk);
+                output sig;
+            endclocking
+            assign sig = 1'b1;
+        endmodule
+        """
+        assert _diagnostics(code) == []
 
     def test_clocking_only_clean(self) -> None:
         code = """

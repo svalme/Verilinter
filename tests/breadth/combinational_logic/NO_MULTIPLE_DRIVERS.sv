@@ -50,3 +50,61 @@ module top(input logic a, b, output logic [1:0] y);
   always_comb y[0] = a;
   always_comb y[1] = b;
 endmodule
+
+// breadth: reports | A variable written by a continuous assignment and declared as an output of a clocking block is reported: the declaration is enough, no synchronous drive is needed.
+// pair: clocking-output-continuous-vs-procedural
+module top(input clk, input in);
+  logic sig;
+  assign sig = in;
+  clocking cb @(posedge clk);
+    output sig;
+  endclocking
+endmodule
+
+// breadth: clean | A variable written by a procedural block beside a clocking block output is not reported; the writes happen in an arbitrary order and the last one wins.
+// pair: clocking-output-continuous-vs-procedural
+module top(input clk, input in);
+  logic sig;
+  always @(posedge clk) sig <= in;
+  clocking cb @(posedge clk);
+    output sig;
+  endclocking
+endmodule
+
+// breadth: clean | One variable that is an output of two clocking blocks on different edges is not reported; the last drive wins.
+module top(input clk);
+  logic sig;
+  clocking pe @(posedge clk);
+    output sig;
+  endclocking
+  clocking ne @(negedge clk);
+    output sig;
+  endclocking
+endmodule
+
+// breadth: clean | A net written by a continuous assignment beside a clocking block output is not reported; the drivers of a net are resolved.
+module top(input clk, input in);
+  wire sig;
+  assign sig = in;
+  clocking cb @(posedge clk);
+    output sig;
+  endclocking
+endmodule
+
+// breadth: clean | A clocking block that only reads a signal does not drive it, so a continuous assignment to it is not reported.
+module top(input clk, input in);
+  logic sig;
+  assign sig = in;
+  clocking cb @(posedge clk);
+    input sig;
+  endclocking
+endmodule
+
+// breadth: gap | A variable written by a primitive output and declared as an output of a clocking block is a conflict that is not detected, because a primitive output is not recorded as a driver.
+module top(input clk, input in);
+  logic sig;
+  buf (sig, in);
+  clocking cb @(posedge clk);
+    output sig;
+  endclocking
+endmodule

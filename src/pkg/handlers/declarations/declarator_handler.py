@@ -11,6 +11,7 @@ from ...parser.syntax import (
     declarator_initializer_value,
     declarator_is_event,
     declarator_is_enum_member,
+    declarator_is_net_declaration,
     declarator_is_localparam,
     declarator_is_parameter,
     declarator_is_port,
@@ -67,6 +68,7 @@ class DeclaratorHandler(SyntaxNodeHandler):
         symbol.unpacked_dimension_widths = declarator_unpacked_dimension_widths(vnode.raw, scope=ctx.scope())
         symbol.is_signed = declarator_is_signed(ctx)
         symbol.is_event = declarator_is_event(ctx)
+        symbol.is_declared_net = declarator_is_net_declaration(ctx)
         symbol.interface_type_name = declarator_interface_type_name(ctx)
         symbol.named_type_dimension_count = declarator_named_type_dimension_count(ctx)
         if kind in (SymbolKind.VARIABLE, SymbolKind.FIELD) and symbol.bit_width is None:

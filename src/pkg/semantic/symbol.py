@@ -66,6 +66,7 @@ class Symbol:
         self.is_driven_by_instance: bool = False
         self.has_declaration_initializer: bool = False
         self.is_event: bool = False
+        self.is_declared_net: bool = False  # declared by a net declaration (`wire w;`); a net port is not marked
         self.is_type_parameter: bool = False  # a `parameter type t` name; its width is unknown until overridden
         self.interface_type_name: str | None = None  # declared type name; an interface only once resolved
         self.member_widths: dict[str, int] | None = None  # for a typedef of, or a variable of, a packed struct or union
