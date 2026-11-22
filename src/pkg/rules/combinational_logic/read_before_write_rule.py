@@ -72,9 +72,13 @@ class ReadBeforeWriteRule(BaseSymbolRule):
             and symbol_table.driver_kind(event.get("driver_id")) is not DriverKind.SEQUENTIAL
         }
         if not self._is_local_to_subroutine(sym):
-            # An event with no driver sits in a function or task body. A module-level variable read there is
-            # read when the subroutine is called, so its position in the file says nothing about the order.
+            # An event with no driver sits in a function body, and a task body is a driver of its own. A
+            # module-level variable read there is read when the subroutine is called, so its position in the
+            # file says nothing about the order.
             blocking_write_driver_ids.discard(None)
+            blocking_write_driver_ids -= {
+                driver_id for driver_id in blocking_write_driver_ids if symbol_table.driver_kind(driver_id) is DriverKind.TASK
+            }
         seen_unconditional_write_by_driver: dict[object, bool] = {}
         seen_branch_write_signatures: dict[object, set[tuple[tuple[str, int], ...]]] = {}
         seen_write_for_none: bool = False

@@ -10,6 +10,7 @@ from ...parser.syntax import (
     enclosing_for_loop_ids,
     enclosing_port_connection,
     enclosing_procedural_block,
+    enclosing_task_declaration,
     identifier_access_modes,
     is_nonblocking_assignment_node,
     is_system_task_output_argument,
@@ -85,7 +86,7 @@ class UseEventContextExtractor:
             elif subroutine_direction == "input":
                 is_read, is_write = True, False
 
-        driver_block = enclosing_procedural_block(ctx) or enclosing_continuous_assign(ctx)
+        driver_block = enclosing_procedural_block(ctx) or enclosing_continuous_assign(ctx) or enclosing_task_declaration(ctx)
         driver_id = None
         driver_location = None
         if driver_block is not None:

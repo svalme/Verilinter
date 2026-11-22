@@ -146,14 +146,14 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 4 | 2 | 0 | 0 | 1 |
 | `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 6 | 10 | 0 | 0 | 6 |
-| `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 3 | 7 | 1 | 0 | 2 |
+| `NO_MULTIPLE_DRIVERS` | `combinational_logic` | 4 | 9 | 2 | 0 | 3 |
 | `NO_NONBLOCKING_COMBINATIONAL` | `combinational_logic` | 7 | 7 | 0 | 0 | 5 |
 | `NO_PRIMITIVE_DECLARATION` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
 | `NO_SELF_ASSIGNMENT` | `combinational_logic` | 3 | 2 | 0 | 0 | 1 |
 | `NO_SWITCH_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
 | `NO_TRANIF_RTRANIF` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
 | `NO_TRAN_RTRAN` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
-| `READ_BEFORE_WRITE` | `combinational_logic` | 2 | 4 | 0 | 0 | 1 |
+| `READ_BEFORE_WRITE` | `combinational_logic` | 2 | 5 | 0 | 0 | 1 |
 | `CASEX_CASEZ_WILDCARD_CASE_ITEM` | `conditional_and_case_statements` | 5 | 6 | 0 | 0 | 4 |
 | `CASE_OVERLAPPING_ITEMS` | `conditional_and_case_statements` | 5 | 6 | 1 | 0 | 4 |
 | `CONDITIONAL_CONSTANT_EXPRESSION` | `conditional_and_case_statements` | 6 | 6 | 0 | 0 | 4 |
@@ -304,7 +304,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 558 | 171 |
+| (no category tag) | 559 | 171 |
 
 <!-- END BREADTH COVERAGE -->
 

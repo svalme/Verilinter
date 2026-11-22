@@ -1,5 +1,6 @@
 """Regression tests for task body contexts, driver assignments, and formal argument directions."""
 import pytest
+from src.pkg.semantic.driver_kind import DriverKind
 
 from src.pkg.parser.parse import parse_text
 from src.pkg.walk.context import Context
@@ -54,7 +55,7 @@ class TestTaskBodyDriverRegressions:
 
     def test_task_body_assignment_to_module_variable_resolves_and_records_write(self):
         """When a task body writes to a module-level variable, lexical lookup resolves
-        the module symbol and records write/read events without an enclosing procedural driver."""
+        the module symbol and records write/read events, the write owned by the task as a driver of its own."""
         source = """
         module m;
           reg [7:0] counter;
@@ -71,10 +72,10 @@ class TestTaskBodyDriverRegressions:
         assert counter_sym.write_count == 1
         assert counter_sym.read_count == 1
 
-        # The write occurred inside a task declaration, so driver_id is None
+        # The write occurred inside a task declaration, so the task is its driver
         write_events = [e for e in counter_sym.use_events if e["write"]]
         assert len(write_events) == 1
-        assert write_events[0].get("driver_id") is None
+        assert symbol_table.driver_kind(write_events[0].get("driver_id")) is DriverKind.TASK
 
     def test_blocking_in_sequential_rule_behavior_in_task_vs_procedural_blocks(self):
         """NO_BLOCKING_SEQUENTIAL applies to sequential procedural blocks (always @posedge clk).

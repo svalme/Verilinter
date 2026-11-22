@@ -13,6 +13,7 @@ class DriverKind(StrEnum):
     SEQUENTIAL = "sequential"  # a clocked procedural block
     COMBINATIONAL = "combinational"  # always_comb, or an always block sensitive to levels
     ALWAYS = "always"  # any other always block, such as always_latch
+    TASK = "task"  # a task body: its writes belong to the task, whichever process calls it
     OTHER = "other"  # a block that is none of these, such as a final block
 
     @property

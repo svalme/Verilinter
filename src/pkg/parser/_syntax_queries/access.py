@@ -139,6 +139,17 @@ def enclosing_continuous_assign(ctx: "Context") -> "BaseVNode | None":
     return None
 
 
+def enclosing_task_declaration(ctx: "Context") -> "BaseVNode | None":
+    """The nearest task declaration around the current position, or `None`. Writes inside a task body belong to
+    the task, whichever process calls it."""
+    from ..syntax_kinds import TASK_DECLARATION_KIND
+
+    for ancestor in ctx.iter_ancestors():
+        if getattr(ancestor.raw, "kind", None) == TASK_DECLARATION_KIND:
+            return ancestor
+    return None
+
+
 def enclosing_subroutine_declaration(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_kinds import FUNCTION_DECLARATION_KIND, TASK_DECLARATION_KIND
 
@@ -244,11 +255,16 @@ def driver_block_category(driver_block: "BaseVNode") -> str:
     """What owns the writes of a driver block: `tristate_continuous` (a continuous assign through a tri-state
     conditional), `continuous` (any other continuous assign), `initial`, `sequential`
     (a clocked block), `combinational` (`always_comb` or a level-sensitive `always`), `always` (any other
-    always block, such as `always_latch`, or a plain `always` with no sensitivity list) or `other`. The kind
+    always block, such as `always_latch`, or a plain `always` with no sensitivity list), `task` (a task body,
+    whose writes belong to the task) or `other`. The kind
     comes from `classify_block_kind`; a block it is silent about is `always` or `other` by its syntax kind."""
     from ..syntax_kinds import ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND, ALWAYS_LATCH_BLOCK_KIND
     from .classifiers.block_kind import classify_block_kind
 
+    from ..syntax_kinds import TASK_DECLARATION_KIND
+
+    if getattr(driver_block.raw, "kind", None) == TASK_DECLARATION_KIND:
+        return "task"
     kind = classify_block_kind(driver_block.raw)
     if kind.has_value and kind.value is not None:
         return kind.value

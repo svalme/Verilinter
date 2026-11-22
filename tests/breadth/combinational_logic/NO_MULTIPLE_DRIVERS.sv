@@ -108,3 +108,47 @@ module top(input clk, input in);
     output sig;
   endclocking
 endmodule
+
+// breadth: reports | A variable written inside a task body and by a continuous assignment is reported: a variable cannot be written both continuously and procedurally, whichever process calls the task.
+// pair: task-write-continuous-vs-procedural
+module top(input clk, input d, output logic v);
+  task automatic set_v(input logic x);
+    v = x;
+  endtask
+  always @(posedge clk) set_v(d);
+  assign v = d;
+endmodule
+
+// breadth: clean | A variable written inside a task body and by the process that calls the task is not reported: the task's writes are that process's writes.
+// pair: task-write-continuous-vs-procedural
+module top(input sel, input d, output logic v);
+  task automatic set_v(input logic x);
+    v = x;
+  endtask
+  always_comb begin
+    v = 1'b0;
+    if (sel) set_v(d);
+  end
+endmodule
+
+// breadth: clean | A variable written inside a task body that one process calls, and written directly by a clocked block, is not reported: both are procedural writes.
+module top(input clk, input d, output logic v);
+  task automatic set_v(input logic x);
+    v = x;
+  endtask
+  always @(posedge clk) set_v(d);
+  always @(negedge clk) v <= d;
+endmodule
+
+// breadth: gap | A variable written inside a task body called from one process and written directly by another process is not reported as written from two processes, because the writes of a task body are not attributed to the processes that call it.
+module top(input sel, input sel2, input d, output logic v);
+  task automatic set_v(input logic x);
+    v = x;
+  endtask
+  always_comb begin
+    if (sel) set_v(d);
+  end
+  always_comb begin
+    if (sel2) v = 1'b1;
+  end
+endmodule

@@ -61,3 +61,13 @@ module top;
     $display("%s", file_name);
   end
 endmodule
+
+// breadth: clean | A module variable written under a condition and read later inside a task body is not reported: the task keeps state between calls, so the order of the lines says nothing.
+module top(input logic clk, input logic [1:0] cmd, output logic o);
+  logic powered_up;
+  task automatic step;
+    if (cmd == 2'd1) powered_up = 1'b1;
+    if (powered_up && cmd == 2'd2) o = 1'b1;
+  endtask
+  always @(posedge clk) step();
+endmodule
