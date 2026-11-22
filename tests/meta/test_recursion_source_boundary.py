@@ -36,7 +36,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/loops.py": 2,
     "parser/_syntax_queries/package_scoping.py": 1,
     "parser/_syntax_queries/procedural/blocks.py": 3,
-    "parser/_syntax_queries/procedural/branches.py": 2,
+    "parser/_syntax_queries/procedural/branches.py": 3,
     "parser/_syntax_queries/procedural/sensitivity_and_reset.py": 1,
     "parser/_syntax_queries/procedural/temporaries.py": 4,
     "parser/_syntax_queries/real_number_conversions.py": 1,

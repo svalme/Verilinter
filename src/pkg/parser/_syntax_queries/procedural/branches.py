@@ -1,7 +1,7 @@
 """Assignments inside a procedural block and the branch each one sits in: which statement owns it, and whether two branches can both run."""
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from ...visited_once import VisitedOnce
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
 from ...preorder import preorder
@@ -26,6 +26,44 @@ def iter_assignment_nodes(node: SyntaxNode) -> Iterator[SyntaxNode]:
     for current in preorder(node, _same_block_children):
         if is_assignment_expression(current):
             yield current
+
+
+class SubtreeAssignmentTargets:
+    """The names assigned under a statement, answered for every statement of one analysis from one pass over the
+    first statement asked about. Asking `iter_assignment_nodes` at each level of a chain of nested conditionals
+    rescans every subtree, so `n` levels cost `n` squared; here each node is visited once. `own_targets(node)` is the
+    set of names `node` itself assigns (empty for a node that is not an assignment). The record holds each node it
+    has answered for, so a node's address stays its key."""
+
+    def __init__(self, own_targets: Callable[[SyntaxNode], frozenset[str]]) -> None:
+        self._own_targets = own_targets
+        self._by_node: dict[int, tuple[object, frozenset[str]]] = {}
+
+    def of(self, statement: SyntaxNode) -> frozenset[str]:
+        known = self._by_node.get(id(statement))
+        if known is None:
+            self._record_subtree(statement)
+            known = self._by_node[id(statement)]
+        return known[1]
+
+    def _record_subtree(self, root: SyntaxNode) -> None:
+        visiting = VisitedOnce()
+        stack: list[tuple[object, list[object] | None]] = [(root, None)]
+        while stack:
+            node, children = stack.pop()
+            if children is not None:
+                names = self._own_targets(node)
+                for child in children:
+                    below = self._by_node.get(id(child))
+                    if below is not None and below[1]:
+                        names = names | below[1]
+                self._by_node[id(node)] = (node, names)
+                continue
+            if id(node) in self._by_node or not visiting.first_time(node):
+                continue
+            children = _same_block_children(node)
+            stack.append((node, children))
+            stack.extend((child, None) for child in reversed(children))
 
 
 def _enclosing_statement_parent(node: object) -> object:

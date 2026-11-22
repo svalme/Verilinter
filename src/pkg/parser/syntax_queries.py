@@ -96,6 +96,7 @@ from ._syntax_queries.procedural.branches import (
     is_mutually_exclusive_branch_pair,
     iter_assignment_nodes,
     procedural_block_assignment_triggers,
+    SubtreeAssignmentTargets,
 )
 from ._syntax_queries.procedural.blocks import (
     block_declares_names,
@@ -628,6 +629,7 @@ __all__ = [
     "is_within_async_reset_conditional",
     "is_xz_equality_comparison",
     "iter_assignment_nodes",
+    "SubtreeAssignmentTargets",
     "block_declares_names",
     "is_block_local_temporary",
     "unconditional_assignment_targets",

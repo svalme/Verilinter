@@ -110,6 +110,24 @@ def _generate_read_before_write_chain(depth: int) -> str:
     )
 
 
+def _generate_nested_if_in_always_comb(depth: int) -> str:
+    opens = "".join(f"    if (c_i == 8'd{i % 200}) begin\n" for i in range(depth))
+    closes = "    end\n" * depth
+    return (
+        f"{HEADER}module m (\n"
+        f"  input wire [7:0] c_i,\n"
+        f"  output logic [7:0] q_o\n"
+        f");\n"
+        f"  always_comb begin\n"
+        f"    q_o = 8'd0;\n"
+        f"{opens}"
+        f"      q_o = 8'd1;\n"
+        f"{closes}"
+        f"  end\n"
+        f"endmodule\n"
+    )
+
+
 @pytest.mark.parametrize(
     ("depth", "budget_s"),
     [
@@ -135,15 +153,16 @@ def test_clocked_reset_chain_depth_findings(tmp_path: Path, depth: int, budget_s
     ("depth", "budget_s"),
     [
         (10, 2),
-        pytest.param(65, 33, marks=pytest.mark.slow, id="depth_65"),
-        pytest.param(130, 150, marks=pytest.mark.slow, id="depth_130"),
+        pytest.param(65, 14, marks=pytest.mark.slow, id="depth_65"),
+        pytest.param(130, 40, marks=pytest.mark.slow, id="depth_130"),
     ],
     ids=["depth_10", "depth_65", "depth_130"],
 )
 def test_branch_signature_depth_findings(tmp_path: Path, depth: int, budget_s: int) -> None:
     """Row 11: Deeply nested if / else statements extract branch signatures up to depth 130.
 
-    Quadratic scaling in branch path extraction causes depths past 130 to exceed 60s.
+    The cost is still quadratic (each identifier looks up its enclosing statements); the latch rule no longer
+    adds to it, so depth 130 takes about 8 seconds.
     Expected findings at depth 10: {"DEEPLY_NESTED_BLOCK": 2}.
     Findings at all depths equal depth 10 findings.
     """
@@ -191,5 +210,28 @@ def test_read_before_write_depth_findings(tmp_path: Path, depth: int, budget_s: 
     Findings at all depths equal depth 10 findings.
     """
     counts, truncations = _codes_and_truncations(tmp_path, _generate_read_before_write_chain(depth), budget_s)
+    assert counts == {"DEEPLY_NESTED_BLOCK": 1}
+    assert truncations == []
+
+
+@pytest.mark.parametrize(
+    ("depth", "budget_s"),
+    [
+        (10, 2),
+        (40, 6),
+        pytest.param(100, 14, marks=pytest.mark.slow, id="depth_100"),
+        pytest.param(300, 60, marks=pytest.mark.slow, id="depth_300"),
+    ],
+    ids=["depth_10", "depth_40", "depth_100", "depth_300"],
+)
+def test_latch_analysis_nested_conditionals_depth_findings(tmp_path: Path, depth: int, budget_s: int) -> None:
+    """Nested conditionals in an `always_comb` that assigns a default first: legal, no latch at any depth.
+
+    The latch rule asks which names each nested statement assigns; it answers every level from one pass over the
+    block, so its cost grows with the block, not with depth times the block (100 levels took 6 seconds with the
+    rule rescanning each subtree, 2.5 seconds after). The rest of the cost is per-identifier lookups of the
+    enclosing statements. Expected findings at depth 10: {"DEEPLY_NESTED_BLOCK": 1}.
+    """
+    counts, truncations = _codes_and_truncations(tmp_path, _generate_nested_if_in_always_comb(depth), budget_s)
     assert counts == {"DEEPLY_NESTED_BLOCK": 1}
     assert truncations == []

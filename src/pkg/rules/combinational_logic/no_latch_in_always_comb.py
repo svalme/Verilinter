@@ -15,8 +15,9 @@ from ...parser.syntax import (
     is_block_statement,
     is_case_statement,
     is_conditional_statement,
-    iter_assignment_nodes,
+    is_assignment_expression,
     is_block_local_temporary,
+    SubtreeAssignmentTargets,
     iter_statement_nodes,
     procedural_block_statement,
     unconditional_assignment_targets,
@@ -47,26 +48,32 @@ def _is_for_loop_header_assignment(assignment: object) -> bool:
     return False
 
 
-def _conditional_assignment_targets(statement: SyntaxNode) -> set[str]:
-    names: set[str] = set()
-    for assignment in iter_assignment_nodes(statement):
-        if _is_for_loop_header_assignment(assignment):
-            continue
-        names.update(assignment_target_names(assignment))
-    return names
+def _own_assignment_targets(node: object) -> frozenset[str]:
+    if not is_assignment_expression(node) or _is_for_loop_header_assignment(node):
+        return frozenset()
+    return frozenset(assignment_target_names(node))
+
+
+def _conditional_assignment_targets(statement: SyntaxNode, index: SubtreeAssignmentTargets | None = None) -> frozenset[str]:
+    """The names assigned anywhere under `statement`, except the loop variable of a `for` header."""
+    return (index or SubtreeAssignmentTargets(_own_assignment_targets)).of(statement)
 
 
 @iterative(default=(False, set()))
-def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -> tuple[bool, set[str]]:
+def _analyze_statement_latch(
+    statement: SyntaxNode, assigned_before: set[str], index: SubtreeAssignmentTargets | None = None
+) -> tuple[bool, set[str]]:
     """Analyzes a statement or block for latch inference in combinational logic.
 
-    Returns (has_latch, always_assigned_by_statement).
+    Returns (has_latch, always_assigned_by_statement). `index` answers which names a statement assigns anywhere
+    under it, once for the whole analysis.
     """
+    index = index or SubtreeAssignmentTargets(_own_assignment_targets)
     if is_block_statement(statement):
         current_assigned = set(assigned_before)
         block_always: set[str] = set()
         for child in iter_statement_nodes(statement):
-            has_latch, child_always = (yield _analyze_statement_latch.descend(child, current_assigned))
+            has_latch, child_always = (yield _analyze_statement_latch.descend(child, current_assigned, index))
             if has_latch:
                 return True, set()
             current_assigned.update(child_always)
@@ -79,25 +86,25 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
         if not has_else:
             if body is None:
                 return False, set()
-            targets = _conditional_assignment_targets(body)
+            targets = _conditional_assignment_targets(body, index)
             if any(name not in assigned_before for name in targets):
                 return True, set()
-            has_latch, _ = (yield _analyze_statement_latch.descend(body, assigned_before))
+            has_latch, _ = (yield _analyze_statement_latch.descend(body, assigned_before, index))
             return has_latch, set()
 
         else_body = conditional_statement_else_body(statement)
         if body is None or else_body is None:
             return False, set()
 
-        has_latch_then, always_then = (yield _analyze_statement_latch.descend(body, assigned_before))
+        has_latch_then, always_then = (yield _analyze_statement_latch.descend(body, assigned_before, index))
         if has_latch_then:
             return True, set()
-        has_latch_else, always_else = (yield _analyze_statement_latch.descend(else_body, assigned_before))
+        has_latch_else, always_else = (yield _analyze_statement_latch.descend(else_body, assigned_before, index))
         if has_latch_else:
             return True, set()
 
-        targets_then = _conditional_assignment_targets(body)
-        targets_else = _conditional_assignment_targets(else_body)
+        targets_then = _conditional_assignment_targets(body, index)
+        targets_else = _conditional_assignment_targets(else_body, index)
 
         # A target assigned in one branch but omitted in the other, and not assigned before, infers a latch
         asymmetric = (targets_then ^ targets_else) - assigned_before
@@ -113,10 +120,10 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
             for it in items:
                 clause = case_item_clause(it)
                 if clause is not None:
-                    targets = _conditional_assignment_targets(clause)
+                    targets = _conditional_assignment_targets(clause, index)
                     if any(name not in assigned_before for name in targets):
                         return True, set()
-                    has_latch, _ = (yield _analyze_statement_latch.descend(clause, assigned_before))
+                    has_latch, _ = (yield _analyze_statement_latch.descend(clause, assigned_before, index))
                     if has_latch:
                         return True, set()
             return False, set()
@@ -127,15 +134,15 @@ def _analyze_statement_latch(statement: SyntaxNode, assigned_before: set[str]) -
             clause = case_item_clause(it)
             if clause is None:
                 continue
-            has_latch, always = (yield _analyze_statement_latch.descend(clause, assigned_before))
+            has_latch, always = (yield _analyze_statement_latch.descend(clause, assigned_before, index))
             if has_latch:
                 return True, set()
             item_always.append(always)
-            item_targets_list.append(_conditional_assignment_targets(clause))
+            item_targets_list.append(_conditional_assignment_targets(clause, index))
 
         if item_targets_list:
-            all_targets = set.union(*item_targets_list)
-            common_targets = set.intersection(*item_targets_list)
+            all_targets = frozenset().union(*item_targets_list)
+            common_targets = frozenset.intersection(*item_targets_list)
             if any(name not in assigned_before for name in (all_targets - common_targets)):
                 return True, set()
             always_all = set.intersection(*item_always) if item_always else set()
