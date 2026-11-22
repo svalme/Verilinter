@@ -408,7 +408,8 @@ module case_on_the_reset_signal (
   end
 endmodule
 
-// breadth: gap | A block whose only statement assigns through a conditional expression on the reset signal is not recognized as stating a reset, so its mix with a synchronous-reset block is missed.
+// breadth: reports | An asynchronous block whose only statement assigns through a conditional expression on the reset signal states that reset, so its mix with a synchronous-reset block is reported.
+// pair: ternary_on_the_reset_signal | stated/silent
 module ternary_on_the_reset_signal (
     input  logic clk,
     input  logic rst_n,
@@ -424,6 +425,65 @@ module ternary_on_the_reset_signal (
   always_ff @(posedge clk) begin
     if (!rst_n) q2 <= 1'b0;
     else        q2 <= d2;
+  end
+endmodule
+
+// breadth: reports | A synchronous block whose only statement assigns through a conditional expression on a signal the module uses as an asynchronous reset states a synchronous reset, so the mix is reported.
+module ternary_sync_reset_beside_async_if (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) q1 <= 1'b0;
+    else        q1 <= d1;
+  end
+
+  always_ff @(posedge clk) begin
+    q2 <= rst_n ? d2 : 1'b0;
+  end
+endmodule
+
+// breadth: clean | A conditional expression on an enable that the module does not use as an asynchronous reset states no reset, so the block is not counted.
+// pair: ternary_on_the_reset_signal | stated/silent
+module ternary_on_an_enable (
+    input  logic clk,
+    input  logic rst_n,
+    input  logic en,
+    input  logic d1,
+    input  logic d2,
+    output logic q1,
+    output logic q2
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) q1 <= 1'b0;
+    else        q1 <= d1;
+  end
+
+  always_ff @(posedge clk) begin
+    q2 <= en ? d2 : q2;
+  end
+endmodule
+
+// breadth: clean | A conditional expression inside a larger right-hand side is not the block's reset condition, so the block is not counted.
+module ternary_inside_a_larger_expression (
+    input  logic       clk,
+    input  logic       rst_n,
+    input  logic [1:0] d1,
+    input  logic [1:0] d2,
+    output logic [1:0] q1,
+    output logic [1:0] q2
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) q1 <= 2'b00;
+    else        q1 <= d1;
+  end
+
+  always_ff @(posedge clk) begin
+    q2 <= d2 + (rst_n ? 2'd1 : 2'd0);
   end
 endmodule
 

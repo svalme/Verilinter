@@ -11,6 +11,7 @@ from ...syntax_kinds import (
     EVENT_CONTROL_OR_EXPRESSION_KINDS,
     EXPRESSION_STATEMENT_KIND,
     INVOCATION_EXPRESSION_KIND,
+    SIMPLE_ASSIGNMENT_KINDS,
     TIMING_CONTROL_STATEMENT_KIND,
 )
 from ...preorder import preorder
@@ -21,6 +22,7 @@ from ...types import (
     SignalEventExpressionNode,
     SyntaxNode,
 )
+from ..expressions.operand_shapes import unwrap_parentheses
 from ..shared import identifier_name
 from .blocks import iter_identifier_nodes, iter_identifier_reads, qualified_reference_paths, reference_path
 
@@ -201,42 +203,51 @@ def procedural_block_edge_events(raw: object) -> list[tuple[str, str]]:
     return events
 
 
-def procedural_block_top_level_reset_names(raw: object) -> set[str]:
-    """Return the set of signal names tested in the top-level `if` (and chained
-    `else if`) condition predicates of procedural block `raw`.
-    """
-    from ...syntax_queries import is_block_statement, is_conditional_statement
-
-    if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
-        return set()
+def _first_statement(raw: object) -> object:
+    """The first statement of procedural block `raw`'s body, past its timing control and any leading declarations."""
+    from ...syntax_queries import is_block_statement
 
     timing_statement = getattr(raw, "statement", None)
     if getattr(timing_statement, "kind", None) == TIMING_CONTROL_STATEMENT_KIND:
         stmt = getattr(timing_statement, "statement", None)
     else:
         stmt = timing_statement
+    if not is_block_statement(stmt):
+        return stmt
+    for item in getattr(stmt, "items", None) or ():
+        if getattr(item, "kind", None) not in BLOCK_ITEM_SKIP_KINDS:
+            return item
+    return None
 
-    first_stmt = None
-    if is_block_statement(stmt):
-        items = getattr(stmt, "items", None)
-        if items:
-            for it in items:
-                if getattr(it, "kind", None) in BLOCK_ITEM_SKIP_KINDS:
-                    continue
-                first_stmt = it
-                break
-    else:
-        first_stmt = stmt
 
-    reset_names: set[str] = set()
+def procedural_block_reset_predicates(raw: object) -> list[SyntaxNode]:
+    """The predicates through which procedural block `raw` states a reset, in source order.
+
+    A reset is stated by the condition of the block's first statement: each condition of a top-level `if` (and
+    chained `else if`), or the condition of a conditional expression that is the whole right-hand side of a
+    first-statement assignment (`q <= rst ? 1'b0 : d;`). A condition that follows another statement, sits in
+    a `case`, or sits inside a larger expression (`q <= d + (rst ? 1 : 0)`) states none."""
+    from ...syntax_queries import is_conditional_statement
+
+    if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
+        return []
+
+    first_stmt = _first_statement(raw)
+    predicates: list[SyntaxNode] = []
+    if getattr(first_stmt, "kind", None) == EXPRESSION_STATEMENT_KIND:
+        assignment = getattr(first_stmt, "expr", None)
+        if getattr(assignment, "kind", None) in SIMPLE_ASSIGNMENT_KINDS:
+            predicate = getattr(unwrap_parentheses(getattr(assignment, "right", None)), "predicate", None)
+            if isinstance(predicate, SyntaxNode):
+                predicates.append(predicate)
+        return predicates
+
     curr = first_stmt
     seen = VisitedOnce()
     while is_conditional_statement(curr) and seen.first_time(curr):
         pred = getattr(curr, "predicate", None)
         if isinstance(pred, SyntaxNode):
-            for name, _ in iter_identifier_nodes(pred):
-                reset_names.add(name)
-            reset_names.update(qualified_reference_paths(pred))
+            predicates.append(pred)
         else_clause = getattr(curr, "elseClause", None)
         if else_clause is None:
             break
@@ -245,7 +256,17 @@ def procedural_block_top_level_reset_names(raw: object) -> set[str]:
             curr = clause_stmt
         else:
             break
+    return predicates
 
+
+def procedural_block_top_level_reset_names(raw: object) -> set[str]:
+    """Return the set of signal names tested in the reset predicates of procedural block `raw`
+    (`procedural_block_reset_predicates`)."""
+    reset_names: set[str] = set()
+    for pred in procedural_block_reset_predicates(raw):
+        for name, _ in iter_identifier_nodes(pred):
+            reset_names.add(name)
+        reset_names.update(qualified_reference_paths(pred))
     return reset_names
 
 
@@ -328,9 +349,7 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
         enclosing_procedural_block,
         identifier_is_assignment_lhs,
         identifier_name,
-        is_block_statement,
         is_concurrent_assertion_node,
-        is_conditional_statement,
         is_identifier_name_node,
         is_immediate_assertion_node,
         system_task_name,
@@ -376,41 +395,11 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
             if sys_name.startswith(("$display", "$monitor", "$strobe", "$write", "$info", "$warning", "$error", "$fatal")):
                 return False
 
-    # 5. Not flagged if in the predicate expression of a top-level async reset conditional
+    # 5. Not flagged if in a predicate through which the block states its reset
     block = enclosing_procedural_block(ctx)
     if block is not None:
-        timing_statement = getattr(block.raw, "statement", None)
-        if getattr(timing_statement, "kind", None) == TIMING_CONTROL_STATEMENT_KIND:
-            inner_stmt = getattr(timing_statement, "statement", None)
-        else:
-            inner_stmt = timing_statement
-
-        first_stmt = None
-        if is_block_statement(inner_stmt):
-            items = getattr(inner_stmt, "items", None)
-            if items:
-                for it in items:
-                    if getattr(it, "kind", None) in BLOCK_ITEM_SKIP_KINDS:
-                        continue
-                    first_stmt = it
-                    break
-        else:
-            first_stmt = inner_stmt
-
-        curr = first_stmt
-        seen = VisitedOnce()
-        while is_conditional_statement(curr) and seen.first_time(curr):
-            pred = getattr(curr, "predicate", None)
-            if pred is not None and contains_descendant(pred, vnode.raw):
-                return False
-            else_clause = getattr(curr, "elseClause", None)
-            if else_clause is None:
-                break
-            clause_stmt = getattr(else_clause, "clause", None)
-            if is_conditional_statement(clause_stmt):
-                curr = clause_stmt
-            else:
-                break
+        if any(contains_descendant(pred, vnode.raw) for pred in procedural_block_reset_predicates(block.raw)):
+            return False
 
     return True
 

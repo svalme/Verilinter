@@ -85,3 +85,19 @@ def test_a_reset_that_is_an_interface_member_is_stated_with_its_whole_path() -> 
     assert result.status is Statedness.STATED
     assert result.value == "async"
     assert result.evidence == {"bus.rst_n"}
+
+
+def test_conditional_expression_that_is_the_whole_first_assignment_states_the_reset() -> None:
+    sync = _classify("always @(posedge clk) q <= (rst_n) ? d : 1'b0;")
+    async_ = _classify("always @(posedge clk or negedge rst_n) q <= ~rst_n ? 1'b0 : d;")
+
+    assert (sync.value, sync.evidence) == ("sync", {"rst_n"})
+    assert (async_.value, async_.evidence) == ("async", {"rst_n"})
+
+
+def test_conditional_expression_that_is_not_the_whole_first_assignment_states_no_reset() -> None:
+    inside_larger = _classify("always @(posedge clk) q <= d + (rst_n ? 1 : 0);")
+    after_another_statement = _classify("always @(posedge clk) begin q <= d; q <= rst_n ? 1'b0 : d; end")
+
+    assert inside_larger.status is Statedness.SILENT
+    assert after_another_statement.status is Statedness.SILENT

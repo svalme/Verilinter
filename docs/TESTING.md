@@ -140,7 +140,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_SEQUENCE_DECLARATION` | `assertions_and_verification` | 3 | 4 | 0 | 0 | 1 |
 | `ASYNC_RESET_AS_DATA` | `clock_and_reset` | 6 | 6 | 0 | 0 | 4 |
 | `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
-| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 6 | 11 | 4 | 0 | 6 |
+| `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 8 | 13 | 3 | 0 | 7 |
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 4 | 4 | 0 | 0 | 3 |
 | `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
@@ -298,7 +298,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 
 | Pair category | Pairs | Rules |
 |---|---|---|
-| `stated/silent` | 5 | 2 |
+| `stated/silent` | 6 | 2 |
 | `header/body` | 2 | 1 |
 | `wrapped/bare` | 0 | 0 |
 | `assign/compare` | 0 | 0 |
