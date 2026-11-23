@@ -4,7 +4,7 @@ from typing import Any
 
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
-from ...semantic.driver_resolver import DriverResolver
+from ...resolvers.driver_resolver import DriverResolver
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.base_vnode import Location
 from ..symbol_rule_runner import symbol_rule_runner

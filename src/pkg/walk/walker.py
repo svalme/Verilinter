@@ -7,6 +7,7 @@ from .context import Context
 from ..vnodes.register_vnodes import *
 from ..vnodes.base_vnode import BaseVNode
 from ..vnodes.vnode_factory import vnode_factory as default_vnode_factory
+from ..resolvers.hierarchical_resolver import resolve_hierarchical_uses
 from ..semantic.symbol_table import SymbolTable
 from ..parser.types import RawNode, SyntaxTree
 
@@ -62,4 +63,4 @@ class Walker:
                 active.discard(nid)
             else:
                 enter(child, node_ctx)
-        symbol_table.resolve_hierarchical_uses()
+        resolve_hierarchical_uses(symbol_table)

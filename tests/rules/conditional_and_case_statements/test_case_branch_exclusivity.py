@@ -12,7 +12,7 @@ from src.pkg.parser.types import SyntaxNode, SyntaxTree
 from src.pkg.rules.combinational_logic.no_multiple_drivers import NoMultipleDriversRule
 from src.pkg.rules.connectivity_and_hierarchy.drivers.instance_output_driver_conflict import InstanceOutputDriverConflictRule
 from src.pkg.rules.connectivity_and_hierarchy.drivers.multiple_instance_driver_conflict import MultipleInstanceDriverConflictRule
-from src.pkg.semantic.instance_effects import apply_instance_port_effects
+from src.pkg.resolvers.instance_effects import apply_instance_port_effects
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch

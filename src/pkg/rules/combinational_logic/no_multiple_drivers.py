@@ -3,7 +3,7 @@ from typing import Any
 from ..base_symbol_rule import BaseSymbolRule
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ...semantic.driver_kind import DriverKind
-from ...semantic.driver_resolver import DriverResolver, is_clocking_driver_id
+from ...resolvers.driver_resolver import DriverResolver, is_clocking_driver_id
 from ...semantic.write_region import regions_may_overlap
 from ...semantic.symbol import UseEvent
 from ...semantic.symbol_table import SymbolTable

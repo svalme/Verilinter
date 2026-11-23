@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from .models import InstanceRecord, PortConnection
+from ..semantic.models import InstanceRecord, PortConnection
 from .module_resolver import ModuleResolver, PortList
-from .scope import Scope
-from .symbol import Symbol
-from .symbol_table import SymbolTable
-from .write_region import WriteRegion
+from ..semantic.scope import Scope
+from ..semantic.symbol import Symbol
+from ..semantic.symbol_table import SymbolTable
+from ..semantic.write_region import WriteRegion
 
 _DRIVING = ("output", "inout")
 

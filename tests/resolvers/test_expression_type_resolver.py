@@ -8,9 +8,9 @@ from src.pkg.parser.file_width_record import WidthInputs, file_width_record
 from src.pkg.parser.parse import parse_file
 from src.pkg.parser.type_origin import TypeOrigin
 from src.pkg.semantic.expr_type import WidthDetermination
-from src.pkg.semantic.expression_type_resolver import ExpressionTypeResolver, TypedExpression, expression_type_resolver_of
+from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver, TypedExpression, expression_type_resolver_of
 from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.semantic.width_source_resolver import WidthSource
+from src.pkg.resolvers.width_source_resolver import WidthSource
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker

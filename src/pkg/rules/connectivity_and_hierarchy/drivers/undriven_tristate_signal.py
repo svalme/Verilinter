@@ -3,7 +3,7 @@ from typing import Any
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import signal_names_connected_to_instances
 from ....semantic.driver_kind import DriverKind
-from ....semantic.driver_resolver import DriverResolver
+from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.symbol_table import SymbolTable
 from ....semantic.symbol_kind import SymbolKind
 from ...symbol_rule_runner import symbol_rule_runner

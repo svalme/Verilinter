@@ -5,12 +5,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..vnodes.base_vnode import Location
-from .driver_kind import DriverKind
+from ..semantic.driver_kind import DriverKind
 from .instance_effects import is_instance_driver_id
-from .symbol import Symbol, UseEvent
+from ..semantic.symbol import Symbol, UseEvent
 
 if TYPE_CHECKING:
-    from .symbol_table import SymbolTable
+    from ..semantic.symbol_table import SymbolTable
 
 
 CLOCKING_DRIVER_PREFIX = "clocking:"

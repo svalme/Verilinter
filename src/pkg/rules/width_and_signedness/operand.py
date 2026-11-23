@@ -19,7 +19,7 @@ from ...parser.syntax import (
     unwrap_parentheses,
 )
 from ...parser.type_origin import TypeOrigin
-from ...semantic.expression_type_resolver import expression_type_resolver_of
+from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ..name_lookup import named_symbol
 
 

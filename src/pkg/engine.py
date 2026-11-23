@@ -17,7 +17,7 @@ from .rules.register_rules import *
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from .rules.rule_selection import RuleSelection
 from .semantic.scope import Scope
-from .semantic.connection_records import resolve_connections
+from .resolvers.connection_records import resolve_connections
 from .semantic.symbol_serialization import symbol_from_dict
 from .semantic.symbol_table import SymbolTable
 from .handlers.register_handlers import *

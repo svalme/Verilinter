@@ -3,7 +3,7 @@ import pytest
 
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch
-from src.pkg.semantic.instance_effects import apply_instance_port_effects
+from src.pkg.resolvers.instance_effects import apply_instance_port_effects
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.walker import Walker
 from src.pkg.handlers.register_handlers import *

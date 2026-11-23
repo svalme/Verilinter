@@ -6,7 +6,6 @@ from collections.abc import Callable, Sequence
 from ..vnodes.base_vnode import Location
 from ..classifiers.classification import Classification
 from .driver_kind import DriverKind
-from .hierarchical_resolver import HierarchicalNameResolver
 from .models.instance_record import InstanceRecord
 from .package_resolver import PackageResolver
 from .resolution import UnresolvedReference
@@ -158,19 +157,8 @@ class SymbolTable:
         """Queue a read/write of `member` reached through the path `segments` written in `scope`.
 
         The path may name a block, instance, interface or module declared later in the file, so the use is
-        applied by `resolve_hierarchical_uses` once the whole file has been walked."""
+        applied by `resolve_hierarchical_uses` (`hierarchical_resolver.py`) once the whole file has been walked."""
         self.pending_hierarchical_uses.append((scope, segments, member, location, use_kwargs))
-
-    def resolve_hierarchical_uses(self) -> None:
-        """Attach queued hierarchical uses to the symbols they name; a path that does not lead to a
-        symbol in the walked files is dropped."""
-        pending, self.pending_hierarchical_uses = self.pending_hierarchical_uses, []
-        resolver = HierarchicalNameResolver(self)
-        for scope, segments, member, location, use_kwargs in pending:
-            target = resolver.resolve(scope, segments, member)
-            if target is not None:
-                target.scope.has_visible_interface_users = True
-                target.symbol.add_use(location, **use_kwargs)  # type: ignore[arg-type]
 
     def lookup_module(self, name: str) -> Scope | None:
         """Return the first scope for a named module, or None if not yet seen."""

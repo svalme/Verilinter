@@ -7,11 +7,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from .models import InstanceRecord, ParameterOverride
+from ..semantic.models import InstanceRecord, ParameterOverride
 from .module_resolver import ModuleResolver
-from .symbol import Symbol
-from .symbol_kind import SymbolKind
-from .symbol_table import SymbolTable
+from ..semantic.symbol import Symbol
+from ..semantic.symbol_kind import SymbolKind
+from ..semantic.symbol_table import SymbolTable
 
 
 def named_parameter_overrides(instantiation: InstanceRecord | dict[str, object]) -> list[ParameterOverride | dict[str, object]]:

@@ -8,7 +8,7 @@ from ...parser.syntax import (
 from ...parser.types import BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ...semantic.expression_type_resolver import expression_type_resolver_of
+from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ..rule_runner import rule_runner
 from .operand import target_width
 

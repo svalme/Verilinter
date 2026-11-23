@@ -21,7 +21,7 @@ from ...parser.types import (
     SyntaxNode,
 )
 from ...semantic.expr_type import ExprType, WidthDetermination
-from ...semantic.expression_type_resolver import expression_type_resolver_of
+from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol

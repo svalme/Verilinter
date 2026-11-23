@@ -7,8 +7,8 @@ given with certainty, so a caller reports nothing rather than guessing."""
 from __future__ import annotations
 
 from .driver_resolver import write_events
-from .symbol import Symbol
-from .write_region import INDEX, NEVER, RANGE, SPAN
+from ..semantic.symbol import Symbol
+from ..semantic.write_region import INDEX, NEVER, RANGE, SPAN
 
 Interval = tuple[int, int]
 

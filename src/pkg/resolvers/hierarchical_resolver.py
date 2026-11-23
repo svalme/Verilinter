@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 from ..parser.syntax import ROOT_PATH_SEGMENT
 from ..parser.visited_once import VisitedOnce
 from .module_resolver import ModuleResolver
-from .scope import Scope
-from .scope_kinds import ScopeKind
-from .symbol import Symbol
+from ..semantic.scope import Scope
+from ..semantic.scope_kinds import ScopeKind
+from ..semantic.symbol import Symbol
 
 if TYPE_CHECKING:
-    from .symbol_table import SymbolTable
+    from ..semantic.symbol_table import SymbolTable
 
 _NAMED_BLOCK_KINDS = frozenset({ScopeKind.GENERATE_BLOCK, ScopeKind.BLOCK})
 
@@ -98,3 +98,15 @@ class HierarchicalNameResolver:
                     unlabelled_loops.append(child)
             pending.extend(reversed(unlabelled_loops))
         return None
+
+
+def resolve_hierarchical_uses(symbol_table: SymbolTable) -> None:
+    """Attach the hierarchical uses queued on `symbol_table` to the symbols they name; a path that does not lead
+    to a symbol in the walked files is dropped. The queue is emptied."""
+    pending, symbol_table.pending_hierarchical_uses = symbol_table.pending_hierarchical_uses, []
+    resolver = HierarchicalNameResolver(symbol_table)
+    for scope, segments, member, location, use_kwargs in pending:
+        target = resolver.resolve(scope, segments, member)
+        if target is not None:
+            target.scope.has_visible_interface_users = True
+            target.symbol.add_use(location, **use_kwargs)  # type: ignore[arg-type]

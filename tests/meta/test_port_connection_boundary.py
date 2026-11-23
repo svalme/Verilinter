@@ -1,6 +1,6 @@
 """Meta-test keeping the reading of an instance's port connections in a known set of files.
 
-What an instance connects to each port of its child module is built once, by `semantic/connection_records.py`
+What an instance connects to each port of its child module is built once, by `resolvers/connection_records.py`
 (a `ConnectionRecord` per port). A rule reads those records, or the helpers in `rules/connection_analysis.py`
 that wrap them; it does not pair ports with connections itself. A file that starts reading the raw
 `connections` list or the port-pairing helpers has to be added here, which is the moment to ask whether the
@@ -21,9 +21,9 @@ PAIRING_NAMES = {"module_ports_for", "specialized_port_symbol", "bound_port_pair
 
 CONNECTION_READERS = {
     "pkg/semantic/models/instance_record.py": "defines the record and its stored form",
-    "pkg/semantic/connection_records.py": "builds a ConnectionRecord per port",
-    "pkg/semantic/instance_ports.py": "child ports and parameter scope, used by the builder",
-    "pkg/semantic/instance_effects.py": "reads each connection to decide which signals an output drives",
+    "pkg/resolvers/connection_records.py": "builds a ConnectionRecord per port",
+    "pkg/resolvers/instance_ports.py": "child ports and parameter scope, used by the builder",
+    "pkg/resolvers/instance_effects.py": "reads each connection to decide which signals an output drives",
     "pkg/rules/connection_analysis.py": "the rule-facing helpers over the records and the connection list",
     "pkg/output.py": "the connection report lists the connection list as written",
     "pkg/store/history.py": "records each instance's connections in the run history",

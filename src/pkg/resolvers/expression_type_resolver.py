@@ -32,8 +32,8 @@ from ..parser.syntax import (
 )
 from ..parser.iterative_recursion import iterative
 from ..parser.type_origin import TypeOrigin
-from .expr_type import ExprType, WidthDetermination
-from .scope import width_record_of
+from ..semantic.expr_type import ExprType, WidthDetermination
+from ..semantic.scope import width_record_of
 from .width_source_resolver import Estimator, ResolvedWidth, WidthSourceResolver, WidthSource
 
 

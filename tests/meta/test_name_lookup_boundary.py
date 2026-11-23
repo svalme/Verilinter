@@ -52,11 +52,11 @@ LOOKUP_FILES: dict[str, Entry] = {
     # semantic: the tables, scopes and resolver classes
     "pkg/semantic/scope.py": _e("semantic", "lookup lookup_hierarchical lookup_package_member", "defines the single-scope lookup, the one name lookup and the package member lookup"),
     "pkg/semantic/symbol_table.py": _e("semantic", "lookup lookup_from_scope lookup_global lookup_hierarchical lookup_module lookup_package lookup_qualified", "defines the table-level lookups; resolves queued interface member uses"),
-    "pkg/semantic/hierarchical_resolver.py": _e("semantic", "lookup lookup_hierarchical", "the one resolver for hierarchical paths: first segment, block and instance steps, the member"),
-    "pkg/semantic/module_resolver.py": _e("semantic", "lookup_module", "the one resolver for a module an instance names: its scope, ports and parameters"),
+    "pkg/resolvers/hierarchical_resolver.py": _e("resolvers", "lookup lookup_hierarchical", "the one resolver for hierarchical paths: first segment, block and instance steps, the member"),
+    "pkg/resolvers/module_resolver.py": _e("resolvers", "lookup_module", "the one resolver for a module an instance names: its scope, ports and parameters"),
     "pkg/semantic/package_resolver.py": _e("semantic", "lookup", "the one resolver for a package: its scopes, a member name and a subroutine"),
-    "pkg/semantic/connection_records.py": _e("semantic", "lookup_hierarchical", "the signal a connection names, in the instantiating module"),
-    "pkg/semantic/instance_effects.py": _e("semantic", "lookup_hierarchical", "the child module and the signals a port connection names, to mark instance-driven signals"),
+    "pkg/resolvers/connection_records.py": _e("resolvers", "lookup_hierarchical", "the signal a connection names, in the instantiating module"),
+    "pkg/resolvers/instance_effects.py": _e("resolvers", "lookup_hierarchical", "the child module and the signals a port connection names, to mark instance-driven signals"),
     # handlers: the walk
     "pkg/handlers/identifier_name/symbol_resolver.py": _e("handlers", "lookup_hierarchical lookup_package_member", "resolves every identifier occurrence and answers `symbol_named` for the other handlers", "resolver"),
     # parser_queries: syntax query helpers

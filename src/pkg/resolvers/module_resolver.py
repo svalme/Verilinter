@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .scope import Scope
-from .symbol import Symbol
-from .symbol_kind import SymbolKind
+from ..semantic.scope import Scope
+from ..semantic.symbol import Symbol
+from ..semantic.symbol_kind import SymbolKind
 
 if TYPE_CHECKING:
-    from .symbol_table import SymbolTable
+    from ..semantic.symbol_table import SymbolTable
 
 PortList = list[tuple[str, str | None]]
 

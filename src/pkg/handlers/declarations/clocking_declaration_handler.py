@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ...parser.syntax import clocking_declaration_event, clocking_declaration_signals
 from ...parser.types import ClockingDeclarationNode
-from ...semantic.driver_resolver import clocking_driver_id
+from ...resolvers.driver_resolver import clocking_driver_id
 from ...semantic.symbol import Symbol
 from ...semantic.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable

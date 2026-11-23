@@ -4,7 +4,7 @@ from __future__ import annotations
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.semantic.driver_kind import DriverKind
-from src.pkg.semantic.driver_resolver import DriverResolver
+from src.pkg.resolvers.driver_resolver import DriverResolver
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch

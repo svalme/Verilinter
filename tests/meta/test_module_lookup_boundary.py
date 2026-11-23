@@ -1,7 +1,7 @@
 """Meta-test keeping the lookup of a module an instance names in one place.
 
 Which module a name refers to, its ports (from a walked file or the cross-file port registry) and its
-parameters are answered by `semantic/module_resolver.py`. A file that calls `lookup_module` or reads the
+parameters are answered by `resolvers/module_resolver.py`. A file that calls `lookup_module` or reads the
 registry itself builds a second answer that can disagree with the first, for example about a module declared
 only in another file. The table defines the lookup and the registry; the registry module fills it.
 """
@@ -19,7 +19,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 MODULE_LOOKUPS = {"lookup_module", "module_ports"}
 
 ALLOWED = {
-    "pkg/semantic/module_resolver.py": "the one resolver for a module an instance names",
+    "pkg/resolvers/module_resolver.py": "the one resolver for a module an instance names",
     "pkg/semantic/symbol_table.py": "defines the module table and the registry attribute",
     "pkg/semantic/module_registry.py": "fills the registry before each file's walk",
 }

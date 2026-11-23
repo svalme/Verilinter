@@ -15,7 +15,7 @@ from .rules.connection_analysis import (
     width_mismatch_details,
     width_unknown_details,
 )
-from .semantic.module_resolver import ModuleResolver
+from .resolvers.module_resolver import ModuleResolver
 from .semantic.symbol_table import SymbolTable
 
 

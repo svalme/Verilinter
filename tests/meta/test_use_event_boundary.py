@@ -1,7 +1,7 @@
 """Meta-test keeping the reading of a symbol's use events in a known set of files.
 
 Who writes a symbol, who reads it and which driver owns each write are answered by
-`semantic/driver_resolver.py`. A file that loops over `symbol.use_events` itself decides again what counts as
+`resolvers/driver_resolver.py`. A file that loops over `symbol.use_events` itself decides again what counts as
 a write or a driver, and can disagree with the others. A file listed below does so for a reason; a file that
 starts reading `use_events` has to be added here, which is the moment to ask whether the resolver should
 answer the question.
@@ -18,11 +18,11 @@ pytestmark = pytest.mark.meta
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 
 READERS = {
-    "pkg/semantic/driver_resolver.py": "the one resolver for writes, reads and drivers",
+    "pkg/resolvers/driver_resolver.py": "the one resolver for writes, reads and drivers",
     "pkg/semantic/symbol.py": "owns the list and appends each event",
     "pkg/semantic/scope.py": "merges the events of a redeclared symbol",
     "pkg/semantic/symbol_serialization.py": "stores and restores the events",
-    "pkg/semantic/instance_effects.py": "counts the port-connection events it has to classify",
+    "pkg/resolvers/instance_effects.py": "counts the port-connection events it has to classify",
     "pkg/rules/combinational_logic/read_before_write_rule.py": "orders reads against writes per driver and block",
 }
 

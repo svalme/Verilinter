@@ -1,7 +1,7 @@
 from typing import Any
 
 from ....semantic.driver_evidence import DriverEvidence
-from ....semantic.partial_drive import format_bit_runs, undriven_bits
+from ....resolvers.partial_drive import format_bit_runs, undriven_bits
 from ...base_symbol_rule import BaseSymbolRule
 from ....semantic.symbol_table import SymbolTable
 from ....semantic.symbol_kind import SymbolKind

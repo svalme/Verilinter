@@ -1,7 +1,7 @@
 from typing import Any
 
 from ...base_symbol_rule import BaseSymbolRule
-from ....semantic.driver_resolver import DriverResolver
+from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.symbol_table import SymbolTable
 from ...symbol_rule_runner import symbol_rule_runner
 

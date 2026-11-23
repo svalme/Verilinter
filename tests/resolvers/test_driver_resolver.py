@@ -1,8 +1,8 @@
 """The driver resolver: how a symbol's write events group into drivers, and what it must not merge."""
 from __future__ import annotations
 
-from src.pkg.semantic.driver_resolver import DriverResolver, read_events, write_events
-from src.pkg.semantic.instance_effects import INSTANCE_DRIVER_PREFIX
+from src.pkg.resolvers.driver_resolver import DriverResolver, read_events, write_events
+from src.pkg.resolvers.instance_effects import INSTANCE_DRIVER_PREFIX
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
 

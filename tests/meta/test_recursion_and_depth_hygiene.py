@@ -271,8 +271,8 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('rules/connectivity_and_hierarchy/circular_module_instantiation.py', 'pending'),
         ('rules/width_and_signedness/no_assignment_width_mismatch.py', 'pending'),
         ('rules/width_and_signedness/no_assignment_width_mismatch.py', 'pending'),
-        ('semantic/hierarchical_resolver.py', 'scope is not None and seen.first_time(scope)'),
-        ('semantic/hierarchical_resolver.py', 'pending'),
+        ('resolvers/hierarchical_resolver.py', 'scope is not None and seen.first_time(scope)'),
+        ('resolvers/hierarchical_resolver.py', 'pending'),
         ('walk/context.py', 'node is not None and node._vnode is not None and (id(node) not in seen)'),
     }
 

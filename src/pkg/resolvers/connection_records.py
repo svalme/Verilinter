@@ -8,12 +8,12 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from .expr_type import ExprType, WidthDetermination
+from ..semantic.expr_type import ExprType, WidthDetermination
 from .instance_ports import instance_parameter_scope, specialized_port_symbol
-from .models import ConnectionRecord, InstanceRecord, PortConnection
+from ..semantic.models import ConnectionRecord, InstanceRecord, PortConnection
 from .module_resolver import ModuleResolver
-from .symbol import Symbol
-from .symbol_table import SymbolTable
+from ..semantic.symbol import Symbol
+from ..semantic.symbol_table import SymbolTable
 
 if TYPE_CHECKING:
     from ..parser.elaborated_widths import ElaboratedWidths

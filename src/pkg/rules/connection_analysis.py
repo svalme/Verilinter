@@ -10,12 +10,12 @@ from ..parser.syntax import (
 )
 from .name_lookup import named_symbol
 from ..semantic.models import ConnectionRecord, InstanceRecord, ParameterOverride, PortConnection
-from ..semantic.instance_ports import (
+from ..resolvers.instance_ports import (
     named_parameter_overrides,
     ordered_parameter_overrides,
 )
-from ..semantic.module_resolver import ModuleResolver
-from ..semantic.connection_records import connection_records_of
+from ..resolvers.module_resolver import ModuleResolver
+from ..resolvers.connection_records import connection_records_of
 from ..semantic.expr_type import WidthDetermination
 from ..semantic.symbol_table import SymbolTable
 

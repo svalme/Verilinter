@@ -12,7 +12,7 @@ from .rules.register_rules import *
 from .rules.register_rules import rule_runner, symbol_rule_runner
 from .rules.rule_selection import RuleSelection
 from .semantic.models import InstanceRecord
-from .semantic.instance_effects import apply_instance_port_effects, release_walk_state
+from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state
 from .semantic.module_registry import seed_cross_file_module_ports
 from .semantic.package_registry import seed_cross_file_packages
 from .semantic.symbol_serialization import symbol_to_dict

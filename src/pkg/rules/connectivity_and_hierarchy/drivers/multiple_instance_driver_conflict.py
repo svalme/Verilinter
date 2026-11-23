@@ -1,8 +1,8 @@
 from typing import Any
 
 from ....parser.syntax import is_mutually_exclusive_branch_pair
-from ....semantic.driver_resolver import DriverResolver
-from ....semantic.instance_effects import instance_driver_parts
+from ....resolvers.driver_resolver import DriverResolver
+from ....resolvers.instance_effects import instance_driver_parts
 from ....semantic.scope import enclosing_module_scope
 from ....semantic.symbol import UseEvent
 from ....semantic.symbol_kind import SymbolKind

@@ -1,6 +1,6 @@
 from typing import Any
 
-from ...semantic.driver_resolver import DriverResolver
+from ...resolvers.driver_resolver import DriverResolver
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol_kind import SymbolKind
 from ..base_symbol_rule import BaseSymbolRule

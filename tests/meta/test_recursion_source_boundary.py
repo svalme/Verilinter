@@ -60,7 +60,7 @@ WHILE_LOOPS_BY_FILE = {
     "rules/combinational_logic/read_before_write_rule.py": 2,
     "rules/connectivity_and_hierarchy/circular_module_instantiation.py": 1,
     "rules/width_and_signedness/no_assignment_width_mismatch.py": 2,
-    "semantic/hierarchical_resolver.py": 2,
+    "resolvers/hierarchical_resolver.py": 2,
     "semantic/scope.py": 1,
     "semantic/symbol_table.py": 1,
     "store/schema.py": 1,

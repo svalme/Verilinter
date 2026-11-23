@@ -1,6 +1,6 @@
 from typing import Any
 
-from ....semantic.driver_resolver import DriverResolver, write_events
+from ....resolvers.driver_resolver import DriverResolver, write_events
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...symbol_rule_runner import symbol_rule_runner
