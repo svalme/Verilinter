@@ -273,6 +273,8 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
     assertion, system task, or the top-level reset control predicate.
     """
     from ...syntax_queries import (
+        ResetClassification,
+        classify_reset,
         contains_descendant,
         enclosing_port_connection,
         enclosing_procedural_block,
@@ -335,7 +337,11 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
     # 5. Not flagged if in a predicate through which the block states its reset
     block = enclosing_procedural_block(ctx)
     if block is not None:
-        if any(contains_descendant(pred, vnode.raw) for pred in procedural_block_reset_predicates(block.raw)):
+        frame = getattr(ctx, "block_frame", None)
+        reset = frame.reset if frame is not None and frame.block_raw is block.raw else None
+        if not isinstance(reset, ResetClassification):
+            reset = classify_reset(block.raw)
+        if any(contains_descendant(pred, vnode.raw) for pred in reset.stating_predicates):
             return False
 
     return True

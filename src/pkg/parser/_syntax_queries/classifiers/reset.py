@@ -71,11 +71,14 @@ class ResetClassification(Classification[str]):
 
     `value` is `"async"` or `"sync"`; `evidence` is the reset signals' paths. `signals` carries each reset signal
     with its edge, `tests` the conditionals that test a reset signal, `edges` every edge event of the sensitivity
-    list in order (the clock and the resets), whatever the status."""
+    list in order (the clock and the resets), whatever the status. `stating_predicates` are the predicates through
+    which the block's first statement could state a reset (the conditions of its top-level `if` and `else if` chain,
+    or the condition of a ternary that is the whole right-hand side of the first assignment), whatever the status."""
 
     signals: tuple[ResetSignal, ...] = ()
     tests: tuple[ResetTest, ...] = ()
     edges: tuple[tuple[str, str], ...] = ()
+    stating_predicates: tuple[SyntaxNode, ...] = ()
 
     @property
     def is_async(self) -> bool:
@@ -145,6 +148,7 @@ def _classification(
         tuple(ResetSignal(path, edge_of.get(path)) for path in sorted(resets)),
         _reset_tests(raw, resets, edge_of),
         edges,
+        tuple(procedural_block_reset_predicates(raw)),
     )
 
 
@@ -192,7 +196,9 @@ def classify_reset(raw: object, tree: SyntaxTree | None = None) -> ResetClassifi
         implied = _resets_tested_elsewhere(raw, edges)
         if implied:
             return _classification(raw, Statedness.IMPLIED, "async", implied, edges)
-    return ResetClassification(Statedness.SILENT, edges=edges)
+    return ResetClassification(
+        Statedness.SILENT, edges=edges, stating_predicates=tuple(procedural_block_reset_predicates(raw))
+    )
 
 
 def block_reset(ctx: "Context", vnode: "BaseVNode") -> ResetClassification:

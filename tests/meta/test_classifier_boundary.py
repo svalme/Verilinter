@@ -25,6 +25,7 @@ ALLOWED_CALLERS: dict[str, set[str]] = {
         "pkg/parser/_syntax_queries/access.py",
         "pkg/parser/_syntax_queries/classifiers/reset.py",
         "pkg/parser/_syntax_queries/fsm.py",
+        "pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py",
     },
     "classify_assignment_style": {"pkg/parser/_syntax_queries/procedural/branches.py"},
     "classify_block_kind": {"pkg/parser/_syntax_queries/access.py"},
@@ -86,6 +87,21 @@ def test_no_rule_calls_a_low_level_reset_query() -> None:
             offenders[path.relative_to(SRC_ROOT).as_posix()] = used
 
     assert offenders == {}
+
+
+# The files that may call a low-level reset query: the classifiers, and the module that defines them (where they call
+# one another). A query elsewhere in `_syntax_queries/` that asks one itself starts a second definition of a reset.
+LOW_LEVEL_RESET_QUERY_CALLERS = {
+    "pkg/parser/_syntax_queries/classifiers/clock.py",
+    "pkg/parser/_syntax_queries/classifiers/reset.py",
+    "pkg/parser/_syntax_queries/fsm.py",
+    "pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py",
+}
+
+
+@pytest.mark.parametrize("function", sorted(LOW_LEVEL_RESET_QUERIES - {"edge_count_class"}))
+def test_low_level_reset_queries_are_called_only_inside_the_classifier_layer(function: str) -> None:
+    assert _callers(function) <= LOW_LEVEL_RESET_QUERY_CALLERS
 
 
 def test_no_query_decides_meaning_from_a_signal_spelling() -> None:

@@ -173,3 +173,18 @@ class TestAsyncResetAsDataRule:
             """
         )
         assert diagnostics == []
+
+    def test_reset_read_in_the_condition_of_a_ternary_reset_is_not_flagged(self) -> None:
+        # The reset is stated by the condition of a conditional expression that is the whole right-hand side of the
+        # first assignment; the classifier names that condition as a stating predicate, so reading the reset there
+        # is the reset test, not a data read.
+        diagnostics = _diagnostics(
+            """
+            module top(input clk, input rst_n, input d, output reg q);
+              always @(posedge clk or negedge rst_n) q <= rst_n ? d : 1'b0;
+            endmodule
+            """
+        )
+
+        assert diagnostics == []
+
