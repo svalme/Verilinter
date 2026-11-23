@@ -33,6 +33,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/generate/loops.py": 1,
     "parser/_syntax_queries/literals.py": 2,
     "parser/_syntax_queries/loop_variables.py": 2,
+    "parser/_syntax_queries/conditional_shapes.py": 1,
     "parser/_syntax_queries/loops.py": 2,
     "parser/_syntax_queries/package_scoping.py": 1,
     "parser/_syntax_queries/procedural/blocks.py": 3,

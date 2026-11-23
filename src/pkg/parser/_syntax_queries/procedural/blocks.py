@@ -156,7 +156,7 @@ def qualified_reference_paths(root: SyntaxNode) -> set[str]:
 
 def procedural_nesting_depth(ctx: "Context") -> int:
     """Count block/conditional/case-statement ancestors above the current
-    position, back to (but not including) the nearest enclosing procedural
+    position (an `else if` is another branch of its chain, not a level), back to (but not including) the nearest enclosing procedural
     block. The current node itself is excluded -- callers add 1 back in for
     it. Loop statements are deliberately not counted -- `DEEPLY_NESTED_BLOCK`
     only tracks begin/end and if/case nesting, not loop-body nesting.
@@ -165,6 +165,7 @@ def procedural_nesting_depth(ctx: "Context") -> int:
         is_block_statement,
         is_case_statement,
         is_conditional_statement,
+        is_else_if_continuation,
         is_procedural_block,
     )
 
@@ -172,6 +173,8 @@ def procedural_nesting_depth(ctx: "Context") -> int:
     for ancestor in ctx.iter_ancestors(include_self=False):
         if is_procedural_block(ancestor.raw):
             break
-        if is_block_statement(ancestor.raw) or is_conditional_statement(ancestor.raw) or is_case_statement(ancestor.raw):
+        if is_conditional_statement(ancestor.raw):
+            depth += 0 if is_else_if_continuation(ancestor.raw) else 1
+        elif is_block_statement(ancestor.raw) or is_case_statement(ancestor.raw):
             depth += 1
     return depth

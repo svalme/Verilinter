@@ -129,23 +129,24 @@ def _generate_nested_if_in_always_comb(depth: int) -> str:
 
 
 @pytest.mark.parametrize(
-    ("depth", "budget_s"),
+    ("depth", "budget_s", "expected"),
     [
-        (10, 2),
-        pytest.param(65, 11, marks=pytest.mark.slow, id="depth_65"),
-        pytest.param(130, 32, marks=pytest.mark.slow, id="depth_130"),
+        (10, 2, {}),
+        pytest.param(65, 11, {"LONG_ELSE_IF_CHAIN": 1}, marks=pytest.mark.slow, id="depth_65"),
+        pytest.param(130, 32, {"LONG_ELSE_IF_CHAIN": 1}, marks=pytest.mark.slow, id="depth_130"),
     ],
     ids=["depth_10", "depth_65", "depth_130"],
 )
-def test_clocked_reset_chain_depth_findings(tmp_path: Path, depth: int, budget_s: int) -> None:
+def test_clocked_reset_chain_depth_findings(tmp_path: Path, depth: int, budget_s: int, expected: dict[str, int]) -> None:
     """Row 10: Chained if / else if statements evaluate consistently up to depth 130.
 
+    A chain is one decision, so it adds no nesting level: `DEEPLY_NESTED_BLOCK` reports none at any depth. The
+    only difference between depths is the chain-length rule, which reports once, on the first branch past its
+    limit of ten: nothing at depth 10, one finding at 65 and 130.
     Quadratic scaling in statement traversal causes depths past 130 to exceed 60s.
-    Expected findings at depth 10: {"DEEPLY_NESTED_BLOCK": 1}.
-    Findings at all depths equal depth 10 findings.
     """
     counts, truncations = _codes_and_truncations(tmp_path, _generate_if_elseif_chain(depth), budget_s)
-    assert counts == {"DEEPLY_NESTED_BLOCK": 1}
+    assert counts == expected
     assert truncations == []
 
 

@@ -170,3 +170,92 @@ module function_body_within_depth (
 
   assign y = clamp(a);
 endmodule
+
+// breadth: clean | An else-if chain whose branches are begin/end blocks is one decision, so its branches are not extra nesting levels.
+// pair: else-if-chain-versus-nested-else
+module else_if_chain_with_blocks (
+    input  wire [7:0] sel,
+    output reg  [7:0] y
+);
+  always_comb begin
+    if (sel == 8'd0) begin y = 8'd0; end
+    else if (sel == 8'd1) begin y = 8'd1; end
+    else if (sel == 8'd2) begin y = 8'd2; end
+    else if (sel == 8'd3) begin y = 8'd3; end
+    else if (sel == 8'd4) begin y = 8'd4; end
+    else if (sel == 8'd5) begin y = 8'd5; end
+    else begin y = 8'd255; end
+  end
+endmodule
+
+// breadth: reports | The same decisions written as else begin if ... end are nested, so they count as nesting levels.
+// expect: 2
+// pair: else-if-chain-versus-nested-else
+module nested_else_blocks (
+    input  wire [7:0] sel,
+    output reg  [7:0] y
+);
+  always_comb begin
+    if (sel == 8'd0) begin y = 8'd0; end
+    else begin
+      if (sel == 8'd1) begin y = 8'd1; end
+      else begin
+        if (sel == 8'd2) begin y = 8'd2; end
+        else begin
+          if (sel == 8'd3) begin y = 8'd3; end
+          else begin y = 8'd255; end
+        end
+      end
+    end
+  end
+endmodule
+
+// breadth: reports | An else-if chain whose branch holds nested statements counts the nesting inside the branch, not the chain.
+// pair: chain-branch-nesting
+module chain_branch_with_deep_nesting (
+    input  wire [7:0] sel,
+    input  wire       a,
+    input  wire       b,
+    input  wire       c,
+    output reg  [7:0] y
+);
+  always_comb begin
+    y = 8'd0;
+    if (sel == 8'd0) begin
+      y = 8'd1;
+    end else if (sel == 8'd1) begin
+      if (a) begin
+        if (b) begin
+          if (c) begin
+            y = 8'd2;
+          end
+        end
+      end
+    end
+  end
+endmodule
+
+// breadth: clean | An else-if chain whose branches hold shallow statements is not reported however many branches it has.
+// pair: chain-branch-nesting
+module long_chain_shallow_branches (
+    input  wire [7:0] sel,
+    output reg  [7:0] y
+);
+  always_comb begin
+    if (sel == 8'd0) begin y = 8'd0; end
+    else if (sel == 8'd1) begin y = 8'd1; end
+    else if (sel == 8'd2) begin y = 8'd2; end
+    else if (sel == 8'd3) begin y = 8'd3; end
+    else if (sel == 8'd4) begin y = 8'd4; end
+    else if (sel == 8'd5) begin y = 8'd5; end
+    else if (sel == 8'd6) begin y = 8'd6; end
+    else if (sel == 8'd7) begin y = 8'd7; end
+    else if (sel == 8'd8) begin y = 8'd8; end
+    else if (sel == 8'd9) begin y = 8'd9; end
+    else if (sel == 8'd10) begin y = 8'd10; end
+    else if (sel == 8'd11) begin y = 8'd11; end
+    else if (sel == 8'd12) begin y = 8'd12; end
+    else if (sel == 8'd13) begin y = 8'd13; end
+    else begin y = 8'd255; end
+  end
+endmodule

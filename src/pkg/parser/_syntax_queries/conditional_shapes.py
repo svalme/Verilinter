@@ -20,6 +20,7 @@ from ..syntax_kinds import (
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
 from ..types import SyntaxNode, SyntaxTree
+from ..visited_once import VisitedOnce
 
 
 def procedural_block_statement(raw: object) -> SyntaxNode | None:
@@ -29,6 +30,30 @@ def procedural_block_statement(raw: object) -> SyntaxNode | None:
 
 def is_conditional_statement(raw: object) -> bool:
     return getattr(raw, "kind", None) == CONDITIONAL_STATEMENT_KIND
+
+
+def is_else_if_continuation(raw: object) -> bool:
+    """True for a conditional statement written as the `else if` of another conditional statement.
+
+    The syntax tree puts it inside the previous statement's `else` clause, but the language writes `if ... else if
+    ... else if ...` as one chain of alternatives: the `else if` is another branch of the same decision, not a
+    decision nested inside it. `else begin if ... end` is not a continuation; it is a nested statement."""
+    if not is_conditional_statement(raw):
+        return False
+    clause = getattr(raw, "parent", None)
+    return getattr(clause, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(clause, "parent", None))
+
+
+def else_if_chain_position(raw: object) -> int:
+    """The place of a conditional statement in its `if ... else if ...` chain: 1 for the first `if` (or for a
+    statement that is not part of a chain), 2 for the first `else if`, and so on."""
+    position = 1
+    current = raw
+    seen = VisitedOnce()
+    while is_else_if_continuation(current) and seen.first_time(current):
+        position += 1
+        current = current.parent.parent
+    return position
 
 
 def conditional_statement_has_else(raw: object) -> bool:
