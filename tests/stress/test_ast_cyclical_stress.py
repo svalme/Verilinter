@@ -326,7 +326,7 @@ def test_state_register_reset_covered_cycle_immunity() -> None:
 
 def test_has_latch_pattern_deep_and_cyclic_immunity() -> None:
     """Verifies latch pattern analysis terminates cleanly on cyclic and deeply nested statements."""
-    from src.pkg.rules.combinational_logic.no_latch_in_always_comb import has_latch_pattern, _analyze_statement_latch
+    from src.pkg.parser._syntax_queries.procedural.latch import has_latch_pattern, _analyze_statement_latch
 
     # 1. Direct cyclic node
     cyclic = _build_cyclic_node()

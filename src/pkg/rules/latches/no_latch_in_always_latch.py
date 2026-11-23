@@ -1,11 +1,10 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import is_always_latch_block, procedural_block_statement
+from ...parser.syntax import has_latch_pattern, is_always_latch_block, procedural_block_statement
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..rule_runner import rule_runner
-from ..combinational_logic.no_latch_in_always_comb import has_latch_pattern
 
 if TYPE_CHECKING:
     from ...walk.context import Context

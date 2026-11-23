@@ -95,6 +95,11 @@ from ._syntax_queries.procedural.branches import (
     procedural_block_assignment_triggers,
     SubtreeAssignmentTargets,
 )
+from ._syntax_queries.procedural.latch import (
+    block_local_conditional_targets,
+    conditionally_assigned_names,
+    has_latch_pattern,
+)
 from ._syntax_queries.procedural.blocks import (
     block_declares_names,
     block_statement_label,
@@ -630,6 +635,9 @@ __all__ = [
     "is_xz_equality_comparison",
     "iter_assignment_nodes",
     "SubtreeAssignmentTargets",
+    "block_local_conditional_targets",
+    "conditionally_assigned_names",
+    "has_latch_pattern",
     "block_declares_names",
     "is_block_local_temporary",
     "unconditional_assignment_targets",

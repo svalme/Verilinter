@@ -496,8 +496,8 @@ All syntax query modules in `src/pkg/parser/_syntax_queries/` use the `Traversal
 | `write_region_of_identifier` (`write_regions.py`) | `@guarded_traversal` | 64 | `()` |
 | `evaluate_constant_expression` (`constant_evaluation.py`) | `@guarded_traversal` | 16 | `None` |
 | `simple_expression_width_and_signed` (`width_estimators.py`) | `@guarded_traversal` (`node_arg="expr"`) | 32 | `(None, None)` |
-| `_unconditional_assignment_targets` (`no_latch_in_always_comb.py`) | `@guarded_traversal` | 64 | `set()` |
-| `_analyze_statement_latch` (`no_latch_in_always_comb.py`) | `@guarded_traversal` | 64 | `(False, set())` |
+| `_unconditional_assignment_targets` (`parser/_syntax_queries/procedural/latch.py`) | `@guarded_traversal` | 64 | `set()` |
+| `_analyze_statement_latch` (`parser/_syntax_queries/procedural/latch.py`) | `@guarded_traversal` | 64 | `(False, set())` |
 | `_check_selects` (`no_assignment_width_mismatch.py`) | `@guarded_traversal` | 64 | `None` |
 
 ### D. System-Wide Depth Bounding & Cycle Detection
@@ -658,8 +658,8 @@ Below is the complete audit of every recursion limit, traversal depth ceiling, a
 | **Procedural Logic** | `_walk_procedural_blocks` | `_syntax_queries/procedural/blocks.py` | `max_depth = 128` | `@guarded_generator` | Halts yield iteration | `max_depth` / `cycle_detected` |
 | **Procedural Logic** | `_first_blocking_assignment_before` | `_syntax_queries/procedural/blocks.py` | `max_depth = 64` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
 | **Procedural Logic** | `_find_enclosing_loop` | `_syntax_queries/procedural/blocks.py` | `max_depth = 32` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
-| **Rule Checker** | `_find_blocking_assigned_vars` | `rules/combinational_logic/no_latch_in_always_comb.py` | `max_depth = 64` | `@guarded_traversal` | Returns `set()` | `max_depth` / `cycle_detected` |
-| **Rule Checker** | `_check_case_branches` | `rules/combinational_logic/no_latch_in_always_comb.py` | `max_depth = 64` | `@guarded_traversal` | Returns `(False, set())` | `max_depth` / `cycle_detected` |
+| **Rule Checker** | `_find_blocking_assigned_vars` | `parser/_syntax_queries/procedural/latch.py` | `max_depth = 64` | `@guarded_traversal` | Returns `set()` | `max_depth` / `cycle_detected` |
+| **Rule Checker** | `_check_case_branches` | `parser/_syntax_queries/procedural/latch.py` | `max_depth = 64` | `@guarded_traversal` | Returns `(False, set())` | `max_depth` / `cycle_detected` |
 | **Rule Checker** | `_infer_expr_width` | `rules/width_and_signedness/no_assignment_width_mismatch.py` | `max_depth = 64` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
 | **Rule Checker** | `_check_target_selectors` | `rules/width_and_signedness/no_assignment_width_mismatch.py` | `depth >= 64` | Explicit parameter recursion | Returns `None` | N/A |
 | **AST Walker** | `Walker._walk` | `walk/walker.py` | `depth >= 256` | Top-level recursion ceiling | Returns immediately | N/A |

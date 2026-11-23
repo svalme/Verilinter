@@ -264,7 +264,7 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/parse.py', "tok is not None and getattr(tok, 'kind', None) != end_of_file"),
         ('parser/preorder.py', 'pending'),
         ('rules/combinational_logic/combinational_loop.py', 'pending'),
-        ('rules/combinational_logic/no_latch_in_always_comb.py', 'seen.first_time(child)'),
+        ('parser/_syntax_queries/procedural/latch.py', 'seen.first_time(child)'),
         ('rules/combinational_logic/read_before_write_rule.py', 'scope is not None'),
         ('rules/combinational_logic/read_before_write_rule.py', 'changed'),
         ('rules/connectivity_and_hierarchy/circular_module_instantiation.py', 'pending'),

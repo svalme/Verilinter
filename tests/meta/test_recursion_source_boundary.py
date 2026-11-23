@@ -54,7 +54,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/traversal_guard.py": 1,
     "prescans.py": 1,
     "rules/combinational_logic/combinational_loop.py": 1,
-    "rules/combinational_logic/no_latch_in_always_comb.py": 1,
+    "parser/_syntax_queries/procedural/latch.py": 1,
     "rules/combinational_logic/read_before_write_rule.py": 2,
     "rules/connectivity_and_hierarchy/circular_module_instantiation.py": 1,
     "rules/width_and_signedness/no_assignment_width_mismatch.py": 2,
