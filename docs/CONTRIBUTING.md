@@ -126,7 +126,7 @@ def port_connection_list(raw: object) -> list[SyntaxNode]:
 
 - Inside `src/pkg/parser/`, compare node kinds strictly using constants imported from `..syntax_kinds` (e.g., `NAMED_PORT_CONNECTION_KIND`).
 - **Never compare kinds via strings** (e.g. `str(node.kind) == "NamedPortConnection"` is strictly prohibited).
-- **Never export or import `syntax_kinds` outside `src/pkg/parser/`**: callers in `src/pkg/handlers/`, `src/pkg/rules/`, or `src/pkg/engine.py` must never import `syntax_kinds` or inspect `raw.kind`. Instead, provide a clean predicate helper (e.g., `is_empty_port_connection(raw)`). This is enforced statically by `tests/meta/test_parser_boundary.py`.
+- **Never export or import `syntax_kinds` outside `src/pkg/parser/` and `src/pkg/classifiers/`** (the classifiers are the layer that reads syntax so that rules do not): callers in `src/pkg/handlers/`, `src/pkg/rules/`, or `src/pkg/engine.py` must never import `syntax_kinds` or inspect `raw.kind`. Instead, provide a clean predicate helper (e.g., `is_empty_port_connection(raw)`). This is enforced statically by `tests/meta/test_parser_boundary.py`.
 
 ### 4. Standard Naming Conventions
 
@@ -183,7 +183,7 @@ A Python module stays under 700 lines (`tests/meta/test_file_size_limits.py`); t
 
 ### Classifiers
 
-- A query that sorts a construct into a class of a property the code has to state (the reset or the clock of a block, an assignment style) returns a `Classification` (`semantic/classification.py`), is named `classify_*` and lives in `parser/_syntax_queries/classifiers/`, one module per property. It returns `SILENT` when the code does not say, never the nearest class, and puts the names the value rests on in `evidence`.
+- A query that sorts a construct into a class of a property the code has to state (the reset or the clock of a block, an assignment style) returns a `Classification` (`classifiers/classification.py`), is named `classify_*` and lives in `classifiers/`, one module per property. It returns `SILENT` when the code does not say, never the nearest class, and puts the names the value rests on in `evidence`.
 - A query that only counts or measures (edges, bits, depth) is named for what it returns and is not used to decide such a property; a rule never compares its result with a class string to decide one.
 - A rule reads a classification through `is_stated` and `value`, and compares stated values only.
 - A new call of a classifier is added to `tests/meta/test_classifier_boundary.py`; a rule that reads a bare count is an exception to move onto a classifier, and the number of those does not grow.

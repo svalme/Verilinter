@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from ..vnodes.base_vnode import Location
-from .classification import Classification
+from ..classifiers.classification import Classification
 from .driver_kind import DriverKind
 from .hierarchical_resolver import HierarchicalNameResolver
 from .models.instance_record import InstanceRecord

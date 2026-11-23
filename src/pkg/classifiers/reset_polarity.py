@@ -6,7 +6,7 @@ the other level makes the `else` branch the reset branch. The code states the le
 condition this module does not read, and a reset with no edge (a synchronous reset), has no answer: `None`."""
 from __future__ import annotations
 
-from ...syntax_kinds import (
+from ..parser.syntax_kinds import (
     CASE_EQUALITY_EXPRESSION_KIND,
     CASE_INEQUALITY_EXPRESSION_KIND,
     EQUALITY_EXPRESSION_KIND,
@@ -18,9 +18,9 @@ from ...syntax_kinds import (
     UNARY_LOGICAL_NOT_EXPRESSION_KIND,
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
-from ...visited_once import VisitedOnce
-from ..expressions.operand_shapes import unwrap_parentheses
-from ..procedural.blocks import reference_path
+from ..parser.visited_once import VisitedOnce
+from ..parser._syntax_queries.expressions.operand_shapes import unwrap_parentheses
+from ..parser._syntax_queries.procedural.blocks import reference_path
 
 _ACTIVE_LEVEL = {"posedge": 1, "negedge": 0}
 _EQUALITY_KINDS = (EQUALITY_EXPRESSION_KIND, CASE_EQUALITY_EXPRESSION_KIND)

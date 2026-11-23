@@ -1,9 +1,9 @@
 """The clock a clocked procedural block states."""
 from __future__ import annotations
 
-from ....semantic.classification import Classification
-from ..procedural.blocks import signal_leaf
-from ..procedural.sensitivity_and_reset import procedural_block_edge_events
+from .classification import Classification
+from ..parser._syntax_queries.procedural.blocks import signal_leaf
+from ..parser._syntax_queries.procedural.sensitivity_and_reset import procedural_block_edge_events
 
 
 def classify_clock(raw: object) -> Classification[str]:

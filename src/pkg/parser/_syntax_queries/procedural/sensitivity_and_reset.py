@@ -272,9 +272,8 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
     signal as a data operand rather than in an event list, port connection,
     assertion, system task, or the top-level reset control predicate.
     """
+    from ....classifiers.reset import ResetClassification, classify_reset
     from ...syntax_queries import (
-        ResetClassification,
-        classify_reset,
         contains_descendant,
         enclosing_port_connection,
         enclosing_procedural_block,

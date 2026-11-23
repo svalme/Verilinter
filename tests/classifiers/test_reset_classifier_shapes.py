@@ -4,8 +4,8 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
-from src.pkg.parser._syntax_queries.classifiers.reset import classify_reset
-from src.pkg.semantic.classification import Classification, Statedness
+from src.pkg.classifiers.reset import classify_reset
+from src.pkg.classifiers.classification import Classification, Statedness
 
 
 def _classify(code_or_block: str) -> Classification[str]:

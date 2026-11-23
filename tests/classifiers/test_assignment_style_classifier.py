@@ -4,8 +4,8 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
-from src.pkg.parser._syntax_queries.classifiers.assignment_style import classify_assignment_style
-from src.pkg.semantic.classification import Classification, Statedness
+from src.pkg.classifiers.assignment_style import classify_assignment_style
+from src.pkg.classifiers.classification import Classification, Statedness
 
 
 def _assignments(body: str) -> list[Classification[str]]:

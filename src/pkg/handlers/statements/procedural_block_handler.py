@@ -10,13 +10,13 @@ from ...parser.syntax import (
     ALWAYS_FF_BLOCK_KIND,
     ALWAYS_LATCH_BLOCK_KIND,
     branch_exclusivity_signature,
-    classify_reset,
     is_combinational_style_always_block,
     missing_sensitivity_trigger_nodes,
     procedural_block_assignment_triggers,
 )
 from ...parser.types import ProceduralBlockNode
 from ...walk.dispatch import dispatch
+from ...classifiers.reset import classify_reset
 
 @dispatch.register(ProceduralBlockNode)
 class ProceduralBlockHandler(SyntaxNodeHandler):

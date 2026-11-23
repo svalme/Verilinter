@@ -1,10 +1,10 @@
 """The style of a procedural assignment: blocking or non-blocking."""
 from __future__ import annotations
 
-from ....semantic.classification import Classification
-from ...syntax_kinds import CONTINUOUS_ASSIGN_KIND
-from ..assignment_records import assignment_kind_of
-from ..literals import is_loop_control_assignment
+from .classification import Classification
+from ..parser.syntax_kinds import CONTINUOUS_ASSIGN_KIND
+from ..parser._syntax_queries.assignment_records import assignment_kind_of
+from ..parser._syntax_queries.literals import is_loop_control_assignment
 
 
 def classify_assignment_style(raw: object) -> Classification[str]:

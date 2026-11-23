@@ -72,10 +72,6 @@ from ._syntax_queries.package_scoping import (
     scoped_name_package_qualifier,
     tree_has_package_declaration,
 )
-from ._syntax_queries.classifiers.assignment_style import classify_assignment_style
-from ._syntax_queries.classifiers.block_kind import classify_block_kind
-from ._syntax_queries.classifiers.clock import classify_clock
-from ._syntax_queries.classifiers.reset import ResetClassification, ResetSignal, ResetTest, block_reset, classify_reset, module_async_reset_signals
 from ._syntax_queries.procedural.sensitivity_and_reset import (
     edge_count_class,
     enclosing_combinational_style_always_block,
@@ -386,15 +382,6 @@ __all__ = [
     "case_item_clause",
     "case_statement_selector_name",
     "case_statement_unique_or_priority",
-    "classify_assignment_style",
-    "classify_block_kind",
-    "classify_clock",
-    "classify_reset",
-    "block_reset",
-    "module_async_reset_signals",
-    "ResetClassification",
-    "ResetSignal",
-    "ResetTest",
     "edge_count_class",
     "construct_branch_metadata",
     "clocking_declaration_event",

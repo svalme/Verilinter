@@ -1,8 +1,8 @@
 """What owns the writes of a driver block: a continuous assign or a kind of procedural block."""
 from __future__ import annotations
 
-from ....semantic.classification import Classification
-from ...syntax_kinds import (
+from .classification import Classification
+from ..parser.syntax_kinds import (
     ALWAYS_BLOCK_KIND,
     ALWAYS_COMB_BLOCK_KIND,
     ALWAYS_FF_BLOCK_KIND,
@@ -10,7 +10,7 @@ from ...syntax_kinds import (
     INITIAL_BLOCK_KIND,
     TIMING_CONTROL_STATEMENT_KIND,
 )
-from ..procedural.sensitivity_and_reset import is_combinational_style_always_block, is_sequential_style_procedural_block
+from ..parser._syntax_queries.procedural.sensitivity_and_reset import is_combinational_style_always_block, is_sequential_style_procedural_block
 
 
 def _has_sensitivity_list(raw: object) -> bool:
@@ -31,7 +31,7 @@ def classify_block_kind(raw: object) -> Classification[str]:
     `always` states none; its sensitivity list implies one (an edge: `sequential`; levels or `@*`:
     `combinational`). A plain `always` with no sensitivity list (a delay, no timing control) and any other
     block (`final`) has no kind to state or imply: silent."""
-    from ...syntax_queries import is_continuous_assign, is_tristate_continuous_assign
+    from ..parser.syntax_queries import is_continuous_assign, is_tristate_continuous_assign
 
     if is_continuous_assign(raw):
         return Classification.stated("tristate_continuous" if is_tristate_continuous_assign(raw) else "continuous")

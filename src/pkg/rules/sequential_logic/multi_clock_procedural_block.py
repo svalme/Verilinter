@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import block_reset, is_procedural_block
+from ...classifiers.reset import block_reset
+from ...parser.syntax import is_procedural_block
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

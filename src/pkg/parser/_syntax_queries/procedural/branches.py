@@ -119,7 +119,7 @@ def procedural_block_assignment_triggers(
         return None, {}
 
     from ..assignment_records import assignment_view
-    from ..classifiers.assignment_style import classify_assignment_style
+    from ....classifiers.assignment_style import classify_assignment_style
 
     mix_trigger: SyntaxNode | None = None
     first_is_nonblocking: bool | None = None

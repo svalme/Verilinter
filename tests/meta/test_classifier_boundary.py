@@ -23,7 +23,7 @@ ALLOWED_CALLERS: dict[str, set[str]] = {
     "classify_reset": {
         "pkg/handlers/statements/procedural_block_handler.py",
         "pkg/parser/_syntax_queries/access.py",
-        "pkg/parser/_syntax_queries/classifiers/reset.py",
+        "pkg/classifiers/reset.py",
         "pkg/parser/_syntax_queries/fsm.py",
         "pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py",
     },
@@ -31,7 +31,7 @@ ALLOWED_CALLERS: dict[str, set[str]] = {
     "classify_block_kind": {"pkg/parser/_syntax_queries/access.py"},
     "classify_clock": {"pkg/rules/naming_and_style/clock_signal_naming.py"},
     "edge_count_class": {
-        "pkg/parser/_syntax_queries/classifiers/reset.py",
+        "pkg/classifiers/reset.py",
         "pkg/parser/_syntax_queries/fsm.py",
     },
 }
@@ -49,7 +49,7 @@ LOW_LEVEL_RESET_QUERIES = {
 
 # Calls of `startswith`/`endswith` in the query layer that are not on a signal's spelling: (file, receiver text).
 SPELLING_CHECK_EXCEPTIONS = {
-    ("pkg/parser/_syntax_queries/classifiers/block_kind.py", "type(event_control).__name__"),
+    ("pkg/classifiers/block_kind.py", "type(event_control).__name__"),
     ("pkg/parser/_syntax_queries/loop_variables.py", "str(getattr(right, 'kind', ''))"),
     ("pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py", "sys_name"),
 }
@@ -92,8 +92,8 @@ def test_no_rule_calls_a_low_level_reset_query() -> None:
 # The files that may call a low-level reset query: the classifiers, and the module that defines them (where they call
 # one another). A query elsewhere in `_syntax_queries/` that asks one itself starts a second definition of a reset.
 LOW_LEVEL_RESET_QUERY_CALLERS = {
-    "pkg/parser/_syntax_queries/classifiers/clock.py",
-    "pkg/parser/_syntax_queries/classifiers/reset.py",
+    "pkg/classifiers/clock.py",
+    "pkg/classifiers/reset.py",
     "pkg/parser/_syntax_queries/fsm.py",
     "pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py",
 }
@@ -106,9 +106,10 @@ def test_low_level_reset_queries_are_called_only_inside_the_classifier_layer(fun
 
 def test_no_query_decides_meaning_from_a_signal_spelling() -> None:
     """A signal's role (a clock, a reset, its polarity) comes from the code's structure, never from its name. Only a
-    convention rule in `naming_and_style/` may read a spelling, to compare it with what the code does."""
+    convention rule in `naming_and_style/` may read a spelling, to compare it with what the code does. The query
+    layer and the classifiers are both checked."""
     found: set[tuple[str, str]] = set()
-    for path in (SRC_ROOT / "pkg" / "parser" / "_syntax_queries").rglob("*.py"):
+    for path in [*(SRC_ROOT / "pkg" / "parser" / "_syntax_queries").rglob("*.py"), *(SRC_ROOT / "pkg" / "classifiers").rglob("*.py")]:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if (

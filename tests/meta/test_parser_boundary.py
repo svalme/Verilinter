@@ -1,8 +1,9 @@
-"""Meta-tests keeping `pyslang` and raw syntax-node walking behind `pkg.parser`.
+"""Meta-tests keeping `pyslang` and raw syntax-node walking behind `pkg.parser` and `pkg.classifiers`.
 
-Handlers, rules, and the runner ask parser helpers questions about a node
-(`subroutine_name(raw)`, `is_in_for_loop_header(raw, ctx)`) rather than reading
-`pyslang` fields themselves, so a parser change stays inside `src/pkg/parser/`.
+Handlers, rules, and the runner ask parser helpers and classifiers questions about a node
+(`subroutine_name(raw)`, `classify_reset(raw)`) rather than reading `pyslang` fields themselves, so a parser
+change stays inside `src/pkg/parser/` and `src/pkg/classifiers/`. The classifiers are the semantic layer over the
+syntax: they read it so that nothing above them has to.
 """
 from __future__ import annotations
 
@@ -17,6 +18,8 @@ pytestmark = pytest.mark.meta
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 PKG_ROOT = SRC_ROOT / "pkg"
 PARSER_ROOT = PKG_ROOT / "parser"
+CLASSIFIERS_ROOT = PKG_ROOT / "classifiers"
+SYNTAX_READING_ROOTS = (PARSER_ROOT, CLASSIFIERS_ROOT)
 
 # Attributes other code may read directly off a vnode's `.raw` node.
 ALLOWED_RAW_ATTRIBUTES = {"kind"}
@@ -26,7 +29,8 @@ RAW_WRAPPER_DIRS = (PKG_ROOT / "vnodes",)
 
 
 def _modules_outside_parser() -> list[Path]:
-    return sorted(p for p in SRC_ROOT.rglob("*.py") if PARSER_ROOT not in p.parents)
+    """The modules that may not read raw syntax: everything but the parser and the classifiers."""
+    return sorted(p for p in SRC_ROOT.rglob("*.py") if not any(root in p.parents for root in SYNTAX_READING_ROOTS))
 
 
 def _rel(path: Path) -> str:
@@ -45,7 +49,7 @@ def test_pyslang_is_imported_only_inside_parser_package() -> None:
                 continue
             if any(name == "pyslang" or name.startswith("pyslang.") for name in names):
                 violations.append(f"{_rel(path)}:{node.lineno}")
-    assert not violations, "pyslang imported outside src/pkg/parser/:\n" + "\n".join(violations)
+    assert not violations, "pyslang imported outside src/pkg/parser/ and src/pkg/classifiers/:\n" + "\n".join(violations)
 
 
 def test_syntax_kinds_is_imported_only_inside_parser_package() -> None:
@@ -59,7 +63,7 @@ def test_syntax_kinds_is_imported_only_inside_parser_package() -> None:
                 module_parts = (node.module or "").split(".")
                 if "syntax_kinds" in module_parts or any(alias.name == "syntax_kinds" for alias in node.names):
                     violations.append(f"{_rel(path)}:{node.lineno}")
-    assert not violations, "syntax_kinds imported outside src/pkg/parser/:\n" + "\n".join(violations)
+    assert not violations, "syntax_kinds imported outside src/pkg/parser/ and src/pkg/classifiers/:\n" + "\n".join(violations)
 
 
 def _find_raw_field_violations(tree: ast.AST, path_label: str) -> list[str]:
@@ -106,7 +110,7 @@ def test_no_raw_field_walks_outside_parser_package() -> None:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         violations.extend(_find_raw_field_violations(tree, _rel(path)))
     assert not violations, (
-        "Raw pyslang field access outside src/pkg/parser/; add a parser helper instead:\n"
+        "Raw pyslang field access outside src/pkg/parser/ and src/pkg/classifiers/; add a parser helper instead:\n"
         + "\n".join(violations)
     )
 

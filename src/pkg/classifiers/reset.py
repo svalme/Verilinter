@@ -8,28 +8,28 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ....semantic.classification import Classification, Statedness
-from ...syntax_kinds import (
+from .classification import Classification, Statedness
+from ..parser.syntax_kinds import (
     ALWAYS_BLOCK_KIND,
     ALWAYS_FF_BLOCK_KIND,
     CONDITIONAL_STATEMENT_KIND,
 )
-from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
-from ..procedural.blocks import node_syntax_children, referenced_signal_names
-from ..procedural.sensitivity_and_reset import (
+from ..parser.types import ProceduralBlockNode, SyntaxNode, SyntaxTree
+from ..parser._syntax_queries.procedural.blocks import node_syntax_children, referenced_signal_names
+from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
     edge_count_class,
     procedural_block_async_reset_signals,
     procedural_block_edge_events,
     procedural_block_reset_predicates,
     procedural_block_top_level_reset_names,
 )
-from ..shared import node_location
-from ...preorder import preorder
+from ..parser._syntax_queries.shared import node_location
+from ..parser.preorder import preorder
 from .reset_polarity import asserted_branch
 
 if TYPE_CHECKING:
-    from ....vnodes.base_vnode import BaseVNode
-    from ....walk.context import Context
+    from ..vnodes.base_vnode import BaseVNode
+    from ..walk.context import Context
 
 
 @dataclass(frozen=True)

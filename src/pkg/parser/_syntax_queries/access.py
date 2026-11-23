@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from ..syntax_kinds import (
     ALWAYS_COMB_BLOCK_KIND,
     ELEMENT_SELECT_KIND,
@@ -8,9 +10,11 @@ from ..syntax_kinds import (
 from ..preorder import preorder
 from ..visited_once import VisitedOnce
 from ..types import ProceduralBlockNode, SyntaxNode
-from .classifiers.reset import ResetClassification
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import raw_node_children
+
+if TYPE_CHECKING:
+    from ...classifiers.reset import ResetClassification
 
 
 def _syntax_children(node: object) -> list[SyntaxNode]:
@@ -260,7 +264,7 @@ def driver_block_category(driver_block: "BaseVNode") -> str:
     whose writes belong to the task) or `other`. The kind
     comes from `classify_block_kind`; a block it is silent about is `always` or `other` by its syntax kind."""
     from ..syntax_kinds import ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND, ALWAYS_LATCH_BLOCK_KIND
-    from .classifiers.block_kind import classify_block_kind
+    from ...classifiers.block_kind import classify_block_kind
 
     from ..syntax_kinds import TASK_DECLARATION_KIND
 
@@ -314,7 +318,8 @@ def is_within_async_reset_conditional(ctx: "Context") -> bool:
     deliberately does not attempt a sync-reset block at all, since a
     sync-reset signal has no structural marker to find it by.
     """
-    from ..syntax_queries import classify_reset, is_conditional_statement
+    from ...classifiers.reset import classify_reset
+    from ..syntax_queries import is_conditional_statement
 
     block = enclosing_procedural_block(ctx)
     if block is None:
@@ -381,7 +386,7 @@ def reset_covers_register(reset: "ResetClassification", register_name: str) -> b
 
 def is_state_register_reset_covered(block_raw: object, register_name: str) -> bool:
     """`reset_covers_register` for the reset `classify_reset` finds in the procedural block `block_raw`."""
-    from ..syntax_queries import classify_reset
+    from ...classifiers.reset import classify_reset
 
     return reset_covers_register(classify_reset(block_raw), register_name)
 

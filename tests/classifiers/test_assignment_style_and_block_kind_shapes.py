@@ -4,10 +4,10 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
-from src.pkg.parser._syntax_queries.classifiers.assignment_style import classify_assignment_style
-from src.pkg.parser._syntax_queries.classifiers.block_kind import classify_block_kind
+from src.pkg.classifiers.assignment_style import classify_assignment_style
+from src.pkg.classifiers.block_kind import classify_block_kind
 from src.pkg.parser.syntax_kinds import ASSIGNMENT_KINDS
-from src.pkg.semantic.classification import Classification, Statedness
+from src.pkg.classifiers.classification import Classification, Statedness
 
 
 def _extract_assignments(code: str) -> list[sl.SyntaxNode]:

@@ -110,8 +110,9 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
         edge_count_class, enclosing_procedural_block,
         is_case_statement, is_combinational_style_always_block,
         iter_assignment_nodes, case_statement_items, case_item_expressions,
-        classify_reset, reset_covers_register,
+        reset_covers_register,
     )
+    from ...classifiers.reset import classify_reset
     if not is_case_statement(raw):
         return None
 
