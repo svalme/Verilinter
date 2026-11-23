@@ -259,3 +259,76 @@ module long_chain_shallow_branches (
     else begin y = 8'd255; end
   end
 endmodule
+
+// breadth: reports | The branch blocks of one chain sit at the same level, so a chain whose blocks are at the threshold is reported once, on the first branch block.
+module chain_branches_at_threshold (
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       clear,
+    input  wire       load,
+    input  wire       hold,
+    input  wire [7:0] d,
+    output reg  [7:0] q
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      q <= 8'd0;
+    end else begin
+      if (clear) begin
+        q <= 8'd0;
+      end else if (load) begin
+        q <= d;
+      end else if (hold) begin
+        q <= q;
+      end else begin
+        q <= 8'd1;
+      end
+    end
+  end
+endmodule
+
+// breadth: reports | The two branches of a plain if else are not a chain, so each branch block at the threshold is reported.
+// expect: 2
+module plain_if_else_at_threshold (
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       clear,
+    input  wire [7:0] d,
+    output reg  [7:0] q
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      q <= 8'd0;
+    end else begin
+      if (clear) begin
+        q <= 8'd0;
+      end else begin
+        q <= d;
+      end
+    end
+  end
+endmodule
+
+// breadth: reports | A chain whose first branch is a single statement is reported on its first branch that is a block, once.
+module chain_first_branch_not_a_block (
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       clear,
+    input  wire       load,
+    input  wire       hold,
+    input  wire [7:0] d,
+    output reg  [7:0] q
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      q <= 8'd0;
+    end else begin
+      if (clear) q <= 8'd0;
+      else if (load) begin
+        q <= d;
+      end else if (hold) begin
+        q <= q;
+      end
+    end
+  end
+endmodule

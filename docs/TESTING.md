@@ -208,7 +208,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ALWAYS_LATCH` | `latches` | 4 | 2 | 0 | 0 | 1 |
 | `NO_LATCH_IN_ALWAYS_LATCH` | `latches` | 5 | 6 | 0 | 0 | 4 |
-| `DEEPLY_NESTED_BLOCK` | `maintainability_and_complexity` | 6 | 8 | 0 | 0 | 6 |
+| `DEEPLY_NESTED_BLOCK` | `maintainability_and_complexity` | 9 | 8 | 0 | 0 | 6 |
 | `EMPTY_CONDITIONAL_BRANCH` | `maintainability_and_complexity` | 3 | 2 | 0 | 0 | 1 |
 | `INFINITELOOP` | `maintainability_and_complexity` | 6 | 6 | 0 | 0 | 5 |
 | `LONG_ELSE_IF_CHAIN` | `maintainability_and_complexity` | 4 | 3 | 0 | 0 | 3 |

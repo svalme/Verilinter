@@ -1,6 +1,12 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from ...parser.syntax import is_block_statement, procedural_nesting_depth
+from ...parser.syntax import (
+    chain_head_of_branch_block,
+    is_block_statement,
+    is_later_branch_block_of_chain,
+    node_location,
+    procedural_nesting_depth,
+)
 from ...parser.types import BlockStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -20,7 +26,10 @@ class DeeplyNestedBlockRule(Rule):
     crosses the threshold, not every deeper block nested inside it too --
     avoids cascading duplicate noise on one over-nested region. Loop
     statements (`for`/`while`/`repeat`/`forever`) are not counted toward
-    depth.
+    depth. The branches of an `if ... else if ... else` chain sit at the same
+    level and are one decision, so the first branch that is a block stands for
+    the chain and its later branch blocks are not reported again. The finding
+    is placed on the chain's first `if`, where the whole decision can be read.
     """
 
     code = "DEEPLY_NESTED_BLOCK"
@@ -32,4 +41,11 @@ class DeeplyNestedBlockRule(Rule):
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
         if not is_block_statement(vnode.raw):
             return False
-        return procedural_nesting_depth(ctx) + 1 == _MAX_NESTING_DEPTH + 1
+        if procedural_nesting_depth(ctx) + 1 != _MAX_NESTING_DEPTH + 1:
+            return False
+        return not is_later_branch_block_of_chain(vnode.raw)
+
+    def report(self, vnode: BaseVNode) -> dict[str, Any]:
+        head = chain_head_of_branch_block(vnode.raw)
+        location = node_location(head, vnode.tree) if head is not None else None
+        return self.report_at(location or vnode.location or {})

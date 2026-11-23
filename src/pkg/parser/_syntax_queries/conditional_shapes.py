@@ -44,6 +44,55 @@ def is_else_if_continuation(raw: object) -> bool:
     return getattr(clause, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(clause, "parent", None))
 
 
+def is_later_branch_block_of_chain(raw: object) -> bool:
+    """True for a `begin ... end` block that is a branch of an `if ... else if ... else` chain when an earlier branch
+    of the same chain is also a block.
+
+    A chain is one decision, and its branches sit at the same nesting level, so a rule that reports a block at a
+    level would report every branch block of one chain. The first branch that is a block stands for the chain. A
+    block that is the `then` or `else` branch of a conditional that is not part of a longer chain is not a later
+    branch: the two branches of a plain `if ... else` are each reported."""
+    parent = getattr(raw, "parent", None)
+    if is_conditional_statement(parent) and getattr(parent, "statement", None) == raw:
+        conditional, is_else_branch = parent, False
+    elif getattr(parent, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(parent, "parent", None)):
+        conditional, is_else_branch = parent.parent, True
+    else:
+        return False
+    if is_else_branch and is_block_statement(getattr(conditional, "statement", None)) and is_else_if_continuation(conditional):
+        return True
+    current = conditional
+    seen = VisitedOnce()
+    while is_else_if_continuation(current) and seen.first_time(current):
+        current = current.parent.parent
+        if is_block_statement(getattr(current, "statement", None)):
+            return True
+    return False
+
+
+def chain_head_of_branch_block(raw: object) -> object | None:
+    """The first `if` of the `if ... else if ... else` chain that a `begin ... end` block is a branch of, or None when
+    the block is not a branch of a chain of two or more conditional statements.
+
+    A plain `if ... else` is not a chain: its two branches are separate places, so neither has a head to point at."""
+    parent = getattr(raw, "parent", None)
+    if is_conditional_statement(parent) and getattr(parent, "statement", None) == raw:
+        conditional = parent
+    elif getattr(parent, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(parent, "parent", None)):
+        conditional = parent.parent
+    else:
+        return None
+    else_clause = getattr(conditional, "elseClause", None)
+    continues = is_conditional_statement(getattr(else_clause, "clause", None))
+    if not continues and not is_else_if_continuation(conditional):
+        return None
+    current = conditional
+    seen = VisitedOnce()
+    while is_else_if_continuation(current) and seen.first_time(current):
+        current = current.parent.parent
+    return current
+
+
 def else_if_chain_position(raw: object) -> int:
     """The place of a conditional statement in its `if ... else if ...` chain: 1 for the first `if` (or for a
     statement that is not part of a chain), 2 for the first `else if`, and so on."""
