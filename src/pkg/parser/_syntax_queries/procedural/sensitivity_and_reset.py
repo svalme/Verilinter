@@ -172,35 +172,6 @@ def edge_count_class(raw: object) -> str | None:
     return None
 
 
-def async_reset_signal_names(raw: object) -> set[str]:
-    """Return the names of every edge-qualified signal in `raw`'s (an
-    AlwaysBlock/AlwaysFFBlock) sensitivity list, when it classifies as an
-    async-reset block (2+ edge-qualified signals, see `edge_count_class`)
-    -- else an empty set. A sync-reset block's reset signal isn't in the
-    sensitivity list at all and has no structural marker distinguishing it
-    from any other identifier, so it can't be identified this way -- see
-    `ASYNC_RESET_XZ_VALUE`'s deliberately async-only scope.
-    """
-    edge_count, events = _inspect_edge_events(raw)
-    if edge_count < 2:
-        return set()
-    return {name for _edge, name in events}
-
-
-def async_reset_signal_edges(raw: object) -> dict[str, str]:
-    """Async-block companion to `async_reset_signal_names` that keeps each
-    edge-qualified signal's polarity (`"posedge"`/`"negedge"`) instead of
-    discarding it into a flat set. Only populated when `edge_count_class`
-    is `"async"` -- same async-only scope as `async_reset_signal_names`, used
-    by `RESET_SIGNAL_NAMING` to check every edge-qualified name's suffix
-    convention without needing to guess which one is "the reset".
-    """
-    edge_count, events = _inspect_edge_events(raw)
-    if edge_count < 2:
-        return {}
-    return {name: edge for edge, name in events}
-
-
 def procedural_block_edge_events(raw: object) -> list[tuple[str, str]]:
     """Return all (edge_kind, signal_name) tuples for edge-qualified events
     in `raw`'s sensitivity list in document order.
@@ -274,38 +245,6 @@ def procedural_block_top_level_reset_names(raw: object) -> set[str]:
     return reset_names
 
 
-def is_multi_clock_procedural_block(raw: object) -> bool:
-    """True if `raw` is a sequential procedural block whose sensitivity list
-    contains multiple clock signals or illegal edge combinations (such as
-    opposite edges of the same signal, multiple clock triggers, or multiple
-    edge-qualified signals with no async reset condition).
-    """
-    events = procedural_block_edge_events(raw)
-    if not events:
-        return False
-
-    edge_signals = [name for _edge, name in events]
-    unique_signals = set(edge_signals)
-
-    # If duplicate events on the same signal exist (e.g. posedge clk or negedge clk)
-    if len(edge_signals) != len(unique_signals):
-        return True
-
-    # Single-edge block (e.g. always @(posedge clk)) is a valid synchronous clock
-    if len(unique_signals) <= 1:
-        return False
-
-    # Block has 2 or more edge-qualified signals.
-    # Exactly one can be the clock; the rest must be accounted for by the reset condition.
-    reset_names = procedural_block_top_level_reset_names(raw)
-    resets_in_edges = unique_signals & reset_names
-    clocks = unique_signals - resets_in_edges
-
-    # If more than 1 signal is not accounted for as a reset, multiple clocks exist!
-    # If 0 signals act as a clock (all are in the reset condition), there is no clock trigger!
-    return len(clocks) != 1
-
-
 def procedural_block_async_reset_signals(raw: object) -> set[str]:
     """Return the set of signal names that serve as verified asynchronous resets
     in `raw` (an edge-qualified sequential block where 2+ edges exist, 1 is the clock,
@@ -326,20 +265,6 @@ def procedural_block_async_reset_signals(raw: object) -> set[str]:
     if len(clocks) == 1 and len(resets_in_edges) >= 1:
         return resets_in_edges
     return set()
-
-
-def module_async_reset_signals(module_raw: object) -> set[str]:
-    """Return all verified asynchronous reset signal names across procedural blocks in `module_raw`."""
-    members = getattr(module_raw, "members", None)
-    if not members:
-        return set()
-
-    resets: set[str] = set()
-    for member in members:
-        kind = getattr(member, "kind", None)
-        if kind in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
-            resets.update(procedural_block_async_reset_signals(member))
-    return resets
 
 
 def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:

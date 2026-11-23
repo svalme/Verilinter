@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING
 
 from ...parser.syntax import (
-    edge_count_class,
     is_case_statement,
     state_machine_model,
 )
@@ -21,7 +20,7 @@ def _is_missing_state_register_reset(vnode: BaseVNode, ctx: "Context") -> bool:
     if model is None:
         return False
 
-    if edge_count_class(model.sequential_block) != "async":
+    if model.reset is None or not model.reset.is_async:
         return False
 
     return not model.reset_covered
@@ -36,6 +35,11 @@ class MissingStateRegisterResetRule(Rule):
     Deliberately async-only: a sync-reset block's reset signal has no
     structural marker distinguishing it from any other identifier, the same
     restraint `ASYNC_RESET_XZ_VALUE`/`RESET_SIGNAL_NAMING` already document.
+    The reset is the one `classify_reset` finds (stated, or implied by an edge
+    signal tested after the first statement); a block whose second edge signal
+    no condition tests has no reset branch to report on. The reset branch is
+    the one the reset's edge names, and a condition that does not say which
+    branch asserts the reset leaves the register uncovered-unknown: not reported.
     """
 
     code = "MISSING_STATE_REGISTER_RESET"

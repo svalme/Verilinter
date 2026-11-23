@@ -254,8 +254,26 @@ module top(input clk, input d, output logic o);
   assign o = state == DONE;
 endmodule
 
-// breadth: reports | A branch that tests a plain signal named like the qualified asynchronous reset is not the reset branch.
+// breadth: reports | A qualified asynchronous reset tested in the reset branch that leaves the state register unassigned is reported.
 // pair: qualified-reset-covers-state-vs-other-signal
+package rst_pkg_missing;
+  logic rst_n;
+endpackage
+module top_qualified_state_missing(input clk, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_pkg_missing::rst_n) begin
+    if (!rst_pkg_missing::rst_n) z <= 1'b0;
+    else case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: gap | A qualified reset listed in the sensitivity list and tested only by a plain signal of the same name is never tested, so the block has no reset branch and a missing state reset is not reported (the clock rule reports the block).
 package rst_pkg;
   logic rst_n;
 endpackage
@@ -265,6 +283,111 @@ module top(input clk, input rst_n, input d, output logic o);
   always_ff @(posedge clk or negedge rst_pkg::rst_n) begin
     if (!rst_n) state <= IDLE;
     else case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: reports | An asynchronous reset asserted in the else branch of its test leaves the state register unassigned there, so the register is reported.
+// pair: inverted-polarity-reset-branch
+module inverted_reset_state_missing(input clk, input rst_n, input en, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (rst_n) begin
+    case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+    end else z <= 1'b0;
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: clean | An asynchronous reset asserted in the else branch of its test that assigns the state register there is not reported.
+// pair: inverted-polarity-reset-branch
+module inverted_reset_state_assigned(input clk, input rst_n, input en, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (rst_n) begin
+    case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+    end else begin
+      state <= IDLE;
+      z <= 1'b0;
+    end
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: reports | A reset tested after another statement of the block, with the state register missing from its reset branch, is reported.
+// pair: reset-tested-after-another-statement
+module late_reset_state_missing(input clk, input rst_n, input en, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_n) begin
+    z <= d;
+    if (!rst_n) z <= 1'b0;
+    else begin
+    case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+    end
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: clean | A reset tested after another statement of the block that assigns the state register in its reset branch is not reported.
+// pair: reset-tested-after-another-statement
+module late_reset_state_assigned(input clk, input rst_n, input en, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_n) begin
+    z <= d;
+    if (!rst_n) state <= IDLE;
+    else begin
+    case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+    end
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: gap | A condition true in both reset and normal operation does not say which branch asserts the reset, so a missing state reset is not reported.
+module reset_branch_unknown_state_missing(input clk, input rst_n, input en, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (rst_n || en) begin
+    case (state)
+      IDLE: state <= d ? RUN : IDLE;
+      RUN: state <= DONE;
+      default: state <= IDLE;
+    endcase
+    end else z <= 1'b0;
+  end
+  assign o = state == DONE;
+endmodule
+
+// breadth: gap | A reset listed in the sensitivity list that no condition tests leaves the state register unreset, and this rule does not report it: the block has no reset branch, and the code does not say whether the second edge signal is a reset or a second clock.
+module listed_reset_never_tested(input clk, input rst_n, input en, input d, output logic o, output logic z);
+  typedef enum logic [1:0] {IDLE, RUN, DONE} st_t;
+  st_t state;
+  always_ff @(posedge clk or negedge rst_n) begin
+    case (state)
       IDLE: state <= d ? RUN : IDLE;
       RUN: state <= DONE;
       default: state <= IDLE;

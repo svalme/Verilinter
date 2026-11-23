@@ -29,6 +29,7 @@ class FsmModel:
     legal_states: frozenset[int]
     transitions: tuple[StateTransition, ...]
     reset_covered: bool
+    reset: object | None = None  # the `ResetClassification` of the sequential block
 
 
 @dataclass(frozen=True)
@@ -109,7 +110,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
         edge_count_class, enclosing_procedural_block,
         is_case_statement, is_combinational_style_always_block,
         iter_assignment_nodes, case_statement_items, case_item_expressions,
-        is_state_register_reset_covered,
+        classify_reset, reset_covers_register,
     )
     if not is_case_statement(raw):
         return None
@@ -196,6 +197,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     else:
         return _finish(None)
 
+    reset = classify_reset(sequential)
     values = set()
     transitions = []
     destination_name = next_state or state
@@ -226,7 +228,8 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
             raw,
             frozenset(values),
             tuple(transitions),
-            is_state_register_reset_covered(sequential, state),
+            reset_covers_register(reset, state),
+            reset,
         )
     )
 

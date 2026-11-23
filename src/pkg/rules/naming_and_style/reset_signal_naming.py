@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import async_reset_signal_edges
+from ...parser.syntax import block_reset
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -10,12 +10,16 @@ if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-def _has_polarity_mismatch(vnode: BaseVNode) -> bool:
-    for name, edge in async_reset_signal_edges(vnode.raw).items():
-        suffixed = name.endswith("_n") or name.endswith("_b")
-        if edge == "negedge" and not suffixed:
+def _has_polarity_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
+    """A reset signal the block shows (`classify_reset`, never the clock) whose suffix disagrees with its edge."""
+    reset = block_reset(ctx, vnode)
+    if not reset.is_async:
+        return False
+    for signal in reset.signals:
+        suffixed = signal.path.endswith("_n") or signal.path.endswith("_b")
+        if signal.edge == "negedge" and not suffixed:
             return True
-        if edge == "posedge" and suffixed:
+        if signal.edge == "posedge" and suffixed:
             return True
     return False
 
@@ -28,5 +32,5 @@ class ResetSignalNamingRule(Rule):
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ProceduralBlockNode,)
 
-    def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:
-        return _has_polarity_mismatch(vnode)
+    def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
+        return _has_polarity_mismatch(vnode, ctx)

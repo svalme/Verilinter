@@ -9,10 +9,8 @@ from ...parser.syntax import (
     ALWAYS_COMB_BLOCK_KIND,
     ALWAYS_FF_BLOCK_KIND,
     ALWAYS_LATCH_BLOCK_KIND,
-    async_reset_signal_names,
     branch_exclusivity_signature,
     classify_reset,
-    edge_count_class,
     is_combinational_style_always_block,
     missing_sensitivity_trigger_nodes,
     procedural_block_assignment_triggers,
@@ -44,12 +42,8 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
         # standard of not putting handler state behind a fact a rule could derive
         # statelessly -- here it can, but only cheaply if computed once per block.
         mix_trigger, multi_nb_triggers = procedural_block_assignment_triggers(vnode.raw)
-        reset_style = edge_count_class(vnode.raw)
-        async_reset_names = (
-            frozenset(async_reset_signal_names(vnode.raw))
-            if reset_style == "async"
-            else frozenset()
-        )
+        reset = classify_reset(vnode.raw, vnode.tree)
+        async_reset_names = reset.evidence if reset.is_async else frozenset()
         block_frame = ProceduralBlockFrame(
             block_raw=vnode.raw,
             missing_sensitivity=missing_sensitivity_trigger_nodes(vnode.raw),
@@ -57,6 +51,7 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
             multiple_nonblocking_write_triggers=multi_nb_triggers,
             is_comb=is_combinational_style_always_block(vnode.raw),
             async_reset_names=async_reset_names,
+            reset=reset,
         )
         ctx = ctx.with_block_frame(block_frame)
 
@@ -64,7 +59,7 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
         if module_scope is not None and module_scope.name:
             symbol_table.register_reset_style_event(
                 module_scope.name,
-                classify_reset(vnode.raw, vnode.tree),
+                reset,
                 vnode.location,
                 branch_exclusivity_signature(vnode.raw, vnode.tree),
             )

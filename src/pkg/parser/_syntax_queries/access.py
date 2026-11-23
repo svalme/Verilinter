@@ -8,6 +8,7 @@ from ..syntax_kinds import (
 from ..preorder import preorder
 from ..visited_once import VisitedOnce
 from ..types import ProceduralBlockNode, SyntaxNode
+from .classifiers.reset import ResetClassification
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import raw_node_children
 
@@ -305,7 +306,7 @@ def _conditional_references_any_name(raw: object, names: set[str] | frozenset[st
 def is_within_async_reset_conditional(ctx: "Context") -> bool:
     """True if the current traversal position is inside a conditional whose
     predicate references one of the enclosing procedural block's async-reset
-    sensitivity-list signals -- e.g. inside the `if (rst)`/`else` of
+    signals (`classify_reset`: the reset signals, never the clock) -- e.g. inside the `if (rst)`/`else` of
     `always @(posedge clk or posedge rst) if (rst) ...`. Used by
     `ASYNC_RESET_XZ_VALUE`; deliberately does not distinguish the
     reset-asserted branch from the other one (avoids guessing at polarity
@@ -313,7 +314,7 @@ def is_within_async_reset_conditional(ctx: "Context") -> bool:
     deliberately does not attempt a sync-reset block at all, since a
     sync-reset signal has no structural marker to find it by.
     """
-    from ..syntax_queries import async_reset_signal_names, is_conditional_statement
+    from ..syntax_queries import classify_reset, is_conditional_statement
 
     block = enclosing_procedural_block(ctx)
     if block is None:
@@ -327,7 +328,8 @@ def is_within_async_reset_conditional(ctx: "Context") -> bool:
         if isinstance(cached_resets, tuple) and len(cached_resets) == 2 and cached_resets[0] is block.raw:
             reset_names = cached_resets[1]
         else:
-            reset_names = async_reset_signal_names(block.raw)
+            reset = classify_reset(block.raw)
+            reset_names = reset.evidence if reset.is_async else frozenset()
     if not reset_names:
         return False
 
@@ -355,47 +357,33 @@ def _statement_assigns_register(raw: object, register_name: str) -> bool:
     )
 
 
-def is_state_register_reset_covered(block_raw: object, register_name: str) -> bool:
-    """True if `block_raw` (a procedural block) contains a conditional whose
-    predicate references one of the block's async-reset sensitivity-list
-    signals, and whose **`if`-branch specifically** (`.statement`, not
-    `.elseClause`) contains a nonblocking assignment to `register_name` --
-    i.e. the state register is actually driven to a value in the
-    reset-asserted branch, not left entirely to whatever a case statement
-    elsewhere would assign. Used by `MISSING_STATE_REGISTER_RESET`.
+def reset_covers_register(reset: "ResetClassification", register_name: str) -> bool:
+    """True when the block `reset` classifies drives `register_name` in the branch where its reset is asserted,
+    or cannot be shown not to: a nonblocking assignment to the register sits in the asserted branch of a
+    conditional that tests a reset signal, or some such conditional has a condition whose asserted branch the
+    code does not say (`reset_polarity`). Used by `MISSING_STATE_REGISTER_RESET`.
 
-    Unlike `is_within_async_reset_conditional` (which deliberately doesn't
-    distinguish the reset-asserted branch from the other one, since that
-    function only needs "is this node near a reset check at all"), this one
-    specifically needs to know it's the reset-asserted side -- checking both
-    branches indiscriminately would treat `if (rst) other_sig <= 0; else
-    case (state) ...` as "covered" for `state` too, since `state` does sit
-    inside *a* branch of a conditional that references `rst`; that would make
-    the rule almost never fire, since `if (reset) ... else case (state) ...`
-    is the standard FSM idiom. Assumes the conventional polarity where reset
-    is asserted in the `if`-branch (`if (rst) ...` / `if (!rst_n) ...`, both
-    common) -- an inverted style with reset asserted in the `else`-branch
-    instead is a known, undetected limitation, same "no polarity guessing"
-    restraint already documented elsewhere in this project.
-
-    Returns `False` immediately when the block has no async-reset signals at
-    all (`async_reset_signal_names` is empty) -- a sync-reset signal has no
-    structural marker to find it by, so a sync-classified block is never
-    checked here at all (the rule itself gates on `edge_count_class(...)
-    == "async"` before ever calling this).
-    """
-    from ..syntax_queries import async_reset_signal_names, is_conditional_statement
-
-    reset_names = async_reset_signal_names(block_raw)
-    if not reset_names:
+    The asserted branch is the one the reset's edge names, so `if (rst_n) ... else state <= 0` with
+    `negedge rst_n` covers the register. Checking both branches would treat `if (rst) other <= 0; else case (state)
+    ...` as covering `state`, and the rule would almost never fire; a condition that does not say which branch
+    asserts the reset is a gap (the rule stays silent), never a guess. A block that has no asynchronous reset the
+    tool found has no reset branch, so it is not covered."""
+    if not reset.is_async:
         return False
+    unknown = False
+    for test in reset.tests:
+        if test.asserted is None:
+            unknown = True
+        elif _statement_assigns_register(test.asserted_statement, register_name):
+            return True
+    return unknown
 
-    return any(
-        is_conditional_statement(node)
-        and _conditional_references_any_name(node, reset_names)
-        and _statement_assigns_register(getattr(node, "statement", None), register_name)
-        for node in preorder(block_raw, _same_block_children)
-    )
+
+def is_state_register_reset_covered(block_raw: object, register_name: str) -> bool:
+    """`reset_covers_register` for the reset `classify_reset` finds in the procedural block `block_raw`."""
+    from ..syntax_queries import classify_reset
+
+    return reset_covers_register(classify_reset(block_raw), register_name)
 
 
 def identifier_is_assignment_lhs(ctx: "Context", raw_identifier: SyntaxNode) -> bool:

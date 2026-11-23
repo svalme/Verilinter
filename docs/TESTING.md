@@ -202,7 +202,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `REDECLARED_VARIABLE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
 | `UNDECLARED_VARIABLE` | `declarations_and_types` | 3 | 6 | 1 | 0 | 2 |
 | `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 4 | 6 | 0 | 0 | 4 |
-| `MISSING_STATE_REGISTER_RESET` | `fsms` | 5 | 7 | 0 | 0 | 5 |
+| `MISSING_STATE_REGISTER_RESET` | `fsms` | 7 | 9 | 3 | 0 | 7 |
 | `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ALWAYS_LATCH` | `latches` | 4 | 2 | 0 | 0 | 1 |
 | `NO_LATCH_IN_ALWAYS_LATCH` | `latches` | 5 | 6 | 0 | 0 | 4 |
@@ -217,7 +217,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `MODULE_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
 | `PARAMETER_NAME_CASING` | `naming_and_style` | 4 | 6 | 0 | 0 | 4 |
 | `PORT_DIRECTION_SUFFIX` | `naming_and_style` | 5 | 6 | 0 | 0 | 5 |
-| `RESET_SIGNAL_NAMING` | `naming_and_style` | 4 | 5 | 0 | 1 | 3 |
+| `RESET_SIGNAL_NAMING` | `naming_and_style` | 5 | 6 | 0 | 0 | 4 |
 | `SIGNAL_NAME_CASING` | `naming_and_style` | 6 | 7 | 0 | 0 | 5 |
 | `SYSTEM_TASK_NAME_SHADOWING` | `naming_and_style` | 6 | 7 | 0 | 0 | 6 |
 | `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 8 | 0 | 0 | 4 |
@@ -234,7 +234,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_MIXED_PARAMETER_OVERRIDE_STYLE` | `parameters_and_generate_logic` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ORDERED_PARAMETER_OVERRIDES` | `parameters_and_generate_logic` | 4 | 2 | 0 | 0 | 1 |
 | `UNKNOWN_NAMED_PARAMETER_OVERRIDE` | `parameters_and_generate_logic` | 4 | 5 | 1 | 0 | 4 |
-| `MULTI_CLOCK_PROCEDURAL_BLOCK` | `sequential_logic` | 6 | 7 | 0 | 0 | 5 |
+| `MULTI_CLOCK_PROCEDURAL_BLOCK` | `sequential_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_ALWAYS_FF` | `sequential_logic` | 4 | 2 | 0 | 0 | 1 |
 | `NO_BLOCKING_SEQUENTIAL` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
 | `NO_MULTIPLE_NONBLOCKING_WRITES` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
@@ -304,7 +304,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 562 | 171 |
+| (no category tag) | 566 | 171 |
 
 <!-- END BREADTH COVERAGE -->
 

@@ -115,15 +115,9 @@ class TestMissingStateRegisterResetRule:
 
         assert diagnostics == []
 
-    def test_does_not_flag_missing_reset_under_inverted_reset_polarity(self) -> None:
-        # Documents a known limitation, not a claim of coverage:
-        # `is_state_register_reset_covered` assumes the conventional polarity
-        # where reset is asserted in the `if`-branch. Here reset (`rst_n` low)
-        # is asserted in the `else`-branch instead, and `state` is genuinely
-        # never assigned there -- a real missing-reset bug -- but the rule
-        # only inspects the `if`-branch, finds `state` assigned by the FSM's
-        # own transition case there, and concludes (wrongly) that it is
-        # covered.
+    def test_flags_missing_reset_under_inverted_reset_polarity(self) -> None:
+        # The reset is listed as `negedge rst_n`, so it is asserted when `rst_n` is low: the `else` branch of
+        # `if (rst_n)`. `state` is never assigned there (only `z` is), so the post-reset value is undefined.
         diagnostics = _diagnostics(
             """
             module top(input clk, input rst_n, output reg z);
@@ -132,6 +126,53 @@ class TestMissingStateRegisterResetRule:
               reg [1:0] state;
               always @(posedge clk or negedge rst_n) begin
                 if (rst_n) case (state)
+                  IDLE: state <= RUN;
+                  RUN: state <= IDLE;
+                  default: state <= IDLE;
+                endcase
+                else z <= 1'b0;
+              end
+            endmodule
+            """
+        )
+
+        assert [d["code"] for d in diagnostics] == ["MISSING_STATE_REGISTER_RESET"]
+
+    def test_does_not_flag_state_reset_in_else_branch_of_inverted_reset_polarity(self) -> None:
+        diagnostics = _diagnostics(
+            """
+            module top(input clk, input rst_n, output reg z);
+              localparam IDLE = 2'b00;
+              localparam RUN  = 2'b01;
+              reg [1:0] state;
+              always @(posedge clk or negedge rst_n) begin
+                if (rst_n) case (state)
+                  IDLE: state <= RUN;
+                  RUN: state <= IDLE;
+                  default: state <= IDLE;
+                endcase
+                else begin
+                  state <= IDLE;
+                  z <= 1'b0;
+                end
+              end
+            endmodule
+            """
+        )
+
+        assert diagnostics == []
+
+    def test_does_not_flag_when_the_condition_does_not_say_which_branch_asserts_the_reset(self) -> None:
+        # `rst_n || en` is true in both reset-asserted and normal operation, so the code does not say which branch
+        # is the reset branch: a gap, not a claim.
+        diagnostics = _diagnostics(
+            """
+            module top(input clk, input rst_n, input en, output reg z);
+              localparam IDLE = 2'b00;
+              localparam RUN  = 2'b01;
+              reg [1:0] state;
+              always @(posedge clk or negedge rst_n) begin
+                if (rst_n || en) case (state)
                   IDLE: state <= RUN;
                   RUN: state <= IDLE;
                   default: state <= IDLE;

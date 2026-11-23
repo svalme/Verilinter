@@ -23,6 +23,7 @@ class ProceduralBlockFrame:
     multiple_nonblocking_write_triggers: dict[object, object] = field(default_factory=dict)
     is_comb: bool = False
     async_reset_names: frozenset[str] = frozenset()
+    reset: object | None = None  # the block's `ResetClassification`, computed once for its rules
 
 
 @dataclass(frozen=True)

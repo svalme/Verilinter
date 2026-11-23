@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import is_multi_clock_procedural_block, is_procedural_block
+from ...parser.syntax import block_reset, is_procedural_block
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -21,4 +21,13 @@ class MultiClockProceduralBlockRule(Rule):
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
         if not is_procedural_block(vnode.raw):
             return False
-        return is_multi_clock_procedural_block(vnode.raw)
+        reset = block_reset(ctx, vnode)
+        signals = [path for _edge, path in reset.edges]
+        unique = set(signals)
+        if len(signals) != len(unique):
+            return True  # the same signal on two edges (`posedge clk or negedge clk`)
+        if len(unique) <= 1:
+            return False
+        # One edge signal is the clock; the others must be resets the block shows (`classify_reset`).
+        clocks = unique - (reset.evidence if reset.is_async else frozenset())
+        return len(clocks) != 1

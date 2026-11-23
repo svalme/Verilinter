@@ -27,6 +27,7 @@ from ._syntax_queries.access import (
     identifier_is_assignment_lhs,
     driver_block_category,
     is_state_register_reset_covered,
+    reset_covers_register,
     is_within_async_reset_conditional,
     unary_write_operand,
 )
@@ -74,17 +75,13 @@ from ._syntax_queries.package_scoping import (
 from ._syntax_queries.classifiers.assignment_style import classify_assignment_style
 from ._syntax_queries.classifiers.block_kind import classify_block_kind
 from ._syntax_queries.classifiers.clock import classify_clock
-from ._syntax_queries.classifiers.reset import classify_reset
+from ._syntax_queries.classifiers.reset import ResetClassification, ResetSignal, ResetTest, block_reset, classify_reset, module_async_reset_signals
 from ._syntax_queries.procedural.sensitivity_and_reset import (
-    async_reset_signal_edges,
-    async_reset_signal_names,
     edge_count_class,
     enclosing_combinational_style_always_block,
     is_async_reset_read_as_data,
     is_combinational_style_always_block,
-    is_multi_clock_procedural_block,
     missing_sensitivity_trigger_nodes,
-    module_async_reset_signals,
     procedural_block_async_reset_signals,
     procedural_block_edge_events,
     procedural_block_sensitivity_names,
@@ -377,8 +374,6 @@ __all__ = [
     "state_machine_model",
     "ALL_SYSTEM_TASK_NAMES",
     "assignment_is_implicit_real_conversion",
-    "async_reset_signal_edges",
-    "async_reset_signal_names",
     "binary_operands",
     "branch_exclusivity_signature",
     "case_item_clause",
@@ -388,6 +383,11 @@ __all__ = [
     "classify_block_kind",
     "classify_clock",
     "classify_reset",
+    "block_reset",
+    "module_async_reset_signals",
+    "ResetClassification",
+    "ResetSignal",
+    "ResetTest",
     "edge_count_class",
     "construct_branch_metadata",
     "clocking_declaration_event",
@@ -551,7 +551,6 @@ __all__ = [
     "is_let_declaration_node",
     "is_loop_generate_node",
     "is_modport_declaration_node",
-    "is_multi_clock_procedural_block",
     "is_mutually_exclusive_branch_pair",
     "is_empty_non_ansi_port",
     "is_empty_port_connection",
@@ -594,6 +593,7 @@ __all__ = [
     "is_shift_expression",
     "is_state_register_case",
     "is_state_register_reset_covered",
+    "reset_covers_register",
     "is_simulation_control_task",
     "is_specify_block_node",
     "is_string_type_node",
@@ -641,7 +641,6 @@ __all__ = [
     "instantiated_module_names",
     "module_ports_in_file",
     "module_declaration_file_stem",
-    "module_async_reset_signals",
     "is_module_filename_mismatch",
     "named_parameter_override_name",
     "named_port_connection_has_parentheses",

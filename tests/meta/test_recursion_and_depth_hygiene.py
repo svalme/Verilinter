@@ -234,6 +234,8 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/_syntax_queries/procedural/branches.py', "stmt is not None and getattr(stmt, 'kind', None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)"),
         ('parser/_syntax_queries/procedural/branches.py', 'parent is not None and seen.first_time(parent)'),
         ('parser/_syntax_queries/procedural/branches.py', 'stack'),
+        ('parser/_syntax_queries/classifiers/reset_polarity.py', "getattr(expr, 'kind', None) in _NEGATION_KINDS and seen.first_time(expr)"),
+        ('parser/_syntax_queries/classifiers/reset_polarity.py', 'pending'),
         ('parser/_syntax_queries/procedural/sensitivity_and_reset.py', 'is_conditional_statement(curr) and seen.first_time(curr)'),
         ('parser/_syntax_queries/procedural/sensitivity_and_reset.py', 'is_conditional_statement(curr) and seen.first_time(curr)'),
         ('parser/_syntax_queries/procedural/temporaries.py', 'pending'),

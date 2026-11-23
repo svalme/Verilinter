@@ -65,9 +65,20 @@ module top(input clk, input rst, input d, output reg q);
     else q <= d;
 endmodule
 
-// breadth: overreport | An active-low clock triggers the reset-naming rule in an async block because the rule checks all edge signals.
-module top(input clk, input rst_n, input d, output logic q);
-  always_ff @(negedge clk or negedge rst_n)
+// breadth: clean | The falling-edge clock beside a stated reset is not a reset, so its missing suffix is not a polarity mismatch.
+// pair: clock-edge-versus-reset-edge
+module falling_clock_and_stated_reset(input clk, input rst_n, input d, output logic q);
+  always_ff @(negedge clk or negedge rst_n) begin
     if (!rst_n) q <= 1'b0;
     else q <= d;
+  end
+endmodule
+
+// breadth: reports | A stated reset listed on a falling edge with no active-low suffix is reported.
+// pair: clock-edge-versus-reset-edge
+module falling_edge_reset_without_suffix(input clk, input rst, input d, output logic q);
+  always_ff @(posedge clk or negedge rst) begin
+    if (!rst) q <= 1'b0;
+    else q <= d;
+  end
 endmodule

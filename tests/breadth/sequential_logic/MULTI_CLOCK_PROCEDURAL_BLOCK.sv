@@ -104,3 +104,30 @@ module top(input [1:0] clks_i, input d, output logic q);
     q <= d;
   end
 endmodule
+
+// breadth: reports | A second edge signal that no condition of the block tests may be a second clock, so the block is reported.
+// pair: second-edge-signal-tested-or-not
+module second_edge_never_tested(input clk, input clk_b, input rst_n, input d, output logic q);
+  always @(posedge clk or negedge rst_n) begin
+    q <= d;
+  end
+endmodule
+
+// breadth: clean | A second edge signal that an if tests after another statement is a reset the block shows, so there is one clock.
+// pair: second-edge-signal-tested-or-not
+module second_edge_tested_late(input clk, input clk_b, input rst_n, input d, output logic q);
+  always @(posedge clk or negedge rst_n) begin
+    q <= d;
+    if (!rst_n) q <= 1'b0;
+  end
+endmodule
+
+// breadth: clean | A second edge signal that an if tests inside a case is a reset the block shows, so there is one clock.
+module second_edge_tested_in_case(input clk, input clk_b, input rst_n, input d, output logic q);
+  always @(posedge clk or negedge rst_n) begin
+    case (d)
+      1'b0: if (!rst_n) q <= 1'b0;
+      default: q <= d;
+    endcase
+  end
+endmodule

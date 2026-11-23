@@ -240,9 +240,9 @@ def test_qualified_reset_signals_state_async_reset(code: str, expected_evidence:
     [
         "case (rst_n) 1'b0: q <= 0; default: q <= d; endcase",
         "q <= d + (!rst_n ? 0 : 1);",
-        "begin q = 0; if (!rst_n) q <= 0; else q <= d; end",
+        "begin q = 0; q <= d; end",
     ],
-    ids=["case_statement_reset", "conditional_expression_nested_in_larger_expression", "reset_test_after_assignment"],
+    ids=["case_statement_reset", "conditional_expression_nested_in_larger_expression", "edge_signal_never_tested"],
 )
 def test_reset_shapes_silent_by_decision(body: str) -> None:
     """Reset shapes that stay silent by decision (strict top-level `if` or `else if` chain).
@@ -254,6 +254,81 @@ def test_reset_shapes_silent_by_decision(body: str) -> None:
     assert result.status is Statedness.SILENT
     assert result.value is None
     assert not result.is_stated
+
+
+@pytest.mark.parametrize(
+    ("body", "asserted"),
+    [
+        ("begin q = 0; if (!rst_n) q <= 0; else q <= d; end", "then"),
+        ("begin q = 0; if (rst_n) q <= d; else q <= 0; end", "else"),
+        ("case (a) 1'b0: if (!rst_n) q <= 0; default: q <= d; endcase", "then"),
+    ],
+    ids=["reset_test_after_assignment", "inverted_reset_test_after_assignment", "reset_test_inside_case"],
+)
+def test_reset_tested_after_the_first_statement_is_implied(body: str, asserted: str) -> None:
+    """An edge signal that an `if` tests somewhere other than the first statement is a reset the list and the test
+    imply: `IMPLIED`, not stated. The asserted branch still comes from the edge."""
+    result = _classify(f"always_ff @(posedge clk or negedge rst_n) {body}")
+
+    assert result.status is Statedness.IMPLIED
+    assert result.value == "async"
+    assert result.evidence == {"rst_n"}
+    assert not result.is_stated
+    assert result.has_value
+    assert [(test.signal, test.asserted, test.stated) for test in result.tests] == [("rst_n", asserted, False)]
+
+
+@pytest.mark.parametrize(
+    ("condition", "asserted"),
+    [
+        ("!rst_n", "then"),
+        ("~rst_n", "then"),
+        ("rst_n == 1'b0", "then"),
+        ("rst_n === 0", "then"),
+        ("rst_n != 1", "then"),
+        ("rst_n", "else"),
+        ("!(!rst_n)", "else"),
+        ("rst_n == 1'b1", "else"),
+        ("en && !rst_n", "then"),
+        ("!rst_n && en", "then"),
+        ("rst_n && en", None),
+        ("!rst_n || en", None),
+        ("rst_n < 1", None),
+    ],
+)
+def test_asserted_branch_is_read_from_the_edge(condition: str, asserted: str | None) -> None:
+    """`negedge rst_n` is asserted when `rst_n` is 0: a condition true at 0 makes the `if` branch the reset branch,
+    a condition true at 1 makes the `else` branch. A condition that does not say is `None`, never a guess."""
+    result = _classify(f"always_ff @(posedge clk or negedge rst_n) if ({condition}) q <= 0; else q <= d;")
+
+    assert [test.asserted for test in result.tests if test.signal == "rst_n"] == [asserted]
+
+
+def test_active_high_reset_edge_reads_the_other_level() -> None:
+    result = _classify("always_ff @(posedge clk or posedge rst) if (rst) q <= 0; else q <= d;")
+
+    assert [test.asserted for test in result.tests] == ["then"]
+
+
+def test_a_synchronous_reset_has_no_edge_to_read_its_branch_from() -> None:
+    result = _classify("always_ff @(posedge clk) if (rst) q <= 0; else q <= d;")
+
+    assert result.status is Statedness.STATED
+    assert [(test.signal, test.asserted) for test in result.tests] == [("rst", None)]
+
+
+def test_classification_carries_every_edge_and_each_reset_signal_with_its_edge() -> None:
+    result = _classify("always_ff @(posedge clk or negedge rst_n) if (!rst_n) q <= 0; else q <= d;")
+
+    assert result.edges == (("posedge", "clk"), ("negedge", "rst_n"))
+    assert [(signal.path, signal.edge) for signal in result.signals] == [("rst_n", "negedge")]
+
+
+def test_silent_block_still_carries_its_edges() -> None:
+    result = _classify("always_ff @(posedge clk or negedge rst_n) q <= d;")
+
+    assert result.status is Statedness.SILENT
+    assert result.edges == (("posedge", "clk"), ("negedge", "rst_n"))
 
 
 def _classify_with_tree(src: str) -> Classification[str]:
