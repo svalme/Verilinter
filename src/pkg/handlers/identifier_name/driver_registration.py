@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import driver_block_category, driver_id_of
+from ...classifiers.block_kind import driver_block_category
+from ...parser.syntax import driver_id_of
 from ...semantic.driver_kind import DriverKind
 from ...vnodes.base_vnode import Location
 

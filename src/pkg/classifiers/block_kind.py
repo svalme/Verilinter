@@ -50,3 +50,33 @@ def classify_block_kind(raw: object) -> Classification[str]:
         if is_combinational_style_always_block(raw):
             return Classification.implied("combinational")
     return Classification.silent()
+
+
+def driver_block_category(driver_block: "BaseVNode") -> str:
+    """What owns the writes of a driver block: `tristate_continuous` (a continuous assign through a tri-state
+    conditional), `continuous` (any other continuous assign), `initial`, `sequential`
+    (a clocked block), `combinational` (`always_comb` or a level-sensitive `always`), `always` (any other
+    always block, such as `always_latch`, or a plain `always` with no sensitivity list), `task` (a task body,
+    whose writes belong to the task) or `other`. The kind
+    comes from `classify_block_kind`; a block it is silent about is `always` or `other` by its syntax kind."""
+    from ..parser.syntax_kinds import (
+        ALWAYS_BLOCK_KIND,
+        ALWAYS_COMB_BLOCK_KIND,
+        ALWAYS_FF_BLOCK_KIND,
+        ALWAYS_LATCH_BLOCK_KIND,
+        TASK_DECLARATION_KIND,
+    )
+
+    if getattr(driver_block.raw, "kind", None) == TASK_DECLARATION_KIND:
+        return "task"
+    kind = classify_block_kind(driver_block.raw)
+    if kind.has_value and kind.value is not None:
+        return kind.value
+    if getattr(driver_block.raw, "kind", None) in (
+        ALWAYS_BLOCK_KIND,
+        ALWAYS_COMB_BLOCK_KIND,
+        ALWAYS_FF_BLOCK_KIND,
+        ALWAYS_LATCH_BLOCK_KIND,
+    ):
+        return "always"
+    return "other"

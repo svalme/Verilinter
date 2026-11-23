@@ -1,5 +1,3 @@
-from typing import TYPE_CHECKING
-
 from ..syntax_kinds import (
     ALWAYS_COMB_BLOCK_KIND,
     ELEMENT_SELECT_KIND,
@@ -12,9 +10,6 @@ from ..visited_once import VisitedOnce
 from ..types import ProceduralBlockNode, SyntaxNode
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import raw_node_children
-
-if TYPE_CHECKING:
-    from ...classifiers.reset import ResetClassification
 
 
 def _syntax_children(node: object) -> list[SyntaxNode]:
@@ -256,34 +251,6 @@ def enclosing_assignment_expression(ctx: "Context") -> "BaseVNode | None":
     return None
 
 
-def driver_block_category(driver_block: "BaseVNode") -> str:
-    """What owns the writes of a driver block: `tristate_continuous` (a continuous assign through a tri-state
-    conditional), `continuous` (any other continuous assign), `initial`, `sequential`
-    (a clocked block), `combinational` (`always_comb` or a level-sensitive `always`), `always` (any other
-    always block, such as `always_latch`, or a plain `always` with no sensitivity list), `task` (a task body,
-    whose writes belong to the task) or `other`. The kind
-    comes from `classify_block_kind`; a block it is silent about is `always` or `other` by its syntax kind."""
-    from ..syntax_kinds import ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND, ALWAYS_LATCH_BLOCK_KIND
-    from ...classifiers.block_kind import classify_block_kind
-
-    from ..syntax_kinds import TASK_DECLARATION_KIND
-
-    if getattr(driver_block.raw, "kind", None) == TASK_DECLARATION_KIND:
-        return "task"
-    kind = classify_block_kind(driver_block.raw)
-    if kind.has_value and kind.value is not None:
-        return kind.value
-    if getattr(driver_block.raw, "kind", None) in (
-        ALWAYS_BLOCK_KIND,
-        ALWAYS_COMB_BLOCK_KIND,
-        ALWAYS_FF_BLOCK_KIND,
-        ALWAYS_LATCH_BLOCK_KIND,
-    ):
-        return "always"
-    return "other"
-
-
-
 def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_queries import is_case_statement
 
@@ -293,65 +260,12 @@ def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
     return None
 
 
-def _conditional_references_any_name(raw: object, names: set[str] | frozenset[str]) -> bool:
-    from .procedural.blocks import referenced_signal_names
-
-    predicate = getattr(raw, "predicate", None)
-    conditions = getattr(predicate, "conditions", None) or []
-    for condition in conditions:
-        expr = getattr(condition, "expr", None)
-        if expr is None:
-            continue
-        if referenced_signal_names(expr) & set(names):
-            return True
-    return False
-
-
-def is_within_async_reset_conditional(ctx: "Context") -> bool:
-    """True if the current traversal position is inside a conditional whose
-    predicate references one of the enclosing procedural block's async-reset
-    signals (`classify_reset`: the reset signals, never the clock) -- e.g. inside the `if (rst)`/`else` of
-    `always @(posedge clk or posedge rst) if (rst) ...`. Used by
-    `ASYNC_RESET_XZ_VALUE`; deliberately does not distinguish the
-    reset-asserted branch from the other one (avoids guessing at polarity
-    conventions like `if(rst)` vs `if(!rst_n)` vs `if(rst_n==0)`), and
-    deliberately does not attempt a sync-reset block at all, since a
-    sync-reset signal has no structural marker to find it by.
-    """
-    from ...classifiers.reset import classify_reset
-    from ..syntax_queries import is_conditional_statement
-
-    block = enclosing_procedural_block(ctx)
-    if block is None:
-        return False
-    block_frame = getattr(ctx, "block_frame", None)
-    if block_frame is not None and block_frame.block_raw is block.raw:
-        reset_names = block_frame.async_reset_names
-    else:
-        ctx_data = getattr(ctx, "data", None)
-        cached_resets = ctx_data.get("block_async_reset_names") if isinstance(ctx_data, dict) else None
-        if isinstance(cached_resets, tuple) and len(cached_resets) == 2 and cached_resets[0] is block.raw:
-            reset_names = cached_resets[1]
-        else:
-            reset = classify_reset(block.raw)
-            reset_names = reset.evidence if reset.is_async else frozenset()
-    if not reset_names:
-        return False
-
-    for ancestor in ctx.iter_ancestors():
-        if ancestor is block:
-            break
-        if is_conditional_statement(ancestor.raw) and _conditional_references_any_name(ancestor.raw, reset_names):
-            return True
-    return False
-
-
 def _same_block_children(node: object) -> list[SyntaxNode]:
     """The syntax children of `node` that belong to the procedural block it is in."""
     return [child for child in _syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
 
 
-def _statement_assigns_register(raw: object, register_name: str) -> bool:
+def statement_assigns_register(raw: object, register_name: str) -> bool:
     from ..syntax_queries import assignment_target_names
 
     if raw is None:
@@ -360,35 +274,6 @@ def _statement_assigns_register(raw: object, register_name: str) -> bool:
         getattr(node, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and register_name in assignment_target_names(node)
         for node in preorder(raw, _same_block_children)
     )
-
-
-def reset_covers_register(reset: "ResetClassification", register_name: str) -> bool:
-    """True when the block `reset` classifies drives `register_name` in the branch where its reset is asserted,
-    or cannot be shown not to: a nonblocking assignment to the register sits in the asserted branch of a
-    conditional that tests a reset signal, or some such conditional has a condition whose asserted branch the
-    code does not say (`reset_polarity`). Used by `MISSING_STATE_REGISTER_RESET`.
-
-    The asserted branch is the one the reset's edge names, so `if (rst_n) ... else state <= 0` with
-    `negedge rst_n` covers the register. Checking both branches would treat `if (rst) other <= 0; else case (state)
-    ...` as covering `state`, and the rule would almost never fire; a condition that does not say which branch
-    asserts the reset is a gap (the rule stays silent), never a guess. A block that has no asynchronous reset the
-    tool found has no reset branch, so it is not covered."""
-    if not reset.is_async:
-        return False
-    unknown = False
-    for test in reset.tests:
-        if test.asserted is None:
-            unknown = True
-        elif _statement_assigns_register(test.asserted_statement, register_name):
-            return True
-    return unknown
-
-
-def is_state_register_reset_covered(block_raw: object, register_name: str) -> bool:
-    """`reset_covers_register` for the reset `classify_reset` finds in the procedural block `block_raw`."""
-    from ...classifiers.reset import classify_reset
-
-    return reset_covers_register(classify_reset(block_raw), register_name)
 
 
 def identifier_is_assignment_lhs(ctx: "Context", raw_identifier: SyntaxNode) -> bool:

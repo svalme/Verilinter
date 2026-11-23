@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import is_async_reset_read_as_data
+from ...classifiers.reset_uses import is_async_reset_read_as_data
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

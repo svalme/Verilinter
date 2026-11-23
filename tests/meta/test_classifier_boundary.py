@@ -22,13 +22,12 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 ALLOWED_CALLERS: dict[str, set[str]] = {
     "classify_reset": {
         "pkg/handlers/statements/procedural_block_handler.py",
-        "pkg/parser/_syntax_queries/access.py",
         "pkg/classifiers/reset.py",
-        "pkg/parser/_syntax_queries/fsm.py",
-        "pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py",
+        "pkg/classifiers/reset_uses.py",
+        "pkg/rules/fsms/missing_state_register_reset.py",
     },
-    "classify_assignment_style": {"pkg/parser/_syntax_queries/procedural/branches.py"},
-    "classify_block_kind": {"pkg/parser/_syntax_queries/access.py"},
+    "classify_assignment_style": {"pkg/classifiers/assignment_triggers.py"},
+    "classify_block_kind": {"pkg/classifiers/block_kind.py"},
     "classify_clock": {"pkg/rules/naming_and_style/clock_signal_naming.py"},
     "edge_count_class": {
         "pkg/classifiers/reset.py",
@@ -37,7 +36,7 @@ ALLOWED_CALLERS: dict[str, set[str]] = {
 }
 
 # The queries that decide what a reset is. Only the reset classifier calls them; a rule reads `ResetClassification`
-# (`classify_reset`, `block_reset`, or `FsmModel.reset`), so there is one definition of a reset to change.
+# (`classify_reset` or `block_reset`), so there is one definition of a reset to change.
 LOW_LEVEL_RESET_QUERIES = {
     "edge_count_class",
     "procedural_block_edge_events",
@@ -51,7 +50,7 @@ LOW_LEVEL_RESET_QUERIES = {
 SPELLING_CHECK_EXCEPTIONS = {
     ("pkg/classifiers/block_kind.py", "type(event_control).__name__"),
     ("pkg/parser/_syntax_queries/loop_variables.py", "str(getattr(right, 'kind', ''))"),
-    ("pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py", "sys_name"),
+    ("pkg/classifiers/reset_uses.py", "sys_name"),
 }
 
 
@@ -120,3 +119,17 @@ def test_no_query_decides_meaning_from_a_signal_spelling() -> None:
                 found.add((path.relative_to(SRC_ROOT).as_posix(), ast.unparse(node.func.value)))
 
     assert found == SPELLING_CHECK_EXCEPTIONS
+
+
+def test_the_parser_does_not_import_the_classifiers() -> None:
+    """The classifiers read the parser's queries; a parser module that imports a classifier makes the two layers
+    depend on each other. A function that needs a classification belongs in `classifiers/`."""
+    offenders: set[str] = set()
+    for path in (SRC_ROOT / "pkg" / "parser").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and "classifiers" in (node.module or "").split("."):
+                offenders.add(path.relative_to(SRC_ROOT).as_posix())
+            elif isinstance(node, ast.Import) and any("classifiers" in alias.name.split(".") for alias in node.names):
+                offenders.add(path.relative_to(SRC_ROOT).as_posix())
+
+    assert offenders == set()

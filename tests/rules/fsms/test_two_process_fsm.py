@@ -1,5 +1,7 @@
 import pytest
 
+from src.pkg.classifiers.reset import classify_reset
+from src.pkg.classifiers.reset_uses import reset_covers_register
 from tests.support.lint_harness import run_inline_lint_case
 
 
@@ -85,7 +87,7 @@ def test_model_records_states_transitions_guards_and_reset():
     assert [(t.sources, t.destination) for t in model.transitions] == [((1,), 2), ((2,), 3), ((3,), 1)]
     assert len(model.transitions[0].guards) == 1
     assert model.transitions[0].guards[0][1] is True
-    assert model.reset_covered
+    assert reset_covers_register(classify_reset(model.sequential_block), model.state_name)
     module_scopes = [child for child in table.global_scope.children if child.kind == "module"]
     assert len(module_scopes) == 1
     assert module_scopes[0].fsm_models == [model]

@@ -12,10 +12,10 @@ from ...parser.syntax import (
     branch_exclusivity_signature,
     is_combinational_style_always_block,
     missing_sensitivity_trigger_nodes,
-    procedural_block_assignment_triggers,
 )
 from ...parser.types import ProceduralBlockNode
 from ...walk.dispatch import dispatch
+from ...classifiers.assignment_triggers import procedural_block_assignment_triggers
 from ...classifiers.reset import classify_reset
 
 @dispatch.register(ProceduralBlockNode)

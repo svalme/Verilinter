@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import is_explicit_xz_literal, is_within_async_reset_conditional
+from ...classifiers.reset_uses import is_within_async_reset_conditional
+from ...parser.syntax import is_explicit_xz_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

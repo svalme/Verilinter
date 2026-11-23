@@ -19,6 +19,7 @@ import pytest
 from src.pkg.parser.types import SyntaxNode, SyntaxTree
 
 import src.pkg.parser.syntax_queries as sq
+from src.pkg.classifiers.reset_uses import is_state_register_reset_covered
 from src.pkg.parser.parse import parse_text
 from src.pkg.semantic.scope import Scope, enclosing_module_scope
 from src.pkg.semantic.symbol import Symbol
@@ -83,7 +84,7 @@ def test_queries_on_error_recovery_trees(snippet: str) -> None:
         _ = sq.natural_expression_width_and_signed(scope, node, tree)
         _ = sq.extract_assignment_target_and_selectors(node)
         _ = sq.assignment_targets(node, scope)
-        _ = sq.is_state_register_reset_covered(node, "dummy")
+        _ = is_state_register_reset_covered(node, "dummy")
         _ = list(sq.iter_assignment_nodes(node))
         _ = list(sq.iter_identifier_reads(node))
 
@@ -151,7 +152,7 @@ def test_queries_with_none_and_degenerate_types() -> None:
         assert sq.unwrap_parentheses(degenerate) is degenerate
         assert sq.raw_node_children(degenerate) == []
         assert sq.node_location(degenerate, None) is None
-        assert sq.is_state_register_reset_covered(degenerate, "foo") is False
+        assert is_state_register_reset_covered(degenerate, "foo") is False
         assert list(sq.iter_assignment_nodes(degenerate)) == []
         assert list(sq.iter_identifier_reads(degenerate)) == []
 
@@ -167,7 +168,7 @@ def test_queries_with_mock_missing_attributes() -> None:
     assert sq.constant_integer_value(bare_mock) is None
     assert sq.evaluate_constant_expression(bare_mock) is None
     assert sq.raw_node_children(bare_mock) == []
-    assert sq.is_state_register_reset_covered(bare_mock, "clk") is False
+    assert is_state_register_reset_covered(bare_mock, "clk") is False
 
 
 # ---------------------------------------------------------------------------

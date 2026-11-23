@@ -320,7 +320,9 @@ def test_state_register_reset_covered_cycle_immunity() -> None:
     block.kind = 999999
 
     with terminates_within():
-        covered = sq.is_state_register_reset_covered(block, "state_reg")
+        from src.pkg.classifiers.reset_uses import is_state_register_reset_covered
+
+        covered = is_state_register_reset_covered(block, "state_reg")
         assert covered is False
 
 

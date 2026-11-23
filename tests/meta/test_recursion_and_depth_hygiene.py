@@ -231,7 +231,7 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/_syntax_queries/procedural/blocks.py', 'pending'),
         ('parser/_syntax_queries/procedural/blocks.py', "getattr(current, 'kind', None) == SCOPED_NAME_KIND and seen.first_time(current)"),
         ('parser/_syntax_queries/procedural/blocks.py', "getattr(getattr(current, 'parent', None), 'kind', None) == SCOPED_NAME_KIND and seen.first_time(current)"),
-        ('parser/_syntax_queries/procedural/branches.py', "stmt is not None and getattr(stmt, 'kind', None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)"),
+        ('classifiers/assignment_triggers.py', "stmt is not None and getattr(stmt, 'kind', None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)"),
         ('parser/_syntax_queries/procedural/branches.py', 'parent is not None and seen.first_time(parent)'),
         ('parser/_syntax_queries/procedural/branches.py', 'stack'),
         ('parser/_syntax_queries/conditional_shapes.py', 'is_else_if_continuation(current) and seen.first_time(current)'),

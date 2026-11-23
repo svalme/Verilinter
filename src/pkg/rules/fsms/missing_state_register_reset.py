@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from ...classifiers.reset import classify_reset
+from ...classifiers.reset_uses import reset_covers_register
 from ...parser.syntax import (
     is_case_statement,
     state_machine_model,
@@ -20,10 +22,11 @@ def _is_missing_state_register_reset(vnode: BaseVNode, ctx: "Context") -> bool:
     if model is None:
         return False
 
-    if model.reset is None or not model.reset.is_async:
+    reset = classify_reset(model.sequential_block)
+    if not reset.is_async:
         return False
 
-    return not model.reset_covered
+    return not reset_covers_register(reset, model.state_name)
 
 
 @rule_runner.register

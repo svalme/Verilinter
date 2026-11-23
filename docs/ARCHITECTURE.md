@@ -483,8 +483,8 @@ All syntax query modules in `src/pkg/parser/_syntax_queries/` use the `Traversal
 | :--- | :--- | :--- | :--- |
 | `contains_descendant` (`access.py`) | `@guarded_traversal` | 64 | `False` |
 | `_selectors_containing_identifier` (`access.py`) | `@guarded_traversal` | 32 | `[]` |
-| `_statement_assigns_register` (`access.py`) | `@guarded_traversal` | 64 | `False` |
-| `is_state_register_reset_covered` (`access.py`) | `@guarded_traversal` | 64 | `False` |
+| `statement_assigns_register` (`access.py`) | `@guarded_traversal` | 64 | `False` |
+| `is_state_register_reset_covered` (`classifiers/reset_uses.py`) | `@guarded_traversal` | 64 | `False` |
 | `_iter_ansi_ports` (`declarators.py`) | `@guarded_generator` | 32 | `Iterator[object]` |
 | `iter_identifier_reads` (`procedural.py`) | `@guarded_generator` | 128 | `Iterator[tuple[str, SyntaxNode]]` |
 | `_iter_identifier_nodes` (`procedural.py`) | `@guarded_generator` | 128 | `Iterator[tuple[str, SyntaxNode]]` |
