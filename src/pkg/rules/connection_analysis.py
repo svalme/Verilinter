@@ -145,7 +145,8 @@ def unconnected_port_names(
     instantiation: dict[str, object],
 ) -> list[str]:
     """The ports the instance leaves open: not listed, or listed with nothing in the parentheses. A port a
-    `.*` connection may supply by name is not reported."""
+    `.*` connection may supply by name is not reported, and neither is an input port with a declared default
+    value that the instance leaves out, because the language connects the default."""
     names: list[str] = []
     for record in connection_records_of(symbol_table, instantiation):
         if record.port is None or record.port_name is None:
@@ -155,6 +156,8 @@ def unconnected_port_names(
             left_open = not record.implicit
         else:
             left_open = _is_left_open(conn)
+        if left_open and _default_value_is_connected(record):
+            continue
         if left_open and record.port_name not in names:
             names.append(record.port_name)
     return names
@@ -196,6 +199,17 @@ def _typed_by_type_parameter(port: object) -> bool:
     type_name = getattr(port, "interface_type_name", None)
     symbol = named_symbol(getattr(port, "scope", None), type_name)
     return bool(getattr(symbol, "is_type_parameter", False))
+
+
+def _default_value_is_connected(record: ConnectionRecord) -> bool:
+    """True when the language supplies the port's declared default: an input port with a default that the
+    instance leaves out by name, off the end of a positional list, or as a blank positional slot. An explicit
+    empty named connection (`.p()`) leaves the port unconnected and the default is not used. An output with an
+    initializer is not a default connection: it sets the variable's starting value and still drops the output."""
+    if record.direction != "input" or not getattr(record.port, "has_declaration_initializer", False):
+        return False
+    conn = record.connection
+    return conn is None or conn.get("kind") == "empty"
 
 
 def _is_left_open(conn: Mapping[str, object]) -> bool:

@@ -130,10 +130,95 @@ module top;
   child u_child(.*);
 endmodule
 
-// breadth: overreport | An input port that declares a default value is unconnected on purpose: the default is used. The rule reports it anyway.
+// breadth: clean | An input port that declares a default value and is left out of a named connection list is connected to the default, so it is not reported.
+// pair: input-default
 module child(input a = 1'b1, output b);
 endmodule
 module top;
   logic y;
   child u_child(.b(y));
+endmodule
+
+// breadth: reports | An input port with no default value left out of a named connection list is reported.
+// pair: input-default
+module child(input a, output b);
+endmodule
+module top;
+  logic y;
+  child u_child(.b(y));
+endmodule
+
+// breadth: clean | An input port that declares a default value and is left out is connected to the default, the case an empty named connection is compared with.
+// pair: input-default-explicit
+module child(input a = 1'b1, output b);
+endmodule
+module top;
+  logic y;
+  child u_child(.b(y));
+endmodule
+
+// breadth: reports | An input port that declares a default value but is written as an empty named connection is left unconnected and the default is not used, so it is reported.
+// pair: input-default-explicit
+module child(input a = 1'b1, output b);
+endmodule
+module top;
+  logic y;
+  child u_child(.a(), .b(y));
+endmodule
+
+// breadth: clean | An input port that declares a default value and is left off the end of a positional connection list is connected to the default.
+// pair: input-default-positional
+module child(output b, input a = 1'b1);
+endmodule
+module top;
+  logic y;
+  child u_child(y);
+endmodule
+
+// breadth: reports | An input port with no default value left off the end of a positional connection list is reported.
+// pair: input-default-positional
+module child(output b, input a);
+endmodule
+module top;
+  logic y;
+  child u_child(y);
+endmodule
+
+// breadth: clean | An input port that declares a default value and sits in a blank positional slot is connected to the default.
+// pair: input-default-blank
+module child(output b, input a = 1'b1, input c);
+endmodule
+module top;
+  logic y;
+  logic z;
+  child u_child(y, , z);
+endmodule
+
+// breadth: reports | An input port with no default value in a blank positional slot is reported.
+// pair: input-default-blank
+module child(output b, input a, input c);
+endmodule
+module top;
+  logic y;
+  logic z;
+  child u_child(y, , z);
+endmodule
+
+// breadth: clean | An output port that declares an initializer and is connected is not reported.
+// pair: output-initializer
+module child(input a, output logic b = 1'b0);
+endmodule
+module top;
+  logic x;
+  logic y;
+  child u_child(.a(x), .b(y));
+endmodule
+
+// breadth: reports | An output port that declares an initializer and is left out is still reported: the initializer sets the variable's starting value and does not connect the output.
+// pair: output-initializer
+module child(input a, output logic b = 1'b0);
+endmodule
+module top;
+  logic x;
+  child u_child(.a(x));
 endmodule

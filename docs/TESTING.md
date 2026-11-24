@@ -182,7 +182,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_INPUT_PORT_WRITE` | `connectivity_and_hierarchy` | 6 | 7 | 0 | 0 | 4 |
 | `NO_MIXED_PORT_CONNECTION_STYLE` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ORDERED_PORT_CONNECTIONS` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 0 | 1 |
-| `NO_UNCONNECTED_INSTANCE_PORTS` | `connectivity_and_hierarchy` | 8 | 6 | 2 | 1 | 3 |
+| `NO_UNCONNECTED_INSTANCE_PORTS` | `connectivity_and_hierarchy` | 13 | 11 | 2 | 0 | 8 |
 | `NO_UNDRIVEN_OUTPUT_PORT` | `connectivity_and_hierarchy` | 5 | 12 | 1 | 0 | 3 |
 | `NO_UNDRIVEN_SIGNAL` | `connectivity_and_hierarchy` | 3 | 3 | 0 | 0 | 0 |
 | `NO_WILDCARD_PORT_CONNECTION` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 0 | 1 |
@@ -307,7 +307,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 571 | 172 |
+| (no category tag) | 576 | 172 |
 
 <!-- END BREADTH COVERAGE -->
 
