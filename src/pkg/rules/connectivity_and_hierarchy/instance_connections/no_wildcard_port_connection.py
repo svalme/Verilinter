@@ -9,6 +9,7 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoWildcardPortConnectionRule(BaseSymbolRule):
     code = "NO_WILDCARD_PORT_CONNECTION"
+    claim = "convention"
     category = "module_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 

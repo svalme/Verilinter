@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoConcurrentAssertionRule(Rule):
     code = "NO_CONCURRENT_ASSERTION"
+    claim = "convention"
     message = "Use of concurrent assertions (assert/assume/cover property) is discouraged in synthesizable RTL; assertions belong in verification, not design"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

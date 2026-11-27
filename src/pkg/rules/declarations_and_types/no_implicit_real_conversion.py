@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoImplicitRealConversionRule(Rule):
     code = "NO_IMPLICIT_REAL_CONVERSION"
+    claim = "risk"
     message = "Implicit conversion of real or fractional value to integral target loses fractional precision"
     category = "declarations_and_types"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

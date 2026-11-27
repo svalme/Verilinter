@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAssignDeassignRule(Rule):
     code = "NO_ASSIGN_DEASSIGN"
+    claim = "convention"
     message = "Use of assign/deassign is discouraged in RTL; prefer explicit continuous or procedural intent"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

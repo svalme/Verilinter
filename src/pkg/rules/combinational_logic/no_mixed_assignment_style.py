@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoMixedAssignmentStyleRule(Rule):
     code = "NO_MIXED_ASSIGNMENT_STYLE"
+    claim = "risk"
     message = "Mixed blocking and non-blocking assignments used in the same procedural block"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -13,6 +13,7 @@ from ....semantic.scope_kinds import ScopeKind
 @symbol_rule_runner.register
 class UndrivenTristateSignalRule(BaseSymbolRule):
     code = "UNDRIVEN_TRISTATE_SIGNAL"
+    claim = "risk"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

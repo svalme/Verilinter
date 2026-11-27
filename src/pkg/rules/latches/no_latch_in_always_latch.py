@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoLatchInAlwaysLatchRule(Rule):
     code = "NO_LATCH_IN_ALWAYS_LATCH"
+    claim = "risk"
     message = "No latches detected in always_latch block; block specifies complete combinational logic without latch-like storage"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

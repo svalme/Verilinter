@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class SignalNameCasingRule(Rule):
     code = "SIGNAL_NAME_CASING"
+    claim = "convention"
     message = "Signal name is not lower_snake_case"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

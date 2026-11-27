@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoChandleTypeRule(Rule):
     code = "NO_CHANDLE_TYPE"
+    claim = "convention"
     message = "Use of chandle type is discouraged in synthesizable RTL; chandle is a DPI-only handle type"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

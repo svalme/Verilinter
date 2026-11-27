@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAssertionControlTaskRule(Rule):
     code = "NO_ASSERTION_CONTROL_TASK"
+    claim = "convention"
     message = "Use of $assertoff/$asserton/$assertkill-family assertion-control system tasks is discouraged in synthesizable RTL; these are simulation-only verification controls"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDelayControlRule(Rule):
     code = "NO_DELAY_CONTROL"
+    claim = "convention"
     message = "Use of delay controls (#delay) is discouraged in synthesizable RTL; delays are simulation-only timing"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

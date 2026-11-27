@@ -21,6 +21,7 @@ class LongElseIfChainRule(Rule):
     once per chain, on the first branch past the limit, not on every branch after it. A project convention."""
 
     code = "LONG_ELSE_IF_CHAIN"
+    claim = "convention"
     message = f"if/else-if chain has more than {_MAX_CHAIN_LENGTH} branches; consider a case statement"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

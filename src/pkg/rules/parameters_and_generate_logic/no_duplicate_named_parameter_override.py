@@ -9,6 +9,7 @@ from ..module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoDuplicateNamedParameterOverrideRule(BaseSymbolRule):
     code = "NO_DUPLICATE_NAMED_PARAMETER_OVERRIDE"
+    claim = "defect"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

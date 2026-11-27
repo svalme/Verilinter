@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class LiteralWidthOverflowRule(Rule):
     code = "LITERAL_WIDTH_OVERFLOW"
+    claim = "risk"
     message = "Sized literal's value does not fit in its declared width"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

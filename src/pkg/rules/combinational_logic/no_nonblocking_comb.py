@@ -11,6 +11,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class NoNonBlockingAssignmentInCombRule(Rule):
     code = "NO_NONBLOCKING_COMBINATIONAL"
+    claim = "risk"
     message = "Non-blocking assignment used in combinational logic"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class AsyncResetAsDataRule(Rule):
     code = "ASYNC_RESET_AS_DATA"
+    claim = "risk"
     message = "Asynchronous reset signal read as a data operand"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

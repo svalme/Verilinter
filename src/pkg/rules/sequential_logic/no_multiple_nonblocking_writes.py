@@ -8,6 +8,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class NoMultipleNonblockingWritesRule(Rule):
     code = "NO_MULTIPLE_NONBLOCKING_WRITES"
+    claim = "risk"
     message = "Multiple non-blocking writes to the same target in one procedural block"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

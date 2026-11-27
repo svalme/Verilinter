@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoCovergroupDeclarationRule(Rule):
     code = "NO_COVERGROUP_DECLARATION"
+    claim = "convention"
     message = "Use of covergroup declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

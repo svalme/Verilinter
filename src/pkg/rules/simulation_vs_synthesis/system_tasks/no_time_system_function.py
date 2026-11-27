@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoTimeSystemFunctionRule(Rule):
     code = "NO_TIME_SYSTEM_FUNCTION"
+    claim = "convention"
     message = "Use of $time/$realtime/$stime is discouraged in synthesizable RTL; these are simulation-only timing functions"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

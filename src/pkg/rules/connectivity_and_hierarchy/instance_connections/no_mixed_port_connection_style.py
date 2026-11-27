@@ -8,6 +8,7 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoMixedPortConnectionStyleRule(BaseSymbolRule):
     code = "NO_MIXED_PORT_CONNECTION_STYLE"
+    claim = "defect"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

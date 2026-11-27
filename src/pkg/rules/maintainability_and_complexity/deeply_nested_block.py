@@ -33,6 +33,7 @@ class DeeplyNestedBlockRule(Rule):
     """
 
     code = "DEEPLY_NESTED_BLOCK"
+    claim = "convention"
     message = f"Procedural block/conditional/case nesting exceeds {_MAX_NESTING_DEPTH} levels; consider refactoring"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

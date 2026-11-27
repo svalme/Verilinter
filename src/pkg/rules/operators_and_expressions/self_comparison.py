@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class SelfComparisonRule(Rule):
     code = "SELF_COMPARISON"
+    claim = "risk"
     message = "Signal is compared with itself"
     category = "rtl_correctness"
     confidence = "definite"

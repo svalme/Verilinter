@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoConfigDeclarationRule(Rule):
     code = "NO_CONFIG_DECLARATION"
+    claim = "convention"
     message = "Use of config declarations is discouraged in synthesizable RTL; library/config binding is a compilation-flow concern, not design intent"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

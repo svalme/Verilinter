@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoTranRtranRule(Rule):
     code = "NO_TRAN_RTRAN"
+    claim = "convention"
     message = "Use of tran/rtran is discouraged in RTL; prefer explicit connectivity modeling instead"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

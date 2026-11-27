@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoSpecifyBlockRule(Rule):
     code = "NO_SPECIFY_BLOCK"
+    claim = "convention"
     message = "Use of specify blocks is discouraged in synthesizable RTL; pin-to-pin timing modeling is not synthesizable"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

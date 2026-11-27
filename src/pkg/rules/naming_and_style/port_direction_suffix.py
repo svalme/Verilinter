@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class PortDirectionSuffixRule(Rule):
     code = "PORT_DIRECTION_SUFFIX"
+    claim = "convention"
     message = "Port name missing expected direction suffix (_i/_o/_io)"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

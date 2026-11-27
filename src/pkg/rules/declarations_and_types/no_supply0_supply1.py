@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoSupply0Supply1Rule(Rule):
     code = "NO_SUPPLY0_SUPPLY1"
+    claim = "convention"
     message = "Use of supply0/supply1 is discouraged in RTL; prefer explicit constant-driving intent instead"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

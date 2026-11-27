@@ -10,6 +10,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class NoWriteOnlyInputPortRule(BaseSymbolRule):
     code = "NO_WRITE_ONLY_INPUT_PORT"
+    claim = "risk"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     overlaps_with = ("UNUSED_VARIABLE", "NO_INPUT_PORT_WRITE")

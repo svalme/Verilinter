@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ParameterNameCasingRule(Rule):
     code = "PARAMETER_NAME_CASING"
+    claim = "convention"
     message = "Parameter name is not ALL_CAPS_WITH_UNDERSCORES"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

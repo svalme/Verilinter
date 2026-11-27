@@ -7,6 +7,7 @@ from ..module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class DuplicateModuleDefinitionRule(BaseSymbolRule):
     code = "DUPLICATE_MODULE"
+    claim = "defect"
     message = "Duplicate module definition"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

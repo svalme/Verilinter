@@ -11,6 +11,7 @@ from ....semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
 @symbol_rule_runner.register
 class NoInputPortWriteRule(BaseSymbolRule):
     code = "NO_INPUT_PORT_WRITE"
+    claim = "risk"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     overlaps_with = ("NO_WRITE_ONLY_INPUT_PORT",)

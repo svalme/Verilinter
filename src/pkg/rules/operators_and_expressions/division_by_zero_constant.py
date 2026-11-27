@@ -23,6 +23,7 @@ def _is_division_by_zero_constant(raw: object) -> bool:
 @rule_runner.register
 class DivisionByZeroConstantRule(Rule):
     code = "DIVISION_BY_ZERO_CONSTANT"
+    claim = "risk"
     message = "Division or modulo by a constant zero divisor"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

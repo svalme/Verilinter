@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoFunctionDeclarationRule(Rule):
     code = "NO_FUNCTION_DECLARATION"
+    claim = "convention"
     message = "Use of function declarations is discouraged in this restricted RTL subset"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

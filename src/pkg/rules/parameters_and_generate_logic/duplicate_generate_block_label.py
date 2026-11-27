@@ -19,6 +19,7 @@ class DuplicateGenerateBlockLabelRule(Rule):
     """
 
     code = "DUPLICATE_GENERATE_BLOCK_LABEL"
+    claim = "defect"
     message = "Generate block label is already used by another generate construct in the same scope"
     category = "rtl_correctness"
     default_profiles = ("legacy_verilog",)

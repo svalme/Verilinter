@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoEventTriggerRule(Rule):
     code = "NO_EVENT_TRIGGER"
+    claim = "convention"
     message = "Use of event trigger statements is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

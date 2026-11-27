@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class AssignmentInExpressionRule(Rule):
     code = "ASSIGNEQEXPR"
+    claim = "risk"
     message = "Assignment '=' inside expression; was '==' intended, or use a separate statement"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

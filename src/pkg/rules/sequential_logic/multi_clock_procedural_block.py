@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class MultiClockProceduralBlockRule(Rule):
     code = "MULTI_CLOCK_PROCEDURAL_BLOCK"
+    claim = "risk"
     message = "Procedural block has multiple clock signals or unhandled edge triggers"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

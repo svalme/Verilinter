@@ -13,6 +13,7 @@ from ..module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class PortConnectionWidthMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_MISMATCH"
+    claim = "risk"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
@@ -57,6 +58,7 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
 @module_rule_runner.register
 class PortConnectionSignednessMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
+    claim = "risk"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 

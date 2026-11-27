@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class AsyncResetXZValueRule(Rule):
     code = "ASYNC_RESET_XZ_VALUE"
+    claim = "risk"
     message = "Explicit X/Z literal assigned inside an async-reset conditional, defeating reset determinism"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

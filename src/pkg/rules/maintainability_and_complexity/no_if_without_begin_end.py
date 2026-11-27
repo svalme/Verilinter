@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoIfWithoutBeginEndRule(Rule):
     code = "NO_IF_WITHOUT_BEGIN_END"
+    claim = "convention"
     message = "`if` branch is a single statement not wrapped in begin/end"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
@@ -25,6 +26,7 @@ class NoIfWithoutBeginEndRule(Rule):
 @rule_runner.register
 class NoElseWithoutBeginEndRule(Rule):
     code = "NO_ELSE_WITHOUT_BEGIN_END"
+    claim = "convention"
     message = "`else` branch is a single statement not wrapped in begin/end"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

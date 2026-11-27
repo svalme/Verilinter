@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoStringTypeRule(Rule):
     code = "NO_STRING_TYPE"
+    claim = "convention"
     message = "Use of string type is discouraged in synthesizable RTL; string is a simulation-only data type"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

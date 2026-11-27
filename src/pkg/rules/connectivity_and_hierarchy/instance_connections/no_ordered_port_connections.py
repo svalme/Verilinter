@@ -9,6 +9,7 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoOrderedPortConnectionsRule(BaseSymbolRule):
     code = "NO_ORDERED_PORT_CONNECTIONS"
+    claim = "convention"
     category = "module_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

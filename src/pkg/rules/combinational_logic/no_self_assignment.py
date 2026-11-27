@@ -9,6 +9,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class NoSelfAssignmentRule(Rule):
     code = "NO_SELF_ASSIGNMENT"
+    claim = "risk"
     message = "Self-assignment detected"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoUnsizedLiteralRule(Rule):
     code = "NO_UNSIZED_LITERAL"
+    claim = "convention"
     message = "Unsized decimal literal used as an assigned value; its width will be inferred and may mismatch the target"
     category = "rtl_style"
     confidence = "definite"

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoFinalBlockRule(Rule):
     code = "NO_FINAL_BLOCK"
+    claim = "convention"
     message = "Use of final blocks is usually not appropriate in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

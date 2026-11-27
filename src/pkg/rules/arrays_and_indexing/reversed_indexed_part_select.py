@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ReversedIndexedPartSelectRule(Rule):
     code = "REVERSED_INDEXED_PART_SELECT"
+    claim = "risk"
     message = "Reversed indexed part-select operator ':+` or `:-` used instead of `+:` or `-:`"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

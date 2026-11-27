@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDynamicArrayRule(Rule):
     code = "NO_DYNAMIC_ARRAY"
+    claim = "convention"
     message = "Use of dynamic array declarations (arr[]) is discouraged in synthesizable RTL; dynamic arrays are a software-oriented SystemVerilog construct"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

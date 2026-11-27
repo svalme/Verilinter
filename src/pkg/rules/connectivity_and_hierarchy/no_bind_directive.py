@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoBindDirectiveRule(Rule):
     code = "NO_BIND_DIRECTIVE"
+    claim = "convention"
     message = "Use of bind directives is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

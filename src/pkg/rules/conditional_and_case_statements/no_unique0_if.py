@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoUnique0IfRule(Rule):
     code = "NO_UNIQUE0_IF"
+    claim = "convention"
     message = "Use of unique0 if can overstate branch exclusivity assumptions"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ClockSignalNamingRule(Rule):
     code = "CLOCK_SIGNAL_NAMING"
+    claim = "convention"
     message = "Clock signal is not named 'clk' or suffixed '_clk'"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

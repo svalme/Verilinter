@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoPriorityIfRule(Rule):
     code = "NO_PRIORITY_IF"
+    claim = "convention"
     message = "Use of priority if can overstate branch ordering assumptions"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoForceReleaseRule(Rule):
     code = "NO_FORCE_RELEASE"
+    claim = "convention"
     message = "Use of force/release is discouraged in RTL; prefer explicit structural or procedural intent"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

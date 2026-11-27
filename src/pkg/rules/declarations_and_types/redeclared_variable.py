@@ -7,6 +7,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class RedeclaredVariableRule(BaseSymbolRule):
     code = "REDECLARED_VARIABLE"
+    claim = "defect"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

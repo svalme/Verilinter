@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoRandsequenceRule(Rule):
     code = "NO_RANDSEQUENCE"
+    claim = "convention"
     message = "Use of randsequence blocks is discouraged in synthesizable RTL; randsequence is a verification-oriented control construct"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

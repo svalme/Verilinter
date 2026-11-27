@@ -55,6 +55,7 @@ def _is_one_hot_encoding_violation(vnode: BaseVNode, ctx: "Context") -> bool:
 @rule_runner.register
 class OneHotEncodingViolationRule(Rule):
     code = "ONE_HOT_ENCODING_VIOLATION"
+    claim = "risk"
     message = "State register's declared width implies one-hot encoding, but at least one state value doesn't have exactly one bit set"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

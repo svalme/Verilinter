@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoExpectRestrictPropertyRule(Rule):
     code = "NO_EXPECT_RESTRICT_PROPERTY"
+    claim = "convention"
     message = "Use of expect/restrict property statements is discouraged in synthesizable RTL; assertions belong in verification, not design"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

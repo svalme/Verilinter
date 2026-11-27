@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoVirtualInterfaceRule(Rule):
     code = "NO_VIRTUAL_INTERFACE"
+    claim = "convention"
     message = "Use of virtual interface declarations is discouraged in synthesizable RTL; virtual interfaces are a testbench-only construct"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

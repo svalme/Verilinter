@@ -26,6 +26,7 @@ class MultipleInstanceDriverConflictRule(BaseSymbolRule):
     to distinct instances: one instance binding two of its own ports to one net is a different bug shape."""
 
     code = "MULTIPLE_INSTANCE_DRIVER_CONFLICT"
+    claim = "risk"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

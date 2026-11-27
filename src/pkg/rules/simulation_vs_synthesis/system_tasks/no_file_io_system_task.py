@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoFileIoSystemTaskRule(Rule):
     code = "NO_FILE_IO_SYSTEM_TASK"
+    claim = "convention"
     message = "Use of file I/O system tasks ($fopen/$fclose/$fdisplay/$fwrite/$fscanf/etc.) is discouraged in synthesizable RTL; these are simulation-only file operations"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

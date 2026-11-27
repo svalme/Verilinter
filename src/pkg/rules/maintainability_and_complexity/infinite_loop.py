@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class InfiniteLoopRule(Rule):
     code = "INFINITELOOP"
+    claim = "risk"
     message = "Infinite loop condition is always true and lacks exit or timing control"
     category = "rtl_correctness"
     confidence = "heuristic"

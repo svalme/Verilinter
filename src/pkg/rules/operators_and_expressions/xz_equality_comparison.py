@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class XZEqualityComparisonRule(Rule):
     code = "XZ_EQUALITY_COMPARISON"
+    claim = "risk"
     message = "==/!= compared against an X/Z literal always evaluates deterministically false/true; use ===/!== or ==?/!=? instead"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

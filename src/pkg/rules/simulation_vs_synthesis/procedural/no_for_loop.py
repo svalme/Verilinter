@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoForLoopRule(Rule):
     code = "NO_FOR_LOOP"
+    claim = "convention"
     message = "Use of for loops is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

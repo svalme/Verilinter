@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoImmediateAssertionRule(Rule):
     code = "NO_IMMEDIATE_ASSERTION"
+    claim = "convention"
     message = "Use of immediate assertions (assert/assume/cover) is discouraged in synthesizable RTL; assertions belong in verification, not design"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

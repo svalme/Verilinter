@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoInterfaceDeclarationRule(Rule):
     code = "NO_INTERFACE_DECLARATION"
+    claim = "convention"
     message = "Use of interface declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

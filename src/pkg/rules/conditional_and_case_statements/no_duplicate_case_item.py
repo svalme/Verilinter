@@ -23,6 +23,7 @@ def _has_duplicate_case_item(vnode: BaseVNode) -> bool:
 @rule_runner.register
 class NoDuplicateCaseItemRule(Rule):
     code = "NO_DUPLICATE_CASE_ITEM"
+    claim = "risk"
     message = "Duplicate case item detected"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

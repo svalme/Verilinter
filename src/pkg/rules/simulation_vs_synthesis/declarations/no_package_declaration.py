@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoPackageDeclarationRule(Rule):
     code = "NO_PACKAGE_DECLARATION"
+    claim = "convention"
     message = "Use of package declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

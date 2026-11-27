@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class CasexCasezWildcardCaseItemRule(Rule):
     code = "CASEX_CASEZ_WILDCARD_CASE_ITEM"
+    claim = "risk"
     message = "casex/casez case item is composed entirely of wildcard bits and silently matches every value"
     category = "rtl_correctness"
     default_profiles = ("legacy_verilog",)

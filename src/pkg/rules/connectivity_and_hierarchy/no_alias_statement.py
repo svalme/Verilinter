@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAliasStatementRule(Rule):
     code = "NO_ALIAS_STATEMENT"
+    claim = "convention"
     message = "Use of alias statements is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

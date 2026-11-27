@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ModuleFilenameMismatchRule(Rule):
     code = "MODULE_FILENAME_MISMATCH"
+    claim = "convention"
     message = "No module in this file matches its filename; rename the file or the module for consistency"
     category = "module_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

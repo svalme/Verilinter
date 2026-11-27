@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoInternalInoutRule(Rule):
     code = "NO_INOUT_INTERNAL"
+    claim = "defect"
     message = "Internal inout declarations are not allowed"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

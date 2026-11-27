@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ExplicitXZLiteralRule(Rule):
     code = "EXPLICIT_XZ_LITERAL"
+    claim = "risk"
     message = "Explicit X/Z literal used as a value; unsynthesizable and defeats reset/comparison determinism"
     category = "rtl_correctness"
     confidence = "definite"

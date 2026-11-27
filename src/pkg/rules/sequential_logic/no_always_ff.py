@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAlwaysFFRule(Rule):
     code = "NO_ALWAYS_FF"
+    claim = "convention"
     message = "Use of always_ff is discouraged in this RTL subset"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

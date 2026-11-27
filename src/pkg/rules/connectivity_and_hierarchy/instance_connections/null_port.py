@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NullPortRule(Rule):
     code = "NULLPORT"
+    claim = "risk"
     message = "Null port on module (perhaps extraneous comma)"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

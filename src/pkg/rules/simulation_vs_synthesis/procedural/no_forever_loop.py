@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoForeverLoopRule(Rule):
     code = "NO_FOREVER_LOOP"
+    claim = "convention"
     message = "Use of forever loops is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

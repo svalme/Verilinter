@@ -8,6 +8,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class ConditionalConstantExpressionRule(Rule):
     code = "CONDITIONAL_CONSTANT_EXPRESSION"
+    claim = "risk"
     message = "Conditional statement has a constant expression predicate"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

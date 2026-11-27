@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoIncompleteSensitivityListRule(Rule):
     code = "NO_INCOMPLETE_SENSITIVITY_LIST"
+    claim = "risk"
     mechanism = "omission"
     message = "Signal is read in this block but missing from its explicit sensitivity list"
     category = "rtl_correctness"

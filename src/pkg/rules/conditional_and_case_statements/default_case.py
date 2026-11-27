@@ -8,6 +8,8 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class DefaultCaseRule(Rule):
     code = "DEFAULT_CASE"
+    claim = "risk"
+    mechanism = "omission"
     message = "Case statement missing default case"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class IndexedPartSelectWidthRule(Rule):
     code = "INDEXED_PART_SELECT_WIDTH"
+    claim = "defect"
     message = "Width of indexed part-select (+: / -:) must be a constant positive integer expression"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

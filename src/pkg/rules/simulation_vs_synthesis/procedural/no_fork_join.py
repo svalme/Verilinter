@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoForkJoinRule(Rule):
     code = "NO_FORK_JOIN"
+    claim = "convention"
     message = "Use of fork/join style parallel blocks is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

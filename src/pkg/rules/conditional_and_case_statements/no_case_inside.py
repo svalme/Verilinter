@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoCaseInsideRule(Rule):
     code = "NO_CASE_INSIDE"
+    claim = "convention"
     message = "Use of case inside is discouraged in this RTL subset"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

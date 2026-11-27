@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoPlusargsSystemFunctionRule(Rule):
     code = "NO_PLUSARGS_SYSTEM_FUNCTION"
+    claim = "convention"
     message = "Use of $test$plusargs/$value$plusargs is discouraged in synthesizable RTL; these are simulation-only command-line-argument functions"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

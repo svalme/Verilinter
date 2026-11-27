@@ -10,6 +10,7 @@ from ....semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS, ScopeKind
 @symbol_rule_runner.register
 class ProceduralAssignmentToInitializedVariableRule(BaseSymbolRule):
     code = "PROCASSINIT"
+    claim = "risk"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAssociativeArrayRule(Rule):
     code = "NO_ASSOCIATIVE_ARRAY"
+    claim = "convention"
     message = "Use of associative array declarations (arr[*], arr[string], arr[int], etc.) is discouraged in synthesizable RTL; associative arrays are a software-oriented SystemVerilog construct"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

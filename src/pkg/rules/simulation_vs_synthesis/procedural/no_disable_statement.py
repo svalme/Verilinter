@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDisableStatementRule(Rule):
     code = "NO_DISABLE_STATEMENT"
+    claim = "convention"
     message = "Use of disable statements is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

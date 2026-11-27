@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoVcdDumpTaskRule(Rule):
     code = "NO_VCD_DUMP_TASK"
+    claim = "convention"
     message = "Use of $dumpfile/$dumpvars-family VCD dump system tasks is discouraged in synthesizable RTL; these are simulation-only waveform tracing tasks"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

@@ -20,6 +20,7 @@ class InstanceOutputDriverConflictRule(BaseSymbolRule):
     wire of the same name)."""
 
     code = "INSTANCE_OUTPUT_DRIVER_CONFLICT"
+    claim = "risk"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

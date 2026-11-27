@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoGenerateForRule(Rule):
     code = "NO_GENERATE_FOR"
+    claim = "convention"
     message = "Use of generate-for loops can make structural intent harder to follow"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

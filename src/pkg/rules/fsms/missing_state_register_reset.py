@@ -46,6 +46,7 @@ class MissingStateRegisterResetRule(Rule):
     """
 
     code = "MISSING_STATE_REGISTER_RESET"
+    claim = "risk"
     mechanism = "omission"
     message = "State register is not assigned inside the reset branch; its post-reset value is undefined"
     category = "rtl_correctness"

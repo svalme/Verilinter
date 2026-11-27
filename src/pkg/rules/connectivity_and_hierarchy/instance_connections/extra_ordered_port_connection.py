@@ -9,6 +9,7 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class ExtraOrderedPortConnectionRule(BaseSymbolRule):
     code = "EXTRA_ORDERED_PORT_CONNECTION"
+    claim = "defect"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

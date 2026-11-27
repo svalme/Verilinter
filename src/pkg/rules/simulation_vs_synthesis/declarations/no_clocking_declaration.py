@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoClockingDeclarationRule(Rule):
     code = "NO_CLOCKING_DECLARATION"
+    claim = "convention"
     message = "Use of clocking declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

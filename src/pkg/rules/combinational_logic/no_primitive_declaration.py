@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoPrimitiveDeclarationRule(Rule):
     code = "NO_PRIMITIVE_DECLARATION"
+    claim = "convention"
     message = "Use of user-defined primitive (UDP) declarations is discouraged in synthesizable RTL"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

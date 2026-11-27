@@ -26,6 +26,7 @@ class MissingDefaultOnStateCaseRule(Rule):
     """
 
     code = "MISSING_DEFAULT_ON_STATE_CASE"
+    claim = "risk"
     mechanism = "omission"
     message = "State case statement missing default case"
     category = "rtl_correctness"

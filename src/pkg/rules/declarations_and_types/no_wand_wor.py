@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoWandWorRule(Rule):
     code = "NO_WAND_WOR"
+    claim = "convention"
     message = "Use of wand/wor is discouraged in RTL; prefer explicit logic composition instead"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

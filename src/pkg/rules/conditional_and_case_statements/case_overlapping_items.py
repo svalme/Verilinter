@@ -8,6 +8,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class CaseOverlappingItemsRule(Rule):
     code = "CASE_OVERLAPPING_ITEMS"
+    claim = "risk"
     message = "Case statement contains duplicate or overlapping case items"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

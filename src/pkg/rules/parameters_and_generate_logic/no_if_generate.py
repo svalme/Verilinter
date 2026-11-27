@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoIfGenerateRule(Rule):
     code = "NO_IF_GENERATE"
+    claim = "convention"
     message = "Use of if-generate can make structural intent harder to follow"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

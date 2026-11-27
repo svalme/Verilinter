@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoForeachLoopRule(Rule):
     code = "NO_FOREACH_LOOP"
+    claim = "convention"
     message = "Use of foreach loops is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

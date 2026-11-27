@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDpiImportExportRule(Rule):
     code = "NO_DPI_IMPORT_EXPORT"
+    claim = "convention"
     message = "Use of DPI import/export declarations is discouraged in synthesizable RTL; DPI is a simulation/foreign-code bridge"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

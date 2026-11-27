@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAlwaysLatchRule(Rule):
     code = "NO_ALWAYS_LATCH"
+    claim = "convention"
     message = "Use of always_latch can hide unintended latch-oriented design choices"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoCaseGenerateRule(Rule):
     code = "NO_CASE_GENERATE"
+    claim = "convention"
     message = "Use of case generate can make structural intent harder to follow"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

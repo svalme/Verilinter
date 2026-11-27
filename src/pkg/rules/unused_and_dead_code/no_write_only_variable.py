@@ -10,6 +10,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class NoWriteOnlyVariableRule(BaseSymbolRule):
     code = "NO_WRITE_ONLY_VARIABLE"
+    claim = "risk"
     category = "semantic_correctness"
     confidence = "heuristic"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

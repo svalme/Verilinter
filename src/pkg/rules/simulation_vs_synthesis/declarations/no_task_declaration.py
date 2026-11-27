@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoTaskDeclarationRule(Rule):
     code = "NO_TASK_DECLARATION"
+    claim = "convention"
     message = "Use of task declarations is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

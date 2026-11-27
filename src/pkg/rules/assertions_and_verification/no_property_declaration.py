@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoPropertyDeclarationRule(Rule):
     code = "NO_PROPERTY_DECLARATION"
+    claim = "convention"
     message = "Use of property declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)
