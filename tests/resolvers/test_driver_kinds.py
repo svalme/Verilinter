@@ -107,3 +107,52 @@ def test_an_unrecorded_driver_has_no_kind() -> None:
     resolver = DriverResolver(SymbolTable())
     assert resolver.kind_of("instance:f.sv:1:1:u0:q") is None
     assert resolver.kind_of(None) is None
+
+
+def _checked_flags_of(code: str, name: str = "v") -> list[bool]:
+    symbol_table = SymbolTable()
+    tree = parse_text(code)
+    assert_no_parse_errors("tests/resolvers/test_driver_kinds.py", tree)
+    Walker(dispatch).walk(tree.root, tree, Context(scope=symbol_table.global_scope), symbol_table)
+    module = symbol_table.lookup_module("top")
+    assert module is not None
+    symbol = module.lookup(name)
+    assert symbol is not None
+    resolver = DriverResolver(symbol_table)
+    return [resolver.is_checked_always(driver.id) for driver in resolver.drivers(symbol)]
+
+
+def test_the_checked_always_keywords_state_that_no_other_process_writes_the_target() -> None:
+    code = """
+module top(input clk, input in, input en);
+  logic a, b, c;
+  always_ff @(posedge clk) a <= in;
+  always_comb b = in;
+  always_latch if (en) c = in;
+endmodule"""
+    assert _checked_flags_of(code, "a") == [True]
+    assert _checked_flags_of(code, "b") == [True]
+    assert _checked_flags_of(code, "c") == [True]
+
+
+def test_a_plain_always_is_not_checked_whatever_its_sensitivity_list_implies() -> None:
+    code = """
+module top(input clk, input in);
+  logic a, b;
+  always @(posedge clk) a <= in;
+  always @* b = in;
+endmodule"""
+    assert _checked_flags_of(code, "a") == [False]
+    assert _checked_flags_of(code, "b") == [False]
+
+
+def test_an_initial_block_and_a_continuous_assign_are_not_checked() -> None:
+    code = """
+module top(input in);
+  logic a;
+  wire b;
+  initial a = 1'b0;
+  assign b = in;
+endmodule"""
+    assert _checked_flags_of(code, "a") == [False]
+    assert _checked_flags_of(code, "b") == [False]

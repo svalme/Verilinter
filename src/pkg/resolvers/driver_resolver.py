@@ -79,6 +79,11 @@ class DriverResolver:
         procedural block (an instance port, a clocking block) and for an id the walk did not record."""
         return self._table.driver_kind(driver_id)
 
+    def is_checked_always(self, driver_id: str | None) -> bool:
+        """True when the driver is an `always_comb`, `always_ff` or `always_latch` block, whose keyword states that
+        no other process writes its targets."""
+        return self._table.is_checked_always_driver(driver_id)
+
     def combinational_events(self, symbol: Symbol) -> list[tuple[str, UseEvent]]:
         """`(driver id, event)` for each read or write of the symbol made by combinational logic: a continuous
         assign or a level-sensitive block."""

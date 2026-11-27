@@ -52,6 +52,13 @@ def classify_block_kind(raw: object) -> Classification[str]:
     return Classification.silent()
 
 
+def is_checked_always_block(raw: object) -> bool:
+    """True for an `always_comb`, `always_ff` or `always_latch` block. The keyword states that the block alone
+    writes its targets, so the language rules out any other process writing them; a plain `always` states no such
+    thing and is not a checked block, whatever its sensitivity list implies."""
+    return getattr(raw, "kind", None) in (ALWAYS_COMB_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND, ALWAYS_LATCH_BLOCK_KIND)
+
+
 def driver_block_category(driver_block: "BaseVNode") -> str:
     """What owns the writes of a driver block: `tristate_continuous` (a continuous assign through a tri-state
     conditional), `continuous` (any other continuous assign), `initial`, `sequential`

@@ -35,6 +35,7 @@ class SymbolTable:
         # the generate branches the block is in: branches of one construct are never built together)
         self.reset_style_events: list[tuple[str, Classification[str], Location, tuple[tuple[str, int], ...]]] = []
         self.driver_kinds: dict[str, DriverKind] = {}
+        self.checked_always_drivers: set[str] = set()
         self.branch_constructs: dict[str, tuple[set[int] | None, tuple[tuple[str, int], ...]]] = {}
         self.pending_hierarchical_uses: list[tuple[Scope, list[str], str, Location | None, dict[str, object]]] = []
         self.unresolved_references: list[UnresolvedReference] = []  # names used with no declaration, in walk order
@@ -130,6 +131,13 @@ class SymbolTable:
     def record_driver_kind(self, driver_id: str, kind: DriverKind) -> None:
         """Record what owns the writes of `driver_id`: a continuous assign or a kind of procedural block."""
         self.driver_kinds[driver_id] = kind
+
+    def record_checked_always_driver(self, driver_id: str) -> None:
+        """Record that `driver_id` is an `always_comb`, `always_ff` or `always_latch` block."""
+        self.checked_always_drivers.add(driver_id)
+
+    def is_checked_always_driver(self, driver_id: str | None) -> bool:
+        return driver_id is not None and driver_id in self.checked_always_drivers
 
     def driver_kind(self, driver_id: str | None) -> DriverKind | None:
         """What owns the writes of `driver_id`, or None for an id that is not a continuous assign or a

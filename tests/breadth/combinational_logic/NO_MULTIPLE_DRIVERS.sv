@@ -153,16 +153,50 @@ module top(input sel, input sel2, input d, output logic v);
   end
 endmodule
 
-// breadth: reports | A variable written by two plain always blocks with different sensitivity lists is reported: the lists do not make the writes exclusive.
-// pair: plain-always-whole-variable-vs-disjoint-bits
-module top(input a, input b, output logic y);
-  always @(a) y = 1'b1;
-  always @(b) y = 1'b0;
-endmodule
-
-// breadth: clean | The same two plain always blocks writing different bits of one vector are not reported.
-// pair: plain-always-whole-variable-vs-disjoint-bits
+// breadth: clean | Two plain always blocks writing different bits of one vector are not reported.
 module top(input a, input b, output logic [1:0] y);
   always @(a) y[0] = 1'b1;
   always @(b) y[1] = 1'b0;
+endmodule
+
+// breadth: reports | An initial block and an always_ff block writing one variable are reported: the language does not let another process write a variable that an always_ff block writes.
+// pair: initial-beside-checked-versus-plain-always
+module top(input clk, input d, output logic y);
+  initial y = 1'b0;
+  always_ff @(posedge clk) y <= d;
+endmodule
+
+// breadth: clean | An initial block and a plain always block writing one variable are not reported here: the language allows the pair, and MULTIPLE_PROCEDURAL_DRIVERS reports it.
+// pair: initial-beside-checked-versus-plain-always
+module top(input clk, input d, output logic y);
+  initial y = 1'b0;
+  always @(posedge clk) y <= d;
+endmodule
+
+// breadth: reports | An always_ff block and a plain always block writing one variable are reported.
+// pair: checked-always-versus-two-plain-always
+module top(input clk, input d, output logic y);
+  always_ff @(posedge clk) y <= d;
+  always @(negedge clk) y <= ~d;
+endmodule
+
+// breadth: clean | Two plain always blocks writing one variable are not reported here: the language allows the pair, and MULTIPLE_PROCEDURAL_DRIVERS reports it.
+// pair: checked-always-versus-two-plain-always
+module top(input clk, input d, output logic y);
+  always @(posedge clk) y <= d;
+  always @(negedge clk) y <= ~d;
+endmodule
+
+// breadth: reports | A continuous assign and a plain always block writing one variable are reported.
+// pair: continuous-assign-versus-two-plain-always
+module top(input clk, input d, output logic y);
+  assign y = d;
+  always @(posedge clk) y <= d;
+endmodule
+
+// breadth: clean | A plain always block and an initial block writing one variable, with no continuous assign, are not reported here.
+// pair: continuous-assign-versus-two-plain-always
+module top(input clk, input d, output logic y);
+  initial y = 1'b0;
+  always @(posedge clk) y <= d;
 endmodule
