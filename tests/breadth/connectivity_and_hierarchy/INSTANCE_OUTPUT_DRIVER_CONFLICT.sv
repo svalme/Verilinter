@@ -99,11 +99,11 @@ module top;
   sub u_sub(.out(p.b));
 endmodule
 
-// breadth: reports | An instance inout port connected to a net driven by a continuous assign is reported.
+// breadth: reports | An instance inout port connected to a variable driven by a continuous assign is reported.
 module sub(inout wire io);
 endmodule
 module top;
-  wire x;
+  logic x;
   assign x = 1'b0;
   sub u_sub(.io(x));
 endmodule
@@ -131,4 +131,33 @@ module top;
   logic x;
   producer u_prod(.out(x));
   consumer u_cons(.in(x));
+endmodule
+
+// breadth: clean | An instance output connecting to a wire that a continuous assign also drives is not reported here: a net resolves its continuous drivers, and INSTANCE_OUTPUT_NET_DRIVER_CONFLICT reports it.
+// pair: instance-output-variable-vs-net
+module sub(output wire out);
+endmodule
+module top(input a);
+  wire x;
+  assign x = a;
+  sub u_sub(.out(x));
+endmodule
+
+// breadth: reports | An instance output connecting to a variable that a continuous assign also drives is reported.
+// pair: instance-output-variable-vs-net
+module sub(output wire out);
+endmodule
+module top(input a);
+  logic x;
+  assign x = a;
+  sub u_sub(.out(x));
+endmodule
+
+// breadth: reports | An instance output connecting to a wire that a procedural block also writes is reported: a procedural write to a net is ruled out whatever else drives it.
+module sub(output wire out);
+endmodule
+module top(input clk);
+  wire x;
+  always @(posedge clk) x = 1'b1;
+  sub u_sub(.out(x));
 endmodule

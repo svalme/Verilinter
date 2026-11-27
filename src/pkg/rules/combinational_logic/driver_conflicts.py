@@ -19,6 +19,7 @@ _PLAIN_PROCEDURAL_KINDS = (DriverKind.INITIAL, DriverKind.SEQUENTIAL, DriverKind
 class ConflictKind(Enum):
     ILLEGAL = "illegal"  # the language rules the pair out
     UNORDERED = "unordered"  # the language allows the pair and gives the writes no order
+    RESOLVED = "resolved"  # two continuous drivers of a signal that is not known to be a variable: a net resolves them
 
 
 @dataclass(frozen=True)
@@ -58,19 +59,22 @@ def driver_conflicts(symbol_table: SymbolTable) -> list[DriverConflict]:
                     second = _first_conflicting_write(writes_by_driver[first_id], writes_by_driver[other_id])
                     if second is None:
                         continue
-                    relation = _conflict_kind(first_id, other_id, resolver)
+                    relation = _conflict_kind(sym, first_id, other_id, resolver)
                     if relation not in reported:
                         reported.add(relation)
                         found.append(DriverConflict(relation, sym, locations[first_id], second))  # type: ignore[arg-type]
     return found
 
 
-def _conflict_kind(first_id: str, other_id: str, resolver: DriverResolver) -> ConflictKind:
-    """`UNORDERED` when both drivers are plain procedural blocks (an `initial` block or an `always` block that is not
+def _conflict_kind(sym: Symbol, first_id: str, other_id: str, resolver: DriverResolver) -> ConflictKind:
+    """`RESOLVED` when both drivers are continuous and the signal is not known to be a variable (a net resolves its
+    drivers). `UNORDERED` when both drivers are plain procedural blocks (an `initial` block or an `always` block that is not
     `always_comb`, `always_ff` or `always_latch`): the language allows them to write one variable and gives the
     writes no order. Any other pair is `ILLEGAL`: a continuous assign beside another driver, a checked always block
     beside any other process, and every pair this classification does not know (a `final` block, a clocking
     output) stay with the rule that reports an illegal pair."""
+    if resolver.resolves_drivers(sym, first_id, other_id):
+        return ConflictKind.RESOLVED
     for driver_id in (first_id, other_id):
         if resolver.is_checked_always(driver_id) or resolver.kind_of(driver_id) not in _PLAIN_PROCEDURAL_KINDS:
             return ConflictKind.ILLEGAL
@@ -95,7 +99,7 @@ def _driver_pair_is_legal(sym: Symbol, first_id: str, other_id: str, resolver: D
         return False
     if first_clocking and other_clocking:
         return True
-    if sym.is_declared_net:
+    if sym.storage_kind == "net":
         return True
     kind = resolver.kind_of(other_id if first_clocking else first_id)
     return kind is not None and not kind.is_continuous

@@ -12,7 +12,7 @@ from src.pkg.rules.connectivity_and_hierarchy.drivers.instance_output_driver_con
 
 ASSIGN_PLUS_INSTANCE_OUTPUT_CODE = """
 module top;
-  wire x, a;
+  logic x, a;
   assign x = a;
   sub u_sub(.out(x));
 endmodule
@@ -36,7 +36,7 @@ endmodule
 
 PLAIN_INSTANCE_OUTPUT_ONLY_CODE = """
 module top;
-  wire x;
+  logic x;
   sub u_sub(.out(x));
 endmodule
 
@@ -46,7 +46,7 @@ endmodule
 
 INPUT_PORT_WITH_OTHER_DRIVER_CODE = """
 module top;
-  wire a;
+  logic a;
   assign a = 1'b1;
   sub u_sub(.in(a));
 endmodule
@@ -57,7 +57,7 @@ endmodule
 
 UNDEFINED_MODULE_CODE = """
 module top;
-  wire x, a;
+  logic x, a;
   assign x = a;
   sub u_sub(.out(x));
 endmodule
@@ -65,7 +65,7 @@ endmodule
 
 GENERATE_IF_ELSE_INSTANCE_PLUS_FALLBACK_ASSIGN_CODE = """
 module top #(parameter EN = 1) (input logic a);
-  wire x;
+  logic x;
   generate if (EN) begin
     sub u_sub(.out(x));
   end else begin

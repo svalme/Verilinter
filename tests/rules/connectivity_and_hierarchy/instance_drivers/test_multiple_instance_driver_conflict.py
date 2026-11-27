@@ -12,7 +12,7 @@ from src.pkg.rules.connectivity_and_hierarchy.drivers.multiple_instance_driver_c
 
 TWO_INSTANCES_DRIVE_SAME_NET_CODE = """
 module top;
-  wire x;
+  logic x;
   sub u1(.out(x));
   sub u2(.out(x));
 endmodule
@@ -23,7 +23,7 @@ endmodule
 
 THREE_INSTANCES_DRIVE_SAME_NET_CODE = """
 module top;
-  wire x;
+  logic x;
   sub u1(.out(x));
   sub u2(.out(x));
   sub u3(.out(x));
@@ -35,7 +35,7 @@ endmodule
 
 SINGLE_INSTANCE_ONLY_CODE = """
 module top;
-  wire x;
+  logic x;
   sub u1(.out(x));
 endmodule
 
@@ -45,7 +45,7 @@ endmodule
 
 DIFFERENT_NETS_CODE = """
 module top;
-  wire x, y;
+  logic x, y;
   sub u1(.out(x));
   sub u2(.out(y));
 endmodule
@@ -56,7 +56,7 @@ endmodule
 
 SAME_INSTANCE_TWO_OUTPUT_PORTS_CODE = """
 module top;
-  wire x;
+  logic x;
   sub u1(.out1(x), .out2(x));
 endmodule
 
@@ -66,7 +66,7 @@ endmodule
 
 INPUT_PORTS_ONLY_CODE = """
 module top;
-  wire x;
+  logic x;
   assign x = 1'b0;
   sub u1(.in(x));
   sub u2(.in(x));
@@ -78,7 +78,7 @@ endmodule
 
 UNDEFINED_MODULE_CODE = """
 module top;
-  wire x;
+  logic x;
   sub u1(.out(x));
   sub u2(.out(x));
 endmodule
@@ -86,7 +86,7 @@ endmodule
 
 GENERATE_IF_ELSE_MUTUALLY_EXCLUSIVE_INSTANCES_CODE = """
 module top #(parameter FAST = 1, parameter EN = 0);
-  wire x;
+  logic x;
   generate if (FAST) begin
     fast_sub u1(.out(x));
   end else if (EN) begin

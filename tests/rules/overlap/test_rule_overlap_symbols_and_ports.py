@@ -66,6 +66,25 @@ def test_read_but_undriven_output_port_uses_output_specific_rule_not_unused_vari
     result.expect_no_code("UNUSED_VARIABLE")
 
 
+def test_written_but_unread_input_net_port_uses_both_input_write_rules(
+    lint_inline_case: Callable[[dict[str, str]], LintCaseResult],
+) -> None:
+    result = lint_inline_case(
+        {
+            "write_only_input_net.sv": """
+            module top(input wire a, output wire y);
+              assign a = 1'b0;
+              assign y = 1'b1;
+            endmodule
+            """
+        }
+    )
+
+    result.expect_code_once("NO_WRITE_ONLY_INPUT_PORT")
+    result.expect_code_once("INPUT_NET_PORT_WRITE")
+    result.expect_no_code("NO_INPUT_PORT_WRITE")
+
+
 def test_written_but_unread_input_port_uses_both_input_write_rules_not_unused_variable(
     lint_inline_case: Callable[[dict[str, str]], LintCaseResult],
 ) -> None:

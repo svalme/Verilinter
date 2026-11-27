@@ -8,10 +8,12 @@ from .driver_conflicts import ConflictKind, driver_conflicts
 
 @symbol_rule_runner.register
 class NoMultipleDriversRule(BaseSymbolRule):
-    """Flags a variable whose drivers the language rules out together: a continuous assign beside any other driver,
-    an `always_comb`, `always_ff` or `always_latch` block beside any other process, or a pair this rule cannot
-    place (a `final` block, a clocking block output beside a continuous assign). Two plain procedural blocks are
-    legal and are reported by `MULTIPLE_PROCEDURAL_DRIVERS`."""
+    """Flags a signal whose drivers the language rules out together: a continuous assign beside any other driver of
+    a variable, an `always_comb`, `always_ff` or `always_latch` block beside any other process, a procedural write
+    beside a continuous assign, or a pair this rule cannot place (a `final` block, a clocking block output beside a
+    continuous assign). Two plain procedural blocks are legal and are reported by `MULTIPLE_PROCEDURAL_DRIVERS`;
+    two continuous drivers of a signal that is not known to be a variable are legal (a net resolves them) and are
+    reported by `MULTIPLE_NET_DRIVERS`."""
 
     code = "NO_MULTIPLE_DRIVERS"
     claim = "defect"

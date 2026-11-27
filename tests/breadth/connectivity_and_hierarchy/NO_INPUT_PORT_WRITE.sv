@@ -101,3 +101,17 @@ endmodule
 module top(inout wire io, input logic en, input logic d);
   assign io = en ? d : 1'bz;
 endmodule
+
+// breadth: clean | A continuous assign to an input port declared as a wire is not reported here: the port becomes an inout port, and INPUT_NET_PORT_WRITE reports it.
+// pair: input-port-variable-vs-net
+module top(input wire in, output wire out);
+  assign in = 1'b0;
+  assign out = 1'b1;
+endmodule
+
+// breadth: reports | A continuous assign to an input port declared as a variable is reported.
+// pair: input-port-variable-vs-net
+module top(input logic in, output wire out);
+  assign in = 1'b0;
+  assign out = 1'b1;
+endmodule

@@ -25,12 +25,12 @@ class TestInstanceDriversInGenerateScopes:
         codes = _codes("""\
 module parent(input logic a_i, output logic y_o, output logic z_o);
     if (1) begin : first
-        wire w;
+        logic w;
         child u (.d_i(a_i), .q_o(w));
         assign y_o = w;
     end
     if (1) begin : second
-        wire w;
+        logic w;
         child u (.d_i(a_i), .q_o(w));
         assign z_o = w;
     end
@@ -42,7 +42,7 @@ endmodule
         codes = _codes("""\
 module parent(input logic a_i, output logic y_o);
     if (1) begin : blk
-        wire w;
+        logic w;
         child u1 (.d_i(a_i), .q_o(w));
         child u2 (.d_i(a_i), .q_o(w));
         assign y_o = w;
@@ -55,7 +55,7 @@ endmodule
         codes = _codes("""\
 module parent(input logic a_i, output logic y_o);
     if (1) begin : blk
-        wire w;
+        logic w;
         child u (.d_i(a_i), .q_o(w));
         assign w = a_i;
         assign y_o = w;
@@ -68,7 +68,7 @@ endmodule
         codes = _codes("""\
 module parent(input logic a_i, output logic y_o);
     if (1) begin : blk
-        wire w;
+        logic w;
         child u (.d_i(a_i), .q_o(w));
         assign y_o = w;
     end
@@ -81,7 +81,7 @@ endmodule
 module parent(output logic y_o, output logic z_o);
     if (1) begin : blk
         logic s;
-        wire w;
+        logic w;
         child u (.d_i(s), .q_o(w));
         assign y_o = w;
         assign z_o = s;

@@ -28,7 +28,7 @@ READS_SYNTAX_STRUCTURE = {
     "combinational_logic/no_incomplete_sensitivity_list.py",
     "combinational_logic/no_self_assignment.py",
     "combinational_logic/read_before_write_rule.py",
-    "connectivity_and_hierarchy/drivers/no_input_port_write.py",
+    "connectivity_and_hierarchy/drivers/input_port_writes.py",
     "connectivity_and_hierarchy/drivers/undriven_subroutine_output.py",
     "connectivity_and_hierarchy/drivers/undriven_tristate_signal.py",
     "naming_and_style/port_direction_suffix.py",

@@ -84,6 +84,22 @@ class DriverResolver:
         no other process writes its targets."""
         return self._table.is_checked_always_driver(driver_id)
 
+    def resolves_drivers(self, symbol: Symbol, first_id: str | None, other_id: str | None) -> bool:
+        """True when the language accepts both drivers on the signal: both drive continuously (a continuous assign
+        or an instance port) and the signal is not known to be a variable. A net resolves its continuous drivers;
+        a variable accepts one continuous driver and no other writer. A procedural write beside another driver is
+        not resolved here. A claim that the language rules a pair out needs the declaration to say variable, so a
+        signal whose declaration does not say which is judged as the weaker claim."""
+        if symbol.storage_kind == "variable":
+            return False
+        return all(self._drives_continuously(driver_id) for driver_id in (first_id, other_id))
+
+    def _drives_continuously(self, driver_id: str | None) -> bool:
+        if is_instance_driver_id(driver_id):
+            return True
+        kind = self._table.driver_kind(driver_id)
+        return kind is not None and kind.is_continuous
+
     def combinational_events(self, symbol: Symbol) -> list[tuple[str, UseEvent]]:
         """`(driver id, event)` for each read or write of the symbol made by combinational logic: a continuous
         assign or a level-sensitive block."""

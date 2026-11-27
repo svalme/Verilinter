@@ -53,6 +53,7 @@ class TestNoInputPortWriteRule:
         sym = Symbol(name="a", kind="variable")
         sym.is_port = True
         sym.port_direction = "input"
+        sym.storage_kind = "variable"
         sym.add_declaration({"line": 1, "col": 20})
         sym.add_use({"line": 4, "col": 5}, write=True)
         st.global_scope.define(sym)

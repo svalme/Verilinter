@@ -113,7 +113,7 @@ module top;
   sub u2(.out(mem[1][0]));
 endmodule
 
-// breadth: reports | Two distinct instances connecting inout ports to the same tri-state wire are reported.
+// breadth: clean | Two distinct instances connecting inout ports to the same tri-state wire are not reported here: a net resolves its drivers, and MULTIPLE_INSTANCE_NET_DRIVERS reports it.
 module tri_driver(inout wire bus);
 endmodule
 module top;
@@ -137,4 +137,24 @@ module top;
   logic a, b;
   sub u1(.out(a));
   sub u2(.out(b));
+endmodule
+
+// breadth: clean | Two distinct instances connecting output ports to the same wire are not reported here: a net resolves its drivers, and MULTIPLE_INSTANCE_NET_DRIVERS reports it.
+// pair: two-instances-variable-vs-net
+module sub(output wire out);
+endmodule
+module top;
+  wire x;
+  sub u1(.out(x));
+  sub u2(.out(x));
+endmodule
+
+// breadth: reports | Two distinct instances connecting output ports to the same variable are reported.
+// pair: two-instances-variable-vs-net
+module sub(output wire out);
+endmodule
+module top;
+  logic x;
+  sub u1(.out(x));
+  sub u2(.out(x));
 endmodule

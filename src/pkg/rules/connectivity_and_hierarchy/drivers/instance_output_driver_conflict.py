@@ -1,66 +1,26 @@
 from typing import Any
 
-from ....parser.syntax import is_mutually_exclusive_branch_pair
-from ....resolvers.driver_resolver import DriverResolver
-from ....resolvers.instance_effects import instance_driver_parts
-from ....semantic.scope import enclosing_module_scope
-from ....semantic.symbol_kind import SymbolKind
 from ....semantic.symbol_table import SymbolTable
-from ....semantic.write_region import regions_may_overlap
 from ...base_symbol_rule import BaseSymbolRule
 from ...symbol_rule_runner import symbol_rule_runner
+from .instance_driver_conflicts import instance_output_conflicts
 
 
 @symbol_rule_runner.register
 class InstanceOutputDriverConflictRule(BaseSymbolRule):
-    """An instance's output or inout port drives a signal that something else in the module also writes.
-
-    Reads the write events that `apply_instance_port_effects` gives the signal, so the signal is the one the
-    connection names in the scope the instance sits in (a wire inside a generate block is not the module-level
-    wire of the same name)."""
+    """An instance's output or inout port drives a variable that something else in the module also writes, or
+    drives a net that a procedural block also writes. A variable accepts one continuous driver and no other
+    writer, so the language rules the pair out. Two continuous drivers of a net are legal and are
+    `INSTANCE_OUTPUT_NET_DRIVER_CONFLICT`."""
 
     code = "INSTANCE_OUTPUT_DRIVER_CONFLICT"
-    claim = "risk"
+    claim = "defect"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
-        diagnostics: list[dict[str, Any]] = []
-        drivers = DriverResolver(symbol_table)
-        for scope in symbol_table.scopes:
-            for sym in scope.symbols.values():
-                if not sym.is_explicit_kind(SymbolKind.VARIABLE):
-                    continue
-                instance_writes = drivers.instance_writes(sym)
-                other_writes = drivers.other_writes(sym)
-                if not instance_writes or not other_writes:
-                    continue
-                module = enclosing_module_scope(sym.scope)
-                reported: set[str] = set()
-                for event in instance_writes:
-                    driver_id = str(event.get("driver_id"))
-                    if driver_id in reported:
-                        continue
-                    # A write confined to a `generate if`/`else` branch mutually exclusive with this
-                    # instantiation's own branch can never coexist with this connection. Only skip when
-                    # every other write is exclusive; a genuine co-existing write anywhere still flags.
-                    if not any(
-                        regions_may_overlap(
-                            event.get("write_region", ()), other.get("write_region", ()), distinct_members_disjoint=True
-                        )
-                        and not is_mutually_exclusive_branch_pair(
-                            event.get("branch_signature", ()), other.get("branch_signature", ())
-                        )
-                        for other in other_writes
-                    ):
-                        continue
-                    reported.add(driver_id)
-                    instance_name, port_name = instance_driver_parts(driver_id)
-                    loc = dict(event.get("driver_location") or {})
-                    message = (
-                        f"Instance '{instance_name}' drives output port '{port_name}' "
-                        f"onto '{sym.name}', which is also written elsewhere in module "
-                        f"'{module.name if module is not None else ''}' -- possible multi-driver conflict"
-                    )
-                    diagnostics.append(self.report_at(loc, message))
-        return diagnostics
+        return [
+            self.report_at(conflict.location, conflict.message)
+            for conflict in instance_output_conflicts(symbol_table)
+            if conflict.ruled_out
+        ]

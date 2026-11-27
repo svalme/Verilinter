@@ -181,6 +181,8 @@ PARAMETER_DECLARATION_KINDS = {
     if kind is not None
 }
 IMPLICIT_TYPE_KIND = _syntax_kind("ImplicitType")
+NET_PORT_HEADER_KIND = _syntax_kind("NetPortHeader")
+VARIABLE_PORT_HEADER_KIND = _syntax_kind("VariablePortHeader")
 BLOCK_STATEMENT_KINDS = {
     kind
     for kind in (
@@ -893,6 +895,8 @@ __all__ = [
     "IMMEDIATE_ASSERTION_KINDS",
     "IMPLICIT_ANSI_PORT_KIND",
     "IMPLICIT_TYPE_KIND",
+    "NET_PORT_HEADER_KIND",
+    "VARIABLE_PORT_HEADER_KIND",
     "INEQUALITY_EXPRESSION_KIND",
     "INITIAL_BLOCK_KIND",
     "INOUT_KEYWORD_TOKEN_KIND",

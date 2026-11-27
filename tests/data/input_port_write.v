@@ -1,4 +1,4 @@
-module top(input wire a, output reg y);
+module top(input reg a, output reg y);
   reg z;
   always @* begin
     a = z;

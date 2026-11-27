@@ -37,7 +37,7 @@ _SAMPLE_VALUES: dict[str, object] = {
     "is_driven_by_instance": True,
     "has_declaration_initializer": True,
     "is_event": True,
-    "is_declared_net": True,
+    "storage_kind": "net",
     "is_type_parameter": True,
     "interface_type_name": "data_t",
     "member_widths": {"valid": 1, "data": 8},

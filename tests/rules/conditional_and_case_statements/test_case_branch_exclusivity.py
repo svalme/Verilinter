@@ -218,7 +218,7 @@ def test_generate_case_instance_driver_conflict_suppressed() -> None:
     endmodule
 
     module top #(parameter CFG = 0);
-      wire sig;
+      logic sig;
       generate
         case (CFG)
           0: sub u_sub0 (.out(sig));
@@ -251,7 +251,7 @@ def test_generate_case_instance_driver_conflict_same_branch_flags() -> None:
     endmodule
 
     module top #(parameter CFG = 0);
-      wire sig;
+      logic sig;
       generate
         case (CFG)
           0: begin

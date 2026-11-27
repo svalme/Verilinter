@@ -68,6 +68,9 @@ class Scope:
             existing.is_localparam |= symbol.is_localparam
             existing.is_constant |= symbol.is_constant
             existing.has_declaration_initializer |= symbol.has_declaration_initializer
+            # A later declaration of a port name (`output a; reg a;`) settles whether it is a net or a variable.
+            if symbol.storage_kind is not None:
+                existing.storage_kind = symbol.storage_kind
             if symbol.member_widths is not None:
                 existing.member_widths = symbol.member_widths
             existing.use_count += symbol.use_count

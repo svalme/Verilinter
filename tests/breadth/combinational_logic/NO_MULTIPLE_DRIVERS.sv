@@ -200,3 +200,23 @@ module top(input clk, input d, output logic y);
   initial y = 1'b0;
   always @(posedge clk) y <= d;
 endmodule
+
+// breadth: clean | Two continuous assigns to a wire are not reported here: a net resolves its drivers, and MULTIPLE_NET_DRIVERS reports it.
+// pair: two-continuous-assigns-variable-vs-net
+module top(input a, input b, output wire y);
+  assign y = a;
+  assign y = b;
+endmodule
+
+// breadth: reports | Two continuous assigns to a variable are reported.
+// pair: two-continuous-assigns-variable-vs-net
+module top(input a, input b, output logic y);
+  assign y = a;
+  assign y = b;
+endmodule
+
+// breadth: reports | A continuous assign and a procedural write to the same wire are reported: a procedural write to a net is ruled out whatever else drives it.
+module top(input a, input b, output wire y);
+  assign y = a;
+  always @(b) y = b;
+endmodule
