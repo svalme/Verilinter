@@ -13,12 +13,12 @@ if TYPE_CHECKING:
 @rule_runner.register
 class EmptyConditionalBranchRule(Rule):
     """Flags an `if`, `else` or case-item branch that holds no statement: an empty `begin ... end` block or a null
-    statement (a lone `;`). The language allows both and a null statement is how it says "no action", so the
-    finding is a project convention and makes no claim about behavior."""
+    statement (a lone `;`). The language allows both, so this is a risk and not an error: the branch is an
+    omission, and nothing in the code shows that a statement was not forgotten."""
 
     code = "EMPTY_CONDITIONAL_BRANCH"
     message = "if/else branch or case item body is empty"
-    category = "rtl_style"
+    category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BlockStatementNode, EmptyStatementNode)
 
