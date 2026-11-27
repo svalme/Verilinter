@@ -236,7 +236,7 @@ When adding a rule, use this checklist by default:
 - register the rule
 - add focused tests (see `TESTING.md` for the kinds of tests that exist and
   where a new one belongs)
-- update `RULES.md`
+- update `RULES.md`, including the `Claim` column (it must match the rule's `claim` attribute)
 - document any non-obvious implementation reason in `RULE_IMPLEMENTATION.md`
 
 Two quality checks matter especially here:
