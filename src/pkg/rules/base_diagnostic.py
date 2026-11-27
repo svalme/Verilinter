@@ -13,8 +13,9 @@ class BaseDiagnostic(ABC):
     # (not yet classified). See VALID_CONFIDENCES in diagnostics.py.
     confidence: str = "unreviewed"
     # What a finding asserts: "defect" (the language rules the code out or it cannot work), "risk" (legal code
-    # that can go wrong and that the code does not show to be safe), or "convention" (a project choice that
-    # claims no behavior). None until the rule has been assigned one; tests/meta/test_rule_claims.py keeps
+    # that can go wrong and that the code does not show to be safe), "convention" (a project choice that
+    # claims no behavior), or "analysis_limit" (the finding reports that the tool could not decide and asserts
+    # nothing about the code). None until the rule has been assigned one; tests/meta/test_rule_claims.py keeps
     # the unassigned list from growing.
     claim: str | None = None
     # How the problem arises, when it is known: only "omission" (a piece the construct normally has is absent)

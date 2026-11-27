@@ -35,6 +35,7 @@ class PortConnectionWidthMismatchRule(BaseSymbolRule):
 @module_rule_runner.register
 class PortConnectionWidthUnknownRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_UNKNOWN"
+    claim = "analysis_limit"
     category = "analysis_limits"
     confidence = "analysis_limit"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

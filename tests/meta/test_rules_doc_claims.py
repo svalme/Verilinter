@@ -42,3 +42,10 @@ def test_every_rule_row_in_the_catalog_shows_the_claim_the_rule_declares() -> No
 def test_every_registered_rule_has_a_row_in_the_catalog() -> None:
     missing = sorted(set(_claims_by_code()) - set(_documented_claims()))
     assert not missing, f"rules without a RULES.md row: {missing}"
+
+
+def test_every_table_separator_row_has_as_many_cells_as_its_header() -> None:
+    lines = RULES_DOC.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines[1:], start=2):
+        if line.startswith("|---"):
+            assert line.count("|") == lines[number - 2].count("|"), f"RULES.md line {number}: separator and header differ"

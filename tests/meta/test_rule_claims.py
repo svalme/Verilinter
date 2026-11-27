@@ -7,7 +7,7 @@ from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol
 
 pytestmark = pytest.mark.meta
 
-CLAIMS = {"defect", "risk", "convention"}
+CLAIMS = {"defect", "risk", "convention", "analysis_limit"}
 MECHANISMS = {"omission"}
 UNCLAIMED_FILE = Path(__file__).parent / "unclaimed_rules.txt"
 SCRIPT_CLAIMS_FILE = Path(__file__).resolve().parents[3] / "Docs" / "External_RTL_Runs" / "scripts" / "rule_claims.json"
