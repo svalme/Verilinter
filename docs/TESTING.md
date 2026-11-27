@@ -83,7 +83,7 @@ A test file stays under 700 lines (`tests/meta/test_file_size_limits.py` fails a
 
 ## Breadth catalog
 
-Each rule has one breadth file, `tests/breadth/<rule category>/<RULE_CODE>.sv`, kept apart from the unit tests. It lists, as small SystemVerilog snippets, what the rule must report, what it must not report, and the boundary between them, so a change that makes the rule too narrow or too broad fails a named breadth case. A breadth case starts with a marker line:
+Each rule has one breadth file, `tests/breadth/<folder>/<RULE_CODE>.sv`, kept apart from the unit tests. It lists, as small SystemVerilog snippets, what the rule must report, what it must not report, and the boundary between them, so a change that makes the rule too narrow or too broad fails a named breadth case. A breadth case starts with a marker line:
 
 - `// breadth: reports | <what the rule must catch>`: a miss means the rule is too narrow.
 - `// breadth: clean | <what the rule must not report>`: a finding means the rule is too broad.

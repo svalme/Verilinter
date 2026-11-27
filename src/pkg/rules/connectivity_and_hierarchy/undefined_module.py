@@ -8,6 +8,7 @@ from ..module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class UndefinedModuleRule(BaseSymbolRule):
     code = "UNDEFINED_MODULE"
+    claim = "defect"
     message = "Instantiation of undefined module"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

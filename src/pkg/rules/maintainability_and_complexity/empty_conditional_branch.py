@@ -17,6 +17,8 @@ class EmptyConditionalBranchRule(Rule):
     omission, and nothing in the code shows that a statement was not forgotten."""
 
     code = "EMPTY_CONDITIONAL_BRANCH"
+    claim = "risk"
+    mechanism = "omission"
     message = "if/else branch or case item body is empty"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

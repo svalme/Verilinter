@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoLatchInAlwaysCombRule(Rule):
     code = "NO_LATCH_IN_ALWAYS_COMB"
+    claim = "risk"
+    mechanism = "omission"
     message = "always_comb block contains a conditional-only assignment that can infer latch-like storage"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

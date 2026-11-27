@@ -26,6 +26,7 @@ class MissingDefaultOnStateCaseRule(Rule):
     """
 
     code = "MISSING_DEFAULT_ON_STATE_CASE"
+    mechanism = "omission"
     message = "State case statement missing default case"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

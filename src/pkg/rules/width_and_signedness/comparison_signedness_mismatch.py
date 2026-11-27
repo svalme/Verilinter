@@ -50,6 +50,7 @@ def _comparison_signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
 @rule_runner.register
 class ComparisonSignednessMismatchRule(Rule):
     code = "COMPARISON_SIGNEDNESS_MISMATCH"
+    claim = "risk"
     message = "Comparison mixes signed and unsigned operands"
     category = "rtl_correctness"
     confidence = "heuristic"

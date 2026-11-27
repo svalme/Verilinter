@@ -12,6 +12,14 @@ class BaseDiagnostic(ABC):
     # an estimate that can be wrong), "analysis_limit" (the tool could not decide), or "unreviewed"
     # (not yet classified). See VALID_CONFIDENCES in diagnostics.py.
     confidence: str = "unreviewed"
+    # What a finding asserts: "defect" (the language rules the code out or it cannot work), "risk" (legal code
+    # that can go wrong and that the code does not show to be safe), or "convention" (a project choice that
+    # claims no behavior). None until the rule has been assigned one; tests/meta/test_rule_claims.py keeps
+    # the unassigned list from growing.
+    claim: str | None = None
+    # How the problem arises, when it is known: only "omission" (a piece the construct normally has is absent)
+    # is defined; a further value is added when a rule needs one.
+    mechanism: str | None = None
     default_profiles: tuple[str, ...] = ()
     # Purely declarative cross-reference: other rule codes that can plausibly
     # co-fire with (or need to be suppressed relative to) this one on the same

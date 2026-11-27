@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class OneModulePerFileRule(Rule):
     code = "ONE_MODULE_PER_FILE"
+    claim = "convention"
     message = "File declares more than one module; keep one module per file"
     category = "module_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

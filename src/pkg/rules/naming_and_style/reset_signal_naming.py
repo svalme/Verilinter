@@ -27,6 +27,7 @@ def _has_polarity_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
 @rule_runner.register
 class ResetSignalNamingRule(Rule):
     code = "RESET_SIGNAL_NAMING"
+    claim = "convention"
     message = "Sensitivity-list signal's edge polarity does not match its _n/_b suffix convention"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

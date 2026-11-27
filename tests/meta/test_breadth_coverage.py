@@ -1,6 +1,6 @@
 """Meta-test: every rule has a breadth file with what it must report and what it must not.
 
-A rule changed without breadth cases can drift too narrow or too broad unnoticed. `tests/breadth/<category>/<CODE>.sv`
+A rule changed without breadth cases can drift too narrow or too broad unnoticed. `tests/breadth/<folder>/<CODE>.sv`
 holds, per rule, at least one `reports` and one `clean` breadth case (see `tests/support/breadth_catalog.py`).
 `tests/breadth/RULE_BREADTH_STATUS.txt` lists every rule with `yes` or `no` for whether it has a breadth file. A `no`
 only ever becomes `yes`; a new rule is listed as `yes`, together with its breadth file.
@@ -38,7 +38,7 @@ def test_breadth_status_list_matches_the_breadth_files() -> None:
     problems = []
     for code, status in _listed():
         if status == "yes" and code not in have:
-            problems.append(f"{code} is listed `yes` but tests/breadth/<category>/{code}.sv does not exist")
+            problems.append(f"{code} is listed `yes` but tests/breadth/<folder>/{code}.sv does not exist")
         if status == "no" and code in have:
             problems.append(f"{code} has a breadth file: change its line to `{code} yes`")
     assert not problems, "tests/breadth/RULE_BREADTH_STATUS.txt:\n" + "\n".join(problems)

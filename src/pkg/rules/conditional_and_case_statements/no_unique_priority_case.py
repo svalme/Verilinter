@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoUniquePriorityCaseRule(Rule):
     code = "NO_UNIQUE_PRIORITY_CASE"
+    claim = "convention"
     message = "Use of unique/priority case can overstate case completeness or exclusivity"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

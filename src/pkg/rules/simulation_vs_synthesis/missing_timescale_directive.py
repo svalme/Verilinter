@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class MissingTimescaleDirectiveRule(Rule):
     code = "MISSING_TIMESCALE_DIRECTIVE"
+    claim = "convention"
     message = "File has no `timescale directive before its first module declaration"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

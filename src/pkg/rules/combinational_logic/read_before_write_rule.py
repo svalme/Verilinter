@@ -13,6 +13,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class ReadBeforeWriteRule(BaseSymbolRule):
     code = "READ_BEFORE_WRITE"
+    claim = "risk"
     message = "Variable read before write"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

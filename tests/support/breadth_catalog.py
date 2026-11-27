@@ -1,6 +1,6 @@
 """Per-rule breadth catalog: SystemVerilog snippets with the findings a rule must and must not report.
 
-One file per rule, `tests/breadth/<rule category>/<RULE_CODE>.sv`. A breadth case starts with a marker line and runs to
+One file per rule, `tests/breadth/<folder>/<RULE_CODE>.sv`. A breadth case starts with a marker line and runs to
 the next marker:
 
     // breadth: reports | one sentence on what the rule must catch

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class InstanceNamePrefixRule(Rule):
     code = "INSTANCE_NAME_PREFIX"
+    claim = "convention"
     message = "Instance name missing expected prefix (u_/i_)"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

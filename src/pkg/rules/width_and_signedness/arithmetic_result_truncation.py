@@ -56,6 +56,7 @@ class ArithmeticResultTruncationRule(Rule):
     """
 
     code = "ARITHMETIC_RESULT_TRUNCATION"
+    claim = "risk"
     skip_in_inactive_generate_branch = True
     message = "Arithmetic result is wider than its assignment target, causing implicit truncation"
     category = "rtl_correctness"

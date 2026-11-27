@@ -472,6 +472,17 @@ Example:
 That distinction matters because rule selection should key off policy metadata
 without forcing a file or folder reorganization first.
 
+Two more optional attributes say what a finding asserts and how the problem arises:
+
+- `claim`: `defect` (the language rules the code out or it cannot work), `risk` (legal code that can go wrong
+  and that the code does not show to be safe) or `convention` (a project choice that claims no behavior).
+- `mechanism`: how the problem arises. Only `omission` (a piece the construct normally has is absent, such as
+  an empty branch, a missing `default` arm or an omitted port) is defined; another value is added when a rule needs one.
+
+`tests/meta/test_rule_claims.py` checks the values and requires a `claim` on every new rule. Rules that were
+registered before the attribute existed and have no claim yet are listed in `tests/meta/unclaimed_rules.txt`;
+delete a rule's line when you give it a claim.
+
 ## Assignment, Driver, and Branch Coverage Matrices
 
 For a rule that consumes value transfers, audit every applicable syntax form.

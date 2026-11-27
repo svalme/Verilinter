@@ -9,6 +9,8 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoUnconnectedInstancePortsRule(BaseSymbolRule):
     code = "NO_UNCONNECTED_INSTANCE_PORTS"
+    claim = "risk"
+    mechanism = "omission"
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 

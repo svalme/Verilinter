@@ -14,6 +14,7 @@ class NoMultipleDriversRule(BaseSymbolRule):
     legal and are reported by `MULTIPLE_PROCEDURAL_DRIVERS`."""
 
     code = "NO_MULTIPLE_DRIVERS"
+    claim = "defect"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

@@ -15,6 +15,7 @@ class MultipleProceduralDriversRule(BaseSymbolRule):
     `NO_MULTIPLE_DRIVERS`."""
 
     code = "MULTIPLE_PROCEDURAL_DRIVERS"
+    claim = "risk"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

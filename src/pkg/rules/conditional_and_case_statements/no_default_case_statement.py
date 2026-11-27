@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDefaultCaseStatementRule(Rule):
     code = "NO_DEFAULT_CASE_STATEMENT"
+    claim = "risk"
+    mechanism = "omission"
     message = "Case statement missing default case"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -11,6 +11,7 @@ SUBROUTINE_SCOPE_KINDS = ("task", "function")
 @symbol_rule_runner.register
 class UndrivenSubroutineOutputRule(BaseSymbolRule):
     code = "UNDRIVEN_SUBROUTINE_OUTPUT"
+    mechanism = "omission"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     overlaps_with = ("UNUSED_VARIABLE",)

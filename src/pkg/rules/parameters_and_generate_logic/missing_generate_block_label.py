@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class MissingGenerateBlockLabelRule(Rule):
     code = "MISSING_GENERATE_BLOCK_LABEL"
+    claim = "convention"
     message = "Generate block is missing an explicit label"
     category = "rtl_correctness"
     default_profiles = ("legacy_verilog",)

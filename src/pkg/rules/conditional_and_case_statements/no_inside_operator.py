@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoInsideOperatorRule(Rule):
     code = "NO_INSIDE_OPERATOR"
+    claim = "convention"
     message = "Use of the inside operator is discouraged in this RTL subset"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)
