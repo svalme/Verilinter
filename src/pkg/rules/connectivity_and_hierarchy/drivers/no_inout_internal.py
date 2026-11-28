@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ....parser.syntax import is_internal_inout_port_declaration
+from ....parser.syntax import is_inout_port_declaration_in_body, port_declaration_names_a_port
 from ....parser.types import PortDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
@@ -12,6 +12,11 @@ if TYPE_CHECKING:
 
 @rule_runner.register
 class NoInternalInoutRule(Rule):
+    """Flags an `inout` declaration in a module body that names something that is not a port of the module: the
+    module declares its ports in the header, has no port list, or the name is not in the port list. The language
+    rejects it. An `inout` declared in the body for a name that is in the non-ANSI port list is legal and is
+    `NO_NON_ANSI_INOUT_PORT`."""
+
     code = "NO_INOUT_INTERNAL"
     claim = "defect"
     message = "Internal inout declarations are not allowed"
@@ -20,4 +25,4 @@ class NoInternalInoutRule(Rule):
     target_node_types = (PortDeclarationNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        return is_internal_inout_port_declaration(vnode.raw)
+        return is_inout_port_declaration_in_body(vnode.raw) and not port_declaration_names_a_port(vnode.raw)

@@ -13,8 +13,8 @@ if TYPE_CHECKING:
 
 class ResolutionStatus(StrEnum):
     RESOLVED = "resolved"  # a declaration was found
-    UNRESOLVED_IMPLICIT_NET = "unresolved_implicit_net"  # no declaration; `default_nettype wire` makes it an implicit net
-    UNRESOLVED_UNDECLARED = "unresolved_undeclared"  # no declaration; `default_nettype none` makes it an error
+    UNRESOLVED_IMPLICIT_NET = "unresolved_implicit_net"  # no declaration; `default_nettype wire` and a position that declares a net
+    UNRESOLVED_UNDECLARED = "unresolved_undeclared"  # no declaration; an error: `default_nettype none`, or a position that declares no net
     UNRESOLVABLE_HERE = "unresolvable_here"  # package-qualified name this file cannot see into
 
 

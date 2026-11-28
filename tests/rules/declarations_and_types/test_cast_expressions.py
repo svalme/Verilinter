@@ -37,7 +37,7 @@ def test_parameter_width_cast_reads_parameter_and_no_implicit_net():
     result.expect_no_code("NO_UNUSED_PARAMETER")
 
 
-def test_undeclared_cast_prefix_flags_implicit_net():
+def test_undeclared_cast_prefix_is_an_undeclared_name():
     result = run_inline_lint_case({
         "top.sv": """
         module top(output logic [7:0] y_o);
@@ -45,8 +45,10 @@ def test_undeclared_cast_prefix_flags_implicit_net():
         endmodule
         """
     })
-    result.expect_code_once("NO_IMPLICIT_NET")
-    result.expect_message_contains("NO_IMPLICIT_NET", "undeclared_width")
+    # a cast prefix is not a position where the language declares an implicit net
+    result.expect_code_once("UNDECLARED_VARIABLE")
+    result.expect_message_contains("UNDECLARED_VARIABLE", "undeclared_width")
+    result.expect_no_code("NO_IMPLICIT_NET")
 
 
 def test_typedef_cast_prefix_does_not_flag_implicit_net():

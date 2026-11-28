@@ -15,6 +15,9 @@ from src.pkg.handlers.identifier_name_handler import (
     IdentifierNameHandler,
     _is_structural_name_reference,
 )
+from src.pkg.parser._syntax_queries.shared import raw_node_children
+from src.pkg.parser.parse import parse_text
+from src.pkg.parser.preorder import preorder
 from src.pkg.parser.syntax_kinds import IDENTIFIER_NAME_KIND
 from src.pkg.semantic.resolution import Resolution, ResolutionStatus
 from src.pkg.semantic.scope_kinds import ScopeKind
@@ -55,6 +58,20 @@ def _vnode() -> Mock:
     return vnode
 
 
+def _identifier_vnode(statement: str) -> Mock:
+    """A vnode for the first identifier named `my_net` in a parsed module that holds `statement`."""
+    tree = parse_text(f"module m(output wire w); {statement} endmodule")
+    found = next(
+        node
+        for node in preorder(tree.root, raw_node_children)
+        if getattr(node, "kind", None) == IDENTIFIER_NAME_KIND and "my_net" in str(node)
+    )
+    vnode = Mock(spec=IdentifierNameVNode)
+    vnode.raw = found
+    vnode.location = {"line": 1, "col": 1}
+    return vnode
+
+
 class TestSymbolResolver:
     def test_resolves_existing_symbol_in_scope(self) -> None:
         table = SymbolTable()
@@ -67,14 +84,24 @@ class TestSymbolResolver:
         assert resolution.status is ResolutionStatus.RESOLVED
         assert resolution.symbol is existing_symbol
 
-    def test_a_miss_is_an_implicit_net_under_default_nettype(self) -> None:
+    def test_a_miss_where_the_language_declares_a_net_is_an_implicit_net(self) -> None:
         table = SymbolTable()
         table.set_current_file("test.sv")
         ctx = Context(scope=table.global_scope)
 
-        resolution = SymbolResolver().resolve("my_net", _vnode(), ctx, table)
+        resolution = SymbolResolver().resolve("my_net", _identifier_vnode("assign my_net = 1'b0;"), ctx, table)
 
         assert resolution.status is ResolutionStatus.UNRESOLVED_IMPLICIT_NET
+        assert resolution.symbol is None
+
+    def test_a_miss_where_the_language_declares_no_net_is_undeclared(self) -> None:
+        table = SymbolTable()
+        table.set_current_file("test.sv")
+        ctx = Context(scope=table.global_scope)
+
+        resolution = SymbolResolver().resolve("my_net", _identifier_vnode("assign w = my_net;"), ctx, table)
+
+        assert resolution.status is ResolutionStatus.UNRESOLVED_UNDECLARED
         assert resolution.symbol is None
 
     def test_a_miss_is_undeclared_under_default_nettype_none(self) -> None:

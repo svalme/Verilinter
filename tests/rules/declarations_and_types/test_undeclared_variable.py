@@ -92,8 +92,8 @@ class TestUndeclaredVariableRule:
         assert rule.run(SymbolTable()) == []
 
     def test_against_real_parsed_file(self, rule: UndeclaredVariableRule) -> None:
-        """Parsed unresolved identifiers are currently modeled as implicit nets and
-        reported by NoImplicitNetRule instead of this broader undeclared rule."""
+        """Every undeclared name of the file is used in procedural code, where the language declares no implicit
+        net, so this rule reports each of them and NoImplicitNetRule reports none."""
         symbol_table = SymbolTable()
         ctx = Context(scope=symbol_table.global_scope)
         walker = Walker(dispatch)
@@ -103,7 +103,9 @@ class TestUndeclaredVariableRule:
         tree = parse_file(str(path))
         walker.walk(tree.root, tree, ctx, symbol_table)
 
-        assert rule.run(symbol_table) == []
+        assert {d["message"].split("'")[1] for d in rule.run(symbol_table)} == {
+            "a", "b", "c", "d", "out", "y", "z", "sel",
+        }
 
     def test_flags_unresolved_identifier_when_file_uses_default_nettype_none(self, rule: UndeclaredVariableRule) -> None:
         symbol_table = SymbolTable()

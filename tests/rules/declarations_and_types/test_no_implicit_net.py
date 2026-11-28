@@ -90,8 +90,8 @@ class TestNoImplicitNetRule:
 
         diagnostics = rule.run(symbol_table)
 
-        flagged_names = {d["message"].split("'")[1] for d in diagnostics}
-        assert flagged_names == {"a", "b", "c", "d", "out", "y", "z", "sel"}
+        # every undeclared name in the file is used in procedural code, where the language declares no implicit net
+        assert diagnostics == []
 
     def test_does_not_flag_when_file_uses_default_nettype_none(self, rule: NoImplicitNetRule) -> None:
         symbol_table = SymbolTable()
@@ -255,7 +255,7 @@ class TestNoImplicitNetPackageScoping:
                 "top.sv": """
                 module top;
                   logic [7:0] x;
-                  assign x = totally_undeclared;
+                  assign totally_undeclared = x;
                 endmodule
                 """
             }
@@ -297,9 +297,9 @@ def test_name_used_in_several_generate_blocks_is_reported_once():
         "top.sv": """
         module top #(parameter int N = 2) (input logic a, output logic y);
           if (N > 1) begin : g1
-            assign y = missing_net;
+            assign missing_net = a;
           end else begin : g2
-            assign y = missing_net;
+            assign missing_net = a;
           end
         endmodule
         """
@@ -311,9 +311,9 @@ def test_name_used_in_generate_block_and_module_body_is_reported_once():
     result = run_inline_lint_case({
         "top.sv": """
         module top #(parameter int N = 2) (input logic a, output logic y, output logic z);
-          assign z = missing_net;
+          assign missing_net = a;
           if (N > 1) begin : g1
-            assign y = missing_net;
+            assign missing_net = a;
           end
         endmodule
         """
@@ -341,7 +341,7 @@ def test_undeclared_name_outside_a_path_is_still_an_implicit_net():
         "top.sv": """
         module top(output logic z);
           assign z = missing_net.t;
-          assign z = missing_net;
+          assign missing_net = 1'b0;
         endmodule
         """
     })
@@ -384,7 +384,7 @@ def test_undeclared_name_is_an_implicit_net_when_every_imported_package_is_known
         endpackage
         module top import p_pkg::*; (output logic o);
           assign o = Known;
-          assign o = missing_net;
+          assign missing_net = 1'b0;
         endmodule
         """
     })

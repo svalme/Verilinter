@@ -39,7 +39,7 @@ endmodule
         code = """
 module m(input a, output reg x, output reg y);
   always @* begin
-    if ((x = a)) y = 1;
+    if (x = a) y = 1;
     else y = 0;
   end
 endmodule

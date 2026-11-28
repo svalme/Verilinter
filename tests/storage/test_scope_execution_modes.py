@@ -72,7 +72,7 @@ def test_cli_parallel_and_cache_equivalence_with_scopes(capsys):
                     ("--store", str(root / "store.sqlite")),
                     ("--store", str(root / "store.sqlite"))):
         assert normalized(run(*options)) == normalized(reference)
-    assert not ({"NO_IMPLICIT_NET", "REDECLARED_VARIABLE", "READ_BEFORE_WRITE"}
+    assert not ({"NO_IMPLICIT_NET", "UNDECLARED_VARIABLE", "REDECLARED_VARIABLE", "READ_BEFORE_WRITE"}
                 & {row["code"] for row in reference})
 
 
@@ -91,7 +91,7 @@ def test_package_export_change_invalidates_unchanged_consumer():
     assert changed.cache_stats == {"hits": 0, "misses": 2}
     assert normalized(changed.diagnostics) == normalized(fresh.diagnostics)
     assert normalized(changed.diagnostics) != normalized(first.diagnostics)
-    assert any(d["code"] == "NO_IMPLICIT_NET" for d in changed.diagnostics)
+    assert any(d["code"] == "UNDECLARED_VARIABLE" for d in changed.diagnostics)
 
 
 def test_transitive_include_edit_does_not_reuse_stale_findings():
@@ -128,7 +128,7 @@ def test_three_tier_transitive_include_edit_invalidates_top():
     source.write_text('`include "top.svh"\nmodule m(output y); assign y = `TOP_CONST; endmodule', encoding="utf-8")
     options = dict(store_path=root / "store.sqlite", include_dirs=[str(root)])
     first = analyze([source], **options)
-    assert not any(d["code"] == "NO_IMPLICIT_NET" for d in first.diagnostics)
+    assert not any(d["code"] == "UNDECLARED_VARIABLE" for d in first.diagnostics)
     # Edit the innermost (3rd tier) header
     leaf.write_text("`define DEEP_CONST undeclared_signal", encoding="utf-8")
     changed = analyze([source], **options)
@@ -136,7 +136,7 @@ def test_three_tier_transitive_include_edit_invalidates_top():
     assert changed.cache_stats == {"hits": 0, "misses": 1}
     assert normalized(changed.diagnostics) == normalized(fresh.diagnostics)
     assert normalized(changed.diagnostics) != normalized(first.diagnostics)
-    assert any(d["code"] == "NO_IMPLICIT_NET" for d in changed.diagnostics)
+    assert any(d["code"] == "UNDECLARED_VARIABLE" for d in changed.diagnostics)
 
 
 
@@ -152,10 +152,10 @@ def test_include_directory_shadowing_e2e():
     source.write_text('`include "defs.svh"\nmodule m(output y); assign y = `VALUE; endmodule', encoding="utf-8")
     store = root / "store.sqlite"
     run1 = analyze([source], store_path=store, include_dirs=[str(inc1), str(inc2)])
-    assert not any(d["code"] == "NO_IMPLICIT_NET" for d in run1.diagnostics)
+    assert not any(d["code"] == "UNDECLARED_VARIABLE" for d in run1.diagnostics)
     run2 = analyze([source], store_path=store, include_dirs=[str(inc2), str(inc1)])
     assert run2.cache_stats["misses"] == 1
-    assert any(d["code"] == "NO_IMPLICIT_NET" for d in run2.diagnostics)
+    assert any(d["code"] == "UNDECLARED_VARIABLE" for d in run2.diagnostics)
     assert normalized(run1.diagnostics) != normalized(run2.diagnostics)
 
 

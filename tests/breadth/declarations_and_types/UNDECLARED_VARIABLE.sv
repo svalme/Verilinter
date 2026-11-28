@@ -88,7 +88,39 @@ module top(input wire a, output logic [3:0] y);
 endmodule
 `default_nettype wire
 
-// breadth: clean | An implicit net without default_nettype none belongs to NO_IMPLICIT_NET and is not reported here.
+// breadth: reports | An undeclared name as an operand on the right side is reported without default_nettype none: the language declares an implicit net only on the left side of an assign, in a port connection or at a gate terminal.
+// pair: undeclared-right-versus-left
 module top(input wire a, output wire y);
-  assign y = a & implicit_wire;
+  assign y = a & undeclared_operand;
+endmodule
+
+// breadth: clean | An undeclared name on the left side of an assign is an implicit net without default_nettype none and belongs to NO_IMPLICIT_NET.
+// pair: undeclared-right-versus-left
+module top(input wire a);
+  assign implicit_wire = a;
+endmodule
+
+// breadth: reports | An undeclared name used on the right side before it is driven is reported: the first use decides.
+module top(input wire a, output wire y);
+  assign y = undeclared_before_driver;
+  assign undeclared_before_driver = a;
+endmodule
+
+// breadth: reports | An undeclared name with a select on the left side is reported without default_nettype none.
+module top(input wire a);
+  assign selected_net[0] = a;
+endmodule
+
+// breadth: reports | An undeclared name in procedural code is reported without default_nettype none.
+module top(input wire a, output logic y);
+  always_comb begin
+    y = a & procedural_operand;
+  end
+endmodule
+
+// breadth: clean | An undeclared name in a port connection is an implicit net without default_nettype none and belongs to NO_IMPLICIT_NET.
+module child(input a, output b);
+endmodule
+module top(input wire a);
+  child u_child(.a(a), .b(implicit_port_net));
 endmodule

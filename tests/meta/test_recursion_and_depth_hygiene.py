@@ -202,6 +202,8 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/_syntax_queries/access.py', 'current is not None and seen.first_time(current)'),
         ('parser/_syntax_queries/assignment_records.py', "getattr(raw, 'kind', None) == SCOPED_NAME_KIND and getattr(getattr(raw, 'separator', None), 'kind', None) == DOT_TOKEN_KIND and seen.first_time(raw)"),
         ('parser/_syntax_queries/assignment_records.py', 'pending'),
+        ('parser/_syntax_queries/assignment_expression_position.py', 'isinstance(node, SyntaxNode) and seen.first_time(node)'),
+        ('parser/_syntax_queries/implicit_net_positions.py', 'isinstance(parent, SyntaxNode) and seen.first_time(parent)'),
         ('parser/_syntax_queries/expressions/constant_evaluation.py', "getattr(curr, 'kind', None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)"),
         ('parser/_syntax_queries/expressions/constant_evaluation.py', "getattr(curr, 'kind', None) == kind and seen.first_time(curr)"),
         ('parser/_syntax_queries/expressions/operand_shapes.py', 'expr is not None and seen.first_time(expr)'),

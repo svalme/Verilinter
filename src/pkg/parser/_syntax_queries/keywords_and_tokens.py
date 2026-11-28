@@ -87,14 +87,6 @@ def case_item_clause(raw: object) -> SyntaxNode | None:
     return clause if isinstance(clause, SyntaxNode) else None
 
 
-def is_internal_inout_port_declaration(raw: object) -> bool:
-    if not isinstance(raw, PortDeclarationNode):
-        return False
-    header = getattr(raw, "header", None)
-    direction = getattr(header, "direction", None)
-    return getattr(direction, "kind", None) == INOUT_KEYWORD_TOKEN_KIND
-
-
 def is_blocking_assignment_token(raw: object) -> bool:
     return getattr(raw, "kind", None) == EQUALS_TOKEN_KIND
 

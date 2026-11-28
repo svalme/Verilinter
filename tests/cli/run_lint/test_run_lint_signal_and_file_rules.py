@@ -87,11 +87,20 @@ MODULE_FILENAME_MATCH_DATA = Path(__file__).resolve().parent.parents[1] / "data"
 
 
 class TestRunReportsSignalAndFileRules:
-    def test_run_reports_no_implicit_net_rule(self) -> None:
-        diagnostics = run([DATA], jobs=1)
+    def test_run_reports_no_implicit_net_rule(self, tmp_path: Path) -> None:
+        source = tmp_path / "implicit_net.v"
+        source.write_text("module top(input a);\n  assign missing_net = a;\nendmodule\n", encoding="utf-8")
+
+        diagnostics = run([source], jobs=1)
 
         assert any(d["code"] == "NO_IMPLICIT_NET" for d in diagnostics)
         assert any("Implicit net" in d["message"] for d in diagnostics)
+
+    def test_run_reports_an_undeclared_name_used_in_procedural_code(self) -> None:
+        diagnostics = run([DATA], jobs=1)
+
+        assert any(d["code"] == "UNDECLARED_VARIABLE" for d in diagnostics)
+        assert not any(d["code"] == "NO_IMPLICIT_NET" for d in diagnostics)
 
     def test_run_reports_multiple_drivers_rule(self) -> None:
         diagnostics = run([MULTIPLE_DRIVERS_DATA], jobs=1)

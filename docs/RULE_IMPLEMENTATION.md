@@ -480,7 +480,7 @@ Two more optional attributes say what a finding asserts and how the problem aris
 - `mechanism`: how the problem arises. Only `omission` (a piece the construct normally has is absent, such as
   an empty branch, a missing `default` arm or an omitted port) is defined; another value is added when a rule needs one.
 
-`tests/meta/test_rule_claims.py` checks the values and requires a `claim` on every new rule. Rules that were
+A rule whose findings are partly rejected by the language and partly accepted is split into two rules along the one property that separates them: a `defect` rule for the code the language rejects, and a `risk` or `convention` rule for the code it accepts. Both rules call one query or fact for the property (for example whether a signal is a net or a variable, `Symbol.storage_kind`), a case the code does not settle goes to the weaker claim, and each rule's breadth file has a `reports` case and a `clean` case that differ only in that property, tied with `// pair:`. `tests/meta/test_rule_claims.py` checks the values and requires a `claim` on every new rule. Rules that were
 registered before the attribute existed and have no claim yet are listed in `tests/meta/unclaimed_rules.txt`;
 delete a rule's line when you give it a claim.
 

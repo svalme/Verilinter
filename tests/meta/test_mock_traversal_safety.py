@@ -123,6 +123,10 @@ def test_specific_parent_traversal_cyclic_safety() -> None:
     # 7. Unwrapping parentheses
     assert sq.unwrap_parentheses(cyclic) is cyclic
 
+    # 8. Where an undeclared name or an assignment expression sits (parent walks)
+    assert sq.identifier_may_declare_implicit_net(cyclic) is False
+    assert sq.assignment_expression_is_rejected(cyclic) is True
+
 
 def test_tree_uses_default_nettype_none_mock_safety() -> None:
     """Verifies tree_uses_default_nettype_none terminates on cyclic token mock."""

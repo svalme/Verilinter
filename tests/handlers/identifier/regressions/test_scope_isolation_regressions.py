@@ -64,7 +64,7 @@ def test_local_name_does_not_escape_to_module(declaration):
           assign y = local_x;
         endmodule
     """})
-    result.expect_code_once("NO_IMPLICIT_NET")
+    result.expect_code_once("UNDECLARED_VARIABLE")
 
 
 def test_assignment_to_function_return_name_is_not_an_implicit_net():
@@ -74,6 +74,7 @@ def test_assignment_to_function_return_name_is_not_an_implicit_net():
         endmodule
     """})
     result.expect_no_code("NO_IMPLICIT_NET")
+    result.expect_no_code("UNDECLARED_VARIABLE")
     result.expect_no_code("NO_WRITE_ONLY_VARIABLE")
 
 
@@ -118,7 +119,7 @@ def test_generate_loop_names_can_be_reused_but_cannot_escape():
     assert loops[0].symbols["i"] is not loops[1].symbols["i"]
     result = run_inline_lint_case({"top.sv": source})
     result.expect_no_code("REDECLARED_VARIABLE")
-    result.expect_code_once("NO_IMPLICIT_NET")
+    result.expect_code_once("UNDECLARED_VARIABLE")
 
 
 @pytest.mark.parametrize("kind", ["function automatic int", "task automatic"])
@@ -161,7 +162,7 @@ def test_field_name_cannot_be_used_as_a_bare_module_variable():
           assign y=x;
         endmodule
     """})
-    result.expect_code_once("NO_IMPLICIT_NET")
+    result.expect_code_once("UNDECLARED_VARIABLE")
 
 
 def test_assignment_pattern_keys_are_members_but_values_are_variable_uses():
@@ -172,8 +173,8 @@ def test_assignment_pattern_keys_are_members_but_values_are_variable_uses():
           initial s = '{value: missing};
         endmodule
     """})
-    result.expect_code_once("NO_IMPLICIT_NET")
-    result.expect_message_contains("NO_IMPLICIT_NET", "missing")
+    result.expect_code_once("UNDECLARED_VARIABLE")
+    result.expect_message_contains("UNDECLARED_VARIABLE", "missing")
 
 
 def test_function_input_copy_can_be_written_without_module_port_policy():
@@ -231,6 +232,7 @@ def test_struct_member_access_in_system_task_reads_base_variable():
         endmodule
     """})
     result.expect_no_code("NO_IMPLICIT_NET")
+    result.expect_no_code("UNDECLARED_VARIABLE")
     result.expect_no_code("UNUSED_VARIABLE")
     result.expect_no_code("NO_UNDRIVEN_SIGNAL")
 
@@ -251,6 +253,7 @@ def test_local_struct_variable_name_shadows_imported_package_name():
         endmodule
     """})
     result.expect_no_code("NO_IMPLICIT_NET")
+    result.expect_no_code("UNDECLARED_VARIABLE")
     result.expect_no_code("NO_UNDRIVEN_SIGNAL")
 
 

@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable
 
-from ...parser.syntax import is_hierarchical_path_base, scoped_name_package_qualifier
+from ...parser.syntax import (
+    identifier_may_declare_implicit_net,
+    is_hierarchical_path_base,
+    scoped_name_package_qualifier,
+)
 from ...semantic.resolution import Resolution, ResolutionStatus
 
 if TYPE_CHECKING:
@@ -45,8 +49,9 @@ class SymbolResolver:
         A package-qualified name that this file cannot look into, a name an import could
         supply from a package no analysed file declares, or the first segment of a hierarchical path with no
         declaration here (a generate-block label, say), is UNRESOLVABLE_HERE: it is neither
-        declared nor undeclared as far as this file can tell. Any other miss is unresolved, and
-        `default_nettype` decides which kind.
+        declared nor undeclared as far as this file can tell. Any other miss is unresolved. It is an implicit net
+        when `default_nettype` is `wire` and the name is used where the language declares one (the left side of a
+        continuous assignment, a port connection, a gate terminal), and undeclared otherwise.
         """
         package_qualifier = self._qualifier_fn(vnode.raw)
         if package_qualifier is not None:
@@ -62,6 +67,6 @@ class SymbolResolver:
         if ctx.scope().may_come_from_unseen_package(name) or is_hierarchical_path_base(vnode.raw):
             return Resolution(ResolutionStatus.UNRESOLVABLE_HERE)
 
-        if symbol_table.current_file_uses_default_nettype_none():
+        if symbol_table.current_file_uses_default_nettype_none() or not identifier_may_declare_implicit_net(vnode.raw):
             return Resolution(ResolutionStatus.UNRESOLVED_UNDECLARED)
         return Resolution(ResolutionStatus.UNRESOLVED_IMPLICIT_NET)

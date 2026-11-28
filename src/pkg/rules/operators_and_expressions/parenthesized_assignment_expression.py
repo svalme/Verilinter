@@ -1,0 +1,28 @@
+from typing import TYPE_CHECKING
+
+from ...parser.syntax import assignment_expression_is_rejected, is_assignment_inside_expression
+from ...parser.types import BinaryExpressionNode
+from ...vnodes.base_vnode import BaseVNode
+from ..base_rule import Rule
+from ..rule_runner import rule_runner
+
+if TYPE_CHECKING:
+    from ...walk.context import Context
+
+
+@rule_runner.register
+class ParenthesizedAssignmentExpressionRule(Rule):
+    """Flags an assignment written in parentheses inside an expression in procedural code (`if ((a = b))`,
+    `x = (a = b) ? y : z`). The language accepts it, and it reads like a comparison typed with one `=`, so the
+    finding is a risk: nothing in the code shows the assignment was meant. An assignment without the parentheses, or
+    outside procedural code, is rejected and is `ASSIGNEQEXPR`."""
+
+    code = "PARENTHESIZED_ASSIGNMENT_EXPRESSION"
+    claim = "risk"
+    message = "Assignment '=' inside a parenthesized expression; was '==' intended, or use a separate statement"
+    category = "rtl_correctness"
+    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    target_node_types = (BinaryExpressionNode,)
+
+    def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:
+        return is_assignment_inside_expression(vnode.raw) and not assignment_expression_is_rejected(vnode.raw)

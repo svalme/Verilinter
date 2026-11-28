@@ -182,6 +182,8 @@ PARAMETER_DECLARATION_KINDS = {
 }
 IMPLICIT_TYPE_KIND = _syntax_kind("ImplicitType")
 NET_PORT_HEADER_KIND = _syntax_kind("NetPortHeader")
+PORT_REFERENCE_KIND = _syntax_kind("PortReference")
+NON_ANSI_PORT_LIST_KIND = _syntax_kind("NonAnsiPortList")
 VARIABLE_PORT_HEADER_KIND = _syntax_kind("VariablePortHeader")
 BLOCK_STATEMENT_KINDS = {
     kind
@@ -613,6 +615,7 @@ IDENTIFIER_NAME_KIND = _syntax_kind("IdentifierName")
 IDENTIFIER_SELECT_NAME_KIND = _syntax_kind("IdentifierSelectName")
 ROOT_SCOPE_KIND = _syntax_kind("RootScope")
 ELEMENT_SELECT_EXPRESSION_KIND = _syntax_kind("ElementSelectExpression")
+MEMBER_ACCESS_EXPRESSION_KIND = _syntax_kind("MemberAccessExpression")
 ADD_EXPRESSION_KIND = _syntax_kind("AddExpression")
 SUBTRACT_EXPRESSION_KIND = _syntax_kind("SubtractExpression")
 POWER_EXPRESSION_KIND = _syntax_kind("PowerExpression")
@@ -852,6 +855,7 @@ __all__ = [
     "DEFPARAM_TOKEN_KIND",
     "DPI_IMPORT_EXPORT_KINDS",
     "ELEMENT_SELECT_EXPRESSION_KIND",
+    "MEMBER_ACCESS_EXPRESSION_KIND",
     "ELEMENT_SELECT_KIND",
     "ELSE_CLAUSE_KIND",
     "EMPTY_NON_ANSI_PORT_KIND",
@@ -896,6 +900,8 @@ __all__ = [
     "IMPLICIT_ANSI_PORT_KIND",
     "IMPLICIT_TYPE_KIND",
     "NET_PORT_HEADER_KIND",
+    "NON_ANSI_PORT_LIST_KIND",
+    "PORT_REFERENCE_KIND",
     "VARIABLE_PORT_HEADER_KIND",
     "INEQUALITY_EXPRESSION_KIND",
     "INITIAL_BLOCK_KIND",

@@ -9,6 +9,9 @@ from ._syntax_queries.shared import (
     token_location,
     token_raw_text,
 )
+from ._syntax_queries.body_port_declarations import is_inout_port_declaration_in_body, port_declaration_names_a_port
+from ._syntax_queries.assignment_expression_position import assignment_expression_is_rejected
+from ._syntax_queries.implicit_net_positions import identifier_may_declare_implicit_net
 from ._syntax_queries.storage_kind import declarator_storage_kind
 from ._syntax_queries.access import (
     binary_operands,
@@ -308,7 +311,6 @@ from ._syntax_queries.keywords_and_tokens import (
     is_gate_primitive_token,
     is_immediate_assertion_node,
     is_inside_operator_token,
-    is_internal_inout_port_declaration,
     is_any_edge_event,
     is_negedge_event,
     is_nonblocking_assignment_operator,
@@ -469,6 +471,8 @@ __all__ = [
     "is_assign_deassign_token",
     "is_assignment_expression",
     "is_assignment_inside_expression",
+    "assignment_expression_is_rejected",
+    "identifier_may_declare_implicit_net",
     "is_loop_control_assignment",
     "is_associative_array_dimension_node",
     "is_bind_directive_node",
@@ -537,7 +541,8 @@ __all__ = [
     "is_missing_timescale_directive",
     "is_module_declaration_node",
     "is_inside_operator_token",
-    "is_internal_inout_port_declaration",
+    "is_inout_port_declaration_in_body",
+    "port_declaration_names_a_port",
     "is_invocation_callee",
     "is_bare_subroutine_call_statement",
     "is_type_query_argument",

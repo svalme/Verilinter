@@ -23,6 +23,7 @@ SRC_PKG_DIR = Path(__file__).resolve().parents[2] / "src" / "pkg"
 # file -> number of `while` loops
 WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/access.py": 2,
+    "parser/_syntax_queries/assignment_expression_position.py": 1,
     "parser/_syntax_queries/assignment_records.py": 2,
     "parser/_syntax_queries/expressions/constant_evaluation.py": 2,
     "parser/_syntax_queries/expressions/operand_shapes.py": 5,
@@ -31,6 +32,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/fsm.py": 1,
     "parser/_syntax_queries/generate/blocks.py": 3,
     "parser/_syntax_queries/generate/loops.py": 1,
+    "parser/_syntax_queries/implicit_net_positions.py": 1,
     "parser/_syntax_queries/literals.py": 2,
     "parser/_syntax_queries/loop_variables.py": 2,
     "parser/_syntax_queries/conditional_shapes.py": 3,
