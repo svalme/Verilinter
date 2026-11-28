@@ -33,7 +33,7 @@ class _Edge:
 @symbol_rule_runner.register
 class CombinationalLoopRule(BaseSymbolRule):
     code = "COMBINATIONAL_LOOP"
-    claim = "defect"
+    claim = "risk"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
