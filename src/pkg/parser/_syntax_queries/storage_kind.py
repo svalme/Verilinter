@@ -3,7 +3,12 @@
 The language gives a net and a variable different rules for being driven: several continuous drivers of a net are
 resolved, while a variable accepts only one continuous driver and no mixture of continuous and procedural writes.
 The answer is read from the declaration alone, so a name whose kind the syntax does not settle is reported as
-unknown and not guessed."""
+unknown and not guessed.
+
+The port rules are the standard's, and they differ from slang's for an input port with an explicit data type and no
+`var`: the standard makes such a port a net of the default net type (an `input logic a` is an `input wire logic a`),
+slang makes it a variable. The standard overrides slang. The standard states the rule for the ANSI header; it is
+applied to a non-ANSI port declaration by analogy, because its text on non-ANSI declarations does not say."""
 
 from typing import TYPE_CHECKING
 
@@ -76,7 +81,9 @@ def _port_storage_kind(port: object, ctx: "Context") -> str | None:
         return VARIABLE
     if direction == "ref":
         return VARIABLE
-    if direction == "inout":
+    if direction != "output":
+        # an input or inout port with the kind omitted is a net of the default net type, whatever its data type
         return NET
+    # an output port with the kind omitted: a net for an implicit data type, a variable for an explicit one
     data_type = getattr(header, "dataType", None)
     return NET if getattr(data_type, "kind", None) == IMPLICIT_TYPE_KIND else VARIABLE

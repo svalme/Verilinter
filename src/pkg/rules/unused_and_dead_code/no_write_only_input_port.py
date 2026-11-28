@@ -1,7 +1,7 @@
 from typing import Any
 
 from ..base_symbol_rule import BaseSymbolRule
-from ...resolvers.driver_resolver import DriverResolver
+from ...resolvers.driver_resolver import DriverResolver, is_declared_default_write
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol_kind import SymbolKind
 from ..symbol_rule_runner import symbol_rule_runner
@@ -25,7 +25,8 @@ class NoWriteOnlyInputPortRule(BaseSymbolRule):
                     continue
                 if sym.port_direction != "input":
                     continue
-                if not drivers.other_writes(sym) or sym.is_read:
+                writes = [e for e in drivers.other_writes(sym) if not is_declared_default_write(sym, e)]
+                if not writes or sym.is_read:
                     continue
 
                 loc = sym.declarations[0]

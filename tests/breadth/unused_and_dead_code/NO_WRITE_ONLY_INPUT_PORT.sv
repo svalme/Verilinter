@@ -100,3 +100,14 @@ module top(input logic a, b, c, output logic o);
     o = c;
   end
 endmodule
+
+// breadth: reports | An input port declared as a wire, written by a continuous assign and never read, is write-only: the standard coerces the port to inout.
+module top(input wire a, output wire o);
+  assign a = 1'b0;
+  assign o = 1'b1;
+endmodule
+
+// breadth: clean | An input port with only a declared default value is not written.
+module top(input logic a = 1'b0, output wire o);
+  assign o = 1'b1;
+endmodule

@@ -8,9 +8,10 @@ from .input_port_writes import input_port_writes
 
 @symbol_rule_runner.register
 class NoInputPortWriteRule(BaseSymbolRule):
-    """Flags a write to an input port that is declared as a variable (`input logic p`, `input var p`): the language
-    rejects any write to it. A write to an input port that is a net is accepted (a continuous write turns the port
-    into an inout port) and is `INPUT_NET_PORT_WRITE`."""
+    """Flags a write to an input port that the language rejects: any write to an input port declared as a variable
+    (`input var p`), and a procedural write to an input port that is a net (a net cannot be procedurally assigned). A
+    continuous write to an input port that is a net (`input wire p`, `input logic p`, `input p`) is accepted and
+    coerced to an inout port, and is `INPUT_NET_PORT_WRITE`."""
 
     code = "NO_INPUT_PORT_WRITE"
     claim = "defect"
@@ -21,6 +22,5 @@ class NoInputPortWriteRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         return [
             self.report_at(write.location, f"Input port '{write.name}' should not be written")
-            for write in input_port_writes(symbol_table)
-            if write.is_variable
+            for write in input_port_writes(symbol_table).rejected
         ]

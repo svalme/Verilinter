@@ -1,6 +1,9 @@
-"""INPUT_NET_PORT_WRITE and NO_INPUT_PORT_WRITE split the writes to an input port by what the port is: a variable
-rejects every write, a net accepts a continuous write and turns into an inout port."""
+"""INPUT_NET_PORT_WRITE and NO_INPUT_PORT_WRITE split the writes to an input port by what the standard says: any write to
+an input variable and a procedural write to an input net are rejected, a continuous write to an input net is coerced to
+an inout port with a warning. With the kind omitted an input port is a net, whatever its data type."""
 from __future__ import annotations
+
+import pytest
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
@@ -12,38 +15,44 @@ from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
+CONTINUOUS = "assign a = 1'b0; assign y = a;"
+PROCEDURAL = "always @* begin a = 1'b0; y = a; end"
 
-def _reports(code: str) -> tuple[int, int]:
-    """`(NO_INPUT_PORT_WRITE findings, INPUT_NET_PORT_WRITE findings)` for the code."""
+# (module text, NO_INPUT_PORT_WRITE findings, INPUT_NET_PORT_WRITE findings)
+CASES = {
+    "continuous write to input wire": (f"module m(input wire a, output wire y); {CONTINUOUS} endmodule", 0, 1),
+    "continuous write to input with no kind": (f"module m(input a, output wire y); {CONTINUOUS} endmodule", 0, 1),
+    "continuous write to input logic (a net)": (f"module m(input logic a, output wire y); {CONTINUOUS} endmodule", 0, 1),
+    "continuous write to input reg (a net)": (f"module m(input reg a, output wire y); {CONTINUOUS} endmodule", 0, 1),
+    "continuous write to input var": (f"module m(input var logic a, output wire y); {CONTINUOUS} endmodule", 1, 0),
+    "procedural write to input wire": (f"module m(input wire a, output reg y); {PROCEDURAL} endmodule", 1, 0),
+    "procedural write to input logic": (f"module m(input logic a, output reg y); {PROCEDURAL} endmodule", 1, 0),
+    "procedural write to input var": (f"module m(input var logic a, output reg y); {PROCEDURAL} endmodule", 1, 0),
+    "both kinds of write to an input net": (
+        "module m(input wire a, output reg y); assign a = 1'b0; always @* y = a; initial a = 1'b0; endmodule", 1, 1),
+    "input declared in the port list and as a variable below": (
+        "module m(a, y); input a; reg a; output reg y; always @* begin a = 1'b0; y = a; end endmodule", 1, 0),
+    "input net declared in the port list": (
+        f"module m(a, y); input a; output wire y; {CONTINUOUS} endmodule", 0, 1),
+    "read only": ("module m(input wire a, output wire y); assign y = a; endmodule", 0, 0),
+    "declared default value is not a write": ("module m(input logic a = 1'b0, output wire y); assign y = a; endmodule", 0, 0),
+}
+
+
+def _reports(source: str) -> tuple[int, int]:
     symbol_table = SymbolTable()
-    tree = parse_text(code)
+    tree = parse_text(source)
     Walker(dispatch).walk(tree.root, tree, Context(scope=symbol_table.global_scope), symbol_table)
     return len(NoInputPortWriteRule().run(symbol_table)), len(InputNetPortWriteRule().run(symbol_table))
 
 
-def test_a_continuous_write_to_an_input_wire_is_the_net_rule() -> None:
-    assert _reports("module top(input wire a, output wire y); assign a = 1'b0; assign y = a; endmodule") == (0, 1)
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_a_write_to_an_input_port_goes_to_the_rule_for_what_the_standard_says(name: str) -> None:
+    source, rejected, accepted = CASES[name]
+    assert _reports(source) == (rejected, accepted)
 
 
-def test_an_input_that_states_no_kind_is_a_net() -> None:
-    assert _reports("module top(input a, output wire y); assign a = 1'b0; assign y = a; endmodule") == (0, 1)
-
-
-def test_a_continuous_write_to_an_input_variable_is_the_defect_rule() -> None:
-    assert _reports("module top(input logic a, output wire y); assign a = 1'b0; assign y = a; endmodule") == (1, 0)
-
-
-def test_a_procedural_write_to_an_input_variable_is_the_defect_rule() -> None:
-    code = "module top(input reg a, output reg y); always @* begin a = 1'b0; y = a; end endmodule"
-    assert _reports(code) == (1, 0)
-
-
-def test_an_input_declared_in_the_port_list_and_as_a_variable_below_is_a_variable() -> None:
-    code = "module top(a, y); input a; reg a; output wire y; always @* a = 1'b0; assign y = a; endmodule"
-    assert _reports(code) == (1, 0)
-
-
-def test_a_port_whose_declaration_does_not_say_is_judged_as_the_risk() -> None:
+def test_a_port_whose_declaration_does_not_say_has_only_its_procedural_writes_rejected() -> None:
     symbol_table = SymbolTable()
     symbol = Symbol(name="a", kind="variable")
     symbol.is_port = True
@@ -52,7 +61,3 @@ def test_a_port_whose_declaration_does_not_say_is_judged_as_the_risk() -> None:
     symbol.add_use({"line": 2, "col": 1}, write=True)
     symbol_table.global_scope.define(symbol)
     assert (len(NoInputPortWriteRule().run(symbol_table)), len(InputNetPortWriteRule().run(symbol_table))) == (0, 1)
-
-
-def test_a_read_only_input_wire_is_not_reported() -> None:
-    assert _reports("module top(input wire a, output wire y); assign y = a; endmodule") == (0, 0)

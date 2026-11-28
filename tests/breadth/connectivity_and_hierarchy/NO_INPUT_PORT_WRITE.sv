@@ -15,9 +15,9 @@ module top(input logic in, output logic out);
   end
 endmodule
 
-// breadth: reports | An input port driven by a continuous assign is reported.
+// breadth: reports | An input port declared with var driven by a continuous assign is reported: the port is a variable.
 // pair: input-port-continuous-assign
-module top(input logic in, output logic out);
+module top(input var logic in, output logic out);
   assign in = 1'b0;
   assign out = 1'b1;
 endmodule
@@ -109,9 +109,28 @@ module top(input wire in, output wire out);
   assign out = 1'b1;
 endmodule
 
-// breadth: reports | A continuous assign to an input port declared as a variable is reported.
+// breadth: reports | A continuous assign to an input port declared with var is reported: the port is a variable.
 // pair: input-port-variable-vs-net
+module top(input var logic in, output wire out);
+  assign in = 1'b0;
+  assign out = 1'b1;
+endmodule
+
+// breadth: reports | A procedural write to an input port that is a net is reported: a net cannot be procedurally assigned.
+module top(input wire in, output reg out);
+  always @* begin
+    in = 1'b0;
+    out = in;
+  end
+endmodule
+
+// breadth: clean | A continuous assign to an input port with an explicit data type and no var is not reported here: the port is a net, and INPUT_NET_PORT_WRITE reports it.
 module top(input logic in, output wire out);
   assign in = 1'b0;
   assign out = 1'b1;
+endmodule
+
+// breadth: clean | The declared default value of an input port is not a write.
+module top(input logic in = 1'b0, output wire out);
+  assign out = in;
 endmodule

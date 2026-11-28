@@ -21,7 +21,7 @@ module unique_mod_c1;
   wire a;
 endmodule
 
-// breadth: reports | Interface and module declarations sharing the same identifier shared_name_p2 are reported.
+// breadth: reports | Interface and module declarations sharing the same identifier shared_name_p2 are reported: the standard's definitions name space rejects it (slang only warns).
 // pair: p2
 interface shared_name_p2;
   logic clk;

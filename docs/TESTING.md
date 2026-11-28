@@ -175,7 +175,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_UNIQUE_PRIORITY_CASE` | `conditional_and_case_statements` | 5 | 4 | 0 | 0 | 3 |
 | `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 8 | 11 | 0 | 0 | 8 |
 | `EXTRA_ORDERED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
-| `INPUT_NET_PORT_WRITE` | `connectivity_and_hierarchy` | 3 | 5 | 0 | 0 | 2 |
+| `INPUT_NET_PORT_WRITE` | `connectivity_and_hierarchy` | 6 | 6 | 0 | 0 | 2 |
 | `INSTANCE_OUTPUT_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 8 | 8 | 0 | 0 | 6 |
 | `INSTANCE_OUTPUT_NET_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 3 | 6 | 0 | 0 | 2 |
 | `MULTIPLE_INSTANCE_DRIVER_CONFLICT` | `connectivity_and_hierarchy` | 6 | 9 | 0 | 0 | 6 |
@@ -184,7 +184,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_BIND_DIRECTIVE` | `connectivity_and_hierarchy` | 4 | 3 | 0 | 0 | 1 |
 | `NO_DUPLICATE_NAMED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 5 | 6 | 0 | 0 | 4 |
 | `NO_INOUT_INTERNAL` | `connectivity_and_hierarchy` | 4 | 7 | 0 | 0 | 3 |
-| `NO_INPUT_PORT_WRITE` | `connectivity_and_hierarchy` | 7 | 8 | 0 | 0 | 5 |
+| `NO_INPUT_PORT_WRITE` | `connectivity_and_hierarchy` | 8 | 10 | 0 | 0 | 5 |
 | `NO_MIXED_PORT_CONNECTION_STYLE` | `connectivity_and_hierarchy` | 4 | 6 | 0 | 0 | 4 |
 | `NO_NON_ANSI_INOUT_PORT` | `connectivity_and_hierarchy` | 4 | 4 | 0 | 0 | 1 |
 | `NO_ORDERED_PORT_CONNECTIONS` | `connectivity_and_hierarchy` | 4 | 2 | 0 | 0 | 1 |
@@ -288,7 +288,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `DUPLICATE_MODULE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |
 | `ONE_MODULE_PER_FILE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |
 | `NO_UNUSED_PARAMETER` | `unused_and_dead_code` | 6 | 10 | 1 | 0 | 3 |
-| `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 4 | 9 | 0 | 0 | 3 |
+| `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 5 | 10 | 0 | 0 | 3 |
 | `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 0 | 3 |
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 0 | 1 | 13 |
 | `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 34 | 20 | 3 | 1 | 16 |

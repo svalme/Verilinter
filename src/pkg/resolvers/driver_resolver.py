@@ -45,6 +45,16 @@ def write_events(symbol: Symbol) -> list[UseEvent]:
     return [event for event in symbol.use_events if event["write"]]
 
 
+def is_declared_default_write(symbol: Symbol, event: UseEvent) -> bool:
+    """The default value of an input port (`input logic a = 1'b0`) is recorded as a write at the declaration, with no
+    driver. It supplies a value when the port is left unconnected and is not a write to the port."""
+    return (
+        symbol.has_declaration_initializer
+        and event.get("driver_id") is None
+        and event.get("location") in symbol.declarations
+    )
+
+
 def read_events(symbol: Symbol) -> list[UseEvent]:
     """Every use of the symbol that is not a pure write: a read, or a read and write together."""
     return [event for event in symbol.use_events if event["read"]]

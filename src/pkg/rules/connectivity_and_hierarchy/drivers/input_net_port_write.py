@@ -8,9 +8,10 @@ from .input_port_writes import input_port_writes
 
 @symbol_rule_runner.register
 class InputNetPortWriteRule(BaseSymbolRule):
-    """Flags a write to an input port that is not known to be a variable: a net port (`input wire p`, `input p`).
-    A continuous write to it is accepted and turns the port into an inout port, so the module drives a signal its
-    parent also drives. An input port declared as a variable is `NO_INPUT_PORT_WRITE`."""
+    """Flags a continuous write (a continuous assign, an instance output) to an input port that is a net
+    (`input wire p`, `input logic p`, `input p`). The language accepts it and coerces the port to an inout port, with
+    a warning, so the module drives a signal its parent also drives. A write the language rejects (any write to an
+    input variable, a procedural write to an input net) is `NO_INPUT_PORT_WRITE`."""
 
     code = "INPUT_NET_PORT_WRITE"
     claim = "risk"
@@ -21,6 +22,5 @@ class InputNetPortWriteRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         return [
             self.report_at(write.location, f"Input port '{write.name}' should not be written")
-            for write in input_port_writes(symbol_table)
-            if not write.is_variable
+            for write in input_port_writes(symbol_table).accepted
         ]
