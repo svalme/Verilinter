@@ -26,6 +26,10 @@ CASES = {
     "bare call argument": ("function int f1(int a); return a; endfunction always @* f = f1(e = b);", 1, 0),
     "parenthesized in an initial block": ("initial if ((e = 1'b1)) f = 1;", 0, 1),
     "parenthesized in a continuous assign": ("assign w = (e = b);", 1, 0),
+    "parenthesized in an event expression": ("always @((e = b)) o = 1;", 1, 0),
+    "parenthesized in a procedural assign": ("always @* begin assign o = (e = b); end", 1, 0),
+    "parenthesized in a procedural force": ("always @* begin force o = (e = b); end", 1, 0),
+    "parenthesized with a timing control": ("always @* if ((e = #1 b)) o = 1;", 1, 0),
     "for loop header": ("always @* for (int i = 0; i < 2; i = i + 1) o = 1;", 0, 0),
     "statement level": ("always @* o = b;", 0, 0),
 }

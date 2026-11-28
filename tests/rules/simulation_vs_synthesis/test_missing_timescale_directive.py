@@ -53,3 +53,13 @@ class TestMissingTimescaleDirectiveRule:
         diagnostics = _diagnostics("`timescale 1ns/1ps\nmodule a; endmodule\nmodule b; endmodule")
 
         assert diagnostics == []
+
+    def test_does_not_flag_a_module_that_declares_its_time_unit(self) -> None:
+        assert _diagnostics("module top; timeunit 1ns; timeprecision 1ps; endmodule") == []
+        assert _diagnostics("module top; timeunit 1ns / 1ps; endmodule") == []
+
+    def test_does_not_flag_a_module_after_a_compilation_unit_time_unit(self) -> None:
+        assert _diagnostics("timeunit 1ns; module top; endmodule") == []
+
+    def test_flags_a_module_that_declares_only_a_time_precision(self) -> None:
+        assert len(_diagnostics("module top; timeprecision 1ps; endmodule")) == 1

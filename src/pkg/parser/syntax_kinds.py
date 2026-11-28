@@ -182,6 +182,11 @@ PARAMETER_DECLARATION_KINDS = {
 }
 IMPLICIT_TYPE_KIND = _syntax_kind("ImplicitType")
 NET_PORT_HEADER_KIND = _syntax_kind("NetPortHeader")
+TIME_UNITS_DECLARATION_KIND = _syntax_kind("TimeUnitsDeclaration")
+PROCEDURAL_ASSIGN_STATEMENT_KIND = _syntax_kind("ProceduralAssignStatement")
+PROCEDURAL_FORCE_STATEMENT_KIND = _syntax_kind("ProceduralForceStatement")
+SIGNAL_EVENT_EXPRESSION_KIND = _syntax_kind("SignalEventExpression")
+TIMING_CONTROL_EXPRESSION_KIND = _syntax_kind("TimingControlExpression")
 PORT_REFERENCE_KIND = _syntax_kind("PortReference")
 NON_ANSI_PORT_LIST_KIND = _syntax_kind("NonAnsiPortList")
 VARIABLE_PORT_HEADER_KIND = _syntax_kind("VariablePortHeader")
@@ -900,6 +905,11 @@ __all__ = [
     "IMPLICIT_ANSI_PORT_KIND",
     "IMPLICIT_TYPE_KIND",
     "NET_PORT_HEADER_KIND",
+    "TIME_UNITS_DECLARATION_KIND",
+    "PROCEDURAL_ASSIGN_STATEMENT_KIND",
+    "PROCEDURAL_FORCE_STATEMENT_KIND",
+    "SIGNAL_EVENT_EXPRESSION_KIND",
+    "TIMING_CONTROL_EXPRESSION_KIND",
     "NON_ANSI_PORT_LIST_KIND",
     "PORT_REFERENCE_KIND",
     "VARIABLE_PORT_HEADER_KIND",

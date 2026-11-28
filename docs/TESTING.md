@@ -250,7 +250,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_ALWAYS_FF` | `sequential_logic` | 4 | 2 | 0 | 0 | 1 |
 | `NO_BLOCKING_SEQUENTIAL` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
 | `NO_MULTIPLE_NONBLOCKING_WRITES` | `sequential_logic` | 6 | 6 | 0 | 0 | 4 |
-| `MISSING_TIMESCALE_DIRECTIVE` | `simulation_vs_synthesis` | 3 | 5 | 0 | 0 | 3 |
+| `MISSING_TIMESCALE_DIRECTIVE` | `simulation_vs_synthesis` | 5 | 7 | 0 | 0 | 4 |
 | `NO_ASSIGN_DEASSIGN` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
 | `NO_CLASS_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_CLOCKING_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
@@ -316,7 +316,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 605 | 181 |
+| (no category tag) | 606 | 181 |
 
 <!-- END BREADTH COVERAGE -->
 

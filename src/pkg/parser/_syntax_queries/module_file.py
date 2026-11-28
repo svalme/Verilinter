@@ -1,6 +1,11 @@
 from pathlib import PurePath
 
-from ..syntax_kinds import COMPILATION_UNIT_KIND, MODULE_DECLARATION_KIND, TIMESCALE_DIRECTIVE_KIND
+from ..syntax_kinds import (
+    COMPILATION_UNIT_KIND,
+    MODULE_DECLARATION_KIND,
+    TIME_UNITS_DECLARATION_KIND,
+    TIMESCALE_DIRECTIVE_KIND,
+)
 from ..types import SyntaxTree
 
 
@@ -135,5 +140,30 @@ def has_timescale_directive_before(raw: object, tree: SyntaxTree) -> bool:
     return False
 
 
+def _declares_time_unit(member: object) -> bool:
+    keyword = getattr(member, "keyword", None)
+    return getattr(member, "kind", None) == TIME_UNITS_DECLARATION_KIND and getattr(keyword, "valueText", "") == "timeunit"
+
+
+def has_time_unit_declaration(raw: object, tree: SyntaxTree) -> bool:
+    """True when the module states its time unit with a `timeunit` declaration, in the module or in the compilation
+    unit before it. The standard counts that as specifying a time unit, like a `timescale directive."""
+    if any(_declares_time_unit(member) for member in getattr(raw, "members", None) or []):
+        return True
+    root = getattr(tree, "root", None)
+    if getattr(root, "kind", None) != COMPILATION_UNIT_KIND:
+        return False
+    for member in getattr(root, "members", None) or []:
+        if member is raw:
+            return False
+        if _declares_time_unit(member):
+            return True
+    return False
+
+
 def is_missing_timescale_directive(raw: object, tree: SyntaxTree) -> bool:
-    return is_first_module_declaration_in_file(raw, tree) and not has_timescale_directive_before(raw, tree)
+    return (
+        is_first_module_declaration_in_file(raw, tree)
+        and not has_timescale_directive_before(raw, tree)
+        and not has_time_unit_declaration(raw, tree)
+    )
