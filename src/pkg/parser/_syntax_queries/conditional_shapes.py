@@ -224,11 +224,17 @@ def expression_statement_expression(raw: object) -> SyntaxNode | None:
 
 
 def has_full_parallel_case_pragma(raw: object, tree: SyntaxTree) -> bool:
+    return bool(case_pragma_names(raw, tree))
+
+
+def case_pragma_names(raw: object, tree: SyntaxTree) -> frozenset[str]:
+    """Which of `full_case` and `parallel_case` the line before a case keyword names (a tool pragma, not part of the
+    standard)."""
     if getattr(raw, "kind", None) not in CASE_TOKEN_KINDS:
-        return False
+        return frozenset()
     location = getattr(raw, "location", None)
     if location is None:
-        return False
+        return frozenset()
 
     source_manager = tree.sourceManager
     try:
@@ -238,14 +244,14 @@ def has_full_parallel_case_pragma(raw: object, tree: SyntaxTree) -> bool:
         if full_path and Path(full_path).is_file():
             source = Path(full_path).read_text(encoding="utf-8", errors="replace")
         else:
-            return False
+            return frozenset()
     line_number = source_manager.getLineNumber(location)
     lines = source.splitlines()
     if line_number <= 1 or line_number - 2 >= len(lines):
-        return False
+        return frozenset()
 
     preceding_line = lines[line_number - 2].lower()
-    return "full_case" in preceding_line or "parallel_case" in preceding_line
+    return frozenset(name for name in ("full_case", "parallel_case") if name in preceding_line)
 
 
 def _block_holds_macro_usage(raw: object) -> bool:

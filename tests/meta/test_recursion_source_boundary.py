@@ -34,6 +34,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/generate/loops.py": 1,
     "parser/_syntax_queries/implicit_net_positions.py": 1,
     "parser/_syntax_queries/literals.py": 2,
+    "parser/_syntax_queries/unique_priority_chain.py": 1,
     "parser/_syntax_queries/loop_variables.py": 2,
     "parser/_syntax_queries/conditional_shapes.py": 3,
     "parser/_syntax_queries/loops.py": 2,

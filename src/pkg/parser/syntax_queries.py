@@ -12,6 +12,12 @@ from ._syntax_queries.shared import (
 from ._syntax_queries.body_port_declarations import is_inout_port_declaration_in_body, port_declaration_names_a_port
 from ._syntax_queries.assignment_expression_position import assignment_expression_is_rejected
 from ._syntax_queries.implicit_net_positions import identifier_may_declare_implicit_net
+from ._syntax_queries.case_coverage import (
+    case_is_provably_not_full,
+    case_selector_expression,
+    case_statement_pragmas,
+)
+from ._syntax_queries.unique_priority_chain import unique_priority_if_without_else
 from ._syntax_queries.storage_kind import declarator_storage_kind
 from ._syntax_queries.access import (
     binary_operands,
@@ -153,6 +159,7 @@ from ._syntax_queries.declarators import (
     typedef_declaration_name_and_location,
 )
 from ._syntax_queries.conditional_shapes import (
+    case_pragma_names,
     conditional_statement_body,
     conditional_statement_else_body,
     conditional_statement_has_else,
@@ -455,6 +462,11 @@ __all__ = [
     "has_case_overlapping_items",
     "has_default_case_item",
     "has_full_parallel_case_pragma",
+    "case_pragma_names",
+    "case_is_provably_not_full",
+    "case_statement_pragmas",
+    "case_selector_expression",
+    "unique_priority_if_without_else",
     "has_timescale_directive_before",
     "hierarchical_instance_name",
     "identifier_access_modes",
