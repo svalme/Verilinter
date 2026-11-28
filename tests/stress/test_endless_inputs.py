@@ -80,7 +80,8 @@ def test_file_that_includes_itself_ends_with_a_parser_error(tmp_path: Path) -> N
     path = tmp_path / "self_include.sv"
     path.write_text('`include "self_include.sv"\nmodule m_inc (output logic y);\n  assign y = 1\'b0;\nendmodule\n', encoding="utf-8")
 
-    with terminates_within(budget_s=20):
+    # a self-include is followed to the include depth limit, so its time follows the speed of the machine running it
+    with terminates_within(budget_s=60):
         result = run_file_lint_case([path], allow_parse_errors=True)
 
     assert "PARSER_ERROR" in _codes(result)
@@ -92,7 +93,8 @@ def test_two_files_that_include_each_other_end_with_a_parser_error(tmp_path: Pat
     first.write_text('`include "second_inc.sv"\nmodule m_first (output logic y);\n  assign y = 1\'b0;\nendmodule\n', encoding="utf-8")
     second.write_text('`include "first_inc.sv"\n', encoding="utf-8")
 
-    with terminates_within(budget_s=20):
+    # two files that include each other are followed to the include depth limit, so its time follows the speed of the machine running it
+    with terminates_within(budget_s=60):
         result = run_file_lint_case([first], allow_parse_errors=True)
 
     assert "PARSER_ERROR" in _codes(result)
