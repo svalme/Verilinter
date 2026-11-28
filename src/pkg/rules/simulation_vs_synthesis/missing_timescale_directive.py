@@ -12,8 +12,14 @@ if TYPE_CHECKING:
 
 @rule_runner.register
 class MissingTimescaleDirectiveRule(Rule):
+    """Flags a file with no `timescale directive before its first module declaration. The language accepts the
+    file, but without a timescale the unit of every delay is the simulator's default, and a file set that mixes
+    files with and without one is rejected. A risk with the omission mechanism: nothing in the file shows the
+    directive was not forgotten."""
+
     code = "MISSING_TIMESCALE_DIRECTIVE"
-    claim = "convention"
+    claim = "risk"
+    mechanism = "omission"
     message = "File has no `timescale directive before its first module declaration"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
