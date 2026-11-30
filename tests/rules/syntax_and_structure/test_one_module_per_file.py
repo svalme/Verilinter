@@ -52,3 +52,21 @@ class TestOneModulePerFileRule:
         diagnostics = _diagnostics("package p; endpackage\nmodule top; endmodule")
 
         assert diagnostics == []
+
+
+class TestExtraModuleAcrossTrees:
+    """The first module of a file is found once per tree; a later tree must not reuse the answer of an earlier one."""
+
+    def test_each_file_has_its_own_first_module(self) -> None:
+        assert _diagnostics("module a; endmodule\nmodule b; endmodule\nmodule c; endmodule") != []
+        assert [d["line"] for d in _diagnostics("module a; endmodule\nmodule b; endmodule\nmodule c; endmodule")] == [2, 3]
+        assert _diagnostics("module only; endmodule") == []
+        assert [d["line"] for d in _diagnostics("module x; endmodule\nmodule y; endmodule")] == [2]
+
+    def test_a_module_declared_inside_another_is_not_an_extra_file_module(self) -> None:
+        assert _diagnostics("module outer; module inner; endmodule endmodule") == []
+
+    def test_many_modules_report_every_module_after_the_first(self) -> None:
+        code = "\n".join(f"module m{i}; endmodule" for i in range(300))
+
+        assert [d["line"] for d in _diagnostics(code)] == list(range(2, 301))

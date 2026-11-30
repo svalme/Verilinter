@@ -78,25 +78,32 @@ def is_first_module_declaration_in_file(raw: object, tree: SyntaxTree) -> bool:
     return root is raw
 
 
+_FIRST_MODULE_MEMO: list[object] = [None, None]  # the tree last asked about and its first module declaration
+
+
+def _first_module_declaration(tree: SyntaxTree) -> object | None:
+    """The first module declaration among the members of the file's root, found once per tree: the question is asked
+    for every module of the file, so a scan per question would grow with the square of the module count."""
+    if _FIRST_MODULE_MEMO[0] is tree:
+        return _FIRST_MODULE_MEMO[1]
+    first = None
+    for member in getattr(tree.root, "members", None) or []:
+        if getattr(member, "kind", None) == MODULE_DECLARATION_KIND:
+            first = member
+            break
+    _FIRST_MODULE_MEMO[0], _FIRST_MODULE_MEMO[1] = tree, first
+    return first
+
+
 def is_extra_module_declaration_in_file(raw: object, tree: SyntaxTree) -> bool:
     if not is_module_declaration_node(raw):
         return False
-    root = tree.root
-    if getattr(root, "kind", None) != COMPILATION_UNIT_KIND:
+    if getattr(tree.root, "kind", None) != COMPILATION_UNIT_KIND:
         return False
-    members = getattr(root, "members", None)
-    if members is None:
-        return False
-    seen_first = False
-    for member in members:
-        if getattr(member, "kind", None) != MODULE_DECLARATION_KIND:
-            continue
-        if not seen_first:
-            seen_first = True
-            continue
-        if member is raw:
-            return True
-    return False
+    if getattr(getattr(raw, "parent", None), "kind", None) != COMPILATION_UNIT_KIND:
+        return False  # a module declared inside another module is not a member of the file
+    first = _first_module_declaration(tree)
+    return first is not None and raw is not first
 
 
 def _has_timescale_in_trivia(tok: object) -> bool:

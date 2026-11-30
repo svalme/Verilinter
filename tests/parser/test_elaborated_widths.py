@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.pkg.parser import elaborated_widths
 from src.pkg.parser.elaborated_widths import ElaboratedWidths
+from tests.support.lint_harness import run_inline_lint_case
 from tests.support.termination import terminates_within
 
 
@@ -269,12 +271,13 @@ def test_tree_that_instantiates_itself_twice_per_level_builds_a_record_in_bounde
     assert record.error_count >= 1
 
 
-def test_tree_whose_parameters_differ_on_every_path_builds_a_record_in_bounded_time(tmp_path: Path) -> None:
-    # every instance has its own parameter value, so no two bodies are alike and only the walk limit ends the walk
-    with terminates_within(budget_s=40):
-        record, _, _ = _build(
-            tmp_path,
-            """
+def test_tree_whose_parameters_differ_on_every_path_stops_at_the_body_cap(tmp_path: Path, monkeypatch) -> None:
+    # every instance has its own parameter value, so no two bodies are alike and only the cap ends the walk; a small
+    # cap proves the same mechanism as the production one without walking thousands of bodies
+    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 200)
+    record, path, _ = _build(
+        tmp_path,
+        """
             module tree #(parameter longint P = 1);
               tree #(P * 2) u_left ();
               tree #(P * 2 + 1) u_right ();
@@ -282,10 +285,39 @@ def test_tree_whose_parameters_differ_on_every_path_builds_a_record_in_bounded_t
             module top;
               tree #(1) u_root ();
             endmodule
-            """,
-        )
+        """,
+    )
 
     assert record.error_count >= 1
+    assert {name for name, *_ in record.limited_modules} == {"tree"}
+    assert "more than 200 distinct parameter assignments" in record.limit_diagnostics(path)[0]["message"]
+
+
+def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(monkeypatch) -> None:
+    # the same tree as the full-size stress case, with a small cap so the whole run is quick
+    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 200)
+    code = """
+    module top (output logic y);
+      t #(.N(1)) u (.y(y));
+    endmodule
+    module t #(parameter int unsigned N = 1) (output logic y);
+      if (N != 0) begin : g
+        t #(.N(N * 2)) l (.y(y));
+        t #(.N(N * 2 + 1)) r (.y(y));
+      end
+      assign y = 1'b0;
+    endmodule
+    """
+    result = run_inline_lint_case({"tree.sv": code}, allow_parse_errors=True)
+
+    limits = result.for_code("ELABORATION_LIMIT")
+    assert len(limits) == 1
+    assert "'t'" in limits[0]["message"]
+    assert "more than 200 distinct" in limits[0]["message"]
+
+
+def test_the_body_cap_of_a_module_is_ten_thousand() -> None:
+    assert elaborated_widths._MAX_BODIES_PER_MODULE == 10_000
 
 
 def test_instances_of_one_body_each_keep_their_connection_widths(tmp_path: Path) -> None:
