@@ -124,3 +124,21 @@ endmodule
 module top(input wire a);
   child u_child(.a(a), .b(implicit_port_net));
 endmodule
+
+// breadth: reports | A net made implicitly inside a generate block is declared only there, so a read outside the block is undeclared.
+// pair: implicit-net-generate-scope
+module top(input wire a, output wire w);
+  if (1) begin : g
+    assign made_in_block = a;
+  end
+  assign w = made_in_block;
+endmodule
+
+// breadth: clean | The same read inside the block that made the net is not undeclared.
+// pair: implicit-net-generate-scope
+module top(input wire a, output wire w);
+  if (1) begin : g
+    assign made_in_block = a;
+    assign w = made_in_block;
+  end
+endmodule

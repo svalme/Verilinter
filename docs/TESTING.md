@@ -201,7 +201,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `UNKNOWN_NAMED_PORT_CONNECTION` | `connectivity_and_hierarchy` | 6 | 6 | 0 | 0 | 4 |
 | `UNREAD_INSTANCE_OUTPUT` | `connectivity_and_hierarchy` | 6 | 9 | 3 | 0 | 2 |
 | `NO_CHANDLE_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 0 | 1 |
-| `NO_IMPLICIT_NET` | `declarations_and_types` | 7 | 6 | 0 | 0 | 3 |
+| `NO_IMPLICIT_NET` | `declarations_and_types` | 8 | 6 | 0 | 0 | 3 |
 | `NO_IMPLICIT_REAL_CONVERSION` | `declarations_and_types` | 4 | 6 | 0 | 0 | 4 |
 | `NO_REAL_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 0 | 1 |
 | `NO_STRING_TYPE` | `declarations_and_types` | 3 | 4 | 0 | 0 | 1 |
@@ -210,7 +210,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_UWIRE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
 | `NO_WAND_WOR` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
 | `REDECLARED_VARIABLE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
-| `UNDECLARED_VARIABLE` | `declarations_and_types` | 7 | 7 | 1 | 0 | 3 |
+| `UNDECLARED_VARIABLE` | `declarations_and_types` | 8 | 8 | 1 | 0 | 4 |
 | `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 4 | 6 | 0 | 0 | 4 |
 | `MISSING_STATE_REGISTER_RESET` | `fsms` | 7 | 9 | 3 | 0 | 7 |
 | `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 0 | 4 |
@@ -316,7 +316,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 606 | 181 |
+| (no category tag) | 607 | 181 |
 
 <!-- END BREADTH COVERAGE -->
 

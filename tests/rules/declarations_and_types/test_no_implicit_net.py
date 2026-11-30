@@ -292,7 +292,7 @@ def test_type_parameter_forwarded_in_a_parameter_override_does_not_flag_implicit
     result.expect_no_code("NO_IMPLICIT_NET")
 
 
-def test_name_used_in_several_generate_blocks_is_reported_once():
+def test_name_used_in_several_generate_blocks_is_reported_once_per_block():
     result = run_inline_lint_case({
         "top.sv": """
         module top #(parameter int N = 2) (input logic a, output logic y);
@@ -304,7 +304,8 @@ def test_name_used_in_several_generate_blocks_is_reported_once():
         endmodule
         """
     })
-    result.expect_code_once("NO_IMPLICIT_NET")
+    # each block makes its own implicit net, so each use of the name is reported
+    result.expect_code_count("NO_IMPLICIT_NET", 2)
 
 
 def test_name_used_in_generate_block_and_module_body_is_reported_once():

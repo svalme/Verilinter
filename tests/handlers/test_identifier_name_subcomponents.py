@@ -201,7 +201,7 @@ class TestUnresolvedNameRecorder:
         assert ctx.scope().lookup("FOO") is None
         assert not table.unresolved_references[0].is_unresolved
 
-    def test_placeholder_lives_in_the_enclosing_module_not_the_generate_block(self) -> None:
+    def test_implicit_net_placeholder_lives_in_the_generate_block_that_uses_it(self) -> None:
         table = SymbolTable()
         module = table.new_scope(ScopeKind.MODULE, name="m")
         block = table.new_scope(ScopeKind.GENERATE_BLOCK, name="g")
@@ -209,6 +209,18 @@ class TestUnresolvedNameRecorder:
 
         placeholder = UnresolvedNameRecorder().record(
             "n", Resolution(ResolutionStatus.UNRESOLVED_IMPLICIT_NET), _vnode(), ctx, table
+        )
+
+        assert block.lookup("n") is placeholder
+        assert module.lookup("n") is None
+
+    def test_undeclared_name_placeholder_lives_in_the_enclosing_module_not_the_generate_block(self) -> None:
+        table = SymbolTable()
+        module = table.new_scope(ScopeKind.MODULE, name="m")
+        block = table.new_scope(ScopeKind.GENERATE_BLOCK, name="g")
+
+        placeholder = UnresolvedNameRecorder().record(
+            "n", Resolution(ResolutionStatus.UNRESOLVED_UNDECLARED), _vnode(), Context(scope=block), table
         )
 
         assert module.lookup("n") is placeholder

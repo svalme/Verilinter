@@ -98,3 +98,14 @@ module top import p_pkg::*; (output logic o);
   assign o = Known;
   assign missing_net = 1'b0;
 endmodule
+
+// breadth: reports | Two sibling generate blocks that use the same undeclared name on the left each make an implicit net, so both are reported.
+// expect: 2
+module top(input wire a);
+  if (1) begin : g1
+    assign made_in_block = a;
+  end
+  if (1) begin : g2
+    assign made_in_block = a;
+  end
+endmodule

@@ -76,3 +76,26 @@ def test_the_outcome_is_what_slang_does(name: str) -> None:
 
 def test_a_name_declared_before_its_first_use_is_neither() -> None:
     assert _kinds("wire x; assign w = x & a;") == (0, 0)
+
+
+# an implicit net belongs to the scope where it is first used: (body, NO_IMPLICIT_NET findings, UNDECLARED_VARIABLE findings)
+GENERATE_CASES = {
+    "used inside the block that made it": ("if (1) begin : g assign x = a; assign w = x; end", 1, 0),
+    "used outside the block that made it": ("if (1) begin : g assign x = a; end assign w = x;", 1, 1),
+    "used before the block that made it": ("assign w = x; if (1) begin : g assign x = a; end", 0, 1),
+    "used in a nested block": ("if (1) begin : g assign x = a; if (1) begin : h assign w = x; end end", 1, 0),
+    "made in two sibling blocks": ("if (1) begin : g1 assign x = a; end if (1) begin : g2 assign x = a; end", 2, 0),
+    "made in a loop block and used outside": ("for (genvar i = 0; i < 1; i++) begin : g assign x = a; end assign w = x;", 1, 1),
+}
+
+
+@pytest.mark.parametrize("name", sorted(GENERATE_CASES))
+def test_an_implicit_net_made_in_a_generate_block_is_declared_only_there(name: str) -> None:
+    body, implicit, undeclared = GENERATE_CASES[name]
+    assert _kinds(body) == (implicit, undeclared)
+
+
+@pytest.mark.parametrize("name", sorted(GENERATE_CASES))
+def test_the_generate_outcome_is_what_slang_does(name: str) -> None:
+    body, _, undeclared = GENERATE_CASES[name]
+    assert _slang_rejects(body) == bool(undeclared)
