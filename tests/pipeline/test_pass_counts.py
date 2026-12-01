@@ -84,3 +84,33 @@ def test_parsing_does_not_grow_with_the_number_of_instances_in_a_module(tmp_path
     many = _counts(tmp_path / "many", names, leaf_instances=12)
 
     assert many == few
+
+
+def _binary_tree(depth: int) -> str:
+    return (
+        "module node #(parameter int D = 3)(input logic [3:0] i);\n"
+        "  if (D > 0) begin : g_kids\n"
+        "    node #(D - 1) u_l(.i(i));\n"
+        "    node #(D - 1) u_r(.i(i));\n"
+        "  end\n"
+        "endmodule\n"
+        f"module top(input logic [3:0] i);\n  node #({depth}) u_root(.i(i));\nendmodule\n"
+    )
+
+
+def _tree_counts(root: Path, depth: int) -> dict[str, int]:
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / "tree.sv"
+    path.write_bytes(_binary_tree(depth).encode("utf-8"))
+    names = ["elaborated_widths.py:_body_key", "elaborated_widths.py:_add_instance"]
+    return count_calls(lambda: analyze([path], jobs=1, use_cache=False), names)
+
+
+def test_a_binary_tree_of_one_module_costs_one_body_per_level_not_one_per_leaf(tmp_path: Path) -> None:
+    # `node #(D)` instantiates `node #(D - 1)` twice, so the tree has 2**D leaves but D + 1 different bodies; the work
+    # of the walk must follow the number of different bodies
+    low, middle, high = (_tree_counts(tmp_path / f"d{depth}", depth) for depth in (3, 6, 9))
+
+    for name in low:
+        assert high[name] - middle[name] == middle[name] - low[name], (name, low[name], middle[name], high[name])
+        assert high[name] < 2**9, (name, high[name])
