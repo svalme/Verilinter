@@ -19,7 +19,7 @@ from ..syntax_kinds import (
     SIMPLE_ASSIGNMENT_KINDS,
 )
 from ..types import SyntaxNode
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 
 _PORT_CONNECTION_KINDS = {NAMED_PORT_CONNECTION_KIND, ORDERED_PORT_CONNECTION_KIND}
 # a name under one of these is the base or the index of a select, or part of a path: not a whole operand

@@ -29,7 +29,7 @@ from ..syntax_kinds import (
     PORT_DECLARATION_KIND,
     PORT_DIRECTION_TOKEN_KINDS,
 )
-from ..preorder import preorder
+from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
 from .node_cache import MISSING, memoized_node_query, node_cache_get, node_cache_put

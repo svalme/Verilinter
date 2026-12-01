@@ -12,7 +12,7 @@ from ...parser.syntax import (
     compound_assignment_target_and_rhs,
     simple_expression_width_and_signed,
 )
-from ...parser.visited_once import VisitedOnce
+from ...parser.traversal.visited_once import VisitedOnce
 from ...parser._syntax_queries.node_cache import MISSING, node_cache_get, node_cache_put
 from ...parser.types import (
     BinaryExpressionNode,

@@ -8,8 +8,8 @@ from ...syntax_kinds import (
     SCOPED_NAME_KIND,
     SEQUENTIAL_BLOCK_STATEMENT_KIND,
 )
-from ...preorder import preorder
-from ...visited_once import VisitedOnce
+from ...traversal.preorder import preorder
+from ...traversal.visited_once import VisitedOnce
 from ...types import ProceduralBlockNode, SyntaxNode
 from ..shared import identifier_name
 

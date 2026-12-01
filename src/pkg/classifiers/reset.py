@@ -24,7 +24,7 @@ from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
     procedural_block_top_level_reset_names,
 )
 from ..parser._syntax_queries.shared import node_location
-from ..parser.preorder import preorder
+from ..parser.traversal.preorder import preorder
 from .reset_polarity import asserted_branch
 
 if TYPE_CHECKING:

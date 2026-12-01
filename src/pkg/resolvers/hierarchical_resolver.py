@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..parser.syntax import ROOT_PATH_SEGMENT
-from ..parser.visited_once import VisitedOnce
+from ..parser.traversal.visited_once import VisitedOnce
 from .module_resolver import ModuleResolver
 from ..semantic.scope import Scope
 from ..semantic.scope_kinds import ScopeKind

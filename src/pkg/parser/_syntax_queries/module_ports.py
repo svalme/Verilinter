@@ -10,7 +10,7 @@ from ..syntax_kinds import (
     MODULE_DECLARATION_KIND,
     PORT_DECLARATION_KIND,
 )
-from ..preorder import preorder
+from ..traversal.preorder import preorder
 from ..types import SyntaxTree
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
 from .module_file import module_declaration_name

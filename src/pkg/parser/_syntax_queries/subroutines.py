@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from ..syntax_kinds import (
     ARGUMENT_LIST_KIND,
     ASCENDING_RANGE_SELECT_KIND,

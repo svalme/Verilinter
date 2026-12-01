@@ -5,8 +5,8 @@ from ..syntax_kinds import (
     NONBLOCKING_ASSIGNMENT_KIND,
     PRIMITIVE_INSTANTIATION_KIND,
 )
-from ..preorder import preorder
-from ..visited_once import VisitedOnce
+from ..traversal.preorder import preorder
+from ..traversal.visited_once import VisitedOnce
 from ..types import ProceduralBlockNode, SyntaxNode
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import raw_node_children

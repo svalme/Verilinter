@@ -5,7 +5,7 @@ A module with a non-ANSI port list (`module m(a, b);`) declares the direction an
 the header, is rejected by the language. The answer is read from the syntax alone."""
 from __future__ import annotations
 
-from ..preorder import preorder
+from ..traversal.preorder import preorder
 from ..syntax_kinds import INOUT_KEYWORD_TOKEN_KIND, NON_ANSI_PORT_LIST_KIND, PORT_DECLARATION_KIND, PORT_REFERENCE_KIND
 from .module_ports import _declarator_names
 from .shared import raw_node_children

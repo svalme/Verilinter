@@ -6,7 +6,7 @@ named type that resolves to a typedef whose width is known.
 from __future__ import annotations
 
 from ...syntax_kinds import ENUM_TYPE_KIND, IDENTIFIER_SELECT_NAME_KIND, NAMED_TYPE_KIND, SCOPED_NAME_KIND
-from ...iterative_recursion import iterative
+from ...traversal.iterative_recursion import iterative
 from ...types import SyntaxNode
 from ..shared import identifier_name
 from .constant_evaluation import evaluate_constant_expression

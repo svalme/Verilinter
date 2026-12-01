@@ -1,7 +1,7 @@
 """Folding an expression to an integer: the constant evaluator, its text form, and the bounds of packed dimensions."""
 from __future__ import annotations
 
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import (
     ADD_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_LEFT_EXPRESSION_KIND,
@@ -43,7 +43,7 @@ from ...syntax_kinds import (
     WILDCARD_EQUALITY_EXPRESSION_KIND,
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
-from ...iterative_recursion import iterative
+from ...traversal.iterative_recursion import iterative
 from ...types import SyntaxNode
 from ..literals import constant_integer_value
 from ..shared import identifier_name

@@ -1,6 +1,6 @@
 from ..syntax_kinds import DOT_TOKEN_KIND, SCOPED_NAME_KIND
 from ...semantic.write_region import FIELD, INDEX, NEVER, RANGE, span_step
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from .expressions.constant_evaluation import evaluate_constant_expression
 from .generate.loops import evaluate_under, generate_bindings
 from .shapes import element_select_index_or_range

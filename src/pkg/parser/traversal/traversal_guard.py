@@ -23,7 +23,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, TypeVar, cast
 
-from .types import SyntaxNode
+from ..types import SyntaxNode
 
 F = TypeVar("F", bound=Callable[..., Any])
 

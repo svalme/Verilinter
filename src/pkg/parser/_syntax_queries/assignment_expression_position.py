@@ -19,7 +19,7 @@ from ..syntax_kinds import (
     TIMING_CONTROL_EXPRESSION_KIND,
 )
 from ..types import SyntaxNode
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 
 _PROCEDURAL_KINDS = {*PROCEDURAL_BLOCK_KINDS, FUNCTION_DECLARATION_KIND, TASK_DECLARATION_KIND}
 # an assignment expression is illegal inside an event expression and inside a procedural `assign` or `force`

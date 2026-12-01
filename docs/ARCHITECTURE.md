@@ -519,7 +519,7 @@ Beyond CST/AST query functions, all graph algorithms and context traversals acro
 
 When internal depth bounds (`max_depth`) or cycle detection ceilings fire during expression evaluation, constant folding, or tree walks, execution must abort early to prevent call-stack overflows (`RecursionError`) and infinite loops. Historically, silently returning defaults (`None`, `False`, `(None, None)`) protected the runtime but created a risk of silent false negatives—where an infraction was missed not because the RTL was correct, but because analysis halted early.
 
-To ensure total transparency, Verilinter provides an integrated **Analysis Truncation Telemetry & Logging Subsystem** in `src/pkg/parser/traversal_guard.py`:
+To ensure total transparency, Verilinter provides an integrated **Analysis Truncation Telemetry & Logging Subsystem** in `src/pkg/parser/traversal/traversal_guard.py`:
 
 1. **Structured Telemetry Events (`TruncationEvent`)**:
    - Encapsulates every aborted descent: `query_name`, `file`, `line`, `col`, `depth`, `limit`, and `reason` (`"max_depth"` or `"cycle_detected"`).
@@ -664,8 +664,8 @@ Below is the complete audit of every recursion limit, traversal depth ceiling, a
 | **Rule Checker** | `_check_target_selectors` | `rules/width_and_signedness/no_assignment_width_mismatch.py` | `depth >= 64` | Explicit parameter recursion | Returns `None` | N/A |
 | **AST Walker** | `Walker._walk` | `walk/walker.py` | `depth >= 256` | Top-level recursion ceiling | Returns immediately | N/A |
 | **AST Context** | `Context.iter_ancestors` | `walk/context.py` | `depth < 256` | Bounded while loop + cycle set | Terminates generator | N/A |
-| **Iterative DFS** | `ast_descendants_iter` | `parser/traversal_guard.py` | `max_depth = 128` | DFS stack depth check | Skips child nodes | `max_depth` event |
-| **Descent Guard** | `ActivePath.enter` | `parser/traversal_guard.py` | `max_depth = 64` | RAII active path tracker | Returns `_INACTIVE_SCOPE` | `max_depth` / `cycle_detected` |
+| **Iterative DFS** | `ast_descendants_iter` | `parser/traversal/traversal_guard.py` | `max_depth = 128` | DFS stack depth check | Skips child nodes | `max_depth` event |
+| **Descent Guard** | `ActivePath.enter` | `parser/traversal/traversal_guard.py` | `max_depth = 64` | RAII active path tracker | Returns `_INACTIVE_SCOPE` | `max_depth` / `cycle_detected` |
 | **Scope Resolution** | `Scope.lookup_hierarchical` | `semantic/scope.py` | `depth < 64` | Bounded parent pointer loop | Returns `None` | N/A |
 | **Scope Resolution** | `Scope.enclosing_package` | `semantic/scope.py` | `depth < 64` | Bounded parent pointer loop | Returns `None` | N/A |
 | **Symbol Table** | Module / Interface lookup | `semantic/symbol_table.py` | `depth < 64` | Bounded parent pointer loop | Returns `None` | N/A |
@@ -674,7 +674,7 @@ Below is the complete audit of every recursion limit, traversal depth ceiling, a
 | **Graph Analysis** | Circular instantiation DFS | `rules/connectivity_and_hierarchy/circular_module_instantiation.py` | `depth >= 256` | Explicit parameter recursion | Aborts branch search | N/A |
 | **Branch Analysis** | `_collapse_exhaustive_branches` | `rules/combinational_logic/read_before_write_rule.py` | `iteration < 64` | Bounded fixed-point while loop | Halts reduction | N/A |
 | **Serialization** | `_to_tuple` | `semantic/models/instance_record.py` | `depth < 32` | Explicit parameter recursion | Returns item unchanged | N/A |
-| **Default Copy** | `_copy_default` | `parser/traversal_guard.py` | `depth >= 32` | Explicit parameter recursion | Returns item unchanged | N/A |
+| **Default Copy** | `_copy_default` | `parser/traversal/traversal_guard.py` | `depth >= 32` | Explicit parameter recursion | Returns item unchanged | N/A |
 
 ---
 

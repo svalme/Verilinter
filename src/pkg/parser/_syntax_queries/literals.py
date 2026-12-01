@@ -31,7 +31,7 @@ from ..syntax_kinds import (
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
 from ..types import IDENTIFIER_NAME_NODE_TYPES, ProceduralBlockNode, DeclaratorNode
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 
 
 def is_assignment_expression(raw: object) -> bool:

@@ -2,7 +2,7 @@
 of continuous assignments, procedural assignments, and declarator
 initializers, plus element-select (bit/part-select) decoding."""
 
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from ..syntax_kinds import (
     ASCENDING_RANGE_SELECT_KIND,
     BIT_SELECT_KIND,

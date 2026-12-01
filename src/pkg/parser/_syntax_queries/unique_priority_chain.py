@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ..syntax_kinds import CONDITIONAL_STATEMENT_KIND
 from ..types import SyntaxNode
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from .keywords_and_tokens import conditional_statement_unique_or_priority
 
 

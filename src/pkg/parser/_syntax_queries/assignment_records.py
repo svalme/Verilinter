@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from ..syntax_kinds import CONCATENATION_EXPRESSION_KIND, DOT_TOKEN_KIND, NONBLOCKING_ASSIGNMENT_KIND, SCOPED_NAME_KIND, SHIFT_ASSIGNMENT_KINDS
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .access import assignment_left, assignment_right, enclosing_continuous_assign, enclosing_procedural_block
 from .declarators import declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name

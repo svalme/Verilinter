@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
-from ...preorder import preorder
+from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
 from ..shared import identifier_name, same_expression
 from .blocks import node_syntax_children

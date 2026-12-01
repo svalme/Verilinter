@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import (
     ADD_SUBTRACT_EXPRESSION_KINDS,
     BITWISE_BINARY_EXPRESSION_KINDS,
@@ -19,7 +19,7 @@ from ...syntax_kinds import (
     SHIFT_EXPRESSION_KINDS,
     UNARY_BITWISE_NOT_EXPRESSION_KIND,
 )
-from ...iterative_recursion import iterative
+from ...traversal.iterative_recursion import iterative
 from ...types import SyntaxNode, SyntaxTree
 from ..literals import UNSIZED_DECIMAL_LITERAL_WIDTH, is_unsized_literal, literal_width_and_signed
 from ..shared import identifier_name

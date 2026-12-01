@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.pkg.parser.traversal_guard import (
+from src.pkg.parser.traversal.traversal_guard import (
     ActivePath,
     TruncationEvent,
     ast_descendants_iter,

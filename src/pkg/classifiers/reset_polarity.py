@@ -18,7 +18,7 @@ from ..parser.syntax_kinds import (
     UNARY_LOGICAL_NOT_EXPRESSION_KIND,
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
-from ..parser.visited_once import VisitedOnce
+from ..parser.traversal.visited_once import VisitedOnce
 from ..parser._syntax_queries.expressions.operand_shapes import unwrap_parentheses
 from ..parser._syntax_queries.procedural.blocks import reference_path
 

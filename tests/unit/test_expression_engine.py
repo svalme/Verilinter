@@ -355,7 +355,7 @@ class TestExpressionEngine:
         assert evaluate_constant_expression(rhs_chain, scope=test_scope) == 80
 
     def test_deep_expressions_emit_zero_truncation_events(self, test_scope):
-        from src.pkg.parser.traversal_guard import collect_truncations
+        from src.pkg.parser.traversal.traversal_guard import collect_truncations
 
         # 64-stage ternary mux
         stages = [f"r[{i}] ? 8'h01" for i in range(64)]

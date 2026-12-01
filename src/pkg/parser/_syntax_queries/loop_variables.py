@@ -5,7 +5,7 @@ the body never holds a negative value, so a signed variable compared with an uns
 way."""
 from __future__ import annotations
 
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from ..syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_KINDS,

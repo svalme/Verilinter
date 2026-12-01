@@ -1,7 +1,7 @@
 """Generate-block shape queries: labeled/unlabeled `begin...end` bodies of
 if/loop/case-generate branches, and label redefinition between generate constructs."""
 
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import GENERATE_BLOCK_KIND, GENVAR_KEYWORD_KIND
 
 

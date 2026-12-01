@@ -1,5 +1,5 @@
 from ..types import RawNode, SyntaxNode, SyntaxTree, Token
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 
 
 def source_text_for_node(raw: object, tree: SyntaxTree | None) -> str | None:

@@ -10,7 +10,7 @@ from ..syntax_kinds import (
     SCOPED_NAME_KIND,
     STAR_TOKEN_KIND,
 )
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from .shared import identifier_name
 
 

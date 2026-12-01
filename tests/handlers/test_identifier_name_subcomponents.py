@@ -17,7 +17,7 @@ from src.pkg.handlers.identifier_name_handler import (
 )
 from src.pkg.parser._syntax_queries.shared import raw_node_children
 from src.pkg.parser.parse import parse_text
-from src.pkg.parser.preorder import preorder
+from src.pkg.parser.traversal.preorder import preorder
 from src.pkg.parser.syntax_kinds import IDENTIFIER_NAME_KIND
 from src.pkg.semantic.resolution import Resolution, ResolutionStatus
 from src.pkg.semantic.scope_kinds import ScopeKind

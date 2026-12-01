@@ -1,7 +1,7 @@
 """What an expression node is, without evaluating it: unwrapping parentheses, the operators whose width the context decides, width-bounded operands, and signedness casts."""
 from __future__ import annotations
 
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import (
     CONDITIONAL_EXPRESSION_KIND,
     SIGNED_CAST_EXPRESSION_KIND,

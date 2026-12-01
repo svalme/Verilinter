@@ -4,7 +4,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from ...parser.iterative_recursion import iterative
+from ...parser.traversal.iterative_recursion import iterative
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
 

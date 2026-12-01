@@ -20,7 +20,7 @@ from ..syntax_kinds import (
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
 from ..types import SyntaxNode, SyntaxTree
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 
 
 def procedural_block_statement(raw: object) -> SyntaxNode | None:

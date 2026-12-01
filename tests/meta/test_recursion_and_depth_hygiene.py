@@ -2,7 +2,7 @@
 
 Uses Python's standard `ast` module to statically inspect all source files under `src/pkg/`:
 1. Verifies that every recursive function or method is strictly guarded by either:
-   - `@guarded_traversal` or `@guarded_generator` (from `src.pkg.parser.traversal_guard`), OR
+   - `@guarded_traversal` or `@guarded_generator` (from `src.pkg.parser.traversal.traversal_guard`), OR
    - An explicit `depth` parameter (e.g. `depth: int = 0`) coupled with a depth guard check (`depth >= ...`).
 2. Verifies that AST ancestor, child, and scope `while` loops include explicit bounded iteration
    or depth limits (`depth < ...`, `iteration < ...`).
@@ -187,7 +187,7 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ("prescans.py", "True"),  # substring position search advancing pos = text.find()
         ("store/schema.py", "version != SCHEMA_VERSION"),  # SQLite schema step migration
         ("store\\schema.py", "version != SCHEMA_VERSION"),
-        ("parser/traversal_guard.py", "stack"),  # Iterative stack DFS popping each step
+        ("parser/traversal/traversal_guard.py", "stack"),  # Iterative stack DFS popping each step
         ("parser\\traversal_guard.py", "stack"),
         # loops that end because the structure ends or each item is visited once, with no counter
         ("semantic/scope.py", "current is not None and current not in seen"),  # scope chain to the root
@@ -264,9 +264,9 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/elaboration/elaborated_widths.py', 'node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'),
         ('parser/elaboration/elaborated_widths.py', 'pending'),
         ('parser/elaboration/elaborated_widths.py', 'pending'),
-        ('parser/iterative_recursion.py', 'True'),
+        ('parser/traversal/iterative_recursion.py', 'True'),
         ('parser/parse.py', "tok is not None and getattr(tok, 'kind', None) != end_of_file"),
-        ('parser/preorder.py', 'pending'),
+        ('parser/traversal/preorder.py', 'pending'),
         ('rules/combinational_logic/combinational_loop.py', 'pending'),
         ('parser/_syntax_queries/procedural/latch.py', 'seen.first_time(child)'),
         ('rules/combinational_logic/read_before_write_rule.py', 'scope is not None'),

@@ -5,7 +5,7 @@ from ..syntax_kinds import (
     ORDERED_ARGUMENT_KIND,
 )
 from ..types import SyntaxNode, SystemNameNode
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 
 READMEM_SYSTEM_TASK_NAMES = {"$readmemh", "$readmemb"}
 

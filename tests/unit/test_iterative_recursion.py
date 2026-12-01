@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from src.pkg.parser.iterative_recursion import iterative
+from src.pkg.parser.traversal.iterative_recursion import iterative
 
 
 class Node:

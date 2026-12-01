@@ -5,7 +5,7 @@ an unconditional write to, never carries a value from one evaluation to the next
 """
 from __future__ import annotations
 
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...types import SyntaxNode
 from ..access import syntax_identifier_access_modes
 from ..assignment_records import assignment_target_names

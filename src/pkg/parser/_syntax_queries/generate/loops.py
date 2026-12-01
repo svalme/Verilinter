@@ -18,7 +18,7 @@ from ...syntax_kinds import (
     PREINCREMENT_EXPRESSION_KIND,
     SUBTRACT_ASSIGNMENT_KIND,
 )
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .blocks import loop_generate_genvar_name, taken_case_item
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node

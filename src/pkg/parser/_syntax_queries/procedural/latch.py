@@ -2,10 +2,10 @@
 assigns a variable that another path does not, and the variable was not assigned before."""
 from __future__ import annotations
 
-from ...iterative_recursion import iterative
+from ...traversal.iterative_recursion import iterative
 from ...syntax_kinds import FOR_LOOP_STATEMENT_KIND
 from ...types import SyntaxNode
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from .branches import SubtreeAssignmentTargets
 
 

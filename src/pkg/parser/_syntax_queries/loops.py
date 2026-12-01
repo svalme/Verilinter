@@ -22,7 +22,7 @@ from ..syntax_kinds import (
     WAIT_STATEMENT_KIND,
     WHILE_TOKEN_KIND,
 )
-from ..visited_once import VisitedOnce
+from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .expressions.constant_evaluation import evaluate_constant_expression
 from .expressions.operand_shapes import unwrap_parentheses

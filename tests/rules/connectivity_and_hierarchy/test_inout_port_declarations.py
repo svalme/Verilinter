@@ -10,7 +10,7 @@ from src.pkg.parser.parse import parse_text
 from src.pkg.rules.connectivity_and_hierarchy.drivers.no_inout_internal import NoInternalInoutRule
 from src.pkg.rules.connectivity_and_hierarchy.drivers.no_non_ansi_inout_port import NoNonAnsiInoutPortRule
 from src.pkg.parser._syntax_queries.shared import raw_node_children
-from src.pkg.parser.preorder import preorder
+from src.pkg.parser.traversal.preorder import preorder
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
 from tests.support.fakes import FakeVNode

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from ...visited_once import VisitedOnce
+from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import (
     ALWAYS_BLOCK_KIND,
     ALWAYS_FF_BLOCK_KIND,
@@ -14,7 +14,7 @@ from ...syntax_kinds import (
     SIMPLE_ASSIGNMENT_KINDS,
     TIMING_CONTROL_STATEMENT_KIND,
 )
-from ...preorder import preorder
+from ...traversal.preorder import preorder
 from ...types import (
     BinaryEventExpressionNode,
     ImplicitEventControlNode,

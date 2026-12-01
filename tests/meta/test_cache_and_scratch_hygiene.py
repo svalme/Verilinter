@@ -31,9 +31,9 @@ ID_ALLOWLIST = {
     "parser/_syntax_queries/expressions/symbol_resolution.py",
     "parser/_syntax_queries/procedural/blocks.py",
     "parser/_syntax_queries/procedural/branches.py",
-    "parser/iterative_recursion.py",
-    "parser/traversal_guard.py",
-    "parser/visited_once.py",
+    "parser/traversal/iterative_recursion.py",
+    "parser/traversal/traversal_guard.py",
+    "parser/traversal/visited_once.py",
 }
 SCRATCH_ALLOWLIST = {
     "conftest.py",

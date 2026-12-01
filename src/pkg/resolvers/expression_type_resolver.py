@@ -30,7 +30,7 @@ from ..parser.syntax import (
     literal_width_and_signed,
     natural_expression_width_and_signed,
 )
-from ..parser.iterative_recursion import iterative
+from ..parser.traversal.iterative_recursion import iterative
 from ..parser.elaboration.type_origin import TypeOrigin
 from ..semantic.expr_type import ExprType, WidthDetermination
 from ..semantic.scope import width_record_of
