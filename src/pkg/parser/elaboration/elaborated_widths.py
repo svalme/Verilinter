@@ -91,15 +91,15 @@ def _body_key(body: object, flow: ParameterFlow) -> tuple:
     return (definition.name, location.buffer.id, location.offset, parameters)
 
 
-def _first_of_its_kind(seen: set[tuple], body: object, flow: ParameterFlow) -> bool:
-    """True the first time a body of this module and width-affecting parameters is asked about. An instance tree that branches
-    (a module that instantiates itself twice) has exponentially many bodies below slang's depth limit but one
-    kind of body per parameter assignment, so each kind is walked once."""
+def _first_of_its_kind(seen: set[tuple], body: object, flow: ParameterFlow) -> tuple | None:
+    """The key of the body the first time a body of this module and width-affecting parameters is asked about, else None.
+    An instance tree that branches (a module that instantiates itself twice) has exponentially many bodies below
+    slang's depth limit but one kind of body per parameter assignment, so each kind is walked once."""
     key = _body_key(body, flow)
     if key in seen:
-        return False
+        return None
     seen.add(key)
-    return True
+    return key
 
 
 @lru_cache(maxsize=8192)
@@ -178,43 +178,47 @@ class ElaboratedWidths:
         manager = compilation.sourceManager
         root = compilation.getRoot()
         flow = ParameterFlow.from_compilation(compilation, root)
-        record._walk(root, manager, flow)
-        if with_connections:
-            for top in root.topInstances:
-                record._add_connections(top, flow)
+        record._walk(root, manager, flow, with_connections)
         return record
 
-    def _walk(self, root: object, manager: sl.SourceManager, flow: ParameterFlow) -> None:
-        """Record every expression, one instance body at a time. A single visit of the whole root descends through
-        every nested instance, so an endless hierarchy (slang stops it at its instance depth limit) exhausts the
-        native stack; here a visit stops at the next instance body, which is queued with its depth. An instance's
-        own expressions (its port connections) are visited with the instance that holds it."""
+    def _walk(self, root: object, manager: sl.SourceManager, flow: ParameterFlow, with_connections: bool = True) -> None:
+        """Record every expression, and with `with_connections` every port connection, one instance body at a time.
+        A single visit of the whole root descends through every nested instance, so an endless hierarchy (slang stops
+        it at its instance depth limit) exhausts the native stack; here a visit stops at the next instance body, which
+        is queued with its depth. An instance's own expressions (its port connections) are visited with the instance
+        that holds it, and its connection is recorded under the module whose body holds it."""
         pending: list[tuple[object, int]] = []
 
-        def callback(depth: int, own_body: bool):
+        def callback(depth: int, own_body: bool, parent_module: str | None):
             first = [own_body]  # a body visit begins at the body itself, which is not queued again
 
             def visit(node: object) -> object:
-                if isinstance(node, sl.Symbol) and node.kind == sl.SymbolKind.InstanceBody:
-                    if first[0]:
-                        first[0] = False
-                        return None
-                    pending.append((node, depth + 1))
-                    return sl.VisitAction.Skip
+                if isinstance(node, sl.Symbol):
+                    kind = node.kind
+                    if kind == sl.SymbolKind.InstanceBody:
+                        if first[0]:
+                            first[0] = False
+                            return None
+                        pending.append((node, depth + 1))
+                        return sl.VisitAction.Skip
+                    if with_connections and kind == sl.SymbolKind.Instance and parent_module is not None:
+                        # an element of an instance array has no name of its own: it is found by the array's
+                        self._add_instance(node, parent_module, node.arrayName)
                 return self._visit(node, manager)
 
             return visit
 
-        root.visit(callback(-1, False))
+        root.visit(callback(-1, False, None))
         seen: set[tuple] = set()
         walked: dict[tuple, int] = {}  # module -> distinct parameter assignments walked
         while pending:
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
-            if not _first_of_its_kind(seen, body, flow):
+            key = _first_of_its_kind(seen, body, flow)
+            if key is None:
                 continue  # the same module with the same width-affecting parameters records the same expressions again
-            module = _body_key(body, flow)[:3]
+            module = key[:3]
             if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
                 location = body.definition.location
                 self.limited_modules.add(
@@ -222,34 +226,7 @@ class ElaboratedWidths:
                 )
                 continue  # a tree whose every path has other parameters has no end; its bodies are not walked further
             walked[module] = walked.get(module, 0) + 1
-            body.visit(callback(depth, True))
-
-    def _add_connections(self, top: object, flow: ParameterFlow) -> None:
-        """Record every port connection of the instances under `top`, keyed by the module that instantiates
-        them, so a connection is found without a source position."""
-        pending = [(top.body, top.definition.name, 0)]
-        seen: set[tuple] = {_body_key(top.body, flow)}
-        walked: dict[str, int] = {}  # module name -> scopes walked
-        while pending:
-            scope, parent_module, depth = pending.pop()
-            if depth >= _MAX_INSTANCE_DEPTH:
-                continue  # slang stops an endless hierarchy at this depth and reports it; below it nothing is elaborated
-            if walked.get(parent_module, 0) >= _MAX_BODIES_PER_MODULE:
-                continue  # the walk of the widths reports the module
-            walked[parent_module] = walked.get(parent_module, 0) + 1
-            for member in scope:
-                kind = member.kind
-                if kind == sl.SymbolKind.Instance:
-                    self._add_instance(member, parent_module, member.name)
-                    if _first_of_its_kind(seen, member.body, flow):
-                        pending.append((member.body, member.definition.name, depth + 1))
-                elif kind == sl.SymbolKind.InstanceArray:
-                    for element in member:
-                        self._add_instance(element, parent_module, member.name)
-                        if _first_of_its_kind(seen, element.body, flow):
-                            pending.append((element.body, element.definition.name, depth + 1))
-                elif kind in (sl.SymbolKind.GenerateBlock, sl.SymbolKind.GenerateBlockArray):
-                    pending.append((member, parent_module, depth))
+            body.visit(callback(depth, True, body.definition.name))
 
     def _add_instance(self, instance: object, parent_module: str, name: str) -> None:
         for connection in instance.portConnections:

@@ -52,7 +52,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/subroutines.py": 7,
     "parser/_syntax_queries/system_tasks.py": 1,
     "parser/_syntax_queries/write_regions.py": 1,
-    "parser/elaboration/elaborated_widths.py": 3,
+    "parser/elaboration/elaborated_widths.py": 2,
     "parser/traversal/iterative_recursion.py": 1,
     "parser/parse.py": 1,
     "parser/traversal/preorder.py": 1,
