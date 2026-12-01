@@ -1,4 +1,5 @@
-"""A tree whose instances all differ in a width-affecting parameter ends at the body cap of the production build.
+"""A tree whose instances all differ in a parameter that decides which expressions exist ends at the body cap of the
+production build (the parameter is read in a generate condition, so it stays in the body key).
 
 The small-cap version of this case is in `tests/parser/test_elaborated_widths.py`; this one walks the full cap, so its
 time follows the speed of the machine running it."""
@@ -15,8 +16,10 @@ def test_tree_whose_parameters_differ_on_every_path_builds_a_record_in_bounded_t
     path.write_bytes(
         b"""
             module tree #(parameter longint P = 1);
-              tree #(P * 2) u_left ();
-              tree #(P * 2 + 1) u_right ();
+              if (P != 0) begin : g
+                tree #(P * 2) u_left ();
+                tree #(P * 2 + 1) u_right ();
+              end
             endmodule
             module top;
               tree #(1) u_root ();

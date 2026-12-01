@@ -272,15 +272,18 @@ def test_tree_that_instantiates_itself_twice_per_level_builds_a_record_in_bounde
 
 
 def test_tree_whose_parameters_differ_on_every_path_stops_at_the_body_cap(tmp_path: Path, monkeypatch) -> None:
-    # every instance has its own parameter value, so no two bodies are alike and only the cap ends the walk; a small
-    # cap proves the same mechanism as the production one without walking thousands of bodies
+    # the parameter is read in a generate condition, so it decides which expressions exist and every instance has its
+    # own body: only the cap ends the walk; a small cap proves the same mechanism as the production one without
+    # walking thousands of bodies
     monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 200)
     record, path, _ = _build(
         tmp_path,
         """
             module tree #(parameter longint P = 1);
-              tree #(P * 2) u_left ();
-              tree #(P * 2 + 1) u_right ();
+              if (P != 0) begin : g
+                tree #(P * 2) u_left ();
+                tree #(P * 2 + 1) u_right ();
+              end
             endmodule
             module top;
               tree #(1) u_root ();

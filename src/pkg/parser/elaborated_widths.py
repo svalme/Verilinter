@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pyslang as sl
 
-from .parameter_invariance import find_width_affecting_parameters
+from .parameter_invariance import ParameterFlow
 from .type_origin import TypeOrigin
 
 SpanKey = tuple[str, int, int]
@@ -75,26 +75,11 @@ def _options_bag(defines: list[str] | None) -> "sl.Bag":
     return bag
 
 
-def _width_affecting_parameters(
-    definition: object,
-    parameters: tuple[object, ...],
-    cache: dict[tuple[int, int], frozenset[str]] | None = None,
-) -> frozenset[str]:
-    location = definition.location
-    key = (location.buffer.id, location.offset)
-    if cache is not None and key in cache:
-        return cache[key]
-    result = find_width_affecting_parameters(getattr(definition, "syntax", None), parameters)
-    if cache is not None:
-        cache[key] = result
-    return result
-
-
-def _body_key(body: object, cache: dict[tuple[int, int], frozenset[str]] | None = None) -> tuple:
+def _body_key(body: object, flow: ParameterFlow) -> tuple:
     """What an instance body's expressions depend on: its module and its width-affecting parameter values (and types)."""
     definition = body.definition
     location = definition.location
-    width_params = _width_affecting_parameters(definition, body.parameters, cache)
+    width_params = flow.width_affecting(definition, body.parameters)
     parameters = tuple(
         (
             parameter.name,
@@ -106,11 +91,11 @@ def _body_key(body: object, cache: dict[tuple[int, int], frozenset[str]] | None 
     return (definition.name, location.buffer.id, location.offset, parameters)
 
 
-def _first_of_its_kind(seen: set[tuple], body: object, cache: dict[tuple[int, int], frozenset[str]] | None = None) -> bool:
+def _first_of_its_kind(seen: set[tuple], body: object, flow: ParameterFlow) -> bool:
     """True the first time a body of this module and width-affecting parameters is asked about. An instance tree that branches
     (a module that instantiates itself twice) has exponentially many bodies below slang's depth limit but one
     kind of body per parameter assignment, so each kind is walked once."""
-    key = _body_key(body, cache)
+    key = _body_key(body, flow)
     if key in seen:
         return False
     seen.add(key)
@@ -191,13 +176,15 @@ class ElaboratedWidths:
             record.file_count += 1
         record.error_count = sum(1 for d in compilation.getAllDiagnostics() if d.isError())
         manager = compilation.sourceManager
-        record._walk(compilation.getRoot(), manager)
+        root = compilation.getRoot()
+        flow = ParameterFlow.from_compilation(compilation, root)
+        record._walk(root, manager, flow)
         if with_connections:
-            for top in compilation.getRoot().topInstances:
-                record._add_connections(top)
+            for top in root.topInstances:
+                record._add_connections(top, flow)
         return record
 
-    def _walk(self, root: object, manager: sl.SourceManager) -> None:
+    def _walk(self, root: object, manager: sl.SourceManager, flow: ParameterFlow) -> None:
         """Record every expression, one instance body at a time. A single visit of the whole root descends through
         every nested instance, so an endless hierarchy (slang stops it at its instance depth limit) exhausts the
         native stack; here a visit stops at the next instance body, which is queued with its depth. An instance's
@@ -221,14 +208,13 @@ class ElaboratedWidths:
         root.visit(callback(-1, False))
         seen: set[tuple] = set()
         walked: dict[tuple, int] = {}  # module -> distinct parameter assignments walked
-        cache: dict[tuple[int, int], frozenset[str]] = {}
         while pending:
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
-            if not _first_of_its_kind(seen, body, cache):
+            if not _first_of_its_kind(seen, body, flow):
                 continue  # the same module with the same width-affecting parameters records the same expressions again
-            module = _body_key(body, cache)[:3]
+            module = _body_key(body, flow)[:3]
             if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
                 location = body.definition.location
                 self.limited_modules.add(
@@ -238,12 +224,11 @@ class ElaboratedWidths:
             walked[module] = walked.get(module, 0) + 1
             body.visit(callback(depth, True))
 
-    def _add_connections(self, top: object) -> None:
+    def _add_connections(self, top: object, flow: ParameterFlow) -> None:
         """Record every port connection of the instances under `top`, keyed by the module that instantiates
         them, so a connection is found without a source position."""
-        cache: dict[tuple[int, int], frozenset[str]] = {}
         pending = [(top.body, top.definition.name, 0)]
-        seen: set[tuple] = {_body_key(top.body, cache)}
+        seen: set[tuple] = {_body_key(top.body, flow)}
         walked: dict[str, int] = {}  # module name -> scopes walked
         while pending:
             scope, parent_module, depth = pending.pop()
@@ -256,12 +241,12 @@ class ElaboratedWidths:
                 kind = member.kind
                 if kind == sl.SymbolKind.Instance:
                     self._add_instance(member, parent_module, member.name)
-                    if _first_of_its_kind(seen, member.body, cache):
+                    if _first_of_its_kind(seen, member.body, flow):
                         pending.append((member.body, member.definition.name, depth + 1))
                 elif kind == sl.SymbolKind.InstanceArray:
                     for element in member:
                         self._add_instance(element, parent_module, member.name)
-                        if _first_of_its_kind(seen, element.body, cache):
+                        if _first_of_its_kind(seen, element.body, flow):
                             pending.append((element.body, element.definition.name, depth + 1))
                 elif kind in (sl.SymbolKind.GenerateBlock, sl.SymbolKind.GenerateBlockArray):
                     pending.append((member, parent_module, depth))
