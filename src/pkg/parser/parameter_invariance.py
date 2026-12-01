@@ -129,7 +129,7 @@ def _override_site(override: object, child: str, position: int, counts: Counter[
 
 def _definition_facts(syntax: object) -> _DefinitionFacts:
     overridable, always = _declared_parameters(syntax)
-    total = _identifier_counts(syntax)
+    total: Counter[str] = Counter()
     in_initializers: Counter[str] = Counter()
     in_overrides: Counter[str] = Counter()
     dependencies: dict[str, set[str]] = {}
@@ -138,7 +138,9 @@ def _definition_facts(syntax: object) -> _DefinitionFacts:
 
     def inspect(node: object) -> None:
         kind = getattr(node, "kind", None)
-        if kind == sl.SyntaxKind.Declarator:
+        if kind == sl.SyntaxKind.IdentifierName:
+            total[str(node.identifier.valueText)] += 1
+        elif kind == sl.SyntaxKind.Declarator:
             initializer_counts = _identifier_counts(getattr(node, "initializer", None))
             in_initializers.update(initializer_counts)
             dependencies.setdefault(str(node.name.valueText), set()).update(initializer_counts)
