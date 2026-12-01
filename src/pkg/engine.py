@@ -309,14 +309,13 @@ class LintPipeline:
             if not path.exists():
                 raise FileNotFoundError(f"file not found: {path}")
 
-        package_registry = scan_packages(paths, include_dirs, defines=normalized_defines)
-
         store = self._store
         if store is None and store_path is not None:
             try:
                 store = AnalysisStore(store_path)
             except sqlite3.Error as exc:
                 warn_store_unavailable(store_path, exc)
+        package_registry = scan_packages(paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache)
         module_ports, instantiated_by_path = scan_module_ports(
             paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache
         )

@@ -17,6 +17,13 @@ ANALYZER_CACHE_VERSION = "2026-11-12-instance-driver-events"
 MODULE_PORT_SCAN_FINGERPRINT = "module_ports"
 MODULE_PORT_SCAN_KEY_FRAGMENT = '"package_registry_fingerprint":"module_ports"'
 
+# The same for the packages a file declares and what they export: a row of its own, apart from the file's analysis result.
+PACKAGE_SCAN_FINGERPRINT = "package_scan"
+PACKAGE_SCAN_KEY_FRAGMENT = '"package_registry_fingerprint":"package_scan"'
+
+# The rows that hold a pre-scan result and not a file's analysis; the counts and the pruning of analyses leave them out.
+PRESCAN_KEY_FRAGMENTS = (MODULE_PORT_SCAN_KEY_FRAGMENT, PACKAGE_SCAN_KEY_FRAGMENT)
+
 
 @lru_cache(maxsize=1)
 def pyslang_version() -> str:

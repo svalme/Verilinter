@@ -9,8 +9,11 @@ from typing import Any
 
 from ..rules.rule_selection import RuleSelection
 from .connection import StoreConnection
-from .keys import MODULE_PORT_SCAN_KEY_FRAGMENT, file_sha256, selection_key
+from .keys import PRESCAN_KEY_FRAGMENTS, file_sha256, selection_key
 from .timestamps import utc_now_iso
+
+# the rows of an analysis result: those whose key does not carry the mark of a pre-scan row
+_ANALYSIS_ROWS = " AND ".join("instr(selection_key, ?) = 0" for _ in PRESCAN_KEY_FRAGMENTS)
 
 CACHE_DDL = """
 
@@ -117,8 +120,8 @@ class FileAnalysisCache:
         with self._connection.transaction() as conn:
             removed = int(
                 conn.execute(
-                    "SELECT count(*) FROM cached_file_analysis WHERE cached_at < ? AND instr(selection_key, ?) = 0",
-                    (cutoff, MODULE_PORT_SCAN_KEY_FRAGMENT),
+                    f"SELECT count(*) FROM cached_file_analysis WHERE cached_at < ? AND {_ANALYSIS_ROWS}",
+                    (cutoff, *PRESCAN_KEY_FRAGMENTS),
                 ).fetchone()[0]
             )
             conn.execute("DELETE FROM cached_file_analysis WHERE cached_at < ?", (cutoff,))
@@ -128,7 +131,7 @@ class FileAnalysisCache:
         with self._connection.transaction() as conn:
             return int(
                 conn.execute(
-                    "SELECT count(*) FROM cached_file_analysis WHERE instr(selection_key, ?) = 0",
-                    (MODULE_PORT_SCAN_KEY_FRAGMENT,),
+                    f"SELECT count(*) FROM cached_file_analysis WHERE {_ANALYSIS_ROWS}",
+                    PRESCAN_KEY_FRAGMENTS,
                 ).fetchone()[0]
             )

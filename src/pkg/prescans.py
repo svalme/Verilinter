@@ -9,7 +9,7 @@ from .analysis_store import file_sha256
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file, tree_has_package_declaration
 from .parser.syntax import instantiated_module_names, module_ports_in_file
 from .rules.register_rules import *
-from .store.keys import MODULE_PORT_SCAN_FINGERPRINT
+from .store.keys import MODULE_PORT_SCAN_FINGERPRINT, PACKAGE_SCAN_FINGERPRINT
 from .semantic.module_registry import fingerprint_module_ports, record_module_ports
 from .semantic.package_registry import fingerprint_package_registry, record_packages_from_symbol_table
 from .semantic.symbol_table import SymbolTable
@@ -47,6 +47,8 @@ def scan_packages(
     paths: list[Path],
     include_dirs: list[str] | None = None,
     defines: Sequence[str] | None = None,
+    store: Any = None,
+    use_cache: bool = True,
 ) -> dict[str, list[dict[str, Any]]]:
     """First pass over the corpus: find every `package ... endpackage`
     declaration and what it exports, before any per-file lint worker runs.
@@ -57,26 +59,53 @@ def scan_packages(
     UNDEFINED_MODULE/DUPLICATE_MODULE, which reconcile module definitions
     across files only after every worker finishes (see
     `_build_cross_file_symbol_table`).
+
+    What a file exports depends on that file alone (its content, the headers it includes, the include directories and
+    the defines), so with a `store` the result of a file is kept under its hash, as for the module ports, and an
+    unchanged file is not parsed or walked again. A file that names no package, or does not parse, is kept as an
+    empty result.
     """
     registry: dict[str, list[dict[str, Any]]] = {}
     for path in paths:
         if not _file_may_declare_package(path):
             continue
+        key = {
+            "file_path": str(path),
+            "file_hash": file_sha256(path) if store is not None else "",
+            "rule_selection": None,
+            "include_dirs": include_dirs,
+            "package_registry_fingerprint": PACKAGE_SCAN_FINGERPRINT,
+            "defines": list(defines) if defines is not None else None,
+        }
+        payload = store.load_cached_worker_result(**key) if store is not None and use_cache else None
+        if payload is not None and isinstance(payload.get("packages"), dict):
+            for name, entries in payload["packages"].items():
+                registry.setdefault(name, []).extend(entries)
+            continue
         _Walker = get_override("Walker", Walker)
         _parse_file = get_override("parse_file", parse_file)
         _file_uses_default_nettype_none = get_override("file_uses_default_nettype_none", file_uses_default_nettype_none)
         tree = call_parse_file(_parse_file, str(path), include_dirs=include_dirs, defines=defines)
-        if extract_parse_diagnostics(tree, str(path)):
-            continue
-        if not tree_has_package_declaration(tree):
-            continue
-        symbol_table = SymbolTable()
-        ctx = Context(scope=symbol_table.global_scope)
-        walker = _Walker(dispatch)
-        symbol_table.set_current_file(str(path))
-        symbol_table.set_current_file_default_nettype_none(_file_uses_default_nettype_none(path))
-        walker.walk(tree.root, tree, ctx, symbol_table)
-        record_packages_from_symbol_table(str(path), symbol_table, registry)
+        file_registry: dict[str, list[dict[str, Any]]] = {}
+        if not extract_parse_diagnostics(tree, str(path)) and tree_has_package_declaration(tree):
+            symbol_table = SymbolTable()
+            ctx = Context(scope=symbol_table.global_scope)
+            walker = _Walker(dispatch)
+            symbol_table.set_current_file(str(path))
+            symbol_table.set_current_file_default_nettype_none(_file_uses_default_nettype_none(path))
+            walker.walk(tree.root, tree, ctx, symbol_table)
+            record_packages_from_symbol_table(str(path), symbol_table, file_registry)
+        if store is not None:
+            try:
+                store.store_cached_worker_result(
+                    worker_result={"packages": file_registry},
+                    header_dependencies=extract_header_dependencies(tree),
+                    **key,
+                )
+            except sqlite3.Error as exc:
+                warn_store_unavailable(store.path, exc)
+        for name, entries in file_registry.items():
+            registry.setdefault(name, []).extend(entries)
     return registry
 
 
