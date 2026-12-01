@@ -16,7 +16,7 @@ from ..semantic.symbol import Symbol
 from ..semantic.symbol_table import SymbolTable
 
 if TYPE_CHECKING:
-    from ..parser.elaborated_widths import ElaboratedWidths
+    from ..parser.elaboration.elaborated_widths import ElaboratedWidths
 
 
 def _child_ports(symbol_table: SymbolTable, instance: InstanceRecord) -> list[Symbol] | None:

@@ -47,7 +47,7 @@ Each file also has a small cache row of its own (same table, keyed by the file's
 
 ### File width record
 
-Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/parser/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
+Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/parser/elaboration/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
 
 ### Elaborated width record
 

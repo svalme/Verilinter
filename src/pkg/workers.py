@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
-from .parser.file_width_record import WidthInputs, file_width_record
+from .parser.elaboration.file_width_record import WidthInputs, file_width_record
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal_guard import collect_truncations
 from .rules.register_rules import *

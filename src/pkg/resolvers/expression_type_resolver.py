@@ -31,7 +31,7 @@ from ..parser.syntax import (
     natural_expression_width_and_signed,
 )
 from ..parser.iterative_recursion import iterative
-from ..parser.type_origin import TypeOrigin
+from ..parser.elaboration.type_origin import TypeOrigin
 from ..semantic.expr_type import ExprType, WidthDetermination
 from ..semantic.scope import width_record_of
 from .width_source_resolver import Estimator, ResolvedWidth, WidthSourceResolver, WidthSource

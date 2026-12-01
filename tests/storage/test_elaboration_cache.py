@@ -9,7 +9,7 @@ import pytest
 
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.engine import analyze
-from src.pkg.parser.elaborated_widths import ElaboratedWidths
+from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
 
 HEADER = "`define PORT_WIDTH 8\n"
 

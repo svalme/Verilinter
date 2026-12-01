@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import uuid
 
-from src.pkg.parser.file_width_record import text_width_records
+from src.pkg.parser.elaboration.file_width_record import text_width_records
 from src.pkg.parser.parse import parse_file, parse_text
 from src.pkg.parser.types import SyntaxTree
 

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.parser import file_width_record as module
-from src.pkg.parser import elaborated_widths
-from src.pkg.parser.file_width_record import WidthInputs, file_width_record
-from src.pkg.parser.type_origin import TypeOrigin
+from src.pkg.parser.elaboration import file_width_record as module
+from src.pkg.parser.elaboration import elaborated_widths
+from src.pkg.parser.elaboration.file_width_record import WidthInputs, file_width_record
+from src.pkg.parser.elaboration.type_origin import TypeOrigin
 
 
 def _inputs(*paths: Path, run_id: str = "run") -> WidthInputs:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.parser.elaborated_widths import ElaboratedWidths
+from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
 from src.pkg.parser.parse import parse_file
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.resolvers.width_source_resolver import ResolvedWidth, WidthSourceResolver, WidthSource

@@ -18,7 +18,7 @@ from ...parser.syntax import (
     natural_expression_width_and_signed,
     unwrap_parentheses,
 )
-from ...parser.type_origin import TypeOrigin
+from ...parser.elaboration.type_origin import TypeOrigin
 from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ..name_lookup import named_symbol
 
