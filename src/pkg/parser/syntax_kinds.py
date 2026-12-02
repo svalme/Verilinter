@@ -96,6 +96,7 @@ TASK_DECLARATION_KIND = _syntax_kind("TaskDeclaration")
 TIMING_CONTROL_STATEMENT_KIND = _syntax_kind("TimingControlStatement")
 EXPRESSION_STATEMENT_KIND = _syntax_kind("ExpressionStatement")
 IF_GENERATE_KIND = _syntax_kind("IfGenerate")
+CASE_GENERATE_KIND = _syntax_kind("CaseGenerate")
 SYSTEM_NAME_KIND = _syntax_kind("SystemName")
 FUNCTION_PORT_KIND = _syntax_kind("FunctionPort")
 ARGUMENT_LIST_KIND = _syntax_kind("ArgumentList")
@@ -822,6 +823,7 @@ __all__ = [
     "CASEX_KEYWORD_TOKEN_KIND",
     "CASEZ_KEYWORD_TOKEN_KIND",
     "CASE_EQUALITY_EXPRESSION_KIND",
+    "CASE_GENERATE_KIND",
     "CASE_INEQUALITY_EXPRESSION_KIND",
     "CASE_ITEM_KINDS",
     "CASE_KEYWORD_TOKEN_KIND",

@@ -4,18 +4,43 @@ from __future__ import annotations
 from typing import Iterator
 
 from ..syntax_kinds import (
+    BIND_DIRECTIVE_KIND,
+    CASE_GENERATE_KIND,
+    CASE_ITEM_KINDS,
+    CHECKER_DECLARATION_KIND,
     COMPILATION_UNIT_KIND,
+    ELSE_CLAUSE_KIND,
+    GENERATE_BLOCK_KIND,
+    GENERATE_REGION_KIND,
     HIERARCHY_INSTANTIATION_KIND,
+    IF_GENERATE_KIND,
+    INTERFACE_DECLARATION_KIND,
     INTERFACE_PORT_HEADER_KIND,
+    LOOP_GENERATE_KIND,
     MODULE_DECLARATION_KIND,
     PORT_DECLARATION_KIND,
+    PROGRAM_DECLARATION_KIND,
 )
 from ..traversal.preorder import preorder
 from ..types import SyntaxTree
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
 from .module_file import module_declaration_name
 from .instantiation import instantiation_type_name
-from .shared import identifier_name, raw_node_children
+from .shared import identifier_name
+
+_INSTANTIATION_MEMBER_CONTAINER_KINDS = frozenset(
+    kind
+    for kind in (
+        COMPILATION_UNIT_KIND,
+        MODULE_DECLARATION_KIND,
+        INTERFACE_DECLARATION_KIND,
+        PROGRAM_DECLARATION_KIND,
+        CHECKER_DECLARATION_KIND,
+        GENERATE_REGION_KIND,
+        GENERATE_BLOCK_KIND,
+    )
+    if kind is not None
+)
 
 def _declarator_names(raw: object) -> list[str]:
     """The names declared by a port node: one per declarator."""
@@ -66,8 +91,39 @@ def module_ports_in_file(tree: SyntaxTree) -> dict[str, list[tuple[str, str | No
     return found
 
 
+def _instantiation_container_children(node: object) -> list[object]:
+    """Structural children of `node` that can legally hold a `HierarchyInstantiation`.
+
+    Skips procedural blocks, functions/tasks, declarations, port lists and expressions so the pre-scan only visits
+    module/interface/program/checker member lists, generate constructs and `bind` directives."""
+    kind = getattr(node, "kind", None)
+    if kind in _INSTANTIATION_MEMBER_CONTAINER_KINDS:
+        return [member for member in (getattr(node, "members", None) or ()) if member is not None]
+    if kind == LOOP_GENERATE_KIND:
+        block = getattr(node, "block", None)
+        return [block] if block is not None else []
+    if kind == IF_GENERATE_KIND:
+        children: list[object] = []
+        block = getattr(node, "block", None)
+        if block is not None:
+            children.append(block)
+        else_clause = getattr(node, "elseClause", None)
+        if else_clause is not None:
+            children.append(else_clause)
+        return children
+    if kind == ELSE_CLAUSE_KIND or kind in CASE_ITEM_KINDS:
+        clause = getattr(node, "clause", None)
+        return [clause] if clause is not None else []
+    if kind == CASE_GENERATE_KIND:
+        return [item for item in (getattr(node, "items", None) or ()) if item is not None]
+    if kind == BIND_DIRECTIVE_KIND:
+        instantiation = getattr(node, "instantiation", None)
+        return [instantiation] if instantiation is not None else []
+    return []
+
+
 def _iter_instantiations(node: object) -> Iterator[object]:
-    for found in preorder(node, raw_node_children):
+    for found in preorder(node, _instantiation_container_children):
         if getattr(found, "kind", None) == HIERARCHY_INSTANTIATION_KIND:
             yield found
 
