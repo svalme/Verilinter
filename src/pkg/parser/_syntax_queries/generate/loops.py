@@ -21,11 +21,14 @@ from ...syntax_kinds import (
 from ...traversal.visited_once import VisitedOnce
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .blocks import loop_generate_genvar_name, taken_case_item
+from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 from ..shared import identifier_name
 
 _MAX_ITERATIONS = 256
 _MAX_BINDINGS = 1024
+_CHAIN_TAG = "generate_chain"
+_BINDINGS_TAG = "generate_bindings"
 
 Binding = dict[str, int]
 
@@ -147,26 +150,62 @@ def _branch_selected(parent: object, child: object, scope: object, binding: Bind
     return selected is None or selected is child
 
 
-def generate_bindings(raw: object, scope: object) -> list[Binding] | None:
+_GenerateChain = tuple[tuple[object, ...], tuple[tuple[object, object], ...]]
+
+
+def _generate_chain(raw: object, cache: dict[object, object] | None) -> _GenerateChain:
+    """The generate loops above `raw` (innermost first) and the `if` and `case` generate constructs above it, each with
+    the child on the way down to `raw`. The chain of a node is its own step up in front of its parent's, so with a cache each
+    node on the way up keeps its chain and a node under a deep nest reads the chain of the first ancestor already known;
+    nodes with no generate construct between them share one chain object."""
+    steps: list[tuple[object, object]] = []
+    known: _GenerateChain = ((), ())
+    node = raw
+    parent = getattr(node, "parent", None)
+    seen = VisitedOnce()
+    while parent is not None and seen.first_time(parent):
+        hit = node_cache_get(cache, _CHAIN_TAG, node)
+        if hit is not MISSING:
+            known = hit  # type: ignore[assignment]
+            break
+        steps.append((node, parent))
+        node = parent
+        parent = getattr(node, "parent", None)
+    chain = known
+    for child, above in reversed(steps):
+        if getattr(above, "kind", None) == LOOP_GENERATE_KIND:
+            chain = ((above,) + chain[0], chain[1])
+        elif is_if_generate_node(above) or is_case_generate_node(above):
+            chain = (chain[0], ((above, child),) + chain[1])
+        node_cache_put(cache, _CHAIN_TAG, child, chain)
+    return chain
+
+
+def generate_bindings(raw: object, scope: object, cache: object | None = None) -> list[Binding] | None:
     """The values of the enclosing generate loops for which `raw` is elaborated, one binding (genvar name to
     value) per elaboration. `[{}]` when no loop encloses it and its branches are selected; `[]` when no
     value selects its branches (it never exists); None when more than a thousand elaborations would be
     needed. A loop whose bounds cannot be evaluated leaves its genvar out of the bindings, so an
-    expression that uses it evaluates to unknown."""
-    loops: list[object] = []
-    conditionals: list[tuple[object, object]] = []
-    child = raw
-    seen = VisitedOnce()
-    while seen.first_time(child):
-        parent = getattr(child, "parent", None)
-        if parent is None:
-            break
-        if getattr(parent, "kind", None) == LOOP_GENERATE_KIND:
-            loops.append(parent)
-        elif is_if_generate_node(parent) or is_case_generate_node(parent):
-            conditionals.append((parent, child))
-        child = parent
+    expression that uses it evaluates to unknown.
 
+    With a `cache` (the module cache, or a context that holds one) the bindings are kept for each chain of generate
+    constructs and scope, so every write inside one generate block shares one evaluation. The list that comes back is
+    shared and must not be changed."""
+    cache = extract_module_cache(cache) if cache is not None else None
+    chain = _generate_chain(raw, cache)
+    kept = node_cache_get(cache, _BINDINGS_TAG, chain)
+    if kept is not MISSING:
+        for kept_scope, kept_bindings in kept:  # type: ignore[union-attr]
+            if kept_scope is scope:
+                return kept_bindings
+    result = _evaluate_chain(chain, scope)
+    if cache is not None:
+        node_cache_put(cache, _BINDINGS_TAG, chain, (() if kept is MISSING else kept) + ((scope, result),))
+    return result
+
+
+def _evaluate_chain(chain: _GenerateChain, scope: object) -> list[Binding] | None:
+    loops, conditionals = chain[0], chain[1]
     bindings: list[Binding] = [{}]
     for loop in reversed(loops):
         extended: list[Binding] = []

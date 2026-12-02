@@ -36,7 +36,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/literals.py": 2,
     "parser/_syntax_queries/unique_priority_chain.py": 1,
     "parser/_syntax_queries/loop_variables.py": 2,
-    "parser/_syntax_queries/conditional_shapes.py": 3,
+    "parser/_syntax_queries/conditional_shapes.py": 1,
     "parser/_syntax_queries/loops.py": 2,
     "parser/_syntax_queries/package_scoping.py": 1,
     "parser/_syntax_queries/procedural/blocks.py": 3,
@@ -67,7 +67,7 @@ WHILE_LOOPS_BY_FILE = {
     "semantic/scope.py": 1,
     "semantic/symbol_table.py": 1,
     "store/schema.py": 1,
-    "walk/context.py": 4,
+    "walk/context.py": 5,
     "walk/walker.py": 1,
 }
 

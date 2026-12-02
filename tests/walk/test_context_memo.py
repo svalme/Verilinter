@@ -130,3 +130,57 @@ def test_collect_above_ends_on_a_cycle_of_contexts() -> None:
 
     with terminates_within(budget_s=2):
         assert len(second.collect_above("x", lambda ancestor, child: ancestor.raw.kind)) <= 2
+
+
+def test_fold_gives_the_value_built_from_the_root_down_to_the_context() -> None:
+    contexts = _chain(["root", "if", "if", "assign", "if"])
+
+    def depth(vnode, above):
+        return above + (1 if vnode.raw.kind == "if" else 0)
+
+    assert [ctx.fold("d", depth) for ctx in contexts] == [0, 1, 2, 2, 3]
+    assert [ctx.fold("d2", depth, include_self=False) for ctx in contexts] == [0, 0, 1, 2, 2]
+    assert Context().fold("d", depth, 7) == 7
+    assert Context().fold("d", depth, 7, include_self=False) == 7
+
+
+def test_fold_restarts_where_the_step_says_and_matches_a_walk() -> None:
+    contexts = _chain(["a", "if", "block", "if", "if", "assign"])
+
+    def depth(vnode, above):
+        if vnode.raw.kind == "block":
+            return 0  # a procedural block starts the count again
+        return above + (1 if vnode.raw.kind == "if" else 0)
+
+    for ctx in contexts:
+        walked = list(ctx.iter_ancestors(include_self=False))
+        expected = 0
+        for ancestor in walked:  # the walk that fold replaces, nearest ancestor first
+            if ancestor.raw.kind == "block":
+                break
+            expected += 1 if ancestor.raw.kind == "if" else 0
+        assert ctx.fold("restart", depth, include_self=False) == expected
+
+
+def test_fold_takes_one_step_per_context_for_the_whole_descent() -> None:
+    contexts = _chain(["root"] + ["link"] * 40)
+    calls = []
+
+    def step(vnode, above):
+        calls.append(vnode)
+        return above + 1
+
+    for _ in range(5):
+        contexts[-1].push(fake_vnode("use")).fold("n", step, include_self=False)
+    contexts[20].push(fake_vnode("use")).fold("n", step, include_self=False)
+
+    assert len(calls) == 41  # the root and the 40 links once, and no step for the uses (they are asked above)
+
+
+def test_fold_ends_on_a_cycle_of_contexts() -> None:
+    first = Context(_vnode=fake_vnode("a"), _parent=None)
+    second = Context(_vnode=fake_vnode("b"), _parent=first)
+    first._parent = second
+
+    with terminates_within(budget_s=2):
+        assert second.fold("c", lambda vnode, above: above + 1) == 2

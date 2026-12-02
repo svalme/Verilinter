@@ -115,7 +115,7 @@ def _lookup(scope: object, name: str) -> object | None:
     return lookup_hierarchical(name) if callable(lookup_hierarchical) else getattr(scope, "lookup", lambda _n: None)(name)
 
 
-def _leaf_target(raw: object, scope: object):
+def _leaf_target(raw: object, scope: object, cache: object | None = None):
     from ...semantic.models.assignment_target import AssignmentTarget
     from ..syntax_queries import compute_sliced_width
 
@@ -133,13 +133,13 @@ def _leaf_target(raw: object, scope: object):
         is_sliced=is_sliced,
         selectors=selectors,
         reference=raw,
-        write_region=write_region_of_identifier(base, scope) if symbol is not None else (),
+        write_region=write_region_of_identifier(base, scope, cache) if symbol is not None else (),
     )
 
 
-def assignment_targets(raw: object, scope: object) -> tuple:
+def assignment_targets(raw: object, scope: object, cache: object | None = None) -> tuple:
     """One `AssignmentTarget` per written reference of a left-hand side, in source order."""
-    return tuple(_leaf_target(leaf, scope) for leaf in target_leaves(raw))
+    return tuple(_leaf_target(leaf, scope, cache) for leaf in target_leaves(raw))
 
 
 def _build_record(ctx: object, vnode: object):
@@ -156,7 +156,7 @@ def _build_record(ctx: object, vnode: object):
         if view is None:
             return None
         kind, right = view.kind, view.rhs
-        targets = tuple(_leaf_target(leaf, scope) for leaf in view.leaves)
+        targets = tuple(_leaf_target(leaf, scope, ctx) for leaf in view.leaves)
     elif declarator_has_initializer(raw) and not declarator_is_parameter(ctx):
         name = declarator_name(raw)
         right = declarator_initializer_expression(raw)

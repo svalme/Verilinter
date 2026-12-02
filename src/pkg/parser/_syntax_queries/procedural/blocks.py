@@ -161,6 +161,12 @@ def procedural_nesting_depth(ctx: "Context") -> int:
     it. Loop statements are deliberately not counted -- `DEEPLY_NESTED_BLOCK`
     only tracks begin/end and if/case nesting, not loop-body nesting.
     """
+    return ctx.fold("procedural_nesting_depth", _nesting_step, 0, include_self=False)
+
+
+def _nesting_step(vnode: object, depth_above: int) -> int:
+    """The nesting depth at a vnode, from the depth above it: it restarts at a procedural block and adds one for a block,
+    a case statement and a conditional that is not the `else if` of another."""
     from ...syntax_queries import (
         is_block_statement,
         is_case_statement,
@@ -169,12 +175,11 @@ def procedural_nesting_depth(ctx: "Context") -> int:
         is_procedural_block,
     )
 
-    depth = 0
-    for ancestor in ctx.iter_ancestors(include_self=False):
-        if is_procedural_block(ancestor.raw):
-            break
-        if is_conditional_statement(ancestor.raw):
-            depth += 0 if is_else_if_continuation(ancestor.raw) else 1
-        elif is_block_statement(ancestor.raw) or is_case_statement(ancestor.raw):
-            depth += 1
-    return depth
+    raw = vnode.raw  # type: ignore[attr-defined]
+    if is_procedural_block(raw):
+        return 0
+    if is_conditional_statement(raw):
+        return depth_above + (0 if is_else_if_continuation(raw) else 1)
+    if is_block_statement(raw) or is_case_statement(raw):
+        return depth_above + 1
+    return depth_above

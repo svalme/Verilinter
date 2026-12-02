@@ -223,7 +223,7 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/_syntax_queries/generate/blocks.py', "getattr(scope, 'kind', None) == GENERATE_REGION_KIND and seen.first_time(scope)"),
         ('parser/_syntax_queries/generate/blocks.py', 'seen.first_time(child)'),
         ('parser/_syntax_queries/generate/blocks.py', 'seen.first_time(node)'),
-        ('parser/_syntax_queries/generate/loops.py', 'seen.first_time(child)'),
+        ('parser/_syntax_queries/generate/loops.py', 'parent is not None and seen.first_time(parent)'),
         ('parser/_syntax_queries/literals.py', 'parent is not None and seen.first_time(parent)'),
         ('parser/_syntax_queries/literals.py', 'ancestor is not None and seen.first_time(ancestor)'),
         ('parser/_syntax_queries/loop_variables.py', 'pending'),

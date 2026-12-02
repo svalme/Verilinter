@@ -121,5 +121,5 @@ class UseEventContextExtractor:
             in_port_connection=in_port_connection,
             is_nonblocking_write=is_nonblocking_write,
             loop_ids=loop_ids,
-            write_region=write_region_of_identifier(vnode.raw, ctx.scope()) if is_write else (),
+            write_region=write_region_of_identifier(vnode.raw, ctx.scope(), ctx) if is_write else (),
         )

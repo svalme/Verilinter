@@ -44,7 +44,7 @@ class DeeplyNestedBlockRule(Rule):
             return False
         if procedural_nesting_depth(ctx) + 1 != _MAX_NESTING_DEPTH + 1:
             return False
-        return not is_later_branch_block_of_chain(vnode.raw)
+        return not is_later_branch_block_of_chain(vnode.raw, cache=ctx)
 
     def report(self, vnode: BaseVNode) -> dict[str, Any]:
         head = chain_head_of_branch_block(vnode.raw)

@@ -16,6 +16,7 @@ list, with the reason, only when the walk runs once per construct and not once p
 The status of a file says what is known about it:
 - `owner`: the code that implements the memoized walks;
 - `memoized`: a walk that runs behind a memo, once per node;
+- `constant`: a walk that stops after a fixed number of steps (the rule asks for the parent vnode and takes the second item);
 - `to fix`: a walk known to run per use, to be moved onto the context questions;
 - `unclassified`: a walk that was there when the list was made, not yet read for whether it runs per use or once per
   construct. A status may move away from this one and may not move back to it."""
@@ -31,16 +32,16 @@ pytestmark = pytest.mark.meta
 SRC_PKG_DIR = Path(__file__).resolve().parents[2] / "src" / "pkg"
 PARENT_ATTRIBUTES = {"parent", "_parent"}
 WALK_METHODS = {"iter_ancestors", "enclosing"}
-STATUSES = {"owner", "memoized", "to fix", "unclassified"}
+STATUSES = {"owner", "memoized", "constant", "to fix", "unclassified"}
 
 # file -> (number of sites, status)
 ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
-    "walk/context.py": (6, "owner"),
+    "walk/context.py": (7, "owner"),
     "parser/_syntax_queries/access.py": (3, "owner"),
     "parser/_syntax_queries/procedural/branches.py": (1, "memoized"),
-    "parser/_syntax_queries/conditional_shapes.py": (3, "to fix"),
-    "parser/_syntax_queries/generate/loops.py": (1, "to fix"),
-    "rules/combinational_logic/no_nonblocking_comb.py": (1, "to fix"),
+    "parser/_syntax_queries/conditional_shapes.py": (1, "memoized"),
+    "parser/_syntax_queries/generate/loops.py": (1, "memoized"),
+    "rules/combinational_logic/no_nonblocking_comb.py": (1, "constant"),
     "classifiers/assignment_triggers.py": (1, "unclassified"),
     "classifiers/reset_uses.py": (3, "unclassified"),
     "parser/_syntax_queries/assignment_expression_position.py": (1, "unclassified"),
@@ -52,7 +53,7 @@ ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "parser/_syntax_queries/literals.py": (2, "unclassified"),
     "parser/_syntax_queries/loop_variables.py": (1, "unclassified"),
     "parser/_syntax_queries/loops.py": (1, "unclassified"),
-    "parser/_syntax_queries/procedural/blocks.py": (3, "unclassified"),
+    "parser/_syntax_queries/procedural/blocks.py": (2, "unclassified"),
     "parser/_syntax_queries/procedural/latch.py": (1, "unclassified"),
     "parser/_syntax_queries/procedural/sensitivity_and_reset.py": (1, "unclassified"),
     "parser/_syntax_queries/procedural/temporaries.py": (2, "unclassified"),
@@ -151,6 +152,8 @@ def test_the_owners_and_the_memoized_walks_are_few() -> None:
 
     assert sorted(owners) == [
         "parser/_syntax_queries/access.py",
+        "parser/_syntax_queries/conditional_shapes.py",
+        "parser/_syntax_queries/generate/loops.py",
         "parser/_syntax_queries/procedural/branches.py",
         "walk/context.py",
     ]

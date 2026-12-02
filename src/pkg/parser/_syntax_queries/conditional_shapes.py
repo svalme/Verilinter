@@ -21,6 +21,9 @@ from ..syntax_kinds import (
 )
 from ..types import SyntaxNode, SyntaxTree
 from ..traversal.visited_once import VisitedOnce
+from .node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+
+_CHAIN_TAG = "else_if_chain"
 
 
 def procedural_block_statement(raw: object) -> SyntaxNode | None:
@@ -44,7 +47,37 @@ def is_else_if_continuation(raw: object) -> bool:
     return getattr(clause, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(clause, "parent", None))
 
 
-def is_later_branch_block_of_chain(raw: object) -> bool:
+def _chain_info(raw: object, cache: object | None = None) -> tuple[object, int, bool]:
+    """`(head, position, earlier_block)` of a conditional statement in its `if ... else if ...` chain: the first `if`, the
+    place of the statement in the chain (1 for the head and for a statement that is not part of a chain), and whether an
+    earlier statement of the chain has a `begin ... end` block as its branch.
+
+    A link's answer is its predecessor's with one more step, so with a `cache` (the module cache, or a context that holds
+    one) each link is worked out once and a link reads the answer of the one before it: a chain of `n` links costs `n`
+    steps for all its statements together, and not `n(n+1)/2` for a question asked once per statement."""
+    cache = extract_module_cache(cache) if cache is not None else None
+    walked: list[object] = []
+    current = raw
+    info: tuple[object, int, bool] | None = None
+    seen = VisitedOnce()
+    while is_else_if_continuation(current) and seen.first_time(current):
+        hit = node_cache_get(cache, _CHAIN_TAG, current)
+        if hit is not MISSING:
+            info = hit  # type: ignore[assignment]
+            break
+        walked.append(current)
+        current = current.parent.parent
+    if info is None:
+        info = (current, 1, False)  # `current` is the head of the chain, or where a repeat ended the walk
+    previous = current
+    for node in reversed(walked):
+        info = (info[0], info[1] + 1, info[2] or is_block_statement(getattr(previous, "statement", None)))
+        node_cache_put(cache, _CHAIN_TAG, node, info)
+        previous = node
+    return info
+
+
+def is_later_branch_block_of_chain(raw: object, cache: object | None = None) -> bool:
     """True for a `begin ... end` block that is a branch of an `if ... else if ... else` chain when an earlier branch
     of the same chain is also a block.
 
@@ -61,16 +94,10 @@ def is_later_branch_block_of_chain(raw: object) -> bool:
         return False
     if is_else_branch and is_block_statement(getattr(conditional, "statement", None)) and is_else_if_continuation(conditional):
         return True
-    current = conditional
-    seen = VisitedOnce()
-    while is_else_if_continuation(current) and seen.first_time(current):
-        current = current.parent.parent
-        if is_block_statement(getattr(current, "statement", None)):
-            return True
-    return False
+    return _chain_info(conditional, cache)[2]
 
 
-def chain_head_of_branch_block(raw: object) -> object | None:
+def chain_head_of_branch_block(raw: object, cache: object | None = None) -> object | None:
     """The first `if` of the `if ... else if ... else` chain that a `begin ... end` block is a branch of, or None when
     the block is not a branch of a chain of two or more conditional statements.
 
@@ -86,23 +113,13 @@ def chain_head_of_branch_block(raw: object) -> object | None:
     continues = is_conditional_statement(getattr(else_clause, "clause", None))
     if not continues and not is_else_if_continuation(conditional):
         return None
-    current = conditional
-    seen = VisitedOnce()
-    while is_else_if_continuation(current) and seen.first_time(current):
-        current = current.parent.parent
-    return current
+    return _chain_info(conditional, cache)[0]
 
 
-def else_if_chain_position(raw: object) -> int:
+def else_if_chain_position(raw: object, cache: object | None = None) -> int:
     """The place of a conditional statement in its `if ... else if ...` chain: 1 for the first `if` (or for a
     statement that is not part of a chain), 2 for the first `else if`, and so on."""
-    position = 1
-    current = raw
-    seen = VisitedOnce()
-    while is_else_if_continuation(current) and seen.first_time(current):
-        position += 1
-        current = current.parent.parent
-    return position
+    return _chain_info(raw, cache)[1]
 
 
 def conditional_statement_has_else(raw: object) -> bool:

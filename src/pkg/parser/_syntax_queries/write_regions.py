@@ -49,13 +49,13 @@ def _selector_steps(
     return steps
 
 
-def write_region_of_identifier(raw_identifier: object, scope: object) -> tuple[tuple[object, ...], ...]:
+def write_region_of_identifier(raw_identifier: object, scope: object, cache: object | None = None) -> tuple[tuple[object, ...], ...]:
     """The part of its symbol that a write through `raw_identifier` touches (see `semantic.write_region`).
 
     Takes the selectors on the name itself, then each `.member` and the member's own selectors while the
     name is the left side of a dotted name. Anything it does not recognise ends the walk, which leaves a
     shorter region and so a larger part of the symbol."""
-    bindings = generate_bindings(raw_identifier, scope)
+    bindings = generate_bindings(raw_identifier, scope, cache)
     if bindings is not None and not bindings:
         return ((NEVER,),)
     steps = _selector_steps(getattr(raw_identifier, "selectors", None), scope, bindings)

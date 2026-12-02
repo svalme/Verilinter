@@ -28,4 +28,4 @@ class LongElseIfChainRule(Rule):
     target_node_types = (ConditionalStatementNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        return else_if_chain_position(vnode.raw) == _MAX_CHAIN_LENGTH + 1
+        return else_if_chain_position(vnode.raw, cache=ctx) == _MAX_CHAIN_LENGTH + 1

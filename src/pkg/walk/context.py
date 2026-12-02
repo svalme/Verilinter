@@ -154,6 +154,40 @@ class Context:
             context._memo[key] = values
         return values
 
+    def fold(
+        self,
+        key: str,
+        step: Callable[[BaseVNode, Any], Any],
+        initial: Any = 0,
+        include_self: bool = True,
+    ) -> Any:
+        """A value built from the vnodes from the root down to this context: the root's step is given `initial`, and
+        each vnode's step is given the value of the context above it (`step(vnode, value_above)`). With
+        `include_self=False` the value is that of the context above this one, which is `initial` for a context with
+        none. Each context keeps its value for `key`, so a question about the depth of a statement under a long chain
+        is answered from the context above it, one step for each context for the whole descent. `step` depends on its
+        two arguments alone."""
+        if not include_self:
+            above = self._parent
+            return above.fold(key, step, initial) if above is not None and above._vnode is not None else initial
+        walked: list[Context] = []
+        seen: dict[int, Context] = {}
+        node: Context | None = self
+        value = initial
+        while node is not None and node._vnode is not None and id(node) not in seen:
+            if node._memo is not None and key in node._memo:
+                value = node._memo[key]
+                break
+            seen[id(node)] = node
+            walked.append(node)
+            node = node._parent
+        for context in reversed(walked):
+            value = step(context._vnode, value)
+            if context._memo is None:
+                context._memo = {}
+            context._memo[key] = value
+        return value
+
     def collect_above(self, key: str, value_of: Callable[[BaseVNode, BaseVNode], object | None]) -> tuple[object, ...]:
         """The values `value_of(ancestor, child)` gives for the vnodes above this context (this one left out), innermost
         first, leaving out the None ones; `child` is the vnode of the context just below the ancestor on the way down to
