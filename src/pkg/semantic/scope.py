@@ -162,6 +162,37 @@ def enclosing_name_owning_scope(scope: Scope) -> Scope:
     return scope
 
 
+class UndeclaredRecordRead(RuntimeError):
+    """A rule read a width record that the run did not build, because no enabled rule declared that it needs one."""
+
+
+class SkippedWidthRecord:
+    """Stands in for the width record of a file when no enabled rule declares `needs_file_widths`. A read of a width
+    through it stops the analysis with `UndeclaredRecordRead`, so a rule that reads widths without declaring it is
+    found by the first run that enables it alone, and not by findings that quietly come out different."""
+
+    def _refuse(self) -> "UndeclaredRecordRead":
+        return UndeclaredRecordRead(
+            "a rule read the elaborated widths of a file, but no enabled rule declares `needs_file_widths = True`, "
+            "so the width record was not built; declare it on the rule that reads widths"
+        )
+
+    def widths_for(self, node: object, tree: object) -> object:
+        raise self._refuse()
+
+    def widths_at(self, path: object, start: int, end: int) -> object:
+        raise self._refuse()
+
+    def is_macro_expansion(self, node: object, tree: object) -> bool:
+        raise self._refuse()
+
+    def limit_diagnostics(self, file_name: object) -> list:
+        return []  # nothing was elaborated, so no elaboration limit was reached
+
+
+WIDTH_RECORD_SKIPPED = SkippedWidthRecord()
+
+
 def width_record_of(scope: Scope | None) -> object | None:
     """The per-file width record held by the global scope above `scope`, or None."""
     for current in scope_chain(scope):

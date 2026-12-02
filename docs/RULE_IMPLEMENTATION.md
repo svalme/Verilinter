@@ -241,6 +241,15 @@ Current categories in use include:
 Profile metadata is descriptive first. Do not add per-rule self-disabling logic;
 selection should stay centralized in runner/config code.
 
+A rule that reads a width record sets, on its class, `needs_file_widths = True` (it reads the widths slang gives the
+expressions of its own file, through the expression type resolver or `classify_operand(..., use_file_widths=True)`) or
+`needs_connection_widths = True` (it reads the widths of the port connections of every elaborated instance, through
+the connection records' `width_views`). Both default to `False`. The engine builds a record only when an enabled rule
+declares it, so a run that selects only naming or style rules compiles nothing with slang. A rule that reads a record
+without declaring it stops the analysis with `UndeclaredRecordRead` when it is enabled alone; the slow test
+`tests/meta/test_width_need_declarations.py` runs every rule alone on its breadth cases and compares with the run of every
+rule, so a new rule that reads widths is found before it is committed.
+
 Rules that can plausibly collide with another rule on the same symbol or
 construct should also set:
 

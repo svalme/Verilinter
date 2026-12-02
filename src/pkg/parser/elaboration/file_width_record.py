@@ -33,6 +33,7 @@ class WidthInputs:
 
     package_files: PackageInputs
     run_id: str
+    skipped: bool = False  # no enabled rule needs the record: the worker builds none
 
 
 class _PackageSet:

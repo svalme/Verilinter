@@ -378,6 +378,8 @@ When an input file contains syntax errors or invalid Verilog/SystemVerilog const
 
 ### Elaboration Limit
 
+The width records are built only when an enabled rule reads them, so the limit is checked only in such a run: a selection of rules that read no width (naming or style rules, for example) compiles nothing with slang and cannot report `ELABORATION_LIMIT`, unless the selection names `ELABORATION_LIMIT`, which asks for the record. The default selection and every built-in profile enable rules that read widths.
+
 Widths are recorded by walking the elaborated design once for each distinct parameter assignment of every module. A module that has more than 10000 distinct assignments (for example a module that instantiates itself twice per level with different parameters on every path, which has no end) is walked for its first 10000 assignments only. Verilinter then emits an `ELABORATION_LIMIT` diagnostic with severity `warning` and category `syntax_and_structure` at the module declaration, and the widths recorded inside that module may be incomplete. Other modules are not affected, and the run ends.
 
 ## Configuration File

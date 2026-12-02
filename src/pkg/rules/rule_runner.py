@@ -48,6 +48,10 @@ class RuleRunner:
         self.add_rule(rule)
         return rule_cls
 
+    def rules_for(self, selection: RuleSelection | None) -> list:
+        """The rules a selection enables."""
+        return list(self._selected_rules(selection))
+
     def _selected_rules(self, selection: RuleSelection | None) -> list[Rule]:
         if selection is None:
             return self._rules

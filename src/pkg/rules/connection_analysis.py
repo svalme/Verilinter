@@ -164,6 +164,13 @@ def unconnected_port_names(
 
 
 def _width_views(symbol_table: SymbolTable, instantiation: dict[str, object]) -> list[ConnectionRecord]:
+    if symbol_table.connection_widths_skipped:
+        from ..semantic.scope import UndeclaredRecordRead
+
+        raise UndeclaredRecordRead(
+            "a rule read the elaborated widths of a port connection, but no enabled rule declares "
+            "`needs_connection_widths = True`, so the whole-set width record was not built; declare it on the rule"
+        )
     return [view for record in connection_records_of(symbol_table, instantiation) for view in record.width_views]
 
 

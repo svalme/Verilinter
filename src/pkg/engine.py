@@ -15,6 +15,7 @@ from .parser.elaboration.file_width_record import WidthInputs
 from .parser.parse import extract_parse_diagnostics
 from .rules.register_rules import *
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
+from .rules.records_needed import records_needed
 from .rules.rule_selection import RuleSelection
 from .semantic.scope import Scope
 from .resolvers.connection_records import resolve_connections
@@ -86,8 +87,11 @@ def _build_rule_selection(
     return RuleSelection(enabled_profiles=frozenset({rule_profile}))
 
 
-def _build_cross_file_symbol_table(results: list[WorkerResult], widths: ElaboratedWidths | None = None) -> SymbolTable:
+def _build_cross_file_symbol_table(
+    results: list[WorkerResult], widths: ElaboratedWidths | None = None, widths_skipped: bool = False
+) -> SymbolTable:
     symbol_table = SymbolTable()
+    symbol_table.connection_widths_skipped = widths_skipped
 
     for result in results:
         for module in result.modules:
@@ -321,16 +325,33 @@ class LintPipeline:
             paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache
         )
 
+        # The records are built only when an enabled rule declares that it reads them (`needs_file_widths`,
+        # `needs_connection_widths`); the default selection enables every rule and so builds both. A run that leaves a
+        # record out puts a sentinel in its place, so a rule that reads it without declaring it stops the analysis.
+        need_file_widths, need_connection_widths = records_needed(
+            resolved_selection,
+            self._rule_runner or get_override("rule_runner", rule_runner),
+            self._symbol_rule_runner or get_override("symbol_rule_runner", symbol_rule_runner),
+            self._module_rule_runner or get_override("module_rule_runner", module_rule_runner),
+            report_kind,
+        )
+        build_file_widths = elaborated_widths and need_file_widths
+        build_connection_widths = elaborated_widths and need_connection_widths
+
         # The files a file's width record compiles with the file: every package file, by content.
         width_packages = (
             tuple(
                 (package_file, file_sha256(Path(package_file)))
                 for package_file in sorted({entry["file"] for entries in package_registry.values() for entry in entries})
             )
-            if elaborated_widths
+            if build_file_widths
             else None
         )
-        width_inputs = WidthInputs(width_packages, uuid.uuid4().hex) if width_packages is not None else None
+        width_inputs = (
+            WidthInputs(width_packages, uuid.uuid4().hex)
+            if width_packages is not None
+            else (WidthInputs((), uuid.uuid4().hex, skipped=True) if elaborated_widths else None)
+        )
         width_key = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
 
         def registry_fingerprint_for(path: Path) -> str | None:
@@ -419,10 +440,12 @@ class LintPipeline:
 
         widths = (
             _elaborated_widths(store, paths, file_records, results, include_dirs, normalized_defines, use_cache)
-            if elaborated_widths
+            if build_connection_widths
             else None
         )
-        cross_file_symbol_table = _build_cross_file_symbol_table(results, widths)
+        cross_file_symbol_table = _build_cross_file_symbol_table(
+            results, widths, widths_skipped=elaborated_widths and not build_connection_widths
+        )
         cross_file_symbol_table.recursion_check = make_path_recursion_check(paths, include_dirs, normalized_defines)
         _mod_runner = self._module_rule_runner or get_override("module_rule_runner", module_rule_runner)
         diagnostics.extend(_mod_runner.run(cross_file_symbol_table, resolved_selection))

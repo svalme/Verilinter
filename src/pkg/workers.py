@@ -15,6 +15,7 @@ from .semantic.models import InstanceRecord
 from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state
 from .semantic.module_registry import seed_cross_file_module_ports
 from .semantic.package_registry import seed_cross_file_packages
+from .semantic.scope import WIDTH_RECORD_SKIPPED
 from .semantic.symbol_serialization import symbol_to_dict
 from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
@@ -171,7 +172,9 @@ def _lint_single_file(
         )
 
     width_record = None
-    if width_inputs is not None:
+    if width_inputs is not None and width_inputs.skipped:
+        width_record = WIDTH_RECORD_SKIPPED
+    elif width_inputs is not None:
         try:
             width_record = file_width_record(path, width_inputs, include_dirs, list(defines) if defines else None)
         except (OSError, RuntimeError):

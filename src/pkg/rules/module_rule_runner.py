@@ -27,6 +27,10 @@ class ModuleRuleRunner:
             return self
         return ModuleRuleRunner([rule for rule in self._rules if selection.allows(rule)])
 
+    def rules_for(self, selection: RuleSelection | None) -> list:
+        """The rules a selection enables."""
+        return list(self._selected_rules(selection))
+
     def _selected_rules(self, selection: RuleSelection | None) -> list[BaseSymbolRule]:
         if selection is None:
             return self._rules

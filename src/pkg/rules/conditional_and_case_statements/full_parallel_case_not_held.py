@@ -44,6 +44,8 @@ class FullParallelCaseNotHeldRule(Rule):
     itself is `NO_FULL_PARALLEL_CASE`."""
 
     code = "FULL_PARALLEL_CASE_NOT_HELD"
+
+    needs_file_widths = True
     claim = "risk"
     message = "full_case/parallel_case pragma on a case that is not full or not parallel"
     category = "rtl_correctness"

@@ -1,0 +1,31 @@
+"""Which width records an analysis has to build: the ones an enabled rule declares it reads."""
+from __future__ import annotations
+
+from typing import Any
+
+from .rule_selection import RuleSelection
+
+ELABORATION_LIMIT_CODE = "ELABORATION_LIMIT"
+
+
+def records_needed(
+    selection: RuleSelection | None,
+    node_runner: Any,
+    symbol_runner: Any,
+    module_runner: Any,
+    report_kind: str | None = None,
+) -> tuple[bool, bool]:
+    """`(file widths, connection widths)`: whether a rule that the selection enables declares `needs_file_widths`
+    or `needs_connection_widths` (`BaseDiagnostic`).
+
+    The record of a file is also built when the selection names the elaboration limit, which that record reports, and
+    the whole-set record when the connection report is asked for, which reads the widths of every connection."""
+    file_widths = False
+    connection_widths = report_kind == "connections"
+    for runner in (node_runner, symbol_runner, module_runner):
+        for rule in runner.rules_for(selection):
+            file_widths = file_widths or bool(getattr(rule, "needs_file_widths", False))
+            connection_widths = connection_widths or bool(getattr(rule, "needs_connection_widths", False))
+    if selection is not None and selection.enabled_codes and ELABORATION_LIMIT_CODE in selection.enabled_codes:
+        file_widths = True
+    return file_widths, connection_widths

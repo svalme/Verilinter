@@ -49,6 +49,12 @@ Each file also has a small cache row of its own (same table, keyed by the file's
 
 Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/parser/elaboration/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
 
+A run builds the file width record only when an enabled rule declares that it reads it (`needs_file_widths`), and the
+elaborated width record only when an enabled rule declares `needs_connection_widths`, or the connection report is asked
+for. A selection of naming or style rules therefore stores results whose key carries no width inputs: an edit of a package
+file leaves them valid unless the package's exported declarations changed, and a run that needs the widths never reads them
+(the key of a result made with widths has another shape).
+
 ### Elaborated width record
 
 When an analysis asks slang to elaborate the whole file set (to read the widths of the port connections of each elaborated instance, which depend on the parameter values of every instance), the result is kept in `cached_elaboration`, one row per file set. The row holds the port connections only: the widths of the expressions a rule reads come from the record of the rule's own file, built in that file's worker. The set is identified by its file paths, include directories (in order) and defines. The row is reused while all of these are unchanged: the content hash of every file in the set, the hash of every directly or transitively included header, Verilinter's source fingerprint, the analyzer cache version and the pyslang version. Any change replaces the row, so a project edited repeatedly keeps one record. An unreadable row, or one written in another layout, is rebuilt. `--no-cache` rebuilds the record and stores it again.

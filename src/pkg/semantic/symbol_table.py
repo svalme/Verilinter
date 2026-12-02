@@ -31,6 +31,9 @@ class SymbolTable:
         self.instantiations: list[InstanceRecord] = []
         # asks slang whether an instantiation cycle (module names) recurses without end; None when no sources are at hand
         self.recursion_check: Callable[[Sequence[str]], bool] | None = None
+        # True when the whole-set width record was left out because no enabled rule declares `needs_connection_widths`;
+        # a read of the elaborated widths of a connection then stops the analysis (`UndeclaredRecordRead`).
+        self.connection_widths_skipped: bool = False
         # (module_name, the reset the block states ("sync"|"async", with the signals it rests on) or silent, location,
         # the generate branches the block is in: branches of one construct are never built together)
         self.reset_style_events: list[tuple[str, Classification[str], Location, tuple[tuple[str, int], ...]]] = []
