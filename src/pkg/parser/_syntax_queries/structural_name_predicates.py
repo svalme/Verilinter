@@ -12,6 +12,7 @@ from ..syntax_kinds import (
 )
 from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
+from .call_context import call_context
 
 
 def is_bind_directive_target(raw: object) -> bool:
@@ -148,7 +149,7 @@ TYPE_QUERY_SYSTEM_FUNCTIONS = {
 }
 
 
-def is_type_query_argument(raw: object) -> bool:
+def is_type_query_argument(raw: object, cache: object | None = None) -> bool:
     """True if `raw` is an identifier argument inside an elaboration type-query
     system function call (`$bits`, `$dimensions`, `$size`, etc.).
 
@@ -160,17 +161,14 @@ def is_type_query_argument(raw: object) -> bool:
     if not isinstance(raw, SyntaxNode):
         return False
 
-    node = getattr(raw, "parent", None)
-    seen = VisitedOnce()
-    while node is not None and seen.first_time(node):
-        if getattr(node, "kind", None) == INVOCATION_EXPRESSION_KIND:
-            left = getattr(node, "left", None)
-            sys_ident = getattr(left, "systemIdentifier", None)
-            callee_name = getattr(sys_ident, "valueText", None)
-            if not callee_name:
-                from .shared import identifier_name
+    _argument, invocation = call_context(raw, cache)
+    if invocation is None:
+        return False
+    left = getattr(invocation, "left", None)
+    sys_ident = getattr(left, "systemIdentifier", None)
+    callee_name = getattr(sys_ident, "valueText", None)
+    if not callee_name:
+        from .shared import identifier_name
 
-                callee_name = identifier_name(left)
-            return callee_name in TYPE_QUERY_SYSTEM_FUNCTIONS
-        node = getattr(node, "parent", None)
-    return False
+        callee_name = identifier_name(left)
+    return callee_name in TYPE_QUERY_SYSTEM_FUNCTIONS

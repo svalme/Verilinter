@@ -71,7 +71,7 @@ class UseEventContextExtractor:
         symbol_table: SymbolTable,
     ) -> UseEventContext:
         is_read, is_write = identifier_access_modes(ctx, vnode.raw)
-        if is_system_task_output_argument(vnode.raw):
+        if is_system_task_output_argument(vnode.raw, ctx):
             # `$readmemh(file, mem)`/`$value$plusargs(fmt, x)` populate this
             # argument rather than reading it, but identifier_access_modes has
             # no notion of a system-task argument at all and falls through to

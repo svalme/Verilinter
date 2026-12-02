@@ -25,6 +25,7 @@ from ..syntax_kinds import (
     VOID_TYPE_KIND,
 )
 from ..types import SyntaxNode
+from .call_context import call_context
 from .package_scoping import scoped_name_package_qualifier
 from .shared import identifier_name
 
@@ -128,16 +129,10 @@ def subroutine_formal_direction(
     if not isinstance(raw, SyntaxNode):
         return None
 
-    node = raw
-    parent = getattr(node, "parent", None)
-    seen = VisitedOnce()
-    while parent is not None and getattr(parent, "kind", None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND) and seen.first_time(parent):
-        node = parent
-        parent = getattr(parent, "parent", None)
-    if parent is None:
+    arg_node, _invocation = call_context(raw, ctx)
+    if arg_node is None:
         return None
 
-    arg_node = parent
     arg_list = getattr(arg_node, "parent", None)
     if getattr(arg_list, "kind", None) != ARGUMENT_LIST_KIND:
         return None

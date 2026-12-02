@@ -301,7 +301,7 @@ class TestIdentifierNameHandlerOrchestration:
         table = SymbolTable()
 
         res_ctx = handler.update_context(ctx, vnode, table)
-        mock_filter.is_structural_reference.assert_called_once_with(vnode.raw)
+        mock_filter.is_structural_reference.assert_called_once_with(vnode.raw, ctx)
         mock_resolver.resolve.assert_not_called()
         mock_extractor.extract.assert_not_called()
 
@@ -366,7 +366,7 @@ class TestIdentifierNameHandlerOrchestration:
         table = SymbolTable()
 
         res_ctx = handler.update_context(ctx, vnode, table)
-        mock_filter.is_structural_reference.assert_called_once_with(vnode.raw)
+        mock_filter.is_structural_reference.assert_called_once_with(vnode.raw, ctx)
         mock_resolver.resolve.assert_called_once_with("valid_sig", vnode, ctx, table)
         mock_extractor.extract.assert_called_once_with(vnode, ctx, table)
         mock_symbol.add_use.assert_called_once_with(

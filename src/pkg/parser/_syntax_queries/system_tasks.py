@@ -1,11 +1,9 @@
 from ..syntax_kinds import (
     ARGUMENT_LIST_KIND,
     INVOCATION_EXPRESSION_KIND,
-    NAMED_ARGUMENT_KIND,
-    ORDERED_ARGUMENT_KIND,
 )
 from ..types import SyntaxNode, SystemNameNode
-from ..traversal.visited_once import VisitedOnce
+from .call_context import call_context
 
 READMEM_SYSTEM_TASK_NAMES = {"$readmemh", "$readmemb"}
 
@@ -130,26 +128,17 @@ def system_task_argument_list(raw: object) -> list[object]:
     return [item for item in items if isinstance(item, SyntaxNode)]
 
 
-def is_system_task_output_argument(raw: object) -> bool:
+def is_system_task_output_argument(raw: object, cache: object | None = None) -> bool:
     """True if `raw` is (a descendant of) the by-reference output argument of
     a system task/function this project specially recognizes (see
     `SYSTEM_TASK_OUTPUT_ARGUMENT_INDEX`) -- e.g. `firmware_file` in
     `$readmemh(firmware_file, memory)` or `x` in `$value$plusargs("...", x)`.
-    These populate that argument rather than reading it."""
+    These populate that argument rather than reading it. `cache` is the module cache or a context that holds one."""
     if not isinstance(raw, SyntaxNode):
         return False
-    node = raw
-    parent = getattr(node, "parent", None)
-    seen = VisitedOnce()
-    while parent is not None and getattr(parent, "kind", None) not in (
-        ORDERED_ARGUMENT_KIND,
-        NAMED_ARGUMENT_KIND,
-    ) and seen.first_time(parent):
-        node = parent
-        parent = getattr(parent, "parent", None)
-    if parent is None or getattr(parent, "kind", None) not in (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND):
+    arg_node, _invocation = call_context(raw, cache)
+    if arg_node is None:
         return False
-    arg_node = parent
 
     arg_list = getattr(arg_node, "parent", None)
     if getattr(arg_list, "kind", None) != ARGUMENT_LIST_KIND:

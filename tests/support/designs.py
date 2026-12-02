@@ -147,3 +147,15 @@ def else_if_chain_of_blocks(branches: int) -> str:
         + "".join(lines)
         + "  end\nendmodule\n"
     )
+
+
+def nested_generate_writes(depth: int) -> str:
+    """A module whose output bit `k` is written inside the `k`-th of `depth` nested `if` generate blocks, so that a use
+    at level `k` has `k` generate constructs above it and no subroutine call anywhere."""
+    lines = [f"module top(input logic a, output logic [{depth - 1}:0] y);"]
+    for level in range(depth):
+        lines.append(f"  if (1) begin : g{level}")
+        lines.append(f"    assign y[{level}] = a;")
+    lines.extend(["  end"] * depth)
+    lines.append("endmodule")
+    return "\n".join(lines) + "\n"

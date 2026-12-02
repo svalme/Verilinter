@@ -39,6 +39,10 @@ DEFAULT_STRUCTURAL_NAME_PREDICATES: tuple[Callable[[object], bool], ...] = (
 )
 
 
+# Predicates that take the module cache as a second argument, so that the climb they start is kept for the next use.
+_TAKES_CACHE: frozenset[Callable[..., bool]] = frozenset({is_type_query_argument})
+
+
 class StructuralReferenceFilter:
     """Filters AST identifier nodes representing structural syntax references
 
@@ -60,5 +64,9 @@ class StructuralReferenceFilter:
     def predicates(self) -> tuple[Callable[[object], bool], ...]:
         return self._predicates
 
-    def is_structural_reference(self, raw: object) -> bool:
-        return any(predicate(raw) for predicate in self._predicates)
+    def is_structural_reference(self, raw: object, cache: object | None = None) -> bool:
+        """True when any predicate recognizes `raw`; `cache` is the context (or module cache) the predicates in
+        `_TAKES_CACHE` keep their climbs in."""
+        return any(
+            predicate(raw, cache) if predicate in _TAKES_CACHE else predicate(raw) for predicate in self._predicates
+        )

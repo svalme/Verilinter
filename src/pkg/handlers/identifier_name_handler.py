@@ -52,7 +52,7 @@ class IdentifierNameHandler(BaseHandler[IdentifierNameVNode]):
         name = vnode.identifier_name
         if not name:
             return ctx.push(vnode)
-        if self.filter.is_structural_reference(vnode.raw):
+        if self.filter.is_structural_reference(vnode.raw, ctx):
             self._record_hierarchical_use(name, ctx, vnode, symbol_table)
             return ctx.push(vnode)
 

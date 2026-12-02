@@ -35,3 +35,26 @@ def count_calls(run: Callable[[], object], names: list[str]) -> dict[str, int]:
             if matched:
                 counts[name] += call_count
     return counts
+
+
+def count_calls_made_by(run: Callable[[], object], callee: str, callers: list[str]) -> int:
+    """Run `run()` once and return how often `callee` was called from any of the functions named in `callers`.
+
+    A function that every walk of the analysis calls (the visited-set check of a climb) is also called by walks the
+    count is not about; naming the functions whose climbs are counted keeps the others out of it."""
+    profile = cProfile.Profile()
+    profile.enable()
+    try:
+        run()
+    finally:
+        profile.disable()
+    wanted_callee_file, _, wanted_callee = callee.partition(":")
+    wanted_callers = {tuple(name.partition(":")[::2]) for name in callers}
+    total = 0
+    for (file_name, _line, function), stats in pstats.Stats(profile).stats.items():
+        if function != wanted_callee or Path(file_name).name != wanted_callee_file:
+            continue
+        for (caller_file, _caller_line, caller_function), caller_stats in stats[4].items():
+            if (Path(caller_file).name, caller_function) in wanted_callers:
+                total += caller_stats[0]
+    return total
