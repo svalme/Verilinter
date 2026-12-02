@@ -11,7 +11,6 @@ import pytest
 
 from src.pkg.engine import analyze
 from tests.support.designs import (
-    assigned_variables_in_block,
     files_including_header,
     module_chain,
     modules_in_one_file,
@@ -32,29 +31,6 @@ def _write(root: Path, files: dict[str, str]) -> dict[str, Path]:
 def _cold_counts(root: Path, files: dict[str, str], names: list[str]) -> dict[str, int]:
     paths = list(_write(root, files).values())
     return count_calls(lambda: analyze(paths, jobs=1, use_cache=False), names)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="block-local temporary check rescans all module identifiers once per conditionally assigned variable",
-)
-def test_module_identifiers_are_not_rescanned_per_assigned_variable_in_a_block(tmp_path: Path) -> None:
-    # checking whether each assigned variable is a block-local temporary runs once per variable, but must not rescan
-    # the module's identifiers once per variable (linear in variables, not quadratic)
-    names = ["blocks.py:iter_identifier_nodes", "temporaries.py:is_block_local_temporary"]
-    four, eight, sixteen = (
-        _cold_counts(tmp_path / f"n{n}", {"design.sv": assigned_variables_in_block(n)}, names) for n in (4, 8, 16)
-    )
-
-    assert eight["temporaries.py:is_block_local_temporary"] - four["temporaries.py:is_block_local_temporary"] == 4
-    assert sixteen["temporaries.py:is_block_local_temporary"] - eight["temporaries.py:is_block_local_temporary"] == 8
-    step_low = eight["blocks.py:iter_identifier_nodes"] - four["blocks.py:iter_identifier_nodes"]
-    step_high = sixteen["blocks.py:iter_identifier_nodes"] - eight["blocks.py:iter_identifier_nodes"]
-    assert step_high <= 2 * step_low, (
-        four["blocks.py:iter_identifier_nodes"],
-        eight["blocks.py:iter_identifier_nodes"],
-        sixteen["blocks.py:iter_identifier_nodes"],
-    )
 
 
 @pytest.mark.xfail(

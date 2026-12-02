@@ -37,7 +37,7 @@ class NoLatchInAlwaysCombRule(Rule):
         if statement is None:
             return False
 
-        if not has_latch_pattern(statement):
+        if not has_latch_pattern(statement, cache=ctx):
             return False
-        temporaries = block_local_conditional_targets(vnode.raw, statement)
-        return has_latch_pattern(statement, temporaries) if temporaries else True
+        temporaries = block_local_conditional_targets(vnode.raw, statement, cache=ctx)
+        return has_latch_pattern(statement, temporaries, cache=ctx) if temporaries else True
