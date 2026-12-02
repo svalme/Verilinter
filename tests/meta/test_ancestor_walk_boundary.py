@@ -14,7 +14,7 @@ code. Ask through `Context.nearest`, `collect` or `collect_above` when the quest
 list, with the reason, only when the walk runs once per construct and not once per use.
 
 The status of a file says what is known about it:
-- `owner`: the code that implements the memoized walks;
+- `owner`: the code that implements the memoized walks over contexts (`chain_value`, which does the same for a fact about a syntax node, climbs through a function and is not a site the scanner counts);
 - `memoized`: a walk that runs behind a memo, once per node;
 - `constant`: a walk that stops after a fixed number of steps (the rule asks for the parent vnode and takes the second item);
 - `to fix`: a walk known to run per use, to be moved onto the context questions;
@@ -38,9 +38,6 @@ STATUSES = {"owner", "memoized", "constant", "to fix", "unclassified"}
 ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "walk/context.py": (7, "owner"),
     "parser/_syntax_queries/access.py": (3, "owner"),
-    "parser/_syntax_queries/procedural/branches.py": (1, "memoized"),
-    "parser/_syntax_queries/conditional_shapes.py": (1, "memoized"),
-    "parser/_syntax_queries/generate/loops.py": (1, "memoized"),
     "rules/combinational_logic/no_nonblocking_comb.py": (1, "constant"),
     "classifiers/assignment_triggers.py": (1, "unclassified"),
     "classifiers/reset_uses.py": (3, "unclassified"),
@@ -152,9 +149,6 @@ def test_the_owners_and_the_memoized_walks_are_few() -> None:
 
     assert sorted(owners) == [
         "parser/_syntax_queries/access.py",
-        "parser/_syntax_queries/conditional_shapes.py",
-        "parser/_syntax_queries/generate/loops.py",
-        "parser/_syntax_queries/procedural/branches.py",
         "walk/context.py",
     ]
 

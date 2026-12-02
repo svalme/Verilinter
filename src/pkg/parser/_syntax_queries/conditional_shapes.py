@@ -21,7 +21,7 @@ from ..syntax_kinds import (
 )
 from ..types import SyntaxNode, SyntaxTree
 from ..traversal.visited_once import VisitedOnce
-from .node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from .node_chain import chain_value
 
 _CHAIN_TAG = "else_if_chain"
 
@@ -55,26 +55,15 @@ def _chain_info(raw: object, cache: object | None = None) -> tuple[object, int, 
     A link's answer is its predecessor's with one more step, so with a `cache` (the module cache, or a context that holds
     one) each link is worked out once and a link reads the answer of the one before it: a chain of `n` links costs `n`
     steps for all its statements together, and not `n(n+1)/2` for a question asked once per statement."""
-    cache = extract_module_cache(cache) if cache is not None else None
-    walked: list[object] = []
-    current = raw
-    info: tuple[object, int, bool] | None = None
-    seen = VisitedOnce()
-    while is_else_if_continuation(current) and seen.first_time(current):
-        hit = node_cache_get(cache, _CHAIN_TAG, current)
-        if hit is not MISSING:
-            info = hit  # type: ignore[assignment]
-            break
-        walked.append(current)
-        current = current.parent.parent
-    if info is None:
-        info = (current, 1, False)  # `current` is the head of the chain, or where a repeat ended the walk
-    previous = current
-    for node in reversed(walked):
-        info = (info[0], info[1] + 1, info[2] or is_block_statement(getattr(previous, "statement", None)))
-        node_cache_put(cache, _CHAIN_TAG, node, info)
-        previous = node
-    return info
+
+    def up(node: object) -> object | None:
+        return node.parent.parent if is_else_if_continuation(node) else None  # type: ignore[attr-defined]
+
+    def step(node: object, previous: object, above: tuple[object, int, bool]) -> tuple[object, int, bool]:
+        return (above[0], above[1] + 1, above[2] or is_block_statement(getattr(previous, "statement", None)))
+
+    # the head of the chain is where the walk ends: it is the first link, at place 1, with no block before it
+    return chain_value(raw, cache, _CHAIN_TAG, lambda head: (head, 1, False), step, up)
 
 
 def is_later_branch_block_of_chain(raw: object, cache: object | None = None) -> bool:

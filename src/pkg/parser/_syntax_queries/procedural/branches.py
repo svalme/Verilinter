@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from ...traversal.visited_once import VisitedOnce
-from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..node_chain import chain_value
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
 from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
@@ -205,31 +205,18 @@ def branch_exclusivity_signature(
     if not isinstance(raw, SyntaxNode):
         return ()
 
-    cache = extract_module_cache(cache) if cache is not None else None  # a module cache, or a context that holds one
     tag = f"{_SIGNATURE_TAG}:{'registered' if construct_registry is not None else 'plain'}"
-    steps: list[tuple[object, object]] = []  # (node, parent) from `raw` upward, until a known node or the root
-    known: BranchSignature = ()
-    node = raw
-    parent = getattr(node, "parent", None)
-    seen = VisitedOnce()
-    while parent is not None and seen.first_time(parent):
-        hit = node_cache_get(cache, tag, node)
-        if hit is not MISSING:
-            known = hit  # type: ignore[assignment]
-            break
-        steps.append((node, parent))
-        node = parent
-        parent = getattr(node, "parent", None)
-
-    signature = known
     created: list[tuple[str, object, BranchSignature]] = []  # (identity, construct, signature above it), outermost first
-    for child, parent in reversed(steps):
+
+    def step(child: object, parent: object, signature: BranchSignature) -> BranchSignature:
         link = _branch_link(child, parent, tree)
-        if link is not None:
-            (identity, branch), construct = link
-            created.append((identity, construct, signature))
-            signature = ((identity, branch),) + signature
-        node_cache_put(cache, tag, child, signature)
+        if link is None:
+            return signature
+        (identity, branch), construct = link
+        created.append((identity, construct, signature))
+        return ((identity, branch),) + signature
+
+    signature = chain_value(raw, cache, tag, lambda _last: (), step)
 
     if construct_registry is not None:
         for identity, construct, above in reversed(created):  # the innermost construct first, as a walk upward met them

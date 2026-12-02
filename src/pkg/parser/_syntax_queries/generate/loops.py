@@ -22,6 +22,7 @@ from ...traversal.visited_once import VisitedOnce
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .blocks import loop_generate_genvar_name, taken_case_item
 from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..node_chain import chain_value
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 from ..shared import identifier_name
 
@@ -158,27 +159,15 @@ def _generate_chain(raw: object, cache: dict[object, object] | None) -> _Generat
     the child on the way down to `raw`. The chain of a node is its own step up in front of its parent's, so with a cache each
     node on the way up keeps its chain and a node under a deep nest reads the chain of the first ancestor already known;
     nodes with no generate construct between them share one chain object."""
-    steps: list[tuple[object, object]] = []
-    known: _GenerateChain = ((), ())
-    node = raw
-    parent = getattr(node, "parent", None)
-    seen = VisitedOnce()
-    while parent is not None and seen.first_time(parent):
-        hit = node_cache_get(cache, _CHAIN_TAG, node)
-        if hit is not MISSING:
-            known = hit  # type: ignore[assignment]
-            break
-        steps.append((node, parent))
-        node = parent
-        parent = getattr(node, "parent", None)
-    chain = known
-    for child, above in reversed(steps):
+
+    def step(child: object, above: object, chain: _GenerateChain) -> _GenerateChain:
         if getattr(above, "kind", None) == LOOP_GENERATE_KIND:
-            chain = ((above,) + chain[0], chain[1])
-        elif is_if_generate_node(above) or is_case_generate_node(above):
-            chain = (chain[0], ((above, child),) + chain[1])
-        node_cache_put(cache, _CHAIN_TAG, child, chain)
-    return chain
+            return ((above,) + chain[0], chain[1])
+        if is_if_generate_node(above) or is_case_generate_node(above):
+            return (chain[0], ((above, child),) + chain[1])
+        return chain
+
+    return chain_value(raw, cache, _CHAIN_TAG, lambda _last: ((), ()), step)
 
 
 def generate_bindings(raw: object, scope: object, cache: object | None = None) -> list[Binding] | None:
