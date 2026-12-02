@@ -151,6 +151,7 @@ def _lint_single_file(
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     width_inputs: WidthInputs | None = None,
+    hash_cache: Any = None,
 ) -> WorkerResult:
     _parse_file = get_override("parse_file", parse_file)
     _file_uses_default_nettype_none = get_override(
@@ -158,7 +159,9 @@ def _lint_single_file(
     )
 
     tree = call_parse_file(_parse_file, path, include_dirs=include_dirs, defines=defines)
-    header_dependencies = extract_header_dependencies(tree)
+    header_dependencies = extract_header_dependencies(
+        tree, hash_file=hash_cache.sha256 if hash_cache is not None else None
+    )
     parse_errors = extract_parse_diagnostics(tree, path)
     if parse_errors:
         return WorkerResult(
@@ -205,6 +208,7 @@ def run_workers(
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     width_inputs: WidthInputs | None = None,
+    hash_cache: Any = None,
 ) -> list[WorkerResult]:
     ordered_paths = [str(path) for path in paths]
 
@@ -220,6 +224,7 @@ def run_workers(
                 symbol_rule_runner_inst=symbol_rule_runner_inst,
                 module_ports=module_ports,
                 width_inputs=width_inputs,
+                hash_cache=hash_cache,
             )
             for path in ordered_paths
         ]
@@ -243,7 +248,14 @@ def run_workers(
     except (OSError, PermissionError):
         return [
             _lint_single_file(
-                path, rule_selection, include_dirs, package_registry, defines, module_ports=module_ports, width_inputs=width_inputs
+                path,
+                rule_selection,
+                include_dirs,
+                package_registry,
+                defines,
+                module_ports=module_ports,
+                width_inputs=width_inputs,
+                hash_cache=hash_cache,
             )
             for path in ordered_paths
         ]

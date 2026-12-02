@@ -53,6 +53,44 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+class FileHashCache:
+    """Per-run memo of `file_sha256` keyed by normalized absolute path.
+
+    Scoped to one analysis invocation so each source file and included header is read and hashed at most once per run,
+    while a later run starts fresh and always observes edits on disk regardless of timestamp granularity."""
+
+    def __init__(self) -> None:
+        self._hashes: dict[str, str] = {}
+        self._checked_files: dict[str, str | None] = {}
+
+    @staticmethod
+    def _key(path: Path) -> str:
+        return os.path.normcase(os.path.abspath(str(path)))
+
+    def sha256(self, path: Path) -> str:
+        key = self._key(path)
+        digest = self._hashes.get(key)
+        if digest is None:
+            digest = file_sha256(path)
+            self._hashes[key] = digest
+            self._checked_files[key] = digest
+        return digest
+
+    def sha256_if_file(self, path: Path) -> str | None:
+        key = self._key(path)
+        if key in self._checked_files:
+            return self._checked_files[key]
+        if not path.is_file():
+            self._checked_files[key] = None
+            return None
+        digest = self._hashes.get(key)
+        if digest is None:
+            digest = file_sha256(path)
+            self._hashes[key] = digest
+        self._checked_files[key] = digest
+        return digest
+
+
 def selection_key(
     selection: RuleSelection | None,
     include_dirs: list[str] | None = None,

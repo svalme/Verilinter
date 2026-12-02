@@ -16,7 +16,7 @@ from .store.cache import FileAnalysisCache
 from .store.connection import BUSY_TIMEOUT_SECONDS, StoreConnection
 from .store.elaboration import ElaborationCache
 from .store.history import RunHistory
-from .store.keys import ANALYZER_CACHE_VERSION, file_sha256, selection_key
+from .store.keys import ANALYZER_CACHE_VERSION, FileHashCache, file_sha256, selection_key
 from .store.schema import SCHEMA_VERSION, ensure_schema
 from .store.timestamps import utc_now_iso
 
@@ -24,6 +24,7 @@ __all__ = [
     "ANALYZER_CACHE_VERSION",
     "AnalysisStore",
     "BUSY_TIMEOUT_SECONDS",
+    "FileHashCache",
     "SCHEMA_VERSION",
     "file_sha256",
     "selection_key",
@@ -49,6 +50,7 @@ class AnalysisStore:
         include_dirs: list[str] | None = None,
         package_registry_fingerprint: str | None = None,
         defines: list[str] | None = None,
+        hash_cache: FileHashCache | None = None,
     ) -> dict[str, Any] | None:
         return self.cache.load(
             file_path=file_path,
@@ -57,6 +59,7 @@ class AnalysisStore:
             include_dirs=include_dirs,
             package_registry_fingerprint=package_registry_fingerprint,
             defines=defines,
+            hash_cache=hash_cache,
         )
 
     def store_cached_worker_result(

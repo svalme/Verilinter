@@ -1,4 +1,5 @@
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -71,7 +72,9 @@ def syntax_tree_errors(tree: SyntaxTree) -> list[object]:
 
 
 
-def extract_header_dependencies(tree: SyntaxTree) -> list[dict[str, str]]:
+def extract_header_dependencies(
+    tree: SyntaxTree, hash_file: Callable[[Path], str] | None = None
+) -> list[dict[str, str]]:
     """Extract all directly and transitively included header files from a parsed
     SyntaxTree, returning their canonical file paths and SHA-256 hashes."""
     dependencies: list[dict[str, str]] = []
@@ -97,7 +100,7 @@ def extract_header_dependencies(tree: SyntaxTree) -> list[dict[str, str]]:
         seen.add(norm_key)
         try:
             if p.is_file():
-                h = hashlib.sha256(p.read_bytes()).hexdigest()
+                h = hash_file(p) if hash_file is not None else hashlib.sha256(p.read_bytes()).hexdigest()
                 dependencies.append({"path": norm_key, "hash": h})
         except OSError:
             pass

@@ -6,7 +6,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
-from .analysis_store import AnalysisStore, file_sha256
+from .analysis_store import AnalysisStore, FileHashCache, file_sha256
 from .store.keys import elaboration_keys, pyslang_version
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
 from .parser.elaboration.elaborated_widths import ElaboratedWidths
@@ -320,9 +320,12 @@ class LintPipeline:
                 store = AnalysisStore(store_path)
             except sqlite3.Error as exc:
                 warn_store_unavailable(store_path, exc)
-        package_registry = scan_packages(paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache)
+        hash_cache = FileHashCache()
+        package_registry = scan_packages(
+            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache, hash_cache=hash_cache
+        )
         module_ports, instantiated_by_path = scan_module_ports(
-            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache
+            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache, hash_cache=hash_cache
         )
 
         # The records are built only when an enabled rule declares that it reads them (`needs_file_widths`,
@@ -341,7 +344,7 @@ class LintPipeline:
         # The files a file's width record compiles with the file: every package file, by content.
         width_packages = (
             tuple(
-                (package_file, file_sha256(Path(package_file)))
+                (package_file, hash_cache.sha256(Path(package_file)))
                 for package_file in sorted({entry["file"] for entries in package_registry.values() for entry in entries})
             )
             if build_file_widths
@@ -364,7 +367,7 @@ class LintPipeline:
 
         if store is not None:
             for path in paths:
-                file_hash = file_sha256(path)
+                file_hash = hash_cache.sha256(path)
                 payload = (
                     store.load_cached_worker_result(
                         file_path=str(path),
@@ -373,6 +376,7 @@ class LintPipeline:
                         include_dirs=include_dirs,
                         package_registry_fingerprint=registry_fingerprint_for(path),
                         defines=normalized_defines,
+                        hash_cache=hash_cache,
                     )
                     if use_cache
                     else None
@@ -409,6 +413,7 @@ class LintPipeline:
                 symbol_rule_runner_inst=self._symbol_rule_runner,
                 module_ports=module_ports,
                 width_inputs=width_inputs,
+                hash_cache=hash_cache,
             )
             if missed_paths
             else []
@@ -419,7 +424,7 @@ class LintPipeline:
                 try:
                     store.store_cached_worker_result(
                         file_path=str(path),
-                        file_hash=file_sha256(path),
+                        file_hash=hash_cache.sha256(path),
                         rule_selection=resolved_selection,
                         worker_result=asdict(result),
                         include_dirs=include_dirs,

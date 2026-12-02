@@ -9,7 +9,7 @@ from typing import Any
 
 from ..rules.rule_selection import RuleSelection
 from .connection import StoreConnection
-from .keys import PRESCAN_KEY_FRAGMENTS, file_sha256, selection_key
+from .keys import PRESCAN_KEY_FRAGMENTS, FileHashCache, file_sha256, selection_key
 from .timestamps import utc_now_iso
 
 # the rows of an analysis result: those whose key does not carry the mark of a pre-scan row
@@ -42,6 +42,7 @@ class FileAnalysisCache:
         include_dirs: list[str] | None = None,
         package_registry_fingerprint: str | None = None,
         defines: list[str] | None = None,
+        hash_cache: FileHashCache | None = None,
     ) -> dict[str, Any] | None:
         key = selection_key(rule_selection, include_dirs, package_registry_fingerprint, defines=defines)
         try:
@@ -66,7 +67,12 @@ class FileAnalysisCache:
                 deps = json.loads(str(header_deps_raw))
                 for dep in deps:
                     dep_path = Path(dep["path"])
-                    if not dep_path.is_file() or file_sha256(dep_path) != dep.get("hash"):
+                    current_hash = (
+                        hash_cache.sha256_if_file(dep_path)
+                        if hash_cache is not None
+                        else (file_sha256(dep_path) if dep_path.is_file() else None)
+                    )
+                    if current_hash is None or current_hash != dep.get("hash"):
                         return None
             except (ValueError, TypeError, KeyError, OSError):
                 return None

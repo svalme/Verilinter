@@ -5,7 +5,7 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import Any, Sequence
-from .analysis_store import file_sha256
+from .analysis_store import FileHashCache, file_sha256
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file, tree_has_package_declaration
 from .parser.syntax import instantiated_module_names, module_ports_in_file
 from .rules.register_rules import *
@@ -49,6 +49,7 @@ def scan_packages(
     defines: Sequence[str] | None = None,
     store: Any = None,
     use_cache: bool = True,
+    hash_cache: FileHashCache | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """First pass over the corpus: find every `package ... endpackage`
     declaration and what it exports, before any per-file lint worker runs.
@@ -65,19 +66,24 @@ def scan_packages(
     unchanged file is not parsed or walked again. A file that names no package, or does not parse, is kept as an
     empty result.
     """
+    hash_file = hash_cache.sha256 if hash_cache is not None else file_sha256
     registry: dict[str, list[dict[str, Any]]] = {}
     for path in paths:
         if not _file_may_declare_package(path):
             continue
         key = {
             "file_path": str(path),
-            "file_hash": file_sha256(path) if store is not None else "",
+            "file_hash": hash_file(path) if store is not None else "",
             "rule_selection": None,
             "include_dirs": include_dirs,
             "package_registry_fingerprint": PACKAGE_SCAN_FINGERPRINT,
             "defines": list(defines) if defines is not None else None,
         }
-        payload = store.load_cached_worker_result(**key) if store is not None and use_cache else None
+        payload = (
+            store.load_cached_worker_result(hash_cache=hash_cache, **key)
+            if store is not None and use_cache
+            else None
+        )
         if payload is not None and isinstance(payload.get("packages"), dict):
             for name, entries in payload["packages"].items():
                 registry.setdefault(name, []).extend(entries)
@@ -99,7 +105,7 @@ def scan_packages(
             try:
                 store.store_cached_worker_result(
                     worker_result={"packages": file_registry},
-                    header_dependencies=extract_header_dependencies(tree),
+                    header_dependencies=extract_header_dependencies(tree, hash_file=hash_file),
                     **key,
                 )
             except sqlite3.Error as exc:
@@ -134,24 +140,30 @@ def scan_module_ports(
     defines: Sequence[str] | None = None,
     store: Any = None,
     use_cache: bool = True,
+    hash_cache: FileHashCache | None = None,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[str]]]:
     """First pass over the corpus: record the ports of every module and the modules each file instantiates,
     from the syntax alone, so a file's own walk knows the port directions of the modules it instantiates
     (see `apply_instance_port_effects`). A file's result is kept in the analysis store under its hash, so an
     unchanged file is not parsed again. Returns the port registry and the instantiated modules per file."""
+    hash_file = hash_cache.sha256 if hash_cache is not None else file_sha256
     registry: dict[str, list[dict[str, Any]]] = {}
     children_by_path: dict[str, list[str]] = {}
     _parse_file = get_override("parse_file", parse_file)
     for path in paths:
         key = {
             "file_path": str(path),
-            "file_hash": file_sha256(path) if store is not None else "",
+            "file_hash": hash_file(path) if store is not None else "",
             "rule_selection": None,
             "include_dirs": include_dirs,
             "package_registry_fingerprint": MODULE_PORT_SCAN_FINGERPRINT,
             "defines": list(defines) if defines is not None else None,
         }
-        payload = store.load_cached_worker_result(**key) if store is not None and use_cache else None
+        payload = (
+            store.load_cached_worker_result(hash_cache=hash_cache, **key)
+            if store is not None and use_cache
+            else None
+        )
         if payload is not None and isinstance(payload.get("module_ports"), dict):
             ports_by_module = {
                 name: [(port, direction) for port, direction in ports]
@@ -171,7 +183,7 @@ def scan_module_ports(
                             "module_ports": {n: [list(p) for p in ps] for n, ps in ports_by_module.items()},
                             "instantiated": children,
                         },
-                        header_dependencies=extract_header_dependencies(tree),
+                        header_dependencies=extract_header_dependencies(tree, hash_file=hash_file),
                         **key,
                     )
                 except sqlite3.Error as exc:
