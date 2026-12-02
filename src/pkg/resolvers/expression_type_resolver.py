@@ -30,11 +30,25 @@ from ..parser.syntax import (
     literal_width_and_signed,
     natural_expression_width_and_signed,
 )
+from ..parser._syntax_queries.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..parser.traversal.iterative_recursion import iterative
 from ..parser.elaboration.type_origin import TypeOrigin
 from ..semantic.expr_type import ExprType, WidthDetermination
 from ..semantic.scope import width_record_of
 from .width_source_resolver import Estimator, ResolvedWidth, WidthSourceResolver, WidthSource
+
+_EXPR_TYPE_CACHE_TAG = "expression_type"
+
+
+@dataclass(frozen=True)
+class FixedEstimate:
+    """Hashable constant estimator `(width, signed)` so repeated callers share cached `type_of` results."""
+
+    width: int | None
+    signed: bool | None
+
+    def __call__(self, _scope: object, _expr: object, _tree: object) -> tuple[int | None, bool | None]:
+        return self.width, self.signed
 
 
 @dataclass(frozen=True)
@@ -59,8 +73,9 @@ class TypedExpression:
 
 
 class ExpressionTypeResolver:
-    def __init__(self, record: object | None) -> None:
+    def __init__(self, record: object | None, cache: object | None = None) -> None:
         self._record = record
+        self._cache = extract_module_cache(cache) if cache is not None else None
 
     @property
     def has_record(self) -> bool:
@@ -74,17 +89,54 @@ class ExpressionTypeResolver:
         estimator: Estimator = natural_expression_width_and_signed,
         operand_of_operator: bool = False,
     ) -> TypedExpression:
-        return self._typed(scope, expr, tree, estimator, operand_of_operator)
+        bucket: list[tuple[object, object, object, Estimator, bool, TypedExpression]] | None = None
+        if self._cache is not None:
+            cached = node_cache_get(self._cache, _EXPR_TYPE_CACHE_TAG, expr)
+            if cached is MISSING:
+                bucket = []
+                node_cache_put(self._cache, _EXPR_TYPE_CACHE_TAG, expr, bucket)
+            else:
+                bucket = cached  # type: ignore[assignment]
+                for rec, sc, tr, est, op, value in bucket:
+                    if rec is self._record and sc is scope and tr is tree and est == estimator and op == operand_of_operator:
+                        return value
+        result = self._typed(scope, expr, tree, estimator, operand_of_operator)
+        if bucket is not None:
+            bucket.append((self._record, scope, tree, estimator, operand_of_operator, result))
+        return result
 
     @iterative(node_arg="expr", default=lambda expr: TypedExpression(ExprType(None, None, _determination(expr)), WidthSource.UNKNOWN, None))
     def _typed(self, scope: object, expr: object, tree: object, estimator: Estimator, operand_of_operator: bool):
-        resolved = WidthSourceResolver(self._record, estimator).resolve(scope, expr, tree)
+        self_det = has_self_determined_type(expr)
+        own_sign = self_det if operand_of_operator else has_operand_determined_sign(expr)
+        need_estimator = not (self_det and own_sign)
+        resolved = WidthSourceResolver(self._record, estimator).resolve(
+            scope, expr, tree, need_estimator=need_estimator
+        )
+        skipped_estimator = not need_estimator and resolved.source in (
+            WidthSource.ELABORATED,
+            WidthSource.INSTANCES_DISAGREE,
+        )
+        if skipped_estimator and (
+            resolved.source is not WidthSource.ELABORATED
+            or not resolved.elaborated_widths
+            or resolved.signed is None
+        ):
+            est_width, est_signed = estimator(scope, expr, tree)
+            resolved = ResolvedWidth(
+                resolved.source,
+                resolved.width,
+                resolved.signed,
+                resolved.elaborated_widths,
+                est_width,
+                est_signed,
+                resolved.origin,
+            )
         width = resolved.estimator_width
         source = WidthSource.ESTIMATOR_DEFAULTS if width is not None else WidthSource.UNKNOWN
-        if resolved.source is WidthSource.ELABORATED and has_self_determined_type(expr):
+        if resolved.source is WidthSource.ELABORATED and self_det:
             width, source = resolved.width, WidthSource.ELABORATED
         signed = resolved.estimator_signed
-        own_sign = has_self_determined_type(expr) if operand_of_operator else has_operand_determined_sign(expr)
         if resolved.source is not WidthSource.UNKNOWN and resolved.elaborated_widths and own_sign:
             signed = resolved.signed if resolved.signed is not None else signed
         bound = None
@@ -127,7 +179,7 @@ class ExpressionTypeResolver:
 
         def leaf(leaf_scope: object, leaf_expr: object, leaf_tree: object, estimated: tuple[int | None, bool | None]):
             typed = self.type_of(
-                leaf_scope, leaf_expr, leaf_tree, lambda _scope, _expr, _tree: estimated, operand_of_operator=True
+                leaf_scope, leaf_expr, leaf_tree, FixedEstimate(*estimated), operand_of_operator=True
             )
             if is_constant_symbol_operand(leaf_scope, leaf_expr):
                 return self._constant_width(leaf_scope, leaf_expr, typed)
@@ -163,6 +215,6 @@ def _determination(expr: object) -> WidthDetermination:
     return WidthDetermination.SELF if has_self_determined_type(expr) else WidthDetermination.CONTEXT
 
 
-def expression_type_resolver_of(scope: object) -> ExpressionTypeResolver:
+def expression_type_resolver_of(scope: object, cache: object | None = None) -> ExpressionTypeResolver:
     """The type resolver of the file `scope` belongs to: slang's widths when the file has a record, else the estimator."""
-    return ExpressionTypeResolver(width_record_of(scope))
+    return ExpressionTypeResolver(width_record_of(scope), cache=cache)

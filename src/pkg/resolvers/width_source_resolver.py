@@ -41,8 +41,7 @@ class WidthSourceResolver:
         self._record = record
         self._estimator = estimator
 
-    def resolve(self, scope: object, expr: object, tree: object) -> ResolvedWidth:
-        estimator_width, estimator_signed = self._estimator(scope, expr, tree)
+    def resolve(self, scope: object, expr: object, tree: object, *, need_estimator: bool = True) -> ResolvedWidth:
         found = None
         # slang has no node for the parentheses, so the record is asked about the expression inside them
         inner = unwrap_parentheses(expr)
@@ -52,8 +51,10 @@ class WidthSourceResolver:
         if found is not None and found.origin is TypeOrigin.FROM_VALUE:
             found = None
         if found is None:
+            estimator_width, estimator_signed = self._estimator(scope, expr, tree)
             source = WidthSource.ESTIMATOR_DEFAULTS if estimator_width is not None else WidthSource.UNKNOWN
             return ResolvedWidth(source, estimator_width, estimator_signed, frozenset(), estimator_width, estimator_signed)
+        estimator_width, estimator_signed = self._estimator(scope, expr, tree) if need_estimator else (None, None)
         if found.width is None:
             return ResolvedWidth(WidthSource.INSTANCES_DISAGREE, None, found.is_signed, found.widths, estimator_width, estimator_signed, found.origin)
         return ResolvedWidth(WidthSource.ELABORATED, found.width, found.is_signed, found.widths, estimator_width, estimator_signed, found.origin)

@@ -137,11 +137,13 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     compound = lhs_symbol is None
     if compound:
         lhs_symbol, right = compound_assignment_target_and_rhs(ctx, vnode)
-    lhs_width = target_width(lhs_symbol, ctx.scope(), vnode.tree) if lhs_symbol is not None else None
+    lhs_width = target_width(lhs_symbol, ctx.scope(), vnode.tree, cache=ctx) if lhs_symbol is not None else None
     if lhs_symbol is None or right is None or lhs_width is None:
         return _store(None)
 
-    typed = expression_type_resolver_of(ctx.scope()).type_of(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
+    typed = expression_type_resolver_of(ctx.scope(), cache=ctx).type_of(
+        ctx.scope(), right, vnode.tree, simple_expression_width_and_signed
+    )
     rhs_width, rhs_signed = typed.width_and_signed
     if not isinstance(rhs_width, int):
         # no width, but a known floor (a conditional with a widthless literal arm) still loses the bits past the target
@@ -178,7 +180,9 @@ def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] 
     if has_explicit_signedness_cast(right) or is_sign_neutral_expression(right):
         return None
 
-    rhs_signed = expression_type_resolver_of(ctx.scope()).width_and_signed(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)[1]
+    rhs_signed = expression_type_resolver_of(ctx.scope(), cache=ctx).width_and_signed(
+        ctx.scope(), right, vnode.tree, simple_expression_width_and_signed
+    )[1]
     if rhs_signed is None:
         return None
 

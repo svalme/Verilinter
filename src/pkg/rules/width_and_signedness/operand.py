@@ -18,9 +18,12 @@ from ...parser.syntax import (
     natural_expression_width_and_signed,
     unwrap_parentheses,
 )
+from ...parser._syntax_queries.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...parser.elaboration.type_origin import TypeOrigin
-from ...resolvers.expression_type_resolver import expression_type_resolver_of
+from ...resolvers.expression_type_resolver import FixedEstimate, TypedExpression, expression_type_resolver_of
 from ..name_lookup import named_symbol
+
+_OPERAND_CACHE_TAG = "classified_operand"
 
 
 class OperandKind(StrEnum):
@@ -45,31 +48,39 @@ class Operand:
         value: int | None,
         use_file_widths: bool = False,
         symbol: object = None,
+        cache: object | None = None,
     ) -> None:
         self._symbol = symbol
         self._use_file_widths = use_file_widths
         self._scope = scope
         self._expr = expr
         self._tree = tree
+        self._cache = cache
         self.kind = kind
         self.value = value  # set for LITERAL
 
     @cached_property
+    def _typed(self) -> TypedExpression | None:
+        if not self._use_file_widths:
+            return None
+        # an operand of a comparison: an operator expression among them is typed with its sibling's type
+        return expression_type_resolver_of(self._scope, cache=self._cache).type_of(
+            self._scope, self._expr, self._tree, operand_of_operator=True
+        )
+
+    @cached_property
     def _natural(self) -> tuple[int | None, bool | None]:
-        if self._use_file_widths:
-            # an operand of a comparison: an operator expression among them is typed with its sibling's type
-            return expression_type_resolver_of(self._scope).width_and_signed(
-                self._scope, self._expr, self._tree, operand_of_operator=True
-            )
+        typed = self._typed
+        if typed is not None:
+            return typed.width_and_signed
         return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
 
     @cached_property
     def origin(self) -> TypeOrigin | None:
         """How the type of a named constant came about (written, supplied by the language, taken from its value), or
         None when the operand is not a constant or the file has no width record."""
-        if not self._use_file_widths:
-            return None
-        return expression_type_resolver_of(self._scope).type_of(self._scope, self._expr, self._tree).origin
+        typed = self._typed
+        return typed.origin if typed is not None else None
 
     @property
     def is_checkable_constant(self) -> bool:
@@ -112,21 +123,46 @@ class Operand:
         return self.kind is OperandKind.WIDTH_BOUNDED
 
 
-def classify_operand(scope: object, expr: object, tree: object = None, use_file_widths: bool = False) -> Operand:
+def classify_operand(
+    scope: object,
+    expr: object,
+    tree: object = None,
+    use_file_widths: bool = False,
+    cache: object | None = None,
+) -> Operand:
     """`use_file_widths` makes the operand's width the one slang computed for the file where the file has a
     record and the expression is self-determined; a rule opts in once its findings were read against it."""
+    module_cache = extract_module_cache(cache) if cache is not None else None
+    bucket: list[tuple[object, object, bool, Operand]] | None = None
+    if module_cache is not None:
+        cached = node_cache_get(module_cache, _OPERAND_CACHE_TAG, expr)
+        if cached is MISSING:
+            bucket = []
+            node_cache_put(module_cache, _OPERAND_CACHE_TAG, expr, bucket)
+        else:
+            bucket = cached  # type: ignore[assignment]
+            for sc, tr, ufw, found in bucket:
+                if sc is scope and tr is tree and ufw == use_file_widths:
+                    return found
+
     inner = unwrap_parentheses(expr)
     value = constant_integer_value(inner)
     if value is not None:
-        return Operand(scope, expr, tree, OperandKind.LITERAL, value, use_file_widths)
+        operand = Operand(scope, expr, tree, OperandKind.LITERAL, value, use_file_widths, cache=module_cache)
+    else:
+        name = identifier_name(inner)
+        symbol = named_symbol(scope, name)
+        if symbol is not None and symbol.is_compile_time_constant:
+            operand = Operand(
+                scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths, symbol, cache=module_cache
+            )
+        else:
+            kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
+            operand = Operand(scope, expr, tree, kind, None, use_file_widths, cache=module_cache)
 
-    name = identifier_name(inner)
-    symbol = named_symbol(scope, name)
-    if symbol is not None and symbol.is_compile_time_constant:
-        return Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths, symbol)
-
-    kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
-    return Operand(scope, expr, tree, kind, None, use_file_widths)
+    if bucket is not None:
+        bucket.append((scope, tree, use_file_widths, operand))
+    return operand
 
 
 def packed_dimension_bounds(symbol: object, position: int, scope: object) -> tuple[int, int, int] | None:
@@ -154,14 +190,14 @@ def selectors_into_element_bits(symbol: object, selectors: Sequence[object]) -> 
     return selectors[len(getattr(symbol, "unpacked_dimensions", ())):]
 
 
-def target_width(target: object, scope: object, tree: object) -> int | None:
+def target_width(target: object, scope: object, tree: object, cache: object | None = None) -> int | None:
     """The width of the written reference of an assignment: the resolver's width for it (slang knows the element of a
     typedef'd array, which the symbol's own declaration does not), else the width the target's symbol gives."""
     declared = getattr(target, "bit_width", None)
     reference = getattr(target, "reference", None)
     if reference is None or getattr(target, "is_concatenated", False):
         return declared if isinstance(declared, int) else None
-    width, _signed = expression_type_resolver_of(scope).width_and_signed(
-        scope, reference, tree, lambda _scope, _expr, _tree: (declared, None)
+    width, _signed = expression_type_resolver_of(scope, cache=cache).width_and_signed(
+        scope, reference, tree, FixedEstimate(declared, None)
     )
     return width if isinstance(width, int) else None

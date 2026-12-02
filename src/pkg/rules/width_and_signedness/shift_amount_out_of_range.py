@@ -33,7 +33,7 @@ def _shift_amount_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
     if amount is None:
         return False
 
-    left_width, _ = expression_type_resolver_of(ctx.scope()).width_and_signed(
+    left_width, _ = expression_type_resolver_of(ctx.scope(), cache=ctx).width_and_signed(
         ctx.scope(), left, vnode.tree, simple_expression_width_and_signed
     )
     if not isinstance(left_width, int):

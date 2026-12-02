@@ -28,7 +28,7 @@ def _pragma_claim_fails(vnode: BaseVNode, ctx: "Context") -> bool:
         return True
     if "full_case" not in pragmas:
         return False
-    width, _ = expression_type_resolver_of(ctx.scope()).width_and_signed(
+    width, _ = expression_type_resolver_of(ctx.scope(), cache=ctx).width_and_signed(
         ctx.scope(), case_selector_expression(raw), vnode.tree, simple_expression_width_and_signed
     )
     return case_is_provably_not_full(raw, width)

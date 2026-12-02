@@ -22,8 +22,8 @@ def _comparison_signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
     if left is None or right is None or op not in _RELATIONAL | _EQUALITY:
         return False
     scope = ctx.scope() if callable(getattr(ctx, "scope", None)) else None
-    operand_l = classify_operand(scope, left, vnode.tree, use_file_widths=True)
-    operand_r = classify_operand(scope, right, vnode.tree, use_file_widths=True)
+    operand_l = classify_operand(scope, left, vnode.tree, use_file_widths=True, cache=ctx)
+    operand_r = classify_operand(scope, right, vnode.tree, use_file_widths=True, cache=ctx)
     # A signed literal that is not negative (`5`, `4'sd1`) has the same value read as signed or unsigned. A based literal
     # without `s` (`4'd5`) is unsigned and makes the comparison unsigned, so it is compared by its sign.
     if any(o.is_literal and o.value >= 0 and o.signed is not False for o in (operand_l, operand_r)):

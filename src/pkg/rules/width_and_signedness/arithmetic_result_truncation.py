@@ -20,7 +20,7 @@ def _natural_result_width(vnode: BaseVNode, ctx: "Context", rhs: object) -> int 
     """Recover nested arithmetic capacity, conservatively skipping unknowns. An operand that is a numeric literal with
     no width of its own leaves the capacity unknown, but the other operands' capacity is a floor for it: a result
     already wider than the target loses bits whatever the literal is."""
-    resolver = expression_type_resolver_of(ctx.scope())
+    resolver = expression_type_resolver_of(ctx.scope(), cache=ctx)
     width, _signed = resolver.natural_width_and_signed(ctx.scope(), rhs, vnode.tree)
     if width is None:
         width, _signed = resolver.natural_width_and_signed(ctx.scope(), rhs, vnode.tree, floor=True)
@@ -31,12 +31,14 @@ def _arithmetic_result_truncation(vnode: BaseVNode, ctx: "Context") -> bool:
     symbol, right = assignment_target_and_rhs(ctx, vnode)
     if symbol is None or right is None:
         return False
-    target = target_width(symbol, ctx.scope(), vnode.tree)
+    target = target_width(symbol, ctx.scope(), vnode.tree, cache=ctx)
     if target is None:
         return False
     # Ordinary value transfers belong to ASSIGNMENT_TRUNCATION. Keep direct
     # arithmetic here; for typed wrappers require additional product capacity.
-    typed = expression_type_resolver_of(ctx.scope()).type_of(ctx.scope(), right, vnode.tree, simple_expression_width_and_signed)
+    typed = expression_type_resolver_of(ctx.scope(), cache=ctx).type_of(
+        ctx.scope(), right, vnode.tree, simple_expression_width_and_signed
+    )
     # the width of the value transferred, or the floor of it (a conditional with an unsized literal arm)
     operand_width = typed.width if typed.type.is_width_known else typed.type.lower_bound
     result_width = _natural_result_width(vnode, ctx, right)
