@@ -2,7 +2,13 @@
 if/loop/case-generate branches, and label redefinition between generate constructs."""
 
 from ...traversal.visited_once import VisitedOnce
+from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..node_chain import chain_value
 from ...syntax_kinds import GENERATE_BLOCK_KIND, GENVAR_KEYWORD_KIND
+
+_INACTIVE_TAG = "inactive_generate_branch"
+_INACTIVE_SCOPE_TAG = "inactive_generate_branch_scope"
+_INACTIVE_SCOPE_COUNT = "inactive_generate_branch_scope_count"
 
 
 def is_generate_block_node(raw: object) -> bool:
@@ -144,31 +150,46 @@ def taken_case_item(case_raw: object, scope: object) -> object | None:
     return default_item
 
 
-def in_inactive_generate_branch(raw: object, scope: object) -> bool:
-    """True when `raw` sits in an `if` or `case` generate branch that the default parameter values switch
-    off. Widths, indices and drivers inside such a branch are computed from values the branch is not
-    elaborated with, so a finding there describes code that does not exist for the default configuration.
-    A condition that cannot be evaluated leaves the branch active."""
+def _switched_off(parent: object, child: object, scope: object) -> bool:
+    """True when the default parameter values switch off the branch of the `if` or `case` generate `parent` that
+    holds `child`. A condition that cannot be evaluated leaves the branch on."""
     from ..expressions.constant_evaluation import evaluate_constant_expression
     from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
-    child = raw
-    seen = VisitedOnce()
-    while seen.first_time(child):
-        parent = getattr(child, "parent", None)
-        if parent is None:
+    if is_if_generate_node(parent):
+        condition = evaluate_constant_expression(getattr(parent, "condition", None), scope=scope)
+        if condition is None:
             return False
-        if is_if_generate_node(parent):
-            condition = evaluate_constant_expression(getattr(parent, "condition", None), scope=scope)
-            if condition is not None:
-                else_clause = getattr(parent, "elseClause", None)
-                in_then = child is getattr(parent, "block", None)
-                in_else = else_clause is not None and child is else_clause
-                if (in_then and condition == 0) or (in_else and condition != 0):
-                    return True
-        elif is_case_generate_node(parent) and any(child is item for item in getattr(parent, "items", None) or ()):
-            taken = taken_case_item(parent, scope)
-            if taken is not None and taken is not child:
-                return True
-        child = parent
+        else_clause = getattr(parent, "elseClause", None)
+        in_then = child is getattr(parent, "block", None)
+        in_else = else_clause is not None and child is else_clause
+        return (in_then and condition == 0) or (in_else and condition != 0)
+    if is_case_generate_node(parent) and any(child is item for item in getattr(parent, "items", None) or ()):
+        taken = taken_case_item(parent, scope)
+        return taken is not None and taken is not child
     return False
+
+
+def in_inactive_generate_branch(raw: object, scope: object, cache: object | None = None) -> bool:
+    """True when `raw` sits in an `if` or `case` generate branch that the default parameter values switch
+    off. Widths, indices and drivers inside such a branch are computed from values the branch is not
+    elaborated with, so a finding there describes code that does not exist for the default configuration.
+    A condition that cannot be evaluated leaves the branch active.
+
+    The answer for a node is the answer for the node above it, or a branch of the construct above it that is switched
+    off, so with a `cache` (the module cache, or a context that holds one) each node on the way up keeps its answer
+    for this `scope` and each condition is evaluated once for it, whatever the number of nodes below it."""
+    tag = _INACTIVE_TAG
+    cache = extract_module_cache(cache) if cache is not None else None
+    if cache is not None:
+        # the answer depends on the scope the conditions are evaluated in: each scope gets its own number in the cache
+        number = node_cache_get(cache, _INACTIVE_SCOPE_TAG, scope)
+        if number is MISSING:
+            number = cache[_INACTIVE_SCOPE_COUNT] = int(cache.get(_INACTIVE_SCOPE_COUNT, 0)) + 1  # type: ignore[call-overload]
+            node_cache_put(cache, _INACTIVE_SCOPE_TAG, scope, number)
+        tag = f"{_INACTIVE_TAG}:{number}"
+
+    def step(child: object, above: object, inactive: bool) -> bool:
+        return inactive or _switched_off(above, child, scope)
+
+    return chain_value(raw, cache, tag, lambda _last: False, step)

@@ -379,7 +379,7 @@ Complex AST handlers decompose disparate concerns into injectable strategy subco
 - **`ProceduralBlockFrame`**: Captures enclosing procedural block AST, precomputed sensitivity violations (`missing_sensitivity`), mixed-assignment triggers (`mix_trigger`), non-blocking write triggers, combinational classification (`is_comb`), and block-level asynchronous reset names (`async_reset_names`).
 - **`CaseStatementFrame`**: Captures enclosing case statement AST and precomputed FSM transition models (`fsm_model`).
 - **`iter_ancestors(include_self=True)`**: Traverses parent pointers directly from innermost to outermost, eliminating $O(D)$ list allocations and reversals while enforcing cycle immunity and `< 256` depth bounds.
-- **`nearest(key, predicate)`, `collect(key, value_of)`, `collect_above(key, value_of)` and `fold(key, step, initial, include_self)`**: Ancestor questions answered once per context. A context keeps its answer for each `key`, so an identifier under a long chain of `if`/`else if` branches reads the answer of the context above it and does not walk to the root; the `enclosing_*` queries, the access-mode lookup and the nesting depth of a statement use them (`fold` builds a value from the root down, a depth for example, each context taking one step from the value above it). A `key` names the question and the predicate or value function depends on the vnode alone. The same walks stop on a cycle of contexts. A fact about a syntax node that is its own step up in front of the same fact about the node above it (the branch signature, the place in an else-if chain, the generate constructs above a node, the call a node is an argument of) is kept per node by `chain_value` (`parser/_syntax_queries/node_chain.py`), one helper for all four. The nearest argument and the nearest invocation above a node are found once by `call_context` (`parser/_syntax_queries/call_context.py`), for the user-subroutine formal direction, the system-task output argument and the type-query argument, which take the module cache or a context as their cache argument.
+- **`nearest(key, predicate)`, `collect(key, value_of)`, `collect_above(key, value_of)` and `fold(key, step, initial, include_self)`**: Ancestor questions answered once per context. A context keeps its answer for each `key`, so an identifier under a long chain of `if`/`else if` branches reads the answer of the context above it and does not walk to the root; the `enclosing_*` queries, the access-mode lookup and the nesting depth of a statement use them (`fold` builds a value from the root down, a depth for example, each context taking one step from the value above it). A `key` names the question and the predicate or value function depends on the vnode alone. The same walks stop on a cycle of contexts. A fact about a syntax node that is its own step up in front of the same fact about the node above it (the branch signature, the place in an else-if chain, the generate constructs above a node, the call a node is an argument of, whether a generate branch above it is switched off, kept for each scope the conditions are evaluated in) is kept per node by `chain_value` (`parser/_syntax_queries/node_chain.py`), one helper for all five. The nearest argument and the nearest invocation above a node are found once by `call_context` (`parser/_syntax_queries/call_context.py`), for the user-subroutine formal direction, the system-task output argument and the type-query argument, which take the module cache or a context as their cache argument.
 
 ### D. Resolvers: One Lookup Class per Area
 
@@ -402,6 +402,42 @@ A resolver answers "which declaration does this name mean?". A classifier answer
 - **Evidence travels with the value.** The reset signals or the clock name come with the classification, so the rule that reports names what the report rests on.
 - **Counting is not classifying.** A query that counts something (`edge_count_class` counts edge-qualified signals and returns `"sync"`, `"async"` or `None`) is named for what it counts and is not used to decide a property the code has to state. Only functions that return a `Classification` are named `classify_*`.
 - **Pinned by a meta test and a breadth pair.** `tests/meta/test_classifier_boundary.py` lists which files may call each classifier and fails when a rule reads a bare count itself. Each classifier has breadth pairs that differ only in whether the property is stated.
+
+### F. Reusing Traversals, Passes, and Derived Facts (and When to Separate)
+
+Verilinter separates **discovering structure** (climbing parents, walking a subtree, scanning a container, resolving a scope, running a pipeline pass) from **deciding policy** (whether a construct violates a rule or plays a particular semantic role).
+
+#### 1. Reuse the traversal; keep decisions on top of it
+Before writing a new climb, scan, lookup, or pass, check whether the underlying walk or fact already exists and reuse the mechanism that matches the shape of the work:
+
+| Traversal or computation shape | Preferred shared mechanism | Avoid |
+|---|---|---|
+| Upward climb during the AST walk (`Context` available) | `Context.nearest`, `collect`, `collect_above`, `fold`, or an existing frame (`ModuleFrame`, `ProceduralBlockFrame`, `CaseStatementFrame`) | Writing a raw `.parent` loop or `ctx.iter_ancestors()` per identifier or statement use |
+| Upward climb over raw syntax nodes (pure syntax fact) | `chain_value` (`parser/_syntax_queries/node_chain.py`) backed by the module/file cache (e.g. `call_context`, `branch_exclusivity_signature`, `_generate_chain`, `_chain_info`) | Independent `while` loops that climb to the root for each sibling query |
+| Downward subtree or container scan (`preorder`, module/block/table iteration) | Build a per-container index once (e.g. `SubtreeAssignmentTargets`, port/instantiation maps) and pass it to callers | `for item in container: scan(container)` rescans or rebuilding the same subtree index per rule |
+| Scope and name resolution | `Scope.lookup_hierarchical` / the area's resolver (`SymbolResolver`, `HierarchicalNameResolver`, `symbol_resolution.py`) | Hand-rolled `scope.parent` / `scope.imports` loops or per-rule duck-typed lookup wrappers |
+| Multi-rule construct facts and properties | Records (`AssignmentRecord`, `InstanceRecord`, `ConnectionRecord`), classifiers (`classify_*`), or cached resolvers (`ExpressionTypeResolver`) | Re-extracting LHS/RHS, dimensions, reset/clock style, or types in each rule |
+| Pipeline and elaboration passes | Attach a recorder to an existing pass with one shared visited set; gate costly passes on rule declarations | A second walk over the same trees or hierarchy with a fresh `seen` set |
+| Repeated text parsing or buffer encoding | Bounded in-process memo keyed on the immutable input text/buffer | Calling `parse_text` or re-encoding whole source buffers inside per-node loops |
+
+#### 2. Keep caching sound and wired through
+- **Thread the cache through callers:** A memoized helper loses its benefit if a caller omits `cache`/`ctx` (for example on a report path or inside a `package` scope with no module cache).
+- **Key on every input the answer depends on:** Pure syntax facts may be cached per syntax node; scope-, parameter-, or genvar-binding-dependent answers must include their scope/binding in the key or stay separate from node-only memos.
+- **Avoid hidden quadratic work inside a cached step:** Caching a per-node step still scales quadratically if each step linearly scans a sibling list (`enumerate(items)` per `case` branch), copies an `O(depth)` tuple on every link, or re-evaluates all `n` enclosing conditions per candidate.
+
+#### 3. When to keep things separate
+Sharing is for **common discovery and identical facts**, not for collapsing distinct concepts into one tangled helper:
+
+- **Distinct semantics or stop boundaries:** Two walks that inspect similar syntax kinds with different stop rules or meanings must remain separate decisions—even if they share a low-level structural descriptor underneath. Examples: structural branch exclusivity vs. parameter-evaluated branch activity; a direct-parent loop-header check vs. any enclosing loop header; searching only the enclosing module vs. searching module and package scopes.
+- **Pure syntax vs. semantic interpretation:** Keep syntax-only discovery decoupled from scope resolution, constant evaluation, or rule policy so syntax facts stay reusable, testable in isolation, and safe to memoize per node.
+- **Single-consumer or fixed-step checks:** Do not introduce a shared record, cache, or new traversal abstraction for a fact used by only one rule or for a bounded, constant-step parent check where indirection adds complexity without preventing duplication or growth.
+- **Pipeline stage and cache-key boundaries:** Do not merge work across stages if doing so breaks worker independence, forces a whole-set dependency into per-file cache keys, or makes an optional pass run when no enabled rule needs it.
+- **Rule ownership:** Rules consume shared records, resolvers, classifiers, and queries, but each rule retains its own policy decision and diagnostic wording.
+
+#### 4. Verification practice
+- **Equivalence:** Test that a memoized or shared query returns the exact same answer as an uncached traversal across a matrix of constructs (including nested, malformed, and boundary cases).
+- **Growth and counts:** Pin linear scaling with shape tests (depth/size doubling checks) and update pipeline call-count tests when pass counts change.
+- **Boundaries:** Keep the boundary meta tests (`test_ancestor_walk_boundary.py`, `test_name_lookup_boundary.py`, `test_classifier_boundary.py`, `test_recursion_source_boundary.py`) synchronized whenever a walk, lookup, or classifier site is added or consolidated.
 
 
 ---
