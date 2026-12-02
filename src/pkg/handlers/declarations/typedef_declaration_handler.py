@@ -18,7 +18,7 @@ from ..syntax_node_handler import SyntaxNodeHandler
 class TypedefDeclarationHandler(SyntaxNodeHandler):
     """Registers declared typedef names as symbols with kind='typedef' in the current scope.
 
-    Prevents typedef identifiers (e.g. `pmp_cfg_t'(1'b0)` or `my_byte_t'(1'b0)`) from
+    Prevents typedef identifiers (e.g. `cfg_t'(1'b0)` or `my_byte_t'(1'b0)`) from
     being misclassified as implicit nets when used as cast expression prefixes or type
     references, while preserving the distinction between declared types, parameter widths,
     and undeclared identifiers.

@@ -63,17 +63,17 @@ def test_typedef_cast_prefix_does_not_flag_implicit_net():
     result.expect_no_code("NO_IMPLICIT_NET")
 
 
-def test_imported_package_typedef_cast_prefix_does_not_flag_implicit_net():
-    """A cast to a typedef imported from a package (`pmp_cfg_t'(1'b0)` from `ibex_pkg`)."""
+def test_wildcard_imported_struct_typedef_cast_prefix_does_not_flag_implicit_net():
+    """A cast to a struct typedef that a wildcard import brings in from a package (`cfg_t'(1'b0)`)."""
     result = run_inline_lint_case({
         "top.sv": """
-        package ibex_pkg;
-          typedef struct packed { logic a; logic b; } pmp_cfg_t;
+        package cfg_pkg;
+          typedef struct packed { logic a; logic b; } cfg_t;
         endpackage
 
         module top(output logic [1:0] y_o);
-          import ibex_pkg::*;
-          assign y_o = pmp_cfg_t'(1'b0);
+          import cfg_pkg::*;
+          assign y_o = cfg_t'(1'b0);
         endmodule
         """
     })
