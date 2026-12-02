@@ -151,23 +151,31 @@ class ElaboratedWidths:
         paths: Iterable[str | Path],
         include_dirs: list[str] | None = None,
         defines: list[str] | None = None,
+        with_expressions: bool = True,
     ) -> "ElaboratedWidths":
-        """Parse `paths` under one source manager, elaborate them together and record every expression."""
+        """Parse `paths` under one source manager, elaborate them together and record every expression (and, with
+        `with_expressions=False`, only the port connections: the whole-set record the analysis stores answers nothing else)."""
         source_manager = sl.SourceManager()
         for directory in include_dirs or []:
             if Path(directory).is_dir():
                 source_manager.addUserDirectories(directory)
         bag = _options_bag(defines)
         trees = [sl.SyntaxTree.fromFile(str(path), source_manager, options=bag) for path in paths]
-        return cls.build_from_trees(trees, bag)
+        return cls.build_from_trees(trees, bag, with_expressions=with_expressions)
 
     @classmethod
     def build_from_trees(
-        cls, trees: list, bag: "sl.Bag", with_connections: bool = True, only_path: str | Path | None = None
+        cls,
+        trees: list,
+        bag: "sl.Bag",
+        with_connections: bool = True,
+        only_path: str | Path | None = None,
+        with_expressions: bool = True,
     ) -> "ElaboratedWidths":
         """Elaborate trees that share one source manager and record every expression. A tree may be added to
         several compilations, so a package parsed once serves every file compiled against it. With `only_path`
-        only the expressions of that file are recorded."""
+        only the expressions of that file are recorded. Without `with_expressions` no expression is recorded and the
+        walk does not enter one: an instance lies in a scope, never inside an expression or a statement."""
         record = cls()
         record._only_path = _normal_path(only_path) if only_path is not None else None
         compilation = sl.Compilation(bag)
@@ -178,10 +186,12 @@ class ElaboratedWidths:
         manager = compilation.sourceManager
         root = compilation.getRoot()
         flow = ParameterFlow.from_compilation(compilation, root)
-        record._walk(root, manager, flow, with_connections)
+        record._walk(root, manager, flow, with_connections, with_expressions)
         return record
 
-    def _walk(self, root: object, manager: sl.SourceManager, flow: ParameterFlow, with_connections: bool = True) -> None:
+    def _walk(
+        self, root: object, manager: sl.SourceManager, flow: ParameterFlow, with_connections: bool = True, with_expressions: bool = True
+    ) -> None:
         """Record every expression, and with `with_connections` every port connection, one instance body at a time.
         A single visit of the whole root descends through every nested instance, so an endless hierarchy (slang stops
         it at its instance depth limit) exhausts the native stack; here a visit stops at the next instance body, which
@@ -204,6 +214,9 @@ class ElaboratedWidths:
                     if with_connections and kind == sl.SymbolKind.Instance and parent_module is not None:
                         # an element of an instance array has no name of its own: it is found by the array's
                         self._add_instance(node, parent_module, node.arrayName)
+                if not with_expressions:
+                    # nothing to record in an expression or a statement, and no instance or body lies inside one
+                    return sl.VisitAction.Skip if isinstance(node, (sl.Expression, sl.Statement)) else None
                 return self._visit(node, manager)
 
             return visit

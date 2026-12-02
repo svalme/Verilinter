@@ -141,9 +141,10 @@ def _elaborated_widths(
     defines: list[str] | None,
     use_cache: bool,
 ) -> ElaboratedWidths:
-    """The elaborated widths of the file set: the stored record when no input changed, else built now and stored."""
+    """The elaborated widths of the file set: the stored record when no input changed, else built now and stored.
+    The record holds the port connections only: the walk rules read the expressions from the record of their own file."""
     if store is None or len(file_records) != len(paths):
-        return ElaboratedWidths.build(paths, include_dirs, defines)
+        return ElaboratedWidths.build(paths, include_dirs, defines, with_expressions=False)
     set_id, input_key = elaboration_keys(
         {record["file_path"]: record["file_hash"] for record in file_records},
         [dependency for result in results for dependency in result.header_dependencies],
@@ -158,11 +159,11 @@ def _elaborated_widths(
                 return ElaboratedWidths.from_payload(payload)
             except ValueError:
                 pass
-        widths = ElaboratedWidths.build(paths, include_dirs, defines)
+        widths = ElaboratedWidths.build(paths, include_dirs, defines, with_expressions=False)
         store.store_cached_elaboration(set_id=set_id, input_key=input_key, payload=widths.to_payload())
     except sqlite3.Error as exc:
         warn_store_unavailable(store.path, exc)
-    return widths if widths is not None else ElaboratedWidths.build(paths, include_dirs, defines)
+    return widths if widths is not None else ElaboratedWidths.build(paths, include_dirs, defines, with_expressions=False)
 
 
 class LintPipeline:

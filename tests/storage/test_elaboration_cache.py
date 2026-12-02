@@ -84,6 +84,20 @@ def test_a_second_run_reads_the_record_and_reports_the_same_findings(project: Pr
     assert first.diagnostics == second.diagnostics
 
 
+def test_the_stored_record_holds_the_port_connections_and_no_expression(project: Project) -> None:
+    project.run()
+
+    connection = sqlite3.connect(project.store_path)
+    try:
+        (record_json,) = connection.execute("SELECT record_json FROM cached_elaboration").fetchone()
+    finally:
+        connection.close()
+    payload = json.loads(record_json)
+
+    assert payload["spans"] == []
+    assert payload["port_width_pairs"]
+
+
 def test_a_run_without_the_record_leaves_the_store_without_one(project: Project) -> None:
     project.run(elaborated_widths=False)
 

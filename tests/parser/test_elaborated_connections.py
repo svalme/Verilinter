@@ -10,13 +10,14 @@ from src.pkg.parser.elaboration import elaborated_widths
 from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
 
 
-def _build(tmp_path: Path, text: str, with_connections: bool = True) -> ElaboratedWidths:
+def _build(tmp_path: Path, text: str, with_connections: bool = True, with_expressions: bool = True) -> ElaboratedWidths:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     path = tmp_path / "top.sv"
     path.write_bytes(text.encode("utf-8"))
     manager = sl.SourceManager()
     bag = elaborated_widths._options_bag(None)
     tree = sl.SyntaxTree.fromFile(str(path), manager, options=bag)
-    return ElaboratedWidths.build_from_trees([tree], bag, with_connections=with_connections)
+    return ElaboratedWidths.build_from_trees([tree], bag, with_connections=with_connections, with_expressions=with_expressions)
 
 
 LEAF = "module leaf(input logic [3:0] a); endmodule\n"
@@ -96,3 +97,46 @@ def test_a_module_past_the_body_cap_keeps_the_connections_of_the_assignments_wal
     widths = record.connection_widths("mid", "u_leaf", "a")
     assert len(widths) == 1
     assert record.limited_modules
+
+
+DESIGNS_WITH_CONNECTIONS = {
+    "branch_and_array": LEAF
+    + "module top(input logic [3:0] p);\n"
+    + "  if (1) begin : g\n    leaf u_on(.a(p));\n  end\n"
+    + "  leaf u_grid [1:0][1:0] (.a(p));\n"
+    + "endmodule\n",
+    "shared_by_two_tops": LEAF
+    + "module mid(input logic [3:0] x); leaf u_in_mid(.a(x)); endmodule\n"
+    + "module top_a(input logic [3:0] p); mid u_m(.x(p)); endmodule\n"
+    + "module top_b(input logic [1:0] q); mid u_m(.x({2'b0, q})); endmodule\n",
+    "overrides_differ": "module leaf #(parameter int W = 1) (input logic [W-1:0] a); endmodule\n"
+    "module mid #(parameter int W = 1) (input logic [W-1:0] x); leaf #(W) u_leaf(.a(x)); endmodule\n"
+    "module top(input logic [1:0] p, input logic [2:0] q); mid #(2) u_two(.x(p)); mid #(3) u_three(.x(q)); endmodule\n",
+    "expression_in_connection": LEAF
+    + "module top(input logic [3:0] p, input logic [1:0] q);\n"
+    + "  leaf u_cat(.a({q, q}));\n"
+    + "  leaf u_op(.a(p & {4{q[0]}}));\n"
+    + "endmodule\n",
+}
+
+
+@pytest.mark.parametrize("name", sorted(DESIGNS_WITH_CONNECTIONS))
+def test_the_connections_do_not_depend_on_recording_the_expressions(tmp_path: Path, name: str) -> None:
+    text = DESIGNS_WITH_CONNECTIONS[name]
+    full = _build(tmp_path, text)
+    connections_only = _build(tmp_path, text, with_expressions=False)
+
+    assert connections_only._connections == full._connections != {}
+    assert connections_only.limited_modules == full.limited_modules
+    assert (connections_only.file_count, connections_only.error_count) == (full.file_count, full.error_count)
+    assert len(full) > 0
+    assert len(connections_only) == 0
+
+
+def test_the_body_cap_is_reported_without_recording_the_expressions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 1)
+    text = DESIGNS_WITH_CONNECTIONS["overrides_differ"]
+
+    connections_only = _build(tmp_path, text, with_expressions=False)
+
+    assert connections_only.limited_modules == _build(tmp_path, text).limited_modules != set()

@@ -114,3 +114,20 @@ def test_a_binary_tree_of_one_module_costs_one_body_per_level_not_one_per_leaf(t
     for name in low:
         assert high[name] - middle[name] == middle[name] - low[name], (name, low[name], middle[name], high[name])
         assert high[name] < 2**9, (name, high[name])
+
+
+def test_the_whole_set_build_of_the_analysis_records_no_expression(tmp_path: Path) -> None:
+    # the walk rules read the expressions from the record of their own file; nothing reads them from the whole-set record
+    from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
+
+    paths = _write(tmp_path, leaf_instances=2, tops=2)
+    names = ["elaborated_widths.py:_add"]
+    full = count_calls(lambda: ElaboratedWidths.build(paths), names)
+    connections_only = count_calls(lambda: ElaboratedWidths.build(paths, with_expressions=False), names)
+    analysis = count_calls(lambda: analyze(paths, jobs=1, use_cache=False), names)
+
+    assert full[names[0]] > 0
+    assert connections_only[names[0]] == 0
+    # one record per file, each recording the expressions of its own file only, together no more than one build of the
+    # whole set records; a whole-set build that recorded them again would double the count
+    assert analysis[names[0]] <= full[names[0]]
