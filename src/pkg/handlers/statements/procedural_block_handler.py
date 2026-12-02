@@ -61,7 +61,7 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
                 module_scope.name,
                 reset,
                 vnode.location,
-                branch_exclusivity_signature(vnode.raw, vnode.tree),
+                branch_exclusivity_signature(vnode.raw, vnode.tree, cache=ctx),
             )
 
         return ctx

@@ -93,7 +93,7 @@ class UseEventContextExtractor:
             driver_id, driver_location = register_driver_block(driver_block, symbol_table)
 
         branch_signature = branch_exclusivity_signature(
-            vnode.raw, vnode.tree, construct_registry=symbol_table.branch_constructs
+            vnode.raw, vnode.tree, construct_registry=symbol_table.branch_constructs, cache=ctx
         )
 
         assignment_node = enclosing_assignment_expression(ctx)

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from ...traversal.visited_once import VisitedOnce
+from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
 from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
@@ -135,10 +136,44 @@ def construct_branch_metadata(
     return None, parent_sig
 
 
+_SIGNATURE_TAG = "branch_signature"
+
+
+def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple[tuple[str, int], object] | None:
+    """What the step from `node` up to its `parent` adds to a branch signature: `((construct identity, branch taken),
+    the construct)` when the step leaves a branch of an enclosing construct, else None."""
+    from ...syntax_queries import is_conditional_statement, is_else_clause_node
+    from ..node_kind_checks import is_case_generate_node, is_if_generate_node
+
+    if is_else_clause_node(parent):
+        construct = getattr(parent, "parent", None)
+        if construct is not None:
+            return (_construct_identity(construct, tree), 1), construct
+    elif is_conditional_statement(parent) or is_if_generate_node(parent):
+        primary = getattr(parent, "statement", None)
+        if primary is None:
+            primary = getattr(parent, "block", None)
+        if node is primary:
+            return (_construct_identity(parent, tree), 0), parent
+    elif getattr(parent, "kind", None) in CASE_ITEM_KINDS:
+        clause = getattr(parent, "clause", None)
+        if node is clause:
+            construct = getattr(parent, "parent", None)
+            if construct is not None and (
+                getattr(construct, "kind", None) == CASE_STATEMENT_KIND or is_case_generate_node(construct)
+            ):
+                items = getattr(construct, "items", ())
+                branch_idx = next((i for i, it in enumerate(items) if it is parent), -1)
+                if branch_idx >= 0:
+                    return (_construct_identity(construct, tree), branch_idx), construct
+    return None
+
+
 def branch_exclusivity_signature(
     raw: object,
     tree: SyntaxTree | None = None,
     construct_registry: dict[str, tuple[set[int] | None, BranchSignature]] | None = None,
+    cache: object | None = None,
 ) -> BranchSignature:
     """Return `((construct_identity, branch_taken), ...)` for every enclosing
     conditional construct (procedural `if`/`else`, generate `if`/`else`,
@@ -162,56 +197,47 @@ def branch_exclusivity_signature(
     Construct identities are location-based (`file:line:col` via `_construct_identity`),
     making signatures deterministic across independent syntax trees, multi-process
     workers, and persistent cache storage.
-    """
-    from ...syntax_queries import is_conditional_statement, is_else_clause_node
-    from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
+    The signature of a node is what its own step up adds in front of the signature of its parent. With a `cache` (the
+    module cache) the signature of every node on the way up is kept, so a node under a long chain of branches reads the
+    first ancestor already known instead of walking to the root, and each step up is worked out once.
+    """
     if not isinstance(raw, SyntaxNode):
         return ()
 
-    signature: list[tuple[str, int]] = []
-    construct_nodes: list[object] = []
+    cache = extract_module_cache(cache) if cache is not None else None  # a module cache, or a context that holds one
+    tag = f"{_SIGNATURE_TAG}:{'registered' if construct_registry is not None else 'plain'}"
+    steps: list[tuple[object, object]] = []  # (node, parent) from `raw` upward, until a known node or the root
+    known: BranchSignature = ()
     node = raw
     parent = getattr(node, "parent", None)
     seen = VisitedOnce()
     while parent is not None and seen.first_time(parent):
-        if is_else_clause_node(parent):
-            construct = getattr(parent, "parent", None)
-            if construct is not None:
-                signature.append((_construct_identity(construct, tree), 1))
-                construct_nodes.append(construct)
-        elif is_conditional_statement(parent) or is_if_generate_node(parent):
-            primary = getattr(parent, "statement", None)
-            if primary is None:
-                primary = getattr(parent, "block", None)
-            if node is primary:
-                signature.append((_construct_identity(parent, tree), 0))
-                construct_nodes.append(parent)
-        elif getattr(parent, "kind", None) in CASE_ITEM_KINDS:
-            clause = getattr(parent, "clause", None)
-            if node is clause:
-                construct = getattr(parent, "parent", None)
-                if construct is not None and (
-                    getattr(construct, "kind", None) == CASE_STATEMENT_KIND or is_case_generate_node(construct)
-                ):
-                    items = getattr(construct, "items", ())
-                    branch_idx = next((i for i, it in enumerate(items) if it is parent), -1)
-                    if branch_idx >= 0:
-                        signature.append((_construct_identity(construct, tree), branch_idx))
-                        construct_nodes.append(construct)
+        hit = node_cache_get(cache, tag, node)
+        if hit is not MISSING:
+            known = hit  # type: ignore[assignment]
+            break
+        steps.append((node, parent))
         node = parent
-        parent = getattr(parent, "parent", None)
+        parent = getattr(node, "parent", None)
 
-    sig_tuple = tuple(signature)
+    signature = known
+    created: list[tuple[str, object, BranchSignature]] = []  # (identity, construct, signature above it), outermost first
+    for child, parent in reversed(steps):
+        link = _branch_link(child, parent, tree)
+        if link is not None:
+            (identity, branch), construct = link
+            created.append((identity, construct, signature))
+            signature = ((identity, branch),) + signature
+        node_cache_put(cache, tag, child, signature)
+
     if construct_registry is not None:
-        for i, (cid, _bidx) in enumerate(signature):
-            if cid not in construct_registry:
-                construct_node = construct_nodes[i]
-                parent_sig = sig_tuple[i + 1:]
-                req_branches, _ = construct_branch_metadata(construct_node, tree, parent_signature=parent_sig)
-                construct_registry[cid] = (req_branches, parent_sig)
+        for identity, construct, above in reversed(created):  # the innermost construct first, as a walk upward met them
+            if identity not in construct_registry:
+                required_branches, _ = construct_branch_metadata(construct, tree, parent_signature=above)
+                construct_registry[identity] = (required_branches, above)
 
-    return sig_tuple
+    return signature
 
 
 def is_mutually_exclusive_branch_pair(sig_a: BranchSignature, sig_b: BranchSignature) -> bool:

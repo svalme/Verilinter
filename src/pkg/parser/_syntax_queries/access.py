@@ -72,16 +72,16 @@ def _selectors_containing_identifier(raw: object, raw_identifier: SyntaxNode) ->
     return False
 
 
-def _identifier_access_modes_over_ancestors(
-    raw_ancestors: list[object], raw_identifier: SyntaxNode
-) -> tuple[bool, bool]:
+# An ancestor that can decide how an identifier is accessed: its raw node, the raw node just below it on the way down to
+# the identifier, the left side when it is an assignment, and the operand when it is a read-write unary expression.
+_WriteAnchor = tuple[object, object, "SyntaxNode | None", "SyntaxNode | None"]
+
+
+def _access_modes_from_anchors(anchors: list[_WriteAnchor], raw_identifier: SyntaxNode) -> tuple[bool, bool]:
     from ..syntax_queries import is_read_write_assignment_expression
 
-    for idx in range(len(raw_ancestors)):
-        ancestor = raw_ancestors[idx]
-        left = assignment_left(ancestor)
+    for ancestor, next_node, left, operand in anchors:
         if left is not None:
-            next_node = raw_ancestors[idx - 1] if idx > 0 else raw_identifier
             right = getattr(ancestor, "right", None)
             if next_node is right and right is not left:
                 continue
@@ -92,15 +92,45 @@ def _identifier_access_modes_over_ancestors(
                     return True, True
                 return False, True
 
-        operand = unary_write_operand(ancestor)
         if operand is not None and contains_descendant(operand, raw_identifier):
             return True, True
 
     return True, False
 
 
+def _identifier_access_modes_over_ancestors(
+    raw_ancestors: list[object], raw_identifier: SyntaxNode
+) -> tuple[bool, bool]:
+    anchors: list[_WriteAnchor] = []
+    for idx, ancestor in enumerate(raw_ancestors):
+        left = assignment_left(ancestor)
+        operand = unary_write_operand(ancestor)
+        if left is not None or operand is not None:
+            anchors.append((ancestor, raw_ancestors[idx - 1] if idx > 0 else raw_identifier, left, operand))
+    return _access_modes_from_anchors(anchors, raw_identifier)
+
+
+def _write_anchor(ancestor: "BaseVNode", child: "BaseVNode") -> _WriteAnchor | None:
+    """The anchor of an ancestor vnode, or None when it is neither an assignment nor a read-write unary expression."""
+    left = assignment_left(ancestor.raw)
+    operand = unary_write_operand(ancestor.raw)
+    if left is None and operand is None:
+        return None
+    return ancestor.raw, child.raw, left, operand
+
+
 def identifier_access_modes(ctx: "Context", raw_identifier: SyntaxNode) -> tuple[bool, bool]:
-    return _identifier_access_modes_over_ancestors([a.raw for a in ctx.iter_ancestors()], raw_identifier)
+    """How the identifier is accessed, from the ancestors that can decide it. Each context keeps the anchors above it, so
+    an identifier under a long chain of branches looks at the few ancestors that are assignments or unary writes and
+    not at every ancestor up to the root."""
+    anchors: list[_WriteAnchor] = []
+    own = next(ctx.iter_ancestors(), None)
+    if own is not None:
+        left, operand = assignment_left(own.raw), unary_write_operand(own.raw)
+        if left is not None or operand is not None:
+            anchors.append((own.raw, raw_identifier, left, operand))
+    anchors.extend(ctx.collect_above("write_anchors", _write_anchor))  # type: ignore[arg-type]
+    return _access_modes_from_anchors(anchors, raw_identifier)
 
 
 def syntax_identifier_access_modes(raw_identifier: SyntaxNode) -> tuple[bool, bool]:
@@ -117,26 +147,17 @@ def syntax_identifier_access_modes(raw_identifier: SyntaxNode) -> tuple[bool, bo
 def enclosing_procedural_block(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_queries import is_procedural_block
 
-    for ancestor in ctx.iter_ancestors():
-        if is_procedural_block(ancestor.raw):
-            return ancestor
-    return None
+    return ctx.nearest("procedural_block", lambda ancestor: is_procedural_block(ancestor.raw))
 
 
 def enclosing_primitive_instantiation(ctx: "Context") -> "BaseVNode | None":
-    for ancestor in ctx.iter_ancestors():
-        if getattr(ancestor.raw, "kind", None) == PRIMITIVE_INSTANTIATION_KIND:
-            return ancestor
-    return None
+    return ctx.nearest("primitive_instantiation", lambda ancestor: getattr(ancestor.raw, "kind", None) == PRIMITIVE_INSTANTIATION_KIND)
 
 
 def enclosing_continuous_assign(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_queries import is_continuous_assign
 
-    for ancestor in ctx.iter_ancestors():
-        if is_continuous_assign(ancestor.raw):
-            return ancestor
-    return None
+    return ctx.nearest("continuous_assign", lambda ancestor: is_continuous_assign(ancestor.raw))
 
 
 def enclosing_task_declaration(ctx: "Context") -> "BaseVNode | None":
@@ -144,20 +165,16 @@ def enclosing_task_declaration(ctx: "Context") -> "BaseVNode | None":
     the task, whichever process calls it."""
     from ..syntax_kinds import TASK_DECLARATION_KIND
 
-    for ancestor in ctx.iter_ancestors():
-        if getattr(ancestor.raw, "kind", None) == TASK_DECLARATION_KIND:
-            return ancestor
-    return None
+    return ctx.nearest("task_declaration", lambda ancestor: getattr(ancestor.raw, "kind", None) == TASK_DECLARATION_KIND)
 
 
 def enclosing_subroutine_declaration(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_kinds import FUNCTION_DECLARATION_KIND, TASK_DECLARATION_KIND
 
-    for ancestor in ctx.iter_ancestors():
-        kind = getattr(ancestor.raw, "kind", None)
-        if kind in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND):
-            return ancestor
-    return None
+    return ctx.nearest(
+        "subroutine_declaration",
+        lambda ancestor: getattr(ancestor.raw, "kind", None) in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND),
+    )
 
 
 
@@ -174,10 +191,7 @@ def enclosing_port_connection(ctx: "Context") -> "BaseVNode | None":
     """
     from ..syntax_queries import is_port_connection_node
 
-    for ancestor in ctx.iter_ancestors():
-        if is_port_connection_node(ancestor.raw):
-            return ancestor
-    return None
+    return ctx.nearest("port_connection", lambda ancestor: is_port_connection_node(ancestor.raw))
 
 
 def enclosing_for_loop_ids(ctx: "Context") -> tuple[str, ...]:
@@ -198,12 +212,13 @@ def enclosing_for_loop_ids(ctx: "Context") -> tuple[str, ...]:
     when they share an outer loop in common, via a shared-id check rather
     than requiring the exact same nearest loop.
     """
-    ids: list[str] = []
-    for ancestor in ctx.iter_ancestors():
-        if getattr(ancestor.raw, "kind", None) == FOR_LOOP_STATEMENT_KIND:
-            loc = ancestor.location
-            ids.append(f"loop:{loc.get('file', '')}:{loc['line']}:{loc['col']}")
-    return tuple(ids)
+    def loop_id(ancestor: "BaseVNode") -> str | None:
+        if getattr(ancestor.raw, "kind", None) != FOR_LOOP_STATEMENT_KIND:
+            return None
+        loc = ancestor.location
+        return f"loop:{loc.get('file', '')}:{loc['line']}:{loc['col']}"
+
+    return ctx.collect("for_loop_ids", loop_id)  # type: ignore[return-value]
 
 
 def is_nonblocking_assignment_node(raw: object) -> bool:
@@ -245,19 +260,13 @@ def enclosing_assignment_expression(ctx: "Context") -> "BaseVNode | None":
     """
     from ..syntax_queries import is_assignment_expression
 
-    for ancestor in ctx.iter_ancestors():
-        if is_assignment_expression(ancestor.raw):
-            return ancestor
-    return None
+    return ctx.nearest("assignment_expression", lambda ancestor: is_assignment_expression(ancestor.raw))
 
 
 def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_queries import is_case_statement
 
-    for ancestor in ctx.iter_ancestors():
-        if is_case_statement(ancestor.raw):
-            return ancestor
-    return None
+    return ctx.nearest("case_statement", lambda ancestor: is_case_statement(ancestor.raw))
 
 
 def _same_block_children(node: object) -> list[SyntaxNode]:

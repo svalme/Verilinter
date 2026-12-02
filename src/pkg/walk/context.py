@@ -72,6 +72,7 @@ class Context:
     ):
         self._parent = _parent
         self._vnode = _vnode
+        self._memo: dict[str, object] | None = None  # answers of `nearest` and `collect`, by key
         self.flags = flags if flags is not None else set()
         self._scope = scope
         self.data = data if data is not None else {}
@@ -102,6 +103,87 @@ class Context:
             seen[id(node)] = node
             yield node._vnode
             node = node._parent
+
+    def nearest(self, key: str, predicate: Callable[[BaseVNode], bool]) -> BaseVNode | None:
+        """The nearest vnode from this context upward, this one included, that satisfies `predicate`.
+
+        The answer is kept in the context for `key`, so a use under a long chain of branches reads the answer of the
+        context above it instead of walking to the root: each step up is taken once for the whole descent. `key` names
+        the question and `predicate` depends on the vnode alone."""
+        walked: list[Context] = []
+        seen: dict[int, Context] = {}  # holds each context so its address cannot be reused while listed
+        node: Context | None = self
+        result: BaseVNode | None = None
+        while node is not None and node._vnode is not None and id(node) not in seen:
+            if node._memo is not None and key in node._memo:
+                result = node._memo[key]  # type: ignore[assignment]
+                break
+            seen[id(node)] = node
+            walked.append(node)
+            if predicate(node._vnode):
+                result = node._vnode
+                break
+            node = node._parent
+        for context in walked:
+            if context._memo is None:
+                context._memo = {}
+            context._memo[key] = result
+        return result
+
+    def collect(self, key: str, value_of: Callable[[BaseVNode], object | None]) -> tuple[object, ...]:
+        """The values `value_of` gives for the vnodes from this context upward, this one included, innermost first,
+        leaving out the vnodes that give None. Kept per context for `key` like `nearest`: a context adds its own value
+        to the tuple of the context above it."""
+        walked: list[Context] = []
+        seen: dict[int, Context] = {}
+        node: Context | None = self
+        values: tuple[object, ...] = ()
+        while node is not None and node._vnode is not None and id(node) not in seen:
+            if node._memo is not None and key in node._memo:
+                values = node._memo[key]  # type: ignore[assignment]
+                break
+            seen[id(node)] = node
+            walked.append(node)
+            node = node._parent
+        for context in reversed(walked):
+            value = value_of(context._vnode)
+            if value is not None:
+                values = (value,) + values
+            if context._memo is None:
+                context._memo = {}
+            context._memo[key] = values
+        return values
+
+    def collect_above(self, key: str, value_of: Callable[[BaseVNode, BaseVNode], object | None]) -> tuple[object, ...]:
+        """The values `value_of(ancestor, child)` gives for the vnodes above this context (this one left out), innermost
+        first, leaving out the None ones; `child` is the vnode of the context just below the ancestor on the way down to
+        this one. What lies above a context is fixed by the chain above it, so each context keeps its tuple for `key` and
+        the context below it adds the value of its parent in front."""
+        walked: list[Context] = []
+        seen: dict[int, Context] = {}
+        node: Context | None = self
+        top: Context | None = None  # the first context on the way up that already has its answer
+        above_top: tuple[object, ...] = ()
+        while node is not None and node._vnode is not None and id(node) not in seen:
+            if node._memo is not None and key in node._memo:
+                top = node
+                above_top = node._memo[key]  # type: ignore[assignment]
+                break
+            seen[id(node)] = node
+            walked.append(node)
+            node = node._parent
+        parent, above_parent = top, above_top
+        for context in reversed(walked):  # from the outermost context without an answer inward
+            if parent is not None and parent._vnode is not None:
+                value = value_of(parent._vnode, context._vnode)
+                current = above_parent if value is None else (value,) + above_parent
+            else:
+                current = ()
+            if context._memo is None:
+                context._memo = {}
+            context._memo[key] = current
+            parent, above_parent = context, current
+        return above_parent if walked else above_top
 
     def enclosing(
         self,

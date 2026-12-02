@@ -94,7 +94,7 @@ class HierarchyInstantiationHandler(SyntaxNodeHandler):
                     # another driver of the same signal (see
                     # branch_exclusivity_signature) as not a real simultaneous
                     # conflict.
-                    generate_branch_signature=branch_exclusivity_signature(vnode.raw, vnode.tree),
+                    generate_branch_signature=branch_exclusivity_signature(vnode.raw, vnode.tree, cache=ctx),
                     in_inactive_generate_branch=in_inactive_generate_branch(vnode.raw, ctx.scope()),
                     scope=ctx.scope(),
                 )

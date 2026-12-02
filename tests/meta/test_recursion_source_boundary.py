@@ -67,7 +67,7 @@ WHILE_LOOPS_BY_FILE = {
     "semantic/scope.py": 1,
     "semantic/symbol_table.py": 1,
     "store/schema.py": 1,
-    "walk/context.py": 1,
+    "walk/context.py": 4,
     "walk/walker.py": 1,
 }
 
