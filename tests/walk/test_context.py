@@ -282,6 +282,26 @@ class TestContext:
         assert child.data["fsm_model"] == (raw_case, fake_model)
 
 
+def test_a_copy_of_a_context_carries_every_field_the_constructor_takes() -> None:
+    """`_replace` is the one place that copies a context. A constructor argument it does not copy would be reset to its
+    default by every `with_*` method and by `push`; this fails the day one is added to the constructor and not to `_replace`."""
+    import inspect
+
+    context = Context()
+    given = {}
+    for name in inspect.signature(Context.__init__).parameters:
+        if name == "self":
+            continue
+        attribute = "_" + name if hasattr(context, "_" + name) else name  # `scope` is also a method; the field is `_scope`
+        assert hasattr(context, attribute), f"constructor argument {name} is not kept as an attribute"
+        given[attribute] = object()
+        setattr(context, attribute, given[attribute])
+
+    copy = context._replace()
+
+    assert {attribute: getattr(copy, attribute) is value for attribute, value in given.items()} == dict.fromkeys(given, True)
+
+
 class TestContextFlag:
     """Test cases for the ContextFlag enum."""
 

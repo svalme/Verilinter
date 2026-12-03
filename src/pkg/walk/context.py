@@ -246,90 +246,47 @@ class Context:
         nodes.reverse()
         return nodes
 
+    def _replace(self, **changes: Any) -> "Context":
+        """A copy of this context that differs only in `changes`, given by constructor argument name. Every field the
+        constructor takes is copied here, so a field added to it is carried by every `with_*` method and by `push`."""
+        fields: dict[str, Any] = {
+            "flags": self.flags,
+            "scope": self._scope,
+            "data": self.data,
+            "_parent": self._parent,
+            "_vnode": self._vnode,
+            "module_frame": self.module_frame,
+            "block_frame": self.block_frame,
+            "case_frame": self.case_frame,
+            "node_cache": self.node_cache,
+        }
+        fields.update(changes)
+        return Context(**fields)
+
     def push(self, vnode: BaseVNode) -> "Context":
-        return Context(
-            flags=self.flags,
-            scope=self._scope,
-            data=self.data,
-            _parent=self,
-            _vnode=vnode,
-            module_frame=self.module_frame,
-            block_frame=self.block_frame,
-            case_frame=self.case_frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(_parent=self, _vnode=vnode)
 
     def with_flag(self, flag: ContextFlag) -> "Context":
-        return Context(
-            flags=self.flags | {flag},
-            scope=self._scope,
-            data=self.data,
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=self.module_frame,
-            block_frame=self.block_frame,
-            case_frame=self.case_frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(flags=self.flags | {flag})
 
     def has(self, flag: ContextFlag) -> bool:
         return flag in self.flags
 
     def with_scope(self, scope: Scope) -> "Context":
-        return Context(
-            flags=self.flags,
-            scope=scope,
-            data=self.data,
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=self.module_frame,
-            block_frame=self.block_frame,
-            case_frame=self.case_frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(scope=scope)
 
     def with_data(self, key: str, value: Any) -> "Context":
-        return Context(
-            flags=self.flags,
-            scope=self._scope,
-            data={**self.data, key: value},
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=self.module_frame,
-            block_frame=self.block_frame,
-            case_frame=self.case_frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(data={**self.data, key: value})
 
     def with_node_cache(self, cache: NodeCacheLike | None) -> "Context":
-        return Context(
-            flags=self.flags,
-            scope=self._scope,
-            data=self.data,
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=self.module_frame,
-            block_frame=self.block_frame,
-            case_frame=self.case_frame,
-            node_cache=cache,
-        )
+        return self._replace(node_cache=cache)
 
     def with_module_frame(self, frame: ModuleFrame | None) -> "Context":
         new_data = {
             **self.data,
             "module_async_resets": set(frame.async_reset_signals) if frame else set(),
         }
-        return Context(
-            flags=self.flags,
-            scope=self._scope,
-            data=new_data,
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=frame,
-            block_frame=self.block_frame,
-            case_frame=self.case_frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(data=new_data, module_frame=frame)
 
     def with_block_frame(self, frame: ProceduralBlockFrame | None) -> "Context":
         new_data = {
@@ -340,34 +297,14 @@ class Context:
             "comb_always_block": (frame.block_raw, frame.is_comb) if frame else None,
             "block_async_reset_names": (frame.block_raw, set(frame.async_reset_names)) if frame else None,
         }
-        return Context(
-            flags=self.flags,
-            scope=self._scope,
-            data=new_data,
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=self.module_frame,
-            block_frame=frame,
-            case_frame=self.case_frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(data=new_data, block_frame=frame)
 
     def with_case_frame(self, frame: CaseStatementFrame | None) -> "Context":
         new_data = {
             **self.data,
             "fsm_model": (frame.case_raw, frame.fsm_model) if frame else None,
         }
-        return Context(
-            flags=self.flags,
-            scope=self._scope,
-            data=new_data,
-            _parent=self._parent,
-            _vnode=self._vnode,
-            module_frame=self.module_frame,
-            block_frame=self.block_frame,
-            case_frame=frame,
-            node_cache=self.node_cache,
-        )
+        return self._replace(data=new_data, case_frame=frame)
 
     def scope(self) -> Scope:
         if self._scope is None:
