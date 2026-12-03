@@ -189,6 +189,36 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
     assert len(diags) >= 1
 
 
+def test_a_buffered_walk_and_a_streaming_walk_report_the_same_findings(tmp_path: Path) -> None:
+    """The buffered walk keeps every container cache open for the rules that run afterwards and the streaming walk closes
+    each one on exit; a helper that wrote to a cache after its container ended would change the findings of one of them
+    or raise. All rules, a design with a package, an interface, nested and sibling modules."""
+    sv = tmp_path / "walk_modes.sv"
+    sv.write_text(MULTI_CONTAINER_SV, encoding="utf-8")
+
+    def findings(diagnostics: list[dict]) -> list[tuple]:
+        return sorted((d["code"], d.get("line"), d.get("column"), d.get("message")) for d in diagnostics)
+
+    tree = parse_file(sv)
+    table = SymbolTable()
+    table.set_current_file(str(sv))
+    walker = Walker(dispatch)
+    walker.walk(tree.root, tree, Context(scope=table.global_scope), table)
+    buffered = findings(rule_runner.run(walker.results, None))
+
+    tree = parse_file(sv)
+    table = SymbolTable()
+    table.set_current_file(str(sv))
+    streamed: list[dict] = []
+    Walker(dispatch).walk(
+        tree.root, tree, Context(scope=table.global_scope), table,
+        on_node=lambda vnode, ctx: streamed.extend(rule_runner.check(vnode, ctx, None)),
+    )
+
+    assert buffered, "the design must give the comparison something to compare"
+    assert findings(streamed) == buffered
+
+
 def test_streaming_walk_closes_open_node_caches_on_exception(tmp_path: Path) -> None:
     sv = tmp_path / "abort.sv"
     sv.write_text("module m_abort(input logic a, output logic y); assign y = a; endmodule\n", encoding="utf-8")
