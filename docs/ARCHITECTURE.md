@@ -442,6 +442,20 @@ Sharing is for **common discovery and identical facts**, not for collapsing dist
 - **Boundaries:** Keep the boundary meta tests (`test_ancestor_walk_boundary.py`, `test_name_lookup_boundary.py`, `test_classifier_boundary.py`, `test_recursion_source_boundary.py`) synchronized whenever a walk, lookup, or classifier site is added or consolidated.
 
 
+### G. Layering: Imports Point Down
+
+A module imports only from modules beneath it, so a lower level can be read, tested and changed without the levels above it. The folders read from the bottom up roughly as `parser` (syntax kinds, types, pure queries), `semantic` (scopes, symbols, records), `classifiers` and `resolvers`, `walk` and `handlers`, `rules`, then `engine`, `workers` and `store`.
+
+Some imports do not follow that direction; `tests/meta/test_layering_boundary.py` lists them and fails on any new one:
+
+- a dependency between two top-level folders that is not already listed (the folders that import each other today are `handlers` and `walk`, and `classifiers`, `parser`, `semantic` and `vnodes` form a cycle),
+- an import of a private package (a segment starting with `_`) from outside the package that owns it,
+- an import inside a function body to avoid a cycle (the query modules import the public facade this way),
+- a star import,
+- `walk` importing a handler module.
+
+Code that needs something from a higher level moves the thing down to a level both can import, or receives it as an argument or a protocol. The lists in the test only shrink: a change that removes an import lowers its entry.
+
 ---
 
 ## 9. AST Traversal Guard & Active-Path Cycle Immunity Subsystem
