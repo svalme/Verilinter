@@ -222,6 +222,24 @@ class TestContext:
         child = ctx.push(fake_vnode(None))
         assert child.module_frame is frame
         assert child.data["module_async_resets"] == {"rst", "arst"}
+        assert child.node_cache == {"k": "v"}
+
+    def test_with_node_cache_propagates_independently_of_module_frame(self, context: Context) -> None:
+        from src.pkg.parser._syntax_queries.node_cache import NodeCache
+
+        cache = NodeCache()
+        ctx = context.with_node_cache(cache)
+
+        assert ctx.module_frame is None
+        assert ctx.node_cache is cache
+        assert ctx.data["module_cache"] is cache
+
+        child = ctx.push(fake_vnode(None)).with_flag(ContextFlag.IN_EXPRESSION)
+        assert child.node_cache is cache
+
+        cleared = child.with_node_cache(None)
+        assert cleared.node_cache is None
+        assert "module_cache" not in cleared.data
 
     def test_with_block_frame_populates_frame_and_backward_compatible_data(self, context: Context) -> None:
         from src.pkg.walk.context import ProceduralBlockFrame

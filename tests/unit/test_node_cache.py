@@ -127,3 +127,68 @@ def test_memoized_node_query_unwraps_vnode_raw() -> None:
     assert get_val(raw_node, cache=cache) == "ok"
     assert calls == 1
 
+
+def test_node_cache_get_put_clear_and_close_lifecycle() -> None:
+    import gc
+    import weakref
+    import pytest
+    from src.pkg.parser._syntax_queries.node_cache import NodeCache, extract_module_cache
+
+    cache = NodeCache()
+    node = _Node()
+    node_ref = weakref.ref(node)
+
+    assert not cache.closed
+    assert len(cache) == 0
+    assert extract_module_cache(cache) is cache
+
+    node_cache_put(cache, "t", node, None)
+    assert len(cache) == 1
+    assert node_cache_get(cache, "t", node) is None
+    assert node_cache_get(cache, "t", _Node()) is MISSING
+
+    # clear() drops pinned node references while leaving the cache reusable
+    cache.clear()
+    assert len(cache) == 0
+    assert not cache.closed
+    del node
+    assert node_ref() is None
+
+    node2 = _Node()
+    cache.put("t", node2, "v")
+    assert cache.get("t", node2) == "v"
+
+    # close() clears entries, returns MISSING on read, rejects writes, and breaks cycles without cyclic GC
+    cycle_holder: dict[str, object] = {"back": cache}
+    cache.put("cycle", node2, cycle_holder)
+    cache_ref = weakref.ref(cache)
+    del cycle_holder
+
+    was_enabled = gc.isenabled()
+    gc.disable()
+    try:
+        cache.close()
+        assert cache.closed
+        assert len(cache) == 0
+        assert cache.get("t", node2) is MISSING
+        with pytest.raises(RuntimeError, match="closed"):
+            cache.put("t", node2, "after_close")
+        del cache
+        assert cache_ref() is None
+    finally:
+        if was_enabled:
+            gc.enable()
+
+
+def test_extract_module_cache_prefers_node_cache_attribute() -> None:
+    from src.pkg.parser._syntax_queries.node_cache import NodeCache, extract_module_cache
+
+    cache = NodeCache()
+
+    class _Ctx:
+        def __init__(self) -> None:
+            self.node_cache = cache
+
+    assert extract_module_cache(_Ctx()) is cache
+
+

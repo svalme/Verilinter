@@ -6,7 +6,7 @@ from ...traversal.iterative_recursion import iterative
 from ...syntax_kinds import FOR_LOOP_STATEMENT_KIND
 from ...types import SyntaxNode
 from ...traversal.visited_once import VisitedOnce
-from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from .branches import SubtreeAssignmentTargets
 
 _LATCH_TARGETS_INDEX_TAG = "latch_assignment_targets_index"
@@ -183,7 +183,7 @@ def block_local_conditional_targets(
 
     index = _assignment_targets_index(statement, cache)
     candidates = _conditional_assignment_targets(statement, index)
-    resolved_cache: dict[object, object] | None = extract_module_cache(cache)
+    resolved_cache: NodeCacheLike | None = extract_module_cache(cache)
     if resolved_cache is None and len(candidates) > 1:
         resolved_cache = {}
     return frozenset(name for name in candidates if is_block_local_temporary(block_raw, name, cache=resolved_cache))

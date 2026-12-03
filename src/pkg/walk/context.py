@@ -2,8 +2,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Callable
+from ..parser._syntax_queries.node_cache import NodeCache, NodeCacheLike
 from ..vnodes.base_vnode import BaseVNode
 from ..semantic.scope import Scope
+
+_UNSET: Any = object()
 
 
 @dataclass(frozen=True)
@@ -11,7 +14,7 @@ class ModuleFrame:
     """Strongly typed contextual data for an enclosing module declaration."""
     module_raw: object
     async_reset_signals: frozenset[str] = frozenset()
-    cache: dict[object, object] = field(default_factory=dict)
+    cache: NodeCacheLike = field(default_factory=NodeCache)
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,7 @@ class Context:
         module_frame: ModuleFrame | None = None,
         block_frame: ProceduralBlockFrame | None = None,
         case_frame: CaseStatementFrame | None = None,
+        node_cache: NodeCacheLike | None = _UNSET,
     ):
         self._parent = _parent
         self._vnode = _vnode
@@ -91,6 +95,14 @@ class Context:
             if case_frame is not None
             else (_parent.case_frame if _parent is not None else None)
         )
+        if node_cache is not _UNSET:
+            self.node_cache: NodeCacheLike | None = node_cache
+        elif module_frame is not None:
+            self.node_cache = module_frame.cache
+        elif _parent is not None:
+            self.node_cache = _parent.node_cache
+        else:
+            self.node_cache = None
 
     def iter_ancestors(self, include_self: bool = True) -> Iterator[BaseVNode]:
         """Iterate vnodes from current node up through ancestors towards the root."""
@@ -247,6 +259,7 @@ class Context:
             module_frame=self.module_frame,
             block_frame=self.block_frame,
             case_frame=self.case_frame,
+            node_cache=self.node_cache,
         )
 
     def with_flag(self, flag: ContextFlag) -> "Context":
@@ -259,6 +272,7 @@ class Context:
             module_frame=self.module_frame,
             block_frame=self.block_frame,
             case_frame=self.case_frame,
+            node_cache=self.node_cache,
         )
 
     def has(self, flag: ContextFlag) -> bool:
@@ -274,6 +288,7 @@ class Context:
             module_frame=self.module_frame,
             block_frame=self.block_frame,
             case_frame=self.case_frame,
+            node_cache=self.node_cache,
         )
 
     def with_data(self, key: str, value: Any) -> "Context":
@@ -286,9 +301,28 @@ class Context:
             module_frame=self.module_frame,
             block_frame=self.block_frame,
             case_frame=self.case_frame,
+            node_cache=self.node_cache,
+        )
+
+    def with_node_cache(self, cache: NodeCacheLike | None) -> "Context":
+        if cache is not None:
+            new_data = {**self.data, "module_cache": cache}
+        else:
+            new_data = {k: v for k, v in self.data.items() if k != "module_cache"}
+        return Context(
+            flags=self.flags,
+            scope=self._scope,
+            data=new_data,
+            _parent=self._parent,
+            _vnode=self._vnode,
+            module_frame=self.module_frame,
+            block_frame=self.block_frame,
+            case_frame=self.case_frame,
+            node_cache=cache,
         )
 
     def with_module_frame(self, frame: ModuleFrame | None) -> "Context":
+        cache: NodeCacheLike | None = frame.cache if frame else None
         new_data = {
             **self.data,
             "module_async_resets": set(frame.async_reset_signals) if frame else set(),
@@ -303,6 +337,7 @@ class Context:
             module_frame=frame,
             block_frame=self.block_frame,
             case_frame=self.case_frame,
+            node_cache=cache,
         )
 
     def with_block_frame(self, frame: ProceduralBlockFrame | None) -> "Context":
@@ -323,6 +358,7 @@ class Context:
             module_frame=self.module_frame,
             block_frame=frame,
             case_frame=self.case_frame,
+            node_cache=self.node_cache,
         )
 
     def with_case_frame(self, frame: CaseStatementFrame | None) -> "Context":
@@ -339,6 +375,7 @@ class Context:
             module_frame=self.module_frame,
             block_frame=self.block_frame,
             case_frame=frame,
+            node_cache=self.node_cache,
         )
 
     def scope(self) -> Scope:

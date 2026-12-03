@@ -1,6 +1,7 @@
 from ...walk.dispatch import dispatch
 from ...walk.context import Context, ModuleFrame
 from ...classifiers.reset import module_async_reset_signals
+from ...parser._syntax_queries.node_cache import NodeCache
 from ...parser.syntax import (
     is_interface_declaration_node,
     is_package_declaration_node,
@@ -31,7 +32,7 @@ class ModuleDeclarationHandler(SyntaxNodeHandler):
                 location=vnode.location,
             )
             symbol_table.register_package(name, package_scope)
-            return ctx.push(vnode).with_scope(package_scope)
+            return ctx.push(vnode).with_scope(package_scope).with_node_cache(NodeCache())
 
         module_scope = symbol_table.new_scope(
             kind=ScopeKind.MODULE,
@@ -45,7 +46,7 @@ class ModuleDeclarationHandler(SyntaxNodeHandler):
         module_frame = ModuleFrame(
             module_raw=vnode.raw,
             async_reset_signals=frozenset(async_resets),
-            cache={},
+            cache=NodeCache(),
         )
         return (
             ctx.push(vnode)

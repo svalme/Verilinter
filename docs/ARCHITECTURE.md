@@ -421,9 +421,10 @@ Before writing a new climb, scan, lookup, or pass, check whether the underlying 
 | Repeated text parsing or buffer encoding | Bounded in-process memo keyed on the immutable input text/buffer | Calling `parse_text` or re-encoding whole source buffers inside per-node loops |
 
 #### 2. Keep caching sound and wired through
-- **Thread the cache through callers:** A memoized helper loses its benefit if a caller omits `cache`/`ctx` (for example on a report path or inside a `package` scope with no module cache).
+- **Container-scoped `NodeCache` lifecycle:** Every top-level design container (`module`, `interface`, `program`, and `package`) owns a `NodeCache` (`parser/_syntax_queries/node_cache.py`) attached to `Context.node_cache` (and mirrored on `ModuleFrame.cache` for modules). Always extract it via `extract_module_cache(ctx)` and read/write via `node_cache_get`/`node_cache_put` so node-identity pinning stays encapsulated. In streaming walks (`Walker.walk(..., on_node=...)`), `Walker` calls `NodeCache.close()` on container exit (and on exception unwind), dropping all entries and pinned syntax wrappers immediately and rejecting late writes.
+- **Thread the cache through callers:** A memoized helper loses its benefit if a caller omits `cache`/`ctx` (for example on a report path or inside a helper that drops to uncached mode).
 - **Key on every input the answer depends on:** Pure syntax facts may be cached per syntax node; scope-, parameter-, or genvar-binding-dependent answers must include their scope/binding in the key or stay separate from node-only memos.
-- **Keep cached values acyclic:** Never store a strong back-reference to the module cache or `Context` inside an object placed in the cache; a `cache -> value -> cache` cycle prevents reference counting from freeing the module cache on module exit and pins syntax trees and width records across files until cyclic GC runs.
+- **Keep cached values acyclic:** Never store a strong back-reference to the container cache or `Context` inside an object placed in the cache; a `cache -> value -> cache` cycle prevents reference counting from freeing the cache on container exit and pins syntax trees and width records across files until cyclic GC runs.
 - **Avoid hidden quadratic work inside a cached step:** Caching a per-node step still scales quadratically if each step linearly scans a sibling list (`enumerate(items)` per `case` branch), copies an `O(depth)` tuple on every link, or re-evaluates all `n` enclosing conditions per candidate.
 
 #### 3. When to keep things separate

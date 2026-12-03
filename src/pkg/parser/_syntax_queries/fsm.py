@@ -8,7 +8,7 @@ from ..traversal.visited_once import VisitedOnce
 from ..types import DeclaratorNode
 from .declarators import declarator_name
 from .shared import identifier_name
-from .node_cache import MISSING, node_cache_get, node_cache_put
+from .node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class _MemberWriteSummary:
     nonblocking_rhs_by_target: dict[str, frozenset[str]]
 
 
-def _block_declarator_names(block_raw: object, module_cache: dict[object, object] | None) -> frozenset[str]:
+def _block_declarator_names(block_raw: object, module_cache: NodeCacheLike | None) -> frozenset[str]:
     cached = node_cache_get(module_cache, "block_declarators", block_raw)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
@@ -54,7 +54,7 @@ def _block_declarator_names(block_raw: object, module_cache: dict[object, object
 
 def _module_member_write_summaries(
     module_raw: object,
-    module_cache: dict[object, object] | None,
+    module_cache: NodeCacheLike | None,
 ) -> tuple[_MemberWriteSummary, ...]:
     from ..syntax_queries import assignment_view, edge_count_class, iter_assignment_nodes
 
@@ -116,18 +116,13 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     if case_frame is not None and case_frame.case_raw is raw:
         return case_frame.fsm_model
 
-    module_frame = getattr(ctx, "module_frame", None)
-    module_cache: dict[object, object] | None = module_frame.cache if module_frame is not None else None
-
     ctx_data = getattr(ctx, "data", None)
     if isinstance(ctx_data, dict):
         cached_fsm = ctx_data.get("fsm_model")
         if isinstance(cached_fsm, tuple) and len(cached_fsm) == 2 and cached_fsm[0] is raw:
             return cached_fsm[1]
-        if module_cache is None:
-            raw_cache = ctx_data.get("module_cache")
-            if isinstance(raw_cache, dict):
-                module_cache = raw_cache
+
+    module_cache = extract_module_cache(ctx)
 
     if module_cache is not None:
         cached_model = node_cache_get(module_cache, "fsm_model", raw)

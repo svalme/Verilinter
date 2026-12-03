@@ -13,7 +13,7 @@ from ..conditional_shapes import expression_statement_expression, is_block_state
 from ..keywords_and_tokens import is_case_statement
 from ..module_file import is_module_declaration_node
 from ..module_ports import module_port_directions
-from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from .blocks import iter_identifier_nodes
 
 _MODULE_IDENTIFIERS_TAG = "module_identifier_index"
@@ -61,7 +61,7 @@ def _enclosing_module(node: SyntaxNode) -> SyntaxNode | None:
     return None
 
 
-def _unconditional_targets(statement: SyntaxNode, cache: dict[object, object] | None) -> frozenset[str]:
+def _unconditional_targets(statement: SyntaxNode, cache: NodeCacheLike | None) -> frozenset[str]:
     cached = node_cache_get(cache, _UNCONDITIONAL_TARGETS_TAG, statement)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
@@ -71,7 +71,7 @@ def _unconditional_targets(statement: SyntaxNode, cache: dict[object, object] | 
 
 
 def _module_identifier_index(
-    module: SyntaxNode, cache: dict[object, object]
+    module: SyntaxNode, cache: NodeCacheLike
 ) -> tuple[frozenset[str], dict[str, tuple[SyntaxNode, ...]]]:
     """`(port_names, {name: occurrences})` for `module`, indexed once per module in `cache`."""
     cached = node_cache_get(cache, _MODULE_IDENTIFIERS_TAG, module)
@@ -87,7 +87,7 @@ def _module_identifier_index(
 
 
 def _written_before_in_enclosing_lists(
-    read: SyntaxNode, name: str, block: SyntaxNode, cache: dict[object, object] | None = None
+    read: SyntaxNode, name: str, block: SyntaxNode, cache: NodeCacheLike | None = None
 ) -> bool:
     """True when a statement ahead of `read`, in the statement list that holds it or in one that encloses
     that, assigns `name` on every path."""

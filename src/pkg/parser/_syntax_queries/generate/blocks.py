@@ -185,7 +185,9 @@ def in_inactive_generate_branch(raw: object, scope: object, cache: object | None
         # the answer depends on the scope the conditions are evaluated in: each scope gets its own number in the cache
         number = node_cache_get(cache, _INACTIVE_SCOPE_TAG, scope)
         if number is MISSING:
-            number = cache[_INACTIVE_SCOPE_COUNT] = int(cache.get(_INACTIVE_SCOPE_COUNT, 0)) + 1  # type: ignore[call-overload]
+            current = node_cache_get(cache, _INACTIVE_SCOPE_COUNT, _INACTIVE_SCOPE_COUNT)
+            number = (0 if current is MISSING else int(current)) + 1  # type: ignore[arg-type]
+            node_cache_put(cache, _INACTIVE_SCOPE_COUNT, _INACTIVE_SCOPE_COUNT, number)
             node_cache_put(cache, _INACTIVE_SCOPE_TAG, scope, number)
         tag = f"{_INACTIVE_TAG}:{number}"
 

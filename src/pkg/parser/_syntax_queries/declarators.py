@@ -32,7 +32,7 @@ from ..syntax_kinds import (
 from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
-from .node_cache import MISSING, memoized_node_query, node_cache_get, node_cache_put
+from .node_cache import memoized_node_query
 
 
 
@@ -180,18 +180,6 @@ def _iter_ansi_ports(node: object) -> Iterator[object]:
     for found in preorder(node, children):
         if found is not node and getattr(found, "kind", None) in ANSI_PORT_KINDS:
             yield found
-
-
-def _module_cache(ctx: object) -> dict[object, object] | None:
-    module_frame = getattr(ctx, "module_frame", None)
-    if module_frame is not None and isinstance(module_frame.cache, dict):
-        return module_frame.cache
-    data = getattr(ctx, "data", None)
-    if isinstance(data, dict):
-        cache = data.get("module_cache")
-        if isinstance(cache, dict):
-            return cache
-    return None
 
 
 @memoized_node_query(tag="ansi_port_items", node_arg="list_node", ctx_arg="ctx")

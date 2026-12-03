@@ -99,7 +99,7 @@ def scan_packages(
             walker = _Walker(dispatch)
             symbol_table.set_current_file(str(path))
             symbol_table.set_current_file_default_nettype_none(_file_uses_default_nettype_none(path))
-            walker.walk(tree.root, tree, ctx, symbol_table)
+            walker.walk(tree.root, tree, ctx, symbol_table, on_node=_ignore_node)
             record_packages_from_symbol_table(str(path), symbol_table, file_registry)
         if store is not None:
             try:
@@ -113,6 +113,10 @@ def scan_packages(
         for name, entries in file_registry.items():
             registry.setdefault(name, []).extend(entries)
     return registry
+
+
+def _ignore_node(_vnode: object, _ctx: object) -> None:
+    pass
 
 
 def scan_packages_from_trees(
@@ -129,7 +133,7 @@ def scan_packages_from_trees(
         symbol_table.set_current_file_default_nettype_none(
             (default_nettype_none_by_file or {}).get(file_name, False)
         )
-        walker.walk(tree.root, tree, ctx, symbol_table)
+        walker.walk(tree.root, tree, ctx, symbol_table, on_node=_ignore_node)
         record_packages_from_symbol_table(file_name, symbol_table, registry)
     return registry
 
