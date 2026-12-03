@@ -46,12 +46,12 @@ class ModuleDeclarationHandler(SyntaxNodeHandler):
         module_frame = ModuleFrame(
             module_raw=vnode.raw,
             async_reset_signals=frozenset(async_resets),
-            cache=NodeCache(),
         )
         return (
             ctx.push(vnode)
             .with_scope(module_scope)
             .with_module_frame(module_frame)
+            .with_node_cache(NodeCache())
         )
 
     def on_exit(self, _ctx: Context, _vnode: SyntaxVNode, symbol_table: SymbolTable) -> None:

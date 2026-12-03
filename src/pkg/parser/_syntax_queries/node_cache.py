@@ -98,20 +98,12 @@ def node_cache_put(cache: NodeCacheLike | None, tag: str, node: object, value: o
 
 
 def extract_module_cache(obj: object) -> NodeCacheLike | None:
-    """Extract a container node cache from a NodeCache, dict, Context, or frame object."""
+    """Extract a container node cache from a NodeCache, a dict, or a Context (its `node_cache`)."""
     if isinstance(obj, (NodeCache, dict)):
         return obj
     node_cache = getattr(obj, "node_cache", None)
     if isinstance(node_cache, (NodeCache, dict)):
         return node_cache
-    module_frame = getattr(obj, "module_frame", None)
-    if module_frame is not None and isinstance(module_frame.cache, (NodeCache, dict)):
-        return module_frame.cache
-    data = getattr(obj, "data", None)
-    if isinstance(data, dict):
-        cache = data.get("module_cache")
-        if isinstance(cache, (NodeCache, dict)):
-            return cache
     return None
 
 

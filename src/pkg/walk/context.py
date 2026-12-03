@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Callable
-from ..parser._syntax_queries.node_cache import NodeCache, NodeCacheLike
+from ..parser._syntax_queries.node_cache import NodeCacheLike
 from ..vnodes.base_vnode import BaseVNode
 from ..semantic.scope import Scope
 
@@ -14,7 +14,6 @@ class ModuleFrame:
     """Strongly typed contextual data for an enclosing module declaration."""
     module_raw: object
     async_reset_signals: frozenset[str] = frozenset()
-    cache: NodeCacheLike = field(default_factory=NodeCache)
 
 
 @dataclass(frozen=True)
@@ -97,8 +96,6 @@ class Context:
         )
         if node_cache is not _UNSET:
             self.node_cache: NodeCacheLike | None = node_cache
-        elif module_frame is not None:
-            self.node_cache = module_frame.cache
         elif _parent is not None:
             self.node_cache = _parent.node_cache
         else:
@@ -305,14 +302,10 @@ class Context:
         )
 
     def with_node_cache(self, cache: NodeCacheLike | None) -> "Context":
-        if cache is not None:
-            new_data = {**self.data, "module_cache": cache}
-        else:
-            new_data = {k: v for k, v in self.data.items() if k != "module_cache"}
         return Context(
             flags=self.flags,
             scope=self._scope,
-            data=new_data,
+            data=self.data,
             _parent=self._parent,
             _vnode=self._vnode,
             module_frame=self.module_frame,
@@ -322,11 +315,9 @@ class Context:
         )
 
     def with_module_frame(self, frame: ModuleFrame | None) -> "Context":
-        cache: NodeCacheLike | None = frame.cache if frame else None
         new_data = {
             **self.data,
             "module_async_resets": set(frame.async_reset_signals) if frame else set(),
-            "module_cache": frame.cache if frame else {},
         }
         return Context(
             flags=self.flags,
@@ -337,7 +328,7 @@ class Context:
             module_frame=frame,
             block_frame=self.block_frame,
             case_frame=self.case_frame,
-            node_cache=cache,
+            node_cache=self.node_cache,
         )
 
     def with_block_frame(self, frame: ProceduralBlockFrame | None) -> "Context":

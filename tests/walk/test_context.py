@@ -211,18 +211,20 @@ class TestContext:
     def test_with_module_frame_populates_frame_and_backward_compatible_data(self, context: Context) -> None:
         from src.pkg.walk.context import ModuleFrame
         raw_mod = object()
-        frame = ModuleFrame(module_raw=raw_mod, async_reset_signals=frozenset({"rst", "arst"}), cache={"k": "v"})
-        ctx = context.with_module_frame(frame)
+        frame = ModuleFrame(module_raw=raw_mod, async_reset_signals=frozenset({"rst", "arst"}))
+        cache = {"k": "v"}
+        ctx = context.with_node_cache(cache).with_module_frame(frame)
 
         assert ctx.module_frame is frame
         assert ctx.data["module_async_resets"] == {"rst", "arst"}
-        assert ctx.data["module_cache"] == {"k": "v"}
+        # the frame carries no cache: the context's own cache is kept
+        assert ctx.node_cache is cache
 
         # Preserved across push
         child = ctx.push(fake_vnode(None))
         assert child.module_frame is frame
         assert child.data["module_async_resets"] == {"rst", "arst"}
-        assert child.node_cache == {"k": "v"}
+        assert child.node_cache is cache
 
     def test_with_node_cache_propagates_independently_of_module_frame(self, context: Context) -> None:
         from src.pkg.parser._syntax_queries.node_cache import NodeCache
@@ -232,14 +234,13 @@ class TestContext:
 
         assert ctx.module_frame is None
         assert ctx.node_cache is cache
-        assert ctx.data["module_cache"] is cache
+        assert "module_cache" not in ctx.data
 
         child = ctx.push(fake_vnode(None)).with_flag(ContextFlag.IN_EXPRESSION)
         assert child.node_cache is cache
 
         cleared = child.with_node_cache(None)
         assert cleared.node_cache is None
-        assert "module_cache" not in cleared.data
 
     def test_with_block_frame_populates_frame_and_backward_compatible_data(self, context: Context) -> None:
         from src.pkg.walk.context import ProceduralBlockFrame

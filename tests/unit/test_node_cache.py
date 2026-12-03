@@ -83,7 +83,7 @@ def test_memoized_node_query_extracts_from_context_object() -> None:
 
     class MockContext:
         def __init__(self) -> None:
-            self.data = {"module_cache": {}}
+            self.node_cache: dict = {}
 
     call_count = 0
 
@@ -192,3 +192,25 @@ def test_extract_module_cache_prefers_node_cache_attribute() -> None:
     assert extract_module_cache(_Ctx()) is cache
 
 
+
+
+def test_a_context_carries_the_container_cache_only_as_node_cache() -> None:
+    import dataclasses
+
+    from src.pkg.parser._syntax_queries.node_cache import NodeCache, extract_module_cache
+    from src.pkg.walk.context import Context, ModuleFrame
+
+    class OnlyData:
+        data = {"module_cache": {}}
+
+    class OnlyFrame:
+        module_frame = ModuleFrame(module_raw=object())
+
+    cache = NodeCache()
+    ctx = Context(scope=None).with_node_cache(cache).with_module_frame(ModuleFrame(module_raw=object()))
+
+    assert "cache" not in {field.name for field in dataclasses.fields(ModuleFrame)}
+    assert "module_cache" not in ctx.data
+    assert extract_module_cache(ctx) is cache
+    assert extract_module_cache(OnlyData()) is None
+    assert extract_module_cache(OnlyFrame()) is None
