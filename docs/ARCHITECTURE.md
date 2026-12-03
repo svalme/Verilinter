@@ -446,6 +446,8 @@ Sharing is for **common discovery and identical facts**, not for collapsing dist
 
 A module imports only from modules beneath it, so a lower level can be read, tested and changed without the levels above it. The folders read from the bottom up roughly as `caching` (the node-identity memo and its lifecycle; it imports nothing else of the package), `parser` (syntax kinds, types, pure queries), `semantic` (scopes, symbols, records), `classifiers` and `resolvers`, `walk` and `handlers`, `rules`, then `engine`, `workers` and `store`.
 
+Where a module sits is decided by what it is about, and the layering follows from that: `parser/` holds syntax and questions of syntax only, infrastructure used by several folders (the node cache) has its own folder, and a module is not placed in `parser/` only because it takes a syntax node.
+
 Some imports do not follow that direction; `tests/meta/test_layering_boundary.py` lists them and fails on any new one:
 
 - a dependency between two top-level folders that is not already listed (`handlers` and `walk` import each other, and that pair is kept: the base handler and the default handler are handlers),

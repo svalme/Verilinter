@@ -76,7 +76,9 @@ STAR_IMPORTS = {
     "workers.py": 3,
 }
 
-# A module of `walk` importing a module of `handlers`, while the handlers import `walk`.
+# A module of `walk` importing a module of `handlers`, while the handlers import `walk`. Kept on purpose: the dispatch table
+# needs the handler base class and the default handler, and both are handlers, so they stay in `handlers/` (organization by
+# theme comes before this rule). A new import of a handler module by `walk` still fails.
 WALK_IMPORTS_OF_HANDLERS = {"walk/dispatch.py": 2}
 
 
