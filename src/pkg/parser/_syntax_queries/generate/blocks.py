@@ -2,8 +2,8 @@
 if/loop/case-generate branches, and label redefinition between generate constructs."""
 
 from ...traversal.visited_once import VisitedOnce
-from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
-from ...caching.node_chain import chain_value
+from ....caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..node_chain import chain_value
 from ...syntax_kinds import GENERATE_BLOCK_KIND, GENVAR_KEYWORD_KIND
 
 _INACTIVE_TAG = "inactive_generate_branch"

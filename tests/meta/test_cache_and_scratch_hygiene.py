@@ -27,7 +27,7 @@ ID_ALLOWLIST = {
     "semantic/symbol_table.py",
     "walk/context.py",
     "walk/walker.py",
-    "parser/caching/node_cache.py",
+    "caching/node_cache.py",
     "parser/_syntax_queries/expressions/symbol_resolution.py",
     "parser/_syntax_queries/procedural/blocks.py",
     "parser/_syntax_queries/procedural/branches.py",
@@ -58,7 +58,7 @@ def test_id_is_not_used_as_a_cache_key_outside_node_cache() -> None:
             if _calls_id(node):
                 violations.append(f"{rel}:{node.lineno}")
     assert not violations, (
-        "Key per-module memoization with parser/caching/node_cache.py "
+        "Key per-module memoization with caching/node_cache.py "
         "(node_cache_get/node_cache_put), not id(node):\n" + "\n".join(violations)
     )
 

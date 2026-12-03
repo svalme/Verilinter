@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from ..traversal.visited_once import VisitedOnce
-from .node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 
 V = TypeVar("V")
 

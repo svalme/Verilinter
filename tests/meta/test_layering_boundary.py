@@ -16,6 +16,10 @@ from pathlib import Path
 
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg"
 
+# Folders that import nothing else of this package. A dependency on one cannot form a cycle and points down by construction, so
+# it is not listed below; the test checks that each of them stays a leaf.
+LEAF_FOLDERS = frozenset({"caching"})
+
 # Dependencies between top-level folders (`(root)` is the modules directly in `src/pkg`). A folder that imports another
 # appears here; two of these point both ways (`handlers` and `walk`) and `classifiers`, `parser`, `semantic` and `vnodes`
 # form a cycle: they are the debt, and a new pair is new debt.
@@ -169,9 +173,16 @@ def _assert_same(found: dict[str, int], listed: dict[str, int], what: str, how_t
     )
 
 
+def test_a_leaf_folder_imports_nothing_else_of_the_package() -> None:
+    leaving = sorted(pair for pair in _FOUND.folder_dependencies if pair[0] in LEAF_FOLDERS)
+
+    assert not leaving, f"A leaf folder imports another folder of the package (it is no longer a leaf): {leaving}"
+
+
 def test_no_folder_depends_on_another_folder_that_it_did_not_before() -> None:
-    added = sorted(_FOUND.folder_dependencies - FOLDER_DEPENDENCIES)
-    removed = sorted(FOLDER_DEPENDENCIES - _FOUND.folder_dependencies)
+    found = {pair for pair in _FOUND.folder_dependencies if pair[1] not in LEAF_FOLDERS}
+    added = sorted(found - FOLDER_DEPENDENCIES)
+    removed = sorted(FOLDER_DEPENDENCIES - found)
 
     assert not added, (
         f"New layering debt, a folder depends on another folder it did not before: {added}. Put the code in the folder "

@@ -1,4 +1,4 @@
-from src.pkg.parser.caching.node_cache import MISSING, node_cache_get, node_cache_put
+from src.pkg.caching.node_cache import MISSING, node_cache_get, node_cache_put
 
 
 class _Node:
@@ -47,7 +47,7 @@ def test_tags_are_independent_and_missing_cache_is_a_miss() -> None:
 
 
 def test_memoized_node_query_decorator() -> None:
-    from src.pkg.parser.caching.node_cache import memoized_node_query
+    from src.pkg.caching.node_cache import memoized_node_query
 
     call_count = 0
 
@@ -79,7 +79,7 @@ def test_memoized_node_query_decorator() -> None:
 
 
 def test_memoized_node_query_extracts_from_context_object() -> None:
-    from src.pkg.parser.caching.node_cache import memoized_node_query
+    from src.pkg.caching.node_cache import memoized_node_query
 
     class MockContext:
         def __init__(self) -> None:
@@ -103,7 +103,7 @@ def test_memoized_node_query_extracts_from_context_object() -> None:
 
 
 def test_memoized_node_query_unwraps_vnode_raw() -> None:
-    from src.pkg.parser.caching.node_cache import memoized_node_query
+    from src.pkg.caching.node_cache import memoized_node_query
 
     raw_node = _Node()
 
@@ -132,7 +132,7 @@ def test_node_cache_get_put_clear_and_close_lifecycle() -> None:
     import gc
     import weakref
     import pytest
-    from src.pkg.parser.caching.node_cache import NodeCache, extract_module_cache
+    from src.pkg.caching.node_cache import NodeCache, extract_module_cache
 
     cache = NodeCache()
     node = _Node()
@@ -181,7 +181,7 @@ def test_node_cache_get_put_clear_and_close_lifecycle() -> None:
 
 
 def test_extract_module_cache_prefers_node_cache_attribute() -> None:
-    from src.pkg.parser.caching.node_cache import NodeCache, extract_module_cache
+    from src.pkg.caching.node_cache import NodeCache, extract_module_cache
 
     cache = NodeCache()
 
@@ -197,7 +197,7 @@ def test_extract_module_cache_prefers_node_cache_attribute() -> None:
 def test_a_context_carries_the_container_cache_only_as_node_cache() -> None:
     import dataclasses
 
-    from src.pkg.parser.caching.node_cache import NodeCache, extract_module_cache
+    from src.pkg.caching.node_cache import NodeCache, extract_module_cache
     from src.pkg.walk.context import Context, ModuleFrame
 
     class OnlyData:

@@ -31,7 +31,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/expressions/width_estimators.py": 6,
     "parser/_syntax_queries/fsm.py": 1,
     "parser/_syntax_queries/generate/blocks.py": 2,
-    "parser/caching/node_chain.py": 1,
+    "parser/_syntax_queries/node_chain.py": 1,
     "parser/_syntax_queries/implicit_net_positions.py": 1,
     "parser/_syntax_queries/literals.py": 2,
     "parser/_syntax_queries/unique_priority_chain.py": 1,

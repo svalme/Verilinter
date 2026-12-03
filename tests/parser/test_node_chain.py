@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from src.pkg.parser.caching.node_chain import chain_value
+from src.pkg.parser._syntax_queries.node_chain import chain_value
 from tests.support.termination import terminates_within
 
 

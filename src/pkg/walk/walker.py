@@ -9,7 +9,7 @@ from ..vnodes.base_vnode import BaseVNode
 from ..vnodes.vnode_factory import vnode_factory as default_vnode_factory
 from ..resolvers.hierarchical_resolver import resolve_hierarchical_uses
 from ..semantic.symbol_table import SymbolTable
-from ..parser.caching.node_cache import NodeCache
+from ..caching.node_cache import NodeCache
 from ..parser.types import RawNode, SyntaxTree
 
 

@@ -6,7 +6,7 @@ from ...traversal.iterative_recursion import iterative
 from ...syntax_kinds import FOR_LOOP_STATEMENT_KIND
 from ...types import SyntaxNode
 from ...traversal.visited_once import VisitedOnce
-from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from .branches import SubtreeAssignmentTargets
 
 _LATCH_TARGETS_INDEX_TAG = "latch_assignment_targets_index"

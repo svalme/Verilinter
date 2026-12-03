@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from ...traversal.visited_once import VisitedOnce
-from ...caching.node_chain import chain_value
+from ..node_chain import chain_value
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
 from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree

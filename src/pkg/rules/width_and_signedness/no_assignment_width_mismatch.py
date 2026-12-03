@@ -13,7 +13,7 @@ from ...parser.syntax import (
     simple_expression_width_and_signed,
 )
 from ...parser.traversal.visited_once import VisitedOnce
-from ...parser.caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...parser.types import (
     BinaryExpressionNode,
     DeclaratorNode,

@@ -21,7 +21,7 @@ from .declarators import (
     declarator_name,
 )
 from .shared import identifier_name
-from ..caching.node_cache import MISSING, node_cache_get, node_cache_put
+from ...caching.node_cache import MISSING, node_cache_get, node_cache_put
 
 
 def identifier_select_base_and_selectors(raw: object) -> tuple[str, list[SyntaxNode]] | None:

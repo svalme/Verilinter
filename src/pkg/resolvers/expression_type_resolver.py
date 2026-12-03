@@ -30,7 +30,7 @@ from ..parser.syntax import (
     literal_width_and_signed,
     natural_expression_width_and_signed,
 )
-from ..parser.caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..parser.traversal.iterative_recursion import iterative
 from ..parser.elaboration.type_origin import TypeOrigin
 from ..semantic.expr_type import ExprType, WidthDetermination
