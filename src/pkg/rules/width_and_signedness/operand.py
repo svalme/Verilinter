@@ -48,14 +48,12 @@ class Operand:
         value: int | None,
         use_file_widths: bool = False,
         symbol: object = None,
-        cache: object | None = None,
     ) -> None:
         self._symbol = symbol
         self._use_file_widths = use_file_widths
         self._scope = scope
         self._expr = expr
         self._tree = tree
-        self._cache = cache
         self.kind = kind
         self.value = value  # set for LITERAL
 
@@ -64,7 +62,7 @@ class Operand:
         if not self._use_file_widths:
             return None
         # an operand of a comparison: an operator expression among them is typed with its sibling's type
-        return expression_type_resolver_of(self._scope, cache=self._cache).type_of(
+        return expression_type_resolver_of(self._scope).type_of(
             self._scope, self._expr, self._tree, operand_of_operator=True
         )
 
@@ -148,17 +146,15 @@ def classify_operand(
     inner = unwrap_parentheses(expr)
     value = constant_integer_value(inner)
     if value is not None:
-        operand = Operand(scope, expr, tree, OperandKind.LITERAL, value, use_file_widths, cache=module_cache)
+        operand = Operand(scope, expr, tree, OperandKind.LITERAL, value, use_file_widths)
     else:
         name = identifier_name(inner)
         symbol = named_symbol(scope, name)
         if symbol is not None and symbol.is_compile_time_constant:
-            operand = Operand(
-                scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths, symbol, cache=module_cache
-            )
+            operand = Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths, symbol)
         else:
             kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
-            operand = Operand(scope, expr, tree, kind, None, use_file_widths, cache=module_cache)
+            operand = Operand(scope, expr, tree, kind, None, use_file_widths)
 
     if bucket is not None:
         bucket.append((scope, tree, use_file_widths, operand))

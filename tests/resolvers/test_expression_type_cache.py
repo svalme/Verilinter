@@ -1,6 +1,8 @@
 """Cached-versus-uncached equivalence and lazy-estimator behavior for `ExpressionTypeResolver` and `WidthSourceResolver`."""
 from __future__ import annotations
 
+import gc
+import weakref
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
@@ -152,3 +154,31 @@ def test_width_source_resolver_default_still_populates_estimator_fields(tmp_path
     assert without_est.source is WidthSource.ELABORATED
     assert without_est.width == 4
     assert without_est.estimator_width is None
+
+
+def test_cached_operand_and_type_entries_create_no_reference_cycle_on_module_cache(tmp_path: Path) -> None:
+    tree, _table, collected = _walk_design(tmp_path)
+    raw, scope = [(r, s) for r, s in collected if str(r).strip() == "a[3:0]"][-1]
+
+    class _Sentinel:
+        pass
+
+    sentinel = _Sentinel()
+    ref = weakref.ref(sentinel)
+    shared_cache: dict[object, object] = {"__sentinel__": sentinel}
+    del sentinel
+
+    operand = classify_operand(scope, raw, tree, use_file_widths=True, cache=shared_cache)
+    _ = operand.width, operand.origin
+    expression_type_resolver_of(scope, cache=shared_cache).type_of(scope, raw, tree)
+    del operand
+
+    was_enabled = gc.isenabled()
+    gc.disable()
+    try:
+        del shared_cache
+        # Refcounting alone must free `shared_cache` immediately on module exit without waiting for cyclic GC.
+        assert ref() is None
+    finally:
+        if was_enabled:
+            gc.enable()

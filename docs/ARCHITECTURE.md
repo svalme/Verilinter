@@ -423,6 +423,7 @@ Before writing a new climb, scan, lookup, or pass, check whether the underlying 
 #### 2. Keep caching sound and wired through
 - **Thread the cache through callers:** A memoized helper loses its benefit if a caller omits `cache`/`ctx` (for example on a report path or inside a `package` scope with no module cache).
 - **Key on every input the answer depends on:** Pure syntax facts may be cached per syntax node; scope-, parameter-, or genvar-binding-dependent answers must include their scope/binding in the key or stay separate from node-only memos.
+- **Keep cached values acyclic:** Never store a strong back-reference to the module cache or `Context` inside an object placed in the cache; a `cache -> value -> cache` cycle prevents reference counting from freeing the module cache on module exit and pins syntax trees and width records across files until cyclic GC runs.
 - **Avoid hidden quadratic work inside a cached step:** Caching a per-node step still scales quadratically if each step linearly scans a sibling list (`enumerate(items)` per `case` branch), copies an `O(depth)` tuple on every link, or re-evaluates all `n` enclosing conditions per candidate.
 
 #### 3. When to keep things separate
