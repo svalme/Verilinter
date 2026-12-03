@@ -3,13 +3,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
-from ..vnodes.base_vnode import Location
 from .driver_evidence import DriverEvidence
 from .driver_kind import DriverKind
 from .symbol_kind import SymbolKind
 from .write_region import WriteRegion
 
 if TYPE_CHECKING:
+    from ..vnodes.base_vnode import Location
     from .scope import Scope
     from .symbol_table import SymbolTable
 

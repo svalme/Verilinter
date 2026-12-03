@@ -5,9 +5,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from ..vnodes.base_vnode import Location
-
 if TYPE_CHECKING:
+    from ..vnodes.base_vnode import Location
     from .symbol import Symbol
 
 

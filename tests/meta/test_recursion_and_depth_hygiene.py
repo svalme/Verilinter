@@ -193,6 +193,8 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ("semantic/scope.py", "current is not None and current not in seen"),  # scope chain to the root
         ("semantic\\scope.py", "current is not None and current not in seen"),
         ("semantic/symbol_table.py", "pending"),  # explicit stack, each scope searched once
+        ("semantic/models/instance_record.py", "True"),  # explicit list of pending sequences; each part is read once, a repeat is cut
+        ("semantic\\models\\instance_record.py", "True"),
         ("walk/walker.py", "frames"),  # explicit stack of frames, the walk of the whole syntax tree
         ("walk\\walker.py", "frames"),
         ("semantic\\symbol_table.py", "pending"),

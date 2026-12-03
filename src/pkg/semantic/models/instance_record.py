@@ -4,20 +4,36 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from ...parser.traversal.iterative_recursion import iterative
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
 
 
-@iterative(default=())
-def _as_tuples(item: Any):
-    """`item` with every list inside it, at any depth, replaced by a tuple (the store gives lists back for tuples)."""
+def _as_tuples(item: Any) -> Any:
+    """`item` with every list inside it, at any depth, replaced by a tuple (the store gives lists back for tuples).
+
+    The nesting is walked with a list of pending sequences, not by calls, so its depth costs memory and not call stack. A
+    sequence that holds itself (built by hand, never read from the store) is answered with an empty tuple where it repeats.
+    The path is checked by identity against the pending sequences, which costs the depth of the nesting for each part: the
+    stored signatures are two or three levels deep."""
     if not isinstance(item, (list, tuple)):
         return item
-    parts = []
-    for part in item:
-        parts.append((yield _as_tuples.descend(part)) if isinstance(part, (list, tuple)) else part)
-    return tuple(parts)
+    pending: list[tuple[Any, Iterator[Any], list[Any]]] = [(item, iter(item), [])]  # (sequence, its parts still to read, parts converted)
+    while True:
+        _sequence, remaining, converted = pending[-1]
+        for part in remaining:
+            if not isinstance(part, (list, tuple)):
+                converted.append(part)
+            elif any(part is open_sequence for open_sequence, _remaining, _converted in pending):
+                converted.append(())
+            else:
+                pending.append((part, iter(part), []))
+                break
+        else:
+            pending.pop()
+            result = tuple(converted)
+            if not pending:
+                return result
+            pending[-1][2].append(result)
 
 
 @dataclass

@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
 
-from ..vnodes.base_vnode import Location
-from ..classifiers.classification import Classification
 from .driver_kind import DriverKind
 from .models.instance_record import InstanceRecord
 from .package_resolver import PackageResolver
@@ -12,6 +11,10 @@ from .resolution import UnresolvedReference
 from .symbol import Symbol
 from .scope import Scope
 from .scope_kinds import ScopeKind
+
+if TYPE_CHECKING:
+    from ..classifiers.classification import Classification
+    from ..vnodes.base_vnode import Location
 
 
 class SymbolTable:

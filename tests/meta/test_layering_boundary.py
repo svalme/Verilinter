@@ -21,8 +21,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg"
 LEAF_FOLDERS = frozenset({"caching"})
 
 # Dependencies between top-level folders (`(root)` is the modules directly in `src/pkg`). A folder that imports another
-# appears here; two of these point both ways (`handlers` and `walk`) and `classifiers`, `parser`, `semantic` and `vnodes`
-# form a cycle: they are the debt, and a new pair is new debt.
+# appears here; the one pair that points both ways (`handlers` and `walk`) is the kept exception below. A new pair is new debt.
 FOLDER_DEPENDENCIES = frozenset(
     {
         ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
@@ -34,7 +33,6 @@ FOLDER_DEPENDENCIES = frozenset(
         ("resolvers", "parser"), ("resolvers", "semantic"), ("resolvers", "vnodes"),
         ("rules", "classifiers"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
         ("rules", "walk"),
-        ("semantic", "classifiers"), ("semantic", "parser"), ("semantic", "vnodes"),
         ("store", "rules"), ("store", "semantic"),
         ("vnodes", "parser"),
         ("walk", "handlers"), ("walk", "parser"), ("walk", "resolvers"), ("walk", "semantic"), ("walk", "vnodes"),

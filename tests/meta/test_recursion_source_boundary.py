@@ -62,6 +62,7 @@ WHILE_LOOPS_BY_FILE = {
     "rules/connectivity_and_hierarchy/circular_module_instantiation.py": 1,
     "rules/width_and_signedness/no_assignment_width_mismatch.py": 2,
     "resolvers/hierarchical_resolver.py": 2,
+    "semantic/models/instance_record.py": 1,
     "semantic/scope.py": 1,
     "semantic/symbol_table.py": 1,
     "store/schema.py": 1,

@@ -448,7 +448,7 @@ A module imports only from modules beneath it, so a lower level can be read, tes
 
 Some imports do not follow that direction; `tests/meta/test_layering_boundary.py` lists them and fails on any new one:
 
-- a dependency between two top-level folders that is not already listed (the folders that import each other today are `handlers` and `walk`, and `classifiers`, `parser`, `semantic` and `vnodes` form a cycle),
+- a dependency between two top-level folders that is not already listed (`handlers` and `walk` import each other, and that pair is kept: the base handler and the default handler are handlers),
 - an import of a private package (a segment starting with `_`) from outside the package that owns it,
 - an import inside a function body to avoid a cycle (the query modules import the public facade this way),
 - a star import,

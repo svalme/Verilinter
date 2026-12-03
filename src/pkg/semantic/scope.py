@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
-from ..vnodes.base_vnode import Location
 from .package_resolver import PackageResolver
 from .scope_kinds import NAME_OWNING_SCOPE_KINDS, ScopeKind
 from .symbol import Symbol
+
+if TYPE_CHECKING:
+    from ..vnodes.base_vnode import Location
 
 class Scope:
     """Represents a scope (module, block, always block, etc.) containing symbols."""
