@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from ..syntax_kinds import INVOCATION_EXPRESSION_KIND, NAMED_ARGUMENT_KIND, ORDERED_ARGUMENT_KIND
 from .node_chain import chain_value
+from ...caching.tags import cache_tag
 
-_CALL_CONTEXT_TAG = "call_context"
+_CALL_CONTEXT_TAG = cache_tag("call_context", __name__)
 _ARGUMENT_KINDS = (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND)
 _NO_CALL: tuple[object | None, object | None] = (None, None)
 

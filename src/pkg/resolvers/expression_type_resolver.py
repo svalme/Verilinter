@@ -31,13 +31,14 @@ from ..parser.syntax import (
     natural_expression_width_and_signed,
 )
 from ..caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ..caching.tags import cache_tag
 from ..parser.traversal.iterative_recursion import iterative
 from ..parser.elaboration.type_origin import TypeOrigin
 from ..semantic.expr_type import ExprType, WidthDetermination
 from ..semantic.scope import width_record_of
 from .width_source_resolver import Estimator, ResolvedWidth, WidthSourceResolver, WidthSource
 
-_EXPR_TYPE_CACHE_TAG = "expression_type"
+_EXPR_TYPE_CACHE_TAG = cache_tag("expression_type", __name__)
 
 
 @dataclass(frozen=True)

@@ -22,8 +22,9 @@ from ..syntax_kinds import (
 from ..types import SyntaxNode, SyntaxTree
 from ..traversal.visited_once import VisitedOnce
 from .node_chain import chain_value
+from ...caching.tags import cache_tag
 
-_CHAIN_TAG = "else_if_chain"
+_CHAIN_TAG = cache_tag("else_if_chain", __name__)
 
 
 def procedural_block_statement(raw: object) -> SyntaxNode | None:

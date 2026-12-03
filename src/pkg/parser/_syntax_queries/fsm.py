@@ -9,6 +9,11 @@ from ..types import DeclaratorNode
 from .declarators import declarator_name
 from .shared import identifier_name
 from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.tags import cache_tag
+
+_BLOCK_DECLARATORS_TAG = cache_tag("block_declarators", __name__)
+_FSM_INDEX_TAG = cache_tag("module_fsm_index", __name__)
+_FSM_MODEL_TAG = cache_tag("fsm_model", __name__)
 
 
 @dataclass(frozen=True)
@@ -40,7 +45,7 @@ class _MemberWriteSummary:
 
 
 def _block_declarator_names(block_raw: object, module_cache: NodeCacheLike | None) -> frozenset[str]:
-    cached = node_cache_get(module_cache, "block_declarators", block_raw)
+    cached = node_cache_get(module_cache, _BLOCK_DECLARATORS_TAG, block_raw)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
     names = frozenset(
@@ -48,7 +53,7 @@ def _block_declarator_names(block_raw: object, module_cache: NodeCacheLike | Non
         for node in ast_descendants_iter(block_raw)
         if isinstance(node, DeclaratorNode) and (name := declarator_name(node)) is not None
     )
-    node_cache_put(module_cache, "block_declarators", block_raw, names)
+    node_cache_put(module_cache, _BLOCK_DECLARATORS_TAG, block_raw, names)
     return names
 
 
@@ -58,7 +63,7 @@ def _module_member_write_summaries(
 ) -> tuple[_MemberWriteSummary, ...]:
     from ..syntax_queries import assignment_view, edge_count_class, iter_assignment_nodes
 
-    cached = node_cache_get(module_cache, "module_fsm_index", module_raw)
+    cached = node_cache_get(module_cache, _FSM_INDEX_TAG, module_raw)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
 
@@ -91,7 +96,7 @@ def _module_member_write_summaries(
             )
 
     result = tuple(summaries)
-    node_cache_put(module_cache, "module_fsm_index", module_raw, result)
+    node_cache_put(module_cache, _FSM_INDEX_TAG, module_raw, result)
     return result
 
 
@@ -125,12 +130,12 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     module_cache = extract_module_cache(ctx)
 
     if module_cache is not None:
-        cached_model = node_cache_get(module_cache, "fsm_model", raw)
+        cached_model = node_cache_get(module_cache, _FSM_MODEL_TAG, raw)
         if cached_model is not MISSING:
             return cached_model  # type: ignore[return-value]
 
     def _finish(model: FsmModel | None) -> FsmModel | None:
-        node_cache_put(module_cache, "fsm_model", raw, model)
+        node_cache_put(module_cache, _FSM_MODEL_TAG, raw, model)
         return model
 
     state = case_statement_selector_name(raw)

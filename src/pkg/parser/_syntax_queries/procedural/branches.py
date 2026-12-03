@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from ...traversal.visited_once import VisitedOnce
 from ..node_chain import chain_value
+from ....caching.tags import cache_tag
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
 from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
@@ -136,7 +137,7 @@ def construct_branch_metadata(
     return None, parent_sig
 
 
-_SIGNATURE_TAG = "branch_signature"
+_SIGNATURE_TAG = cache_tag("branch_signature", __name__)
 
 
 def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple[tuple[str, int], object] | None:

@@ -19,11 +19,12 @@ from ...parser.syntax import (
     unwrap_parentheses,
 )
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.tags import cache_tag
 from ...parser.elaboration.type_origin import TypeOrigin
 from ...resolvers.expression_type_resolver import FixedEstimate, TypedExpression, expression_type_resolver_of
 from ..name_lookup import named_symbol
 
-_OPERAND_CACHE_TAG = "classified_operand"
+_OPERAND_CACHE_TAG = cache_tag("classified_operand", __name__)
 
 
 class OperandKind(StrEnum):

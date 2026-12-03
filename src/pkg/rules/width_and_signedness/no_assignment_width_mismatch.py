@@ -27,6 +27,9 @@ from ..base_rule import Rule
 from ..name_lookup import named_symbol
 from ..rule_runner import rule_runner
 from .operand import target_width
+from ...caching.tags import cache_tag
+
+_WIDTH_MISMATCH_TAG = cache_tag("width_mismatch", __name__)
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -120,12 +123,12 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     """
     module_cache = extract_module_cache(ctx)
     cache_node = getattr(vnode, "raw", vnode)
-    cached = node_cache_get(module_cache, "width_mismatch", cache_node)
+    cached = node_cache_get(module_cache, _WIDTH_MISMATCH_TAG, cache_node)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
 
     def _store(res: tuple[int, int] | None) -> tuple[int, int] | None:
-        node_cache_put(module_cache, "width_mismatch", cache_node, res)
+        node_cache_put(module_cache, _WIDTH_MISMATCH_TAG, cache_node, res)
         return res
 
     lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)

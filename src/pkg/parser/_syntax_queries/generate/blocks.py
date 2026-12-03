@@ -4,11 +4,12 @@ if/loop/case-generate branches, and label redefinition between generate construc
 from ...traversal.visited_once import VisitedOnce
 from ....caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..node_chain import chain_value
+from ....caching.tags import cache_tag
 from ...syntax_kinds import GENERATE_BLOCK_KIND, GENVAR_KEYWORD_KIND
 
-_INACTIVE_TAG = "inactive_generate_branch"
-_INACTIVE_SCOPE_TAG = "inactive_generate_branch_scope"
-_INACTIVE_SCOPE_COUNT = "inactive_generate_branch_scope_count"
+_INACTIVE_TAG = cache_tag("inactive_generate_branch", __name__)
+_INACTIVE_SCOPE_TAG = cache_tag("inactive_generate_branch_scope", __name__)
+_INACTIVE_SCOPE_COUNT = cache_tag("inactive_generate_branch_scope_count", __name__)
 
 
 def is_generate_block_node(raw: object) -> bool:

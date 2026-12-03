@@ -33,6 +33,10 @@ from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
 from ...caching.node_cache import memoized_node_query
+from ...caching.tags import cache_tag
+
+_ANSI_PORT_ITEMS_TAG = cache_tag("ansi_port_items", __name__)
+_PORT_DATA_TYPE_TAG = cache_tag("port_data_type", __name__)
 
 
 
@@ -182,7 +186,7 @@ def _iter_ansi_ports(node: object) -> Iterator[object]:
             yield found
 
 
-@memoized_node_query(tag="ansi_port_items", node_arg="list_node", ctx_arg="ctx")
+@memoized_node_query(tag=_ANSI_PORT_ITEMS_TAG, node_arg="list_node", ctx_arg="ctx")
 def _ansi_port_list_items(list_node: object, ctx: object = None) -> list[object]:
     """Flatten an `AnsiPortListSyntax` down to its ordered `ImplicitAnsiPortSyntax`
     items, looking through the intermediate separated-list wrapper pyslang puts
@@ -216,7 +220,7 @@ def _inherited_port_direction(raw: object, ctx: object = None) -> str | None:
     return None
 
 
-@memoized_node_query(tag="port_data_type", node_arg="raw", ctx_arg="ctx")
+@memoized_node_query(tag=_PORT_DATA_TYPE_TAG, node_arg="raw", ctx_arg="ctx")
 def _effective_port_data_type(raw: object, ctx: object = None) -> object:
     """Inherit omitted ANSI types, stopping at direction/type boundaries."""
     def explicit(port: object) -> bool:

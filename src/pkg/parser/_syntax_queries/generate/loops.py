@@ -23,13 +23,14 @@ from ..expressions.constant_evaluation import evaluate_constant_expression, eval
 from .blocks import loop_generate_genvar_name, taken_case_item
 from ....caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..node_chain import chain_value
+from ....caching.tags import cache_tag
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 from ..shared import identifier_name
 
 _MAX_ITERATIONS = 256
 _MAX_BINDINGS = 1024
-_CHAIN_TAG = "generate_chain"
-_BINDINGS_TAG = "generate_bindings"
+_CHAIN_TAG = cache_tag("generate_chain", __name__)
+_BINDINGS_TAG = cache_tag("generate_bindings", __name__)
 
 Binding = dict[str, int]
 
