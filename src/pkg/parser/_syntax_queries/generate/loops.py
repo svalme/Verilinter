@@ -21,8 +21,8 @@ from ...syntax_kinds import (
 from ...traversal.visited_once import VisitedOnce
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .blocks import loop_generate_genvar_name, taken_case_item
-from ..node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
-from ..node_chain import chain_value
+from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.node_chain import chain_value
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 from ..shared import identifier_name
 

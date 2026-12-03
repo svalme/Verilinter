@@ -21,7 +21,7 @@ from ..syntax_kinds import (
 )
 from ..types import SyntaxNode, SyntaxTree
 from ..traversal.visited_once import VisitedOnce
-from .node_chain import chain_value
+from ..caching.node_chain import chain_value
 
 _CHAIN_TAG = "else_if_chain"
 

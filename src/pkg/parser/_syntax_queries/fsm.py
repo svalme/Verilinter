@@ -8,7 +8,7 @@ from ..traversal.visited_once import VisitedOnce
 from ..types import DeclaratorNode
 from .declarators import declarator_name
 from .shared import identifier_name
-from .node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ..caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 
 
 @dataclass(frozen=True)

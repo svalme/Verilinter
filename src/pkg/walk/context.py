@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Callable
-from ..parser._syntax_queries.node_cache import NodeCacheLike
+from ..parser.caching.node_cache import NodeCacheLike
 from ..vnodes.base_vnode import BaseVNode
 from ..semantic.scope import Scope
 

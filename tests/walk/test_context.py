@@ -227,7 +227,7 @@ class TestContext:
         assert child.node_cache is cache
 
     def test_with_node_cache_propagates_independently_of_module_frame(self, context: Context) -> None:
-        from src.pkg.parser._syntax_queries.node_cache import NodeCache
+        from src.pkg.parser.caching.node_cache import NodeCache
 
         cache = NodeCache()
         ctx = context.with_node_cache(cache)

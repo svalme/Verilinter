@@ -46,12 +46,6 @@ PRIVATE_PACKAGE_IMPORTS = {
     "classifiers/reset.py": 3,
     "classifiers/reset_polarity.py": 2,
     "classifiers/reset_uses.py": 1,
-    "handlers/declarations/module_declaration_handler.py": 1,
-    "resolvers/expression_type_resolver.py": 1,
-    "rules/width_and_signedness/no_assignment_width_mismatch.py": 1,
-    "rules/width_and_signedness/operand.py": 1,
-    "walk/context.py": 1,
-    "walk/walker.py": 1,
 }
 
 # Imports of the public query facade, written inside a function body, by the query modules the facade re-exports: a cycle worked

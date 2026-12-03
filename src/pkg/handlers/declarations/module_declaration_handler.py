@@ -1,7 +1,7 @@
 from ...walk.dispatch import dispatch
 from ...walk.context import Context, ModuleFrame
 from ...classifiers.reset import module_async_reset_signals
-from ...parser._syntax_queries.node_cache import NodeCache
+from ...parser.caching.node_cache import NodeCache
 from ...parser.syntax import (
     is_interface_declaration_node,
     is_package_declaration_node,

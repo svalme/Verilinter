@@ -13,7 +13,7 @@ from ..conditional_shapes import expression_statement_expression, is_block_state
 from ..keywords_and_tokens import is_case_statement
 from ..module_file import is_module_declaration_node
 from ..module_ports import module_port_directions
-from ..node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from .blocks import iter_identifier_nodes
 
 _MODULE_IDENTIFIERS_TAG = "module_identifier_index"

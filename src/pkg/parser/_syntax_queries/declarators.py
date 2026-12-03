@@ -32,7 +32,7 @@ from ..syntax_kinds import (
 from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
-from .node_cache import memoized_node_query
+from ..caching.node_cache import memoized_node_query
 
 
 

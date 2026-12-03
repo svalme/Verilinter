@@ -8,7 +8,7 @@ fact about the node above, so `chain_value` keeps them per node and a climb ends
 from __future__ import annotations
 
 from ..syntax_kinds import INVOCATION_EXPRESSION_KIND, NAMED_ARGUMENT_KIND, ORDERED_ARGUMENT_KIND
-from .node_chain import chain_value
+from ..caching.node_chain import chain_value
 
 _CALL_CONTEXT_TAG = "call_context"
 _ARGUMENT_KINDS = (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND)
