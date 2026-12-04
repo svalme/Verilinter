@@ -5,7 +5,7 @@ from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .access import assignment_left, assignment_right, enclosing_continuous_assign, enclosing_procedural_block
 from .declarators import declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name
-from .literals import is_assignment_expression, is_read_write_assignment_expression
+from .node_kind_checks import is_assignment_expression, is_read_write_assignment_expression
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 from .shapes import extract_assignment_target_and_selectors

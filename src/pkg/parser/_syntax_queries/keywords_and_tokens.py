@@ -1,16 +1,12 @@
 from ..syntax_kinds import (
     ASSIGN_DEASSIGN_TOKEN_KINDS,
     CASE_KEYWORD_TOKEN_KIND,
-    CASE_STATEMENT_KIND,
     CASE_STYLE_TOKEN_KINDS,
     CASE_TOKEN_KINDS,
-    CONCURRENT_ASSERTION_KINDS,
     DEFPARAM_TOKEN_KIND,
-    DELAY_CONTROL_KINDS,
     DISABLE_IFF_KIND,
     DISABLE_TOKEN_KIND,
     DO_TOKEN_KIND,
-    DO_WHILE_STATEMENT_KIND,
     ENDCASE_KEYWORD_TOKEN_KIND,
     ENDCASE_TOKEN_KIND,
     EQUALS_TOKEN_KIND,
@@ -21,7 +17,6 @@ from ..syntax_kinds import (
     FOREVER_TOKEN_KIND,
     FOR_TOKEN_KIND,
     GATE_PRIMITIVE_TOKEN_KINDS,
-    IMMEDIATE_ASSERTION_KINDS,
     INOUT_KEYWORD_TOKEN_KIND,
     INSIDE_TOKEN_KIND,
     LESS_THAN_EQUALS_TOKEN_KIND,
@@ -44,23 +39,8 @@ from ..syntax_kinds import (
     WAND_WOR_TOKEN_KINDS,
     WHILE_TOKEN_KIND,
 )
-from ..types import CaseStatementNode, DefaultCaseItemNode, PortDeclarationNode, SyntaxNode
-
-
-def is_delay_control_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) in DELAY_CONTROL_KINDS
-
-
-def is_immediate_assertion_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) in IMMEDIATE_ASSERTION_KINDS
-
-
-def is_concurrent_assertion_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) in CONCURRENT_ASSERTION_KINDS
-
-
-def is_case_statement(raw: object) -> bool:
-    return isinstance(raw, CaseStatementNode) or getattr(raw, "kind", None) == CASE_STATEMENT_KIND
+from ..types import DefaultCaseItemNode, PortDeclarationNode, SyntaxNode
+from .node_kind_checks import is_case_statement, is_do_while_statement
 
 
 def case_statement_items(raw: object) -> list[SyntaxNode]:
@@ -160,10 +140,6 @@ def is_wait_token(raw: object) -> bool:
 
 def is_while_token(raw: object) -> bool:
     return getattr(raw, "kind", None) == WHILE_TOKEN_KIND
-
-
-def is_do_while_statement(raw: object) -> bool:
-    return getattr(raw, "kind", None) == DO_WHILE_STATEMENT_KIND
 
 
 def is_plain_for_token(raw: object, ctx: "Context") -> bool:

@@ -9,8 +9,12 @@ from ...traversal.visited_once import VisitedOnce
 from ...types import SyntaxNode
 from ..access import syntax_identifier_access_modes
 from ..assignment_records import assignment_target_names
-from ..conditional_shapes import expression_statement_expression, is_block_statement, is_conditional_statement, iter_statement_nodes
-from ..keywords_and_tokens import is_case_statement
+from ..conditional_shapes import expression_statement_expression, iter_statement_nodes
+from ..node_kind_checks import (
+    is_block_statement,
+    is_conditional_statement,
+    is_case_statement,
+)
 from ..module_file import is_module_declaration_node
 from ..module_ports import module_port_directions
 from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put

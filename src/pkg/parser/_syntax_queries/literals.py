@@ -1,12 +1,8 @@
 from ..syntax_kinds import (
-    ASSIGNMENT_KINDS,
     ASSIGNMENT_STATEMENT_PARENT_KINDS,
     CASEX_KEYWORD_TOKEN_KIND,
     CASEZ_KEYWORD_TOKEN_KIND,
-    COMPARISON_EXPRESSION_KINDS,
     CONDITIONAL_EXPRESSION_KIND,
-    CONTINUOUS_ASSIGN_KIND,
-    DIVIDE_EXPRESSION_KIND,
     EQUALITY_EXPRESSION_KIND,
     FOR_LOOP_STATEMENT_KIND,
     INEQUALITY_EXPRESSION_KIND,
@@ -14,13 +10,8 @@ from ..syntax_kinds import (
     INTEGER_LITERAL_EXPRESSION_KIND,
     INTEGER_VECTOR_EXPRESSION_KIND,
     LOOP_GENERATE_KIND,
-    MOD_EXPRESSION_KIND,
-    PROCEDURAL_BLOCK_KINDS,
     PARAMETER_DECLARATION_KINDS,
     ENUM_TYPE_KIND,
-    READ_WRITE_ASSIGNMENT_KINDS,
-    READ_WRITE_UNARY_KINDS,
-    SHIFT_EXPRESSION_KINDS,
     SIMPLE_ASSIGNMENT_KINDS,
     STANDARD_CASE_ITEM_KIND,
     UNARY_MINUS_EXPRESSION_KIND,
@@ -28,12 +19,9 @@ from ..syntax_kinds import (
     WILDCARD_EQUALITY_EXPRESSION_KIND,
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
-from ..types import IDENTIFIER_NAME_NODE_TYPES, ProceduralBlockNode, DeclaratorNode
+from ..types import DeclaratorNode
 from ..traversal.visited_once import VisitedOnce
-
-
-def is_assignment_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) in ASSIGNMENT_KINDS
+from .node_kind_checks import is_assignment_expression, is_comparison_expression, is_unsized_literal
 
 
 def is_loop_control_assignment(raw: object) -> bool:
@@ -52,30 +40,6 @@ def is_assignment_inside_expression(raw: object) -> bool:
         return False
     parent = getattr(raw, "parent", None)
     return parent is not None and getattr(parent, "kind", None) not in ASSIGNMENT_STATEMENT_PARENT_KINDS
-
-
-def is_read_write_assignment_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) in READ_WRITE_ASSIGNMENT_KINDS
-
-
-def is_read_write_unary_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) in READ_WRITE_UNARY_KINDS
-
-
-def is_procedural_block(raw: object) -> bool:
-    return isinstance(raw, ProceduralBlockNode) or getattr(raw, "kind", None) in PROCEDURAL_BLOCK_KINDS
-
-
-def is_identifier_name_node(raw: object) -> bool:
-    return isinstance(raw, IDENTIFIER_NAME_NODE_TYPES)
-
-
-def is_continuous_assign(raw: object) -> bool:
-    return getattr(raw, "kind", None) == CONTINUOUS_ASSIGN_KIND
-
-
-def is_unsized_literal(raw: object) -> bool:
-    return getattr(raw, "kind", None) == INTEGER_LITERAL_EXPRESSION_KIND
 
 
 def is_width_adaptive_literal(raw: object) -> bool:
@@ -249,11 +213,6 @@ def is_xz_equality_comparison(raw: object) -> bool:
     return is_explicit_xz_literal(left) or is_explicit_xz_literal(right)
 
 
-def is_comparison_expression(raw: object) -> bool:
-    """True if `raw` is a comparison expression (==, !=, <, <=, >, >=, ===, !==, ==?, !=?)."""
-    return getattr(raw, "kind", None) in COMPARISON_EXPRESSION_KINDS
-
-
 def comparison_operands(raw: object) -> tuple[object, object, str] | None:
     """If `raw` is a comparison expression, return `(left, right, op_text)`, else `None`."""
     if not is_comparison_expression(raw):
@@ -295,14 +254,6 @@ def has_casex_casez_wildcard_case_item(raw: object) -> bool:
         if expressions and all(_is_all_wildcard_text(expression, wildcard_chars) for expression in expressions):
             return True
     return False
-
-
-def is_shift_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) in SHIFT_EXPRESSION_KINDS
-
-
-def is_divide_or_mod_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) in (DIVIDE_EXPRESSION_KIND, MOD_EXPRESSION_KIND)
 
 
 def _unsigned_literal_integer_value(raw: object) -> int | None:

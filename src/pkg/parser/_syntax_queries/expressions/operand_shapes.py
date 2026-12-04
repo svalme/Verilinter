@@ -20,7 +20,7 @@ from ...syntax_kinds import (
     SIMPLE_SEQUENCE_EXPR_KIND,
 )
 from ...types import SyntaxNode
-from ..literals import is_unsized_literal
+from ..node_kind_checks import is_unsized_literal
 
 
 def conditional_arms(expr: object) -> tuple[object, object] | None:

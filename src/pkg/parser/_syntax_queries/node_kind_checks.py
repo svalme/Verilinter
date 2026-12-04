@@ -35,8 +35,33 @@ from ..syntax_kinds import (
     VARIABLE_DIMENSION_KIND,
     VIRTUAL_INTERFACE_TYPE_KIND,
     WILDCARD_DIMENSION_SPECIFIER_KIND,
+    ASSIGNMENT_KINDS,
+    BLOCK_STATEMENT_KINDS,
+    CASE_STATEMENT_KIND,
+    COMPARISON_EXPRESSION_KINDS,
+    CONCURRENT_ASSERTION_KINDS,
+    CONDITIONAL_STATEMENT_KIND,
+    CONTINUOUS_ASSIGN_KIND,
+    DELAY_CONTROL_KINDS,
+    DIVIDE_EXPRESSION_KIND,
+    DO_WHILE_STATEMENT_KIND,
+    IMMEDIATE_ASSERTION_KINDS,
+    INTEGER_LITERAL_EXPRESSION_KIND,
+    MOD_EXPRESSION_KIND,
+    PROCEDURAL_BLOCK_KINDS,
+    READ_WRITE_ASSIGNMENT_KINDS,
+    READ_WRITE_UNARY_KINDS,
+    SHIFT_EXPRESSION_KINDS,
 )
-from ..types import CaseGenerateNode, DataTypeNode, IfGenerateNode, LoopGenerateNode
+from ..types import (
+    CaseGenerateNode,
+    DataTypeNode,
+    IfGenerateNode,
+    LoopGenerateNode,
+    CaseStatementNode,
+    IDENTIFIER_NAME_NODE_TYPES,
+    ProceduralBlockNode,
+)
 
 
 def is_initial_block(raw: object) -> bool:
@@ -206,3 +231,72 @@ def is_alias_statement_node(raw: object) -> bool:
 
 def is_bind_directive_node(raw: object) -> bool:
     return getattr(raw, "kind", None) == BIND_DIRECTIVE_KIND
+
+
+def is_assignment_expression(raw: object) -> bool:
+    return getattr(raw, "kind", None) in ASSIGNMENT_KINDS
+
+
+def is_read_write_assignment_expression(raw: object) -> bool:
+    return getattr(raw, "kind", None) in READ_WRITE_ASSIGNMENT_KINDS
+
+
+def is_read_write_unary_expression(raw: object) -> bool:
+    return getattr(raw, "kind", None) in READ_WRITE_UNARY_KINDS
+
+
+def is_procedural_block(raw: object) -> bool:
+    return isinstance(raw, ProceduralBlockNode) or getattr(raw, "kind", None) in PROCEDURAL_BLOCK_KINDS
+
+
+def is_continuous_assign(raw: object) -> bool:
+    return getattr(raw, "kind", None) == CONTINUOUS_ASSIGN_KIND
+
+
+def is_identifier_name_node(raw: object) -> bool:
+    return isinstance(raw, IDENTIFIER_NAME_NODE_TYPES)
+
+
+def is_unsized_literal(raw: object) -> bool:
+    return getattr(raw, "kind", None) == INTEGER_LITERAL_EXPRESSION_KIND
+
+
+def is_comparison_expression(raw: object) -> bool:
+    """True if `raw` is a comparison expression (==, !=, <, <=, >, >=, ===, !==, ==?, !=?)."""
+    return getattr(raw, "kind", None) in COMPARISON_EXPRESSION_KINDS
+
+
+def is_shift_expression(raw: object) -> bool:
+    return getattr(raw, "kind", None) in SHIFT_EXPRESSION_KINDS
+
+
+def is_divide_or_mod_expression(raw: object) -> bool:
+    return getattr(raw, "kind", None) in (DIVIDE_EXPRESSION_KIND, MOD_EXPRESSION_KIND)
+
+
+def is_case_statement(raw: object) -> bool:
+    return isinstance(raw, CaseStatementNode) or getattr(raw, "kind", None) == CASE_STATEMENT_KIND
+
+
+def is_delay_control_node(raw: object) -> bool:
+    return getattr(raw, "kind", None) in DELAY_CONTROL_KINDS
+
+
+def is_immediate_assertion_node(raw: object) -> bool:
+    return getattr(raw, "kind", None) in IMMEDIATE_ASSERTION_KINDS
+
+
+def is_concurrent_assertion_node(raw: object) -> bool:
+    return getattr(raw, "kind", None) in CONCURRENT_ASSERTION_KINDS
+
+
+def is_do_while_statement(raw: object) -> bool:
+    return getattr(raw, "kind", None) == DO_WHILE_STATEMENT_KIND
+
+
+def is_conditional_statement(raw: object) -> bool:
+    return getattr(raw, "kind", None) == CONDITIONAL_STATEMENT_KIND
+
+
+def is_block_statement(raw: object) -> bool:
+    return getattr(raw, "kind", None) in BLOCK_STATEMENT_KINDS

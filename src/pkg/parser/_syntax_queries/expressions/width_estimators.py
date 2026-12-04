@@ -21,7 +21,8 @@ from ...syntax_kinds import (
 )
 from ...traversal.iterative_recursion import iterative
 from ...types import SyntaxNode, SyntaxTree
-from ..literals import UNSIZED_DECIMAL_LITERAL_WIDTH, is_unsized_literal, literal_width_and_signed
+from ..literals import UNSIZED_DECIMAL_LITERAL_WIDTH, literal_width_and_signed
+from ..node_kind_checks import is_unsized_literal
 from ..shared import identifier_name
 from .operand_shapes import unwrap_parentheses, signedness_cast
 from .member_selects import member_select_width_and_signed

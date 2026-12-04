@@ -6,7 +6,6 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from ..syntax_kinds import (
-    BLOCK_STATEMENT_KINDS,
     CASE_TOKEN_KINDS,
     CONDITIONAL_STATEMENT_KIND,
     DEFAULT_CASE_ITEM_KIND,
@@ -23,6 +22,7 @@ from ..types import SyntaxNode, SyntaxTree
 from ..traversal.visited_once import VisitedOnce
 from .node_chain import chain_value
 from ...caching.tags import cache_tag
+from .node_kind_checks import is_block_statement, is_conditional_statement
 
 _CHAIN_TAG = cache_tag("else_if_chain", __name__)
 
@@ -30,10 +30,6 @@ _CHAIN_TAG = cache_tag("else_if_chain", __name__)
 def procedural_block_statement(raw: object) -> SyntaxNode | None:
     statement = getattr(raw, "statement", None)
     return statement if isinstance(statement, SyntaxNode) else None
-
-
-def is_conditional_statement(raw: object) -> bool:
-    return getattr(raw, "kind", None) == CONDITIONAL_STATEMENT_KIND
 
 
 def is_else_if_continuation(raw: object) -> bool:
@@ -119,10 +115,6 @@ def conditional_statement_has_else(raw: object) -> bool:
 def conditional_statement_body(raw: object) -> SyntaxNode | None:
     statement = getattr(raw, "statement", None)
     return statement if isinstance(statement, SyntaxNode) else None
-
-
-def is_block_statement(raw: object) -> bool:
-    return getattr(raw, "kind", None) in BLOCK_STATEMENT_KINDS
 
 
 def is_else_clause_node(raw: object) -> bool:
