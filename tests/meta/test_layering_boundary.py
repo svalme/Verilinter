@@ -52,9 +52,9 @@ PRIVATE_PACKAGE_IMPORTS = {
 # The two modules that re-export the queries: the public facade and the intermediate one it is built from.
 QUERY_FACADES = frozenset({("parser", "syntax"), ("parser", "syntax_queries")})
 
-# Imports of either facade, written inside a function body, by the query modules the facades re-export: a cycle worked around by
-# importing late. None remain, and a new one fails.
-LATE_IMPORTS_THROUGH_THE_FACADE: dict[str, int] = {}
+# Imports of a module of this package written inside a function body: a cycle worked around by importing late. None remain, and a
+# new one fails. An import of a module outside the package (`tomllib`) is not counted.
+LATE_IMPORTS_OF_PACKAGE_MODULES: dict[str, int] = {}
 
 # `from x import *`: where a name comes from is not written, and what is imported can change with the module it names.
 STAR_IMPORTS = {
@@ -97,7 +97,7 @@ class _Imports(ast.NodeVisitor):
         self.function_depth = 0
         self.folder_dependencies: set[tuple[str, str]] = set()
         self.private: Counter[str] = Counter()
-        self.late_facade: Counter[str] = Counter()
+        self.late: Counter[str] = Counter()
         self.star: Counter[str] = Counter()
         self.walk_to_handlers: Counter[str] = Counter()
 
@@ -129,8 +129,8 @@ class _Imports(ast.NodeVisitor):
             if segment.startswith("_") and not segment.startswith("__") and self.own[:index] != target[:index]:
                 self.private[self.relative] += 1
                 break
-        if self.own[:2] == ("parser", "_syntax_queries") and self.function_depth and target in QUERY_FACADES:
-            self.late_facade[self.relative] += 1
+        if self.function_depth:
+            self.late[self.relative] += 1
         if own_folder == "walk" and target_folder == "handlers":
             self.walk_to_handlers[self.relative] += 1
 
@@ -144,7 +144,7 @@ def _scan() -> _Imports:
         one.visit(ast.parse(path.read_text(encoding="utf-8")))
         total.folder_dependencies |= one.folder_dependencies
         total.private += one.private
-        total.late_facade += one.late_facade
+        total.late += one.late
         total.star += one.star
         total.walk_to_handlers += one.walk_to_handlers
     return total
@@ -187,10 +187,10 @@ def test_no_private_package_is_imported_from_outside_its_owner() -> None:
     )
 
 
-def test_no_query_module_imports_the_facade_late() -> None:
+def test_no_module_imports_a_package_module_late() -> None:
     _assert_same(
-        dict(_FOUND.late_facade), LATE_IMPORTS_THROUGH_THE_FACADE, "an import of the facade inside a function body",
-        "Import the module that defines the name, from a level beneath the importer; a function-body import hides a cycle.",
+        dict(_FOUND.late), LATE_IMPORTS_OF_PACKAGE_MODULES, "an import of a package module inside a function body",
+        "Import the module that defines the name at the top, from a level beneath the importer; a function-body import hides a cycle.",
     )
 
 

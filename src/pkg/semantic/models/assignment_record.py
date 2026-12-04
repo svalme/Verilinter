@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
+from .assignment_target import AssignmentTarget
 
 if TYPE_CHECKING:
     from ...vnodes.base_vnode import Location
@@ -40,7 +41,6 @@ class AssignmentRecord:
         """The written value as one target for width and signedness checks, or None when it cannot be
         sized: no target, a name with no symbol, or (for a concatenation) a member whose width is unknown.
         A single reference is returned as it is; several are joined, widths added."""
-        from .assignment_target import AssignmentTarget
 
         if not self.targets or any(target.base_symbol is None for target in self.targets):
             return None

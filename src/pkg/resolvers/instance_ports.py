@@ -12,6 +12,11 @@ from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
+from ..parser.syntax import (
+    constant_text_identifiers,
+    evaluate_constant_text_expression,
+    evaluate_packed_dimension_bounds,
+)
 
 
 def named_parameter_overrides(instantiation: InstanceRecord | dict[str, object]) -> list[ParameterOverride | dict[str, object]]:
@@ -48,7 +53,6 @@ def instance_parameter_scope(
     """Compute effective parameter values for an instance by merging child module default
     parameters with the instance's parameter overrides (named and ordered). Re-evaluates
     dependent parameters and localparams in declaration order."""
-    from ..parser.syntax import constant_text_identifiers, evaluate_constant_text_expression
 
     child_module = instantiation.get("child_module")
     if not isinstance(child_module, str) or not child_module:
@@ -107,7 +111,6 @@ def instance_parameter_scope(
 def specialized_port_symbol(port: Symbol, param_scope: dict[str, int]) -> Symbol:
     """Return a specialized copy of `port` whose bit_width and packed range (msb, lsb)
     are re-evaluated against the instance's effective parameter scope."""
-    from ..parser.syntax import constant_text_identifiers, evaluate_packed_dimension_bounds
 
     packed_dims = getattr(port, "packed_dimensions", [])
     unknown_overrides = getattr(param_scope, "unknown", frozenset())

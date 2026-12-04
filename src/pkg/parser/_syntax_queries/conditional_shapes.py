@@ -23,6 +23,10 @@ from ..traversal.visited_once import VisitedOnce
 from .node_chain import chain_value
 from ...caching.tags import cache_tag
 from .node_kind_checks import is_block_statement, is_conditional_statement
+from .procedural.syntax_walks import iter_identifier_nodes
+from .expressions.constant_evaluation import evaluate_constant_expression
+from .expressions.operand_shapes import unwrap_parentheses
+from .literals import constant_integer_value
 
 _CHAIN_TAG = cache_tag("else_if_chain", __name__)
 
@@ -145,11 +149,6 @@ def is_conditional_constant_expression(raw: object) -> bool:
     conditions = getattr(predicate, "conditions", None) or []
     if not conditions:
         return False
-
-    from .procedural.syntax_walks import iter_identifier_nodes
-    from .expressions.constant_evaluation import evaluate_constant_expression
-    from .expressions.operand_shapes import unwrap_parentheses
-    from .literals import constant_integer_value
 
     for condition in conditions:
         expr = getattr(condition, "expr", None)

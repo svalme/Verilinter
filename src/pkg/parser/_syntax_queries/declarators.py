@@ -35,6 +35,7 @@ from .shared import identifier_name, node_location, raw_node_children, source_te
 from ...caching.node_cache import memoized_node_query
 from ...caching.tags import cache_tag
 from .expressions.constant_evaluation import evaluate_constant_expression
+from .expressions.type_widths import named_type_dimensions_width
 
 _ANSI_PORT_ITEMS_TAG = cache_tag("ansi_port_items", __name__)
 _PORT_DATA_TYPE_TAG = cache_tag("port_data_type", __name__)
@@ -331,7 +332,6 @@ def declarator_named_type_reference(ctx: "Context") -> tuple[str | None, str] | 
 def declarator_named_type_dimensions_width(ctx: "Context") -> int | None:
     """The bits that the packed dimensions after a type name give (`s_t [1:0] x` gives 2), 1 when there are
     none, or None when the declaration has no type name or a dimension is unknown."""
-    from .expressions.type_widths import named_type_dimensions_width
 
     data_type = _declarator_owner_data_type(ctx)
     if getattr(data_type, "kind", None) != NAMED_TYPE_KIND:

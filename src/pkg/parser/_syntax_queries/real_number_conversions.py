@@ -9,6 +9,7 @@ from ..syntax_kinds import (
     TIME_LITERAL_EXPRESSION_KIND,
 )
 from .assignment_records import assignment_view
+from .shared import identifier_name
 
 
 def is_fractional_time_literal(text: str, timescale_unit_scale: float = 1e-9) -> bool:
@@ -98,7 +99,6 @@ def assignment_is_implicit_real_conversion(raw: object) -> bool:
         return is_fractional_time_literal(text)
 
     if right_kind == INVOCATION_EXPRESSION_KIND:
-        from .shared import identifier_name
 
         callee = getattr(right, "left", None)
         name = identifier_name(callee) or str(callee).strip() if callee is not None else ""

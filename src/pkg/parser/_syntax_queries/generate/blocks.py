@@ -5,7 +5,15 @@ from ...traversal.visited_once import VisitedOnce
 from ....caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..node_chain import chain_value
 from ....caching.tags import cache_tag
-from ...syntax_kinds import GENERATE_BLOCK_KIND, GENVAR_KEYWORD_KIND
+from ...syntax_kinds import (
+    GENERATE_BLOCK_KIND,
+    GENVAR_KEYWORD_KIND,
+    DEFAULT_CASE_ITEM_KIND,
+    GENERATE_REGION_KIND,
+    STANDARD_CASE_ITEM_KIND,
+)
+from ..node_kind_checks import is_case_generate_node, is_if_generate_node, is_loop_generate_node
+from ..expressions.constant_evaluation import evaluate_constant_expression
 
 _INACTIVE_TAG = cache_tag("inactive_generate_branch", __name__)
 _INACTIVE_SCOPE_TAG = cache_tag("inactive_generate_branch_scope", __name__)
@@ -61,7 +69,6 @@ def generate_construct_labels(raw: object) -> set[str]:
 
     Only one branch of an if or case is elaborated, so the branches of one construct never coexist and may
     share a label; the construct's labels are the names it can add to the scope that holds it."""
-    from ..node_kind_checks import is_case_generate_node, is_if_generate_node, is_loop_generate_node
 
     found: list[str | None] = []
     if is_if_generate_node(raw):
@@ -87,7 +94,6 @@ def _scope_constructs(raw: object) -> list[object] | None:
     """The generate constructs written directly in the scope that holds `raw`, in source order, or None when
     `raw` is not itself one of them (a branch block, or the `else if` of a chain). A `generate ... endgenerate`
     region adds its members to the scope that holds it."""
-    from ...syntax_kinds import GENERATE_REGION_KIND
 
     parent = getattr(raw, "parent", None)
     if getattr(parent, "members", None) is None:
@@ -128,8 +134,6 @@ def generate_label_redefined(raw: object) -> bool:
 def taken_case_item(case_raw: object, scope: object) -> object | None:
     """The item of a case-generate that the default parameter values select, or None when that cannot
     be decided (a condition or label that is not constant, or a label list that is not understood)."""
-    from ..expressions.constant_evaluation import evaluate_constant_expression
-    from ...syntax_kinds import DEFAULT_CASE_ITEM_KIND, STANDARD_CASE_ITEM_KIND
 
     selector = evaluate_constant_expression(getattr(case_raw, "condition", None), scope=scope)
     if selector is None:
@@ -154,8 +158,6 @@ def taken_case_item(case_raw: object, scope: object) -> object | None:
 def _switched_off(parent: object, child: object, scope: object) -> bool:
     """True when the default parameter values switch off the branch of the `if` or `case` generate `parent` that
     holds `child`. A condition that cannot be evaluated leaves the branch on."""
-    from ..expressions.constant_evaluation import evaluate_constant_expression
-    from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
     if is_if_generate_node(parent):
         condition = evaluate_constant_expression(getattr(parent, "condition", None), scope=scope)

@@ -9,8 +9,10 @@ from ..parser.syntax_kinds import (
     ALWAYS_LATCH_BLOCK_KIND,
     INITIAL_BLOCK_KIND,
     TIMING_CONTROL_STATEMENT_KIND,
+    TASK_DECLARATION_KIND,
 )
 from ..parser._syntax_queries.procedural.sensitivity_and_reset import is_combinational_style_always_block, is_sequential_style_procedural_block
+from ..parser.syntax_queries import is_continuous_assign, is_tristate_continuous_assign
 
 
 def _has_sensitivity_list(raw: object) -> bool:
@@ -31,7 +33,6 @@ def classify_block_kind(raw: object) -> Classification[str]:
     `always` states none; its sensitivity list implies one (an edge: `sequential`; levels or `@*`:
     `combinational`). A plain `always` with no sensitivity list (a delay, no timing control) and any other
     block (`final`) has no kind to state or imply: silent."""
-    from ..parser.syntax_queries import is_continuous_assign, is_tristate_continuous_assign
 
     if is_continuous_assign(raw):
         return Classification.stated("tristate_continuous" if is_tristate_continuous_assign(raw) else "continuous")
@@ -66,13 +67,6 @@ def driver_block_category(driver_block: "BaseVNode") -> str:
     always block, such as `always_latch`, or a plain `always` with no sensitivity list), `task` (a task body,
     whose writes belong to the task) or `other`. The kind
     comes from `classify_block_kind`; a block it is silent about is `always` or `other` by its syntax kind."""
-    from ..parser.syntax_kinds import (
-        ALWAYS_BLOCK_KIND,
-        ALWAYS_COMB_BLOCK_KIND,
-        ALWAYS_FF_BLOCK_KIND,
-        ALWAYS_LATCH_BLOCK_KIND,
-        TASK_DECLARATION_KIND,
-    )
 
     if getattr(driver_block.raw, "kind", None) == TASK_DECLARATION_KIND:
         return "task"

@@ -27,6 +27,8 @@ from .procedural.syntax_walks import syntax_children
 from .expressions.operand_shapes import unwrap_parentheses
 from .expressions.select_widths import compute_sliced_width
 from .shared import identifier_name
+from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
+from ...semantic.models.assignment_target import AssignmentTarget
 
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
@@ -57,7 +59,6 @@ def _base_reference(raw: object) -> object:
 def assignment_kind_of(raw: object, continuous: bool = False):
     """The `AssignmentKind` of an assignment expression node, or None for any other node. A compound
     form (`x += y`) is its own kind; `continuous` says the assignment sits in a continuous assign."""
-    from ...semantic.models.assignment_record import AssignmentKind
 
     if not is_assignment_expression(raw):
         return None
@@ -132,7 +133,6 @@ def _lookup(scope: object, name: str) -> object | None:
 
 
 def _leaf_target(raw: object, scope: object, cache: object | None = None):
-    from ...semantic.models.assignment_target import AssignmentTarget
 
     base = _base_reference(raw)
     name, selectors = extract_assignment_target_and_selectors(base)
@@ -158,7 +158,6 @@ def assignment_targets(raw: object, scope: object, cache: object | None = None) 
 
 
 def _build_record(ctx: object, vnode: object):
-    from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 
     raw = getattr(vnode, "raw", None)
     location = getattr(vnode, "location", None)
@@ -178,7 +177,6 @@ def _build_record(ctx: object, vnode: object):
         if name is None or right is None:
             return None
         symbol = _lookup(scope, name)
-        from ...semantic.models.assignment_target import AssignmentTarget
 
         kind = AssignmentKind.INITIALIZER
         targets = (AssignmentTarget(base_symbol=symbol),)
@@ -217,7 +215,6 @@ def assignment_target_and_rhs(ctx: object, vnode: object):
     the written value as one `AssignmentTarget` and the right-hand side node. `(None, None)` for a node
     that is not an assignment, a compound assignment (its right-hand side is not the value transferred),
     or a target that cannot be sized."""
-    from ...semantic.models.assignment_record import AssignmentKind
 
     record = assignment_record(ctx, vnode)
     if record is None or record.kind == AssignmentKind.COMPOUND or record.rhs is None:
@@ -231,7 +228,6 @@ def compound_assignment_target_and_rhs(ctx: object, vnode: object):
     The language defines `x op= y` as `x = x op y`, so both operands take the wider width and a wider `y`
     is truncated on the way back into `x`). `(None, None)` for any other node, for a shift (the amount is
     self-determined, the result is the width of `x`), and for a target that cannot be sized."""
-    from ...semantic.models.assignment_record import AssignmentKind
 
     record = assignment_record(ctx, vnode)
     if record is None or record.kind != AssignmentKind.COMPOUND or record.rhs is None:

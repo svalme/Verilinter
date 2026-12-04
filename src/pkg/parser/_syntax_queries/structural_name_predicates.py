@@ -13,6 +13,7 @@ from ..syntax_kinds import (
 from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .call_context import call_context
+from .shared import identifier_name
 
 
 def is_bind_directive_target(raw: object) -> bool:
@@ -168,7 +169,6 @@ def is_type_query_argument(raw: object, cache: object | None = None) -> bool:
     sys_ident = getattr(left, "systemIdentifier", None)
     callee_name = getattr(sys_ident, "valueText", None)
     if not callee_name:
-        from .shared import identifier_name
 
         callee_name = identifier_name(left)
     return callee_name in TYPE_QUERY_SYSTEM_FUNCTIONS

@@ -12,6 +12,8 @@ from ..syntax_kinds import (
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
 from .literals import constant_integer_value, is_all_wildcard_text
+from .expressions.constant_evaluation import evaluate_constant_expression
+from .expressions.operand_shapes import unwrap_parentheses
 
 
 def has_casex_casez_wildcard_case_item(raw: object) -> bool:
@@ -40,8 +42,6 @@ def has_casex_casez_wildcard_case_item(raw: object) -> bool:
 
 
 def extract_case_pattern(expr: object, wildcards: str) -> tuple[int, str] | None:
-    from .expressions.constant_evaluation import evaluate_constant_expression
-    from .expressions.operand_shapes import unwrap_parentheses
 
     unwrapped = unwrap_parentheses(expr)
     kind = getattr(unwrapped, "kind", None)
@@ -147,8 +147,6 @@ def has_case_overlapping_items(raw: object) -> bool:
     """True if `raw` is a `CaseStatementSyntax` containing duplicate or overlapping
     case item expressions, including exact numeric duplicates (4'd2 vs 4'b0010)
     in standard `case` or wildcard overlaps (3'b00? vs 3'b001) in `casez`/`casex`."""
-    from .expressions.constant_evaluation import evaluate_constant_expression
-    from .expressions.operand_shapes import unwrap_parentheses
 
     if not is_case_statement(raw):
         return False

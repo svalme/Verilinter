@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from ...traversal.visited_once import VisitedOnce
+from ...parse import parse_text
+from ..procedural.syntax_walks import iter_identifier_nodes
 from ...syntax_kinds import (
     ADD_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_LEFT_EXPRESSION_KIND,
@@ -386,8 +388,6 @@ def evaluate_constant_text_expression(expr_text: str | None, scope: object = Non
     if not expr_text or not expr_text.strip():
         return None
     try:
-        from ...parse import parse_text
-
         tree = parse_text(expr_text.strip())
         if tree is None or getattr(tree, "root", None) is None:
             return None
@@ -401,9 +401,6 @@ def constant_text_identifiers(expr_text: str | None) -> frozenset[str]:
     if not expr_text or not expr_text.strip():
         return frozenset()
     try:
-        from ...parse import parse_text
-        from ..procedural.syntax_walks import iter_identifier_nodes
-
         tree = parse_text(expr_text.strip())
         if tree is None or getattr(tree, "root", None) is None:
             return frozenset()

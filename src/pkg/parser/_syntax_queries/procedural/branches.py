@@ -5,12 +5,17 @@ from collections.abc import Callable, Iterator
 from ...traversal.visited_once import VisitedOnce
 from ..node_chain import chain_value
 from ....caching.tags import cache_tag
-from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND
+from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND, DEFAULT_CASE_ITEM_KIND
 from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
 from ..shared import identifier_name, same_expression
 from .syntax_walks import node_syntax_children
-from ..node_kind_checks import is_assignment_expression, is_conditional_statement
+from ..node_kind_checks import (
+    is_assignment_expression,
+    is_conditional_statement,
+    is_case_generate_node,
+    is_if_generate_node,
+)
 from ..case_shapes import has_default_case_item
 from ..conditional_shapes import is_else_clause_node
 
@@ -113,8 +118,6 @@ def construct_branch_metadata(
     `parent_signature` is the signature of the construct's own enclosing constructs when the caller already has it;
     without it the signature is worked out by walking up from the construct.
     """
-    from ...syntax_kinds import DEFAULT_CASE_ITEM_KIND
-    from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
     parent_sig = parent_signature if parent_signature is not None else branch_exclusivity_signature(construct, tree)
 
@@ -144,7 +147,6 @@ _SIGNATURE_TAG = cache_tag("branch_signature", __name__)
 def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple[tuple[str, int], object] | None:
     """What the step from `node` up to its `parent` adds to a branch signature: `((construct identity, branch taken),
     the construct)` when the step leaves a branch of an enclosing construct, else None."""
-    from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
     if is_else_clause_node(parent):
         construct = getattr(parent, "parent", None)

@@ -16,6 +16,7 @@ from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_table import SymbolTable
 from ..semantic.write_region import WriteRegion
+from ..parser.syntax import assignment_targets
 
 _DRIVING = ("output", "inout")
 
@@ -58,7 +59,6 @@ def _expression_targets(conn: PortConnection, scope: Scope) -> list[tuple[Symbol
     """The signals a connection's expression names and the part of each: a simple name is the whole signal;
     a select (`bus[3]`, `bus[7:4]`, `s.field`) is that part; a concatenation is each of its members. An
     expression that is not a reference (`a & b`, a literal, a call) names none."""
-    from ..parser.syntax import assignment_targets
 
     if isinstance(conn.expr_name, str):
         symbol = scope.lookup_hierarchical(conn.expr_name)

@@ -18,6 +18,7 @@ from ..resolvers.module_resolver import ModuleResolver
 from ..resolvers.connection_records import connection_records_of
 from ..semantic.expr_type import WidthDetermination
 from ..semantic.symbol_table import SymbolTable
+from ..semantic.scope import UndeclaredRecordRead
 
 
 def ordered_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection | dict[str, object]]:
@@ -165,7 +166,6 @@ def unconnected_port_names(
 
 def _width_views(symbol_table: SymbolTable, instantiation: dict[str, object]) -> list[ConnectionRecord]:
     if symbol_table.connection_widths_skipped:
-        from ..semantic.scope import UndeclaredRecordRead
 
         raise UndeclaredRecordRead(
             "a rule read the elaborated widths of a port connection, but no enabled rule declares "

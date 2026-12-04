@@ -12,6 +12,9 @@ from ..syntax_kinds import (
     SIMPLE_RANGE_SELECT_KIND,
     UNARY_MINUS_EXPRESSION_KIND,
     UNARY_PLUS_EXPRESSION_KIND,
+    ELEMENT_SELECT_EXPRESSION_KIND,
+    IDENTIFIER_NAME_KIND,
+    IDENTIFIER_SELECT_NAME_KIND,
 )
 from ..types import IdentifierSelectNameNode, SyntaxNode
 from .declarators import (
@@ -22,6 +25,8 @@ from .declarators import (
 )
 from .shared import identifier_name
 from ...caching.node_cache import MISSING, node_cache_get, node_cache_put
+from .expressions.constant_evaluation import evaluate_constant_expression
+from .procedural.syntax_walks import iter_identifier_nodes
 
 
 def identifier_select_base_and_selectors(raw: object) -> tuple[str, list[SyntaxNode]] | None:
@@ -123,9 +128,6 @@ def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> b
     if width_node is None:
         return True
 
-    from .expressions.constant_evaluation import evaluate_constant_expression
-    from .procedural.syntax_walks import iter_identifier_nodes
-
     val = evaluate_constant_expression(width_node, scope=scope)
     if val is not None:
         return val <= 0
@@ -158,8 +160,6 @@ def extract_assignment_target_and_selectors(
     if raw is None:
         return None, []
 
-    from ..syntax_kinds import ELEMENT_SELECT_EXPRESSION_KIND
-
     nested_selectors: list[SyntaxNode] = []
     curr = raw
     seen = VisitedOnce()
@@ -174,7 +174,6 @@ def extract_assignment_target_and_selectors(
 
 def _base_name_and_selectors(raw: object) -> tuple[str | None, list[SyntaxNode]]:
     """The name and own selectors of what an element-select chain ends in."""
-    from ..syntax_kinds import IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND
 
     kind = getattr(raw, "kind", None)
     if kind in (IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND):
