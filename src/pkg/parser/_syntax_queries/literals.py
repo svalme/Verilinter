@@ -1,5 +1,4 @@
 from ..syntax_kinds import (
-    ADD_SUBTRACT_EXPRESSION_KINDS,
     ASSIGNMENT_KINDS,
     ASSIGNMENT_STATEMENT_PARENT_KINDS,
     CASEX_KEYWORD_TOKEN_KIND,
@@ -16,7 +15,6 @@ from ..syntax_kinds import (
     INTEGER_VECTOR_EXPRESSION_KIND,
     LOOP_GENERATE_KIND,
     MOD_EXPRESSION_KIND,
-    MULTIPLY_EXPRESSION_KIND,
     PROCEDURAL_BLOCK_KINDS,
     PARAMETER_DECLARATION_KINDS,
     ENUM_TYPE_KIND,
@@ -305,14 +303,6 @@ def is_shift_expression(raw: object) -> bool:
 
 def is_divide_or_mod_expression(raw: object) -> bool:
     return getattr(raw, "kind", None) in (DIVIDE_EXPRESSION_KIND, MOD_EXPRESSION_KIND)
-
-
-def is_add_subtract_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) in ADD_SUBTRACT_EXPRESSION_KINDS
-
-
-def is_multiply_expression(raw: object) -> bool:
-    return getattr(raw, "kind", None) == MULTIPLY_EXPRESSION_KIND
 
 
 def _unsigned_literal_integer_value(raw: object) -> int | None:
