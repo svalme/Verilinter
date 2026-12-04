@@ -1,5 +1,5 @@
-"""Internal implementation modules behind `pkg.parser.syntax_queries`.
+"""Internal implementation modules behind `pkg.parser.syntax`.
 
-Keep `syntax_queries.py` as the stable public surface; split implementation
-here when groups of helpers can move without forcing repo-wide import churn.
+`syntax.py` is the one public surface; split implementation here by theme
+when groups of helpers can move without forcing repo-wide import churn.
 """

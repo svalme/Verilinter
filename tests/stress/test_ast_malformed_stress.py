@@ -18,7 +18,7 @@ from unittest.mock import Mock
 import pytest
 from src.pkg.parser.types import SyntaxNode, SyntaxTree
 
-import src.pkg.parser.syntax_queries as sq
+import src.pkg.parser.syntax as sq
 from src.pkg.classifiers.reset_uses import is_state_register_reset_covered
 from src.pkg.parser.parse import parse_text
 from src.pkg.semantic.scope import Scope, enclosing_module_scope

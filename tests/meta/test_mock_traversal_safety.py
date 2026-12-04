@@ -8,7 +8,7 @@ cyclic parent graphs (`m.parent = m`).
 These tests verify that:
 1. All AST ancestor and descendant traversals are strictly bounded (e.g. depth < 64 or 1000).
 2. CST/AST queries verify `isinstance(..., SyntaxNode)` where appropriate.
-3. Every exported query and predicate in `src.pkg.parser.syntax_queries` safely and quickly
+3. Every exported query and predicate in `src.pkg.parser.syntax` safely and quickly
    terminates when passed plain or cyclic `Mock` objects without hanging or raising RecursionError.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ import pytest
 
 pytestmark = pytest.mark.meta
 
-import src.pkg.parser.syntax_queries as sq
+import src.pkg.parser.syntax as sq
 from src.pkg.parser.parse import tree_uses_default_nettype_none
 from src.pkg.semantic.scope import Scope, enclosing_module_scope
 from src.pkg.semantic.symbol_table import SymbolTable
@@ -29,7 +29,7 @@ from tests.support.termination import terminates_within
 
 
 def test_exported_syntax_queries_mock_safety() -> None:
-    """Invokes every callable exported in `syntax_queries` with generic and cyclic Mocks."""
+    """Invokes every callable exported in `syntax` with generic and cyclic Mocks."""
     cyclic_mock = Mock()
     cyclic_mock.parent = cyclic_mock
     cyclic_mock.left = cyclic_mock

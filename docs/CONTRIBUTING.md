@@ -164,8 +164,8 @@ Follow these prefix and suffix conventions for helper functions:
 ### 7. Dependency & Import Hygiene
 
 - Helpers belong in thematic submodules under `src/pkg/parser/_syntax_queries/` (`instantiation.py`, `package_scoping.py`, `shapes.py`, `expressions.py`, `access.py`, `procedural.py`, etc.).
-- Always re-export public helpers in `src/pkg/parser/syntax_queries.py` and register them in `__all__`.
-- When a helper submodule needs a function defined in another submodule, import it from the module that defines it, at the top of the file, from a module beneath it. Do not import `syntax_queries.py` (the facade) from inside the package, and do not write an import inside a function body to get around a cycle: a cycle means a function sits at the wrong level. Move the function down to the module both need, or pass the value in. The function-body imports that remain are listed in `tests/meta/test_layering_boundary.py` and are being removed; do not add one.
+- Always re-export public helpers in `src/pkg/parser/syntax.py` and register them in `__all__`.
+- When a helper submodule needs a function defined in another submodule, import it from the module that defines it, at the top of the file, from a module beneath it. Do not import `syntax.py` (the facade) from inside the query package, and do not write an import inside a function body to get around a cycle: a cycle means a function sits at the wrong level. Move the function down to the module both need, or pass the value in. The function-body imports that remain are listed in `tests/meta/test_layering_boundary.py` and are being removed; do not add one.
 - Layering: a module imports only from modules beneath it; the guard test also fails a new dependency between two top-level folders, a private package imported from outside its owner, a star import, and `walk` naming a handler module. Put new code in the level it belongs to.
 
 ## Module Size and Grouping

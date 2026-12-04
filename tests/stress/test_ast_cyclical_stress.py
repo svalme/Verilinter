@@ -17,7 +17,7 @@ from unittest.mock import Mock
 import pytest
 from src.pkg.parser.types import SyntaxNode, SyntaxTree
 
-import src.pkg.parser.syntax_queries as sq
+import src.pkg.parser.syntax as sq
 from src.pkg.parser.syntax_kinds import (
     ADD_EXPRESSION_KIND,
     BINARY_AND_EXPRESSION_KIND,
@@ -112,7 +112,7 @@ def _build_cyclic_ring(length: int = 3, kind: int = 999999) -> list[Mock]:
 
 
 def _get_exported_query_functions() -> list[tuple[str, object]]:
-    """Retrieve all exported public callable queries from syntax_queries."""
+    """Retrieve all exported public callable queries from the syntax facade."""
     funcs = []
     for name in sorted(dir(sq)):
         if name.startswith("_"):

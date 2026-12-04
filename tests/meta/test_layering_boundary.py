@@ -49,9 +49,6 @@ PRIVATE_PACKAGE_IMPORTS = {
     "classifiers/reset_uses.py": 1,
 }
 
-# The two modules that re-export the queries: the public facade and the intermediate one it is built from.
-QUERY_FACADES = frozenset({("parser", "syntax"), ("parser", "syntax_queries")})
-
 # Imports of a module of this package written inside a function body: a cycle worked around by importing late. None remain, and a
 # new one fails. An import of a module outside the package (`tomllib`) is not counted.
 LATE_IMPORTS_OF_PACKAGE_MODULES: dict[str, int] = {}

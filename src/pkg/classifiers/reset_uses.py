@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ..parser.syntax_kinds import EVENT_CONTROL_OR_EXPRESSION_KINDS, INVOCATION_EXPRESSION_KIND
-from ..parser.syntax_queries import (
+from ..parser.syntax import (
     contains_descendant,
     enclosing_port_connection,
     enclosing_procedural_block,
