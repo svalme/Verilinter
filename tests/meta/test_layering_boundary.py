@@ -53,20 +53,8 @@ PRIVATE_PACKAGE_IMPORTS = {
 QUERY_FACADES = frozenset({("parser", "syntax"), ("parser", "syntax_queries")})
 
 # Imports of either facade, written inside a function body, by the query modules the facades re-export: a cycle worked around by
-# importing late.
-LATE_IMPORTS_THROUGH_THE_FACADE = {
-    "parser/_syntax_queries/access.py": 4,
-    "parser/_syntax_queries/assignment_records.py": 3,
-    "parser/_syntax_queries/declarators.py": 5,
-    "parser/_syntax_queries/fsm.py": 3,
-    "parser/_syntax_queries/keywords_and_tokens.py": 4,
-    "parser/_syntax_queries/module_file.py": 2,
-    "parser/_syntax_queries/procedural/blocks.py": 2,
-    "parser/_syntax_queries/procedural/branches.py": 3,
-    "parser/_syntax_queries/procedural/latch.py": 3,
-    "parser/_syntax_queries/procedural/sensitivity_and_reset.py": 5,
-    "parser/_syntax_queries/real_number_conversions.py": 1,
-}
+# importing late. None remain, and a new one fails.
+LATE_IMPORTS_THROUGH_THE_FACADE: dict[str, int] = {}
 
 # `from x import *`: where a name comes from is not written, and what is imported can change with the module it names.
 STAR_IMPORTS = {

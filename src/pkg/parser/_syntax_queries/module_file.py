@@ -17,7 +17,6 @@ def module_declaration_name(raw: object) -> str | None:
 
 
 def module_declaration_names_in_file(tree: SyntaxTree) -> list[str]:
-    from ..syntax_queries import is_module_declaration_node
 
     root = tree.root
     names: list[str] = []
@@ -43,7 +42,6 @@ def module_declaration_file_stem(current_file: str | None) -> str | None:
 
 
 def is_module_filename_mismatch(raw: object, tree: SyntaxTree, current_file: str | None) -> bool:
-    from ..syntax_queries import is_first_module_declaration_in_file
 
     if not is_first_module_declaration_in_file(raw, tree):
         return False

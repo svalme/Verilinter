@@ -9,7 +9,12 @@ from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode, ProceduralBlockNode
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import identifier_name
-from .node_kind_checks import is_identifier_name_node
+from .node_kind_checks import (
+    is_identifier_name_node,
+    is_assignment_expression,
+    is_read_write_assignment_expression,
+    is_read_write_unary_expression,
+)
 from collections.abc import Iterator
 from .procedural.syntax_walks import node_syntax_children, syntax_children
 
@@ -19,7 +24,6 @@ def contains_descendant(root: SyntaxNode, target: SyntaxNode) -> bool:
 
 
 def assignment_left(raw: object) -> SyntaxNode | None:
-    from ..syntax_queries import is_assignment_expression
 
     if not is_assignment_expression(raw):
         return None
@@ -39,7 +43,6 @@ def binary_operands(raw: object) -> tuple[SyntaxNode, SyntaxNode] | None:
 
 
 def unary_write_operand(raw: object) -> SyntaxNode | None:
-    from ..syntax_queries import is_read_write_unary_expression
 
     if not is_read_write_unary_expression(raw):
         return None
@@ -76,7 +79,6 @@ _WriteAnchor = tuple[object, object, "SyntaxNode | None", "SyntaxNode | None"]
 
 
 def _access_modes_from_anchors(anchors: list[_WriteAnchor], raw_identifier: SyntaxNode) -> tuple[bool, bool]:
-    from ..syntax_queries import is_read_write_assignment_expression
 
     for ancestor, next_node, left, operand in anchors:
         if left is not None:
@@ -172,7 +174,6 @@ def identifier_is_assignment_lhs(ctx: "Context", raw_identifier: SyntaxNode) -> 
 
 
 def assignment_right(raw: object) -> SyntaxNode | None:
-    from ..syntax_queries import is_assignment_expression
 
     if not is_assignment_expression(raw):
         return None

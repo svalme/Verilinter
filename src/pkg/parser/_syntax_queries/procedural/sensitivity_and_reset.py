@@ -31,6 +31,9 @@ from .blocks import (
 )
 from ..access import iter_identifier_reads
 from .syntax_walks import iter_identifier_nodes
+from ..keywords_and_tokens import is_any_edge_event, is_negedge_event, is_posedge_event
+from ..node_kind_checks import is_block_statement, is_conditional_statement
+from ..conditional_shapes import procedural_block_statement
 
 
 def _event_expression_parts(node: object) -> list[object]:
@@ -47,7 +50,6 @@ def _event_expressions(node: object) -> Iterator[object]:
 
 
 def _collect_sensitivity_events(node: object) -> tuple[set[str], bool]:
-    from ...syntax_queries import is_any_edge_event, is_negedge_event, is_posedge_event
 
     names: set[str] = set()
     has_edge = False
@@ -120,7 +122,6 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
     `(edge_clause_count, [(edge_kind, signal_path), ...])`. The kind is `"posedge"`, `"negedge"` or `"any"` (an
     `edge` event); the path is the reference as written without its selects (`reference_path`).
     """
-    from ...syntax_queries import is_any_edge_event, is_negedge_event, is_posedge_event
 
     if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
         return 0, []
@@ -182,7 +183,6 @@ def procedural_block_edge_events(raw: object) -> list[tuple[str, str]]:
 
 def _first_statement(raw: object) -> object:
     """The first statement of procedural block `raw`'s body, past its timing control and any leading declarations."""
-    from ...syntax_queries import is_block_statement
 
     timing_statement = getattr(raw, "statement", None)
     if getattr(timing_statement, "kind", None) == TIMING_CONTROL_STATEMENT_KIND:
@@ -204,7 +204,6 @@ def procedural_block_reset_predicates(raw: object) -> list[SyntaxNode]:
     chained `else if`), or the condition of a conditional expression that is the whole right-hand side of a
     first-statement assignment (`q <= rst ? 1'b0 : d;`). A condition that follows another statement, sits in
     a `case`, or sits inside a larger expression (`q <= d + (rst ? 1 : 0)`) states none."""
-    from ...syntax_queries import is_conditional_statement
 
     if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
         return []
@@ -296,7 +295,6 @@ def _names_subroutine_call(node: object) -> bool:
 
 
 def missing_sensitivity_trigger_nodes(block_raw: object) -> dict[str, SyntaxNode]:
-    from ...syntax_queries import procedural_block_statement
 
     sensitivity_names = procedural_block_sensitivity_names(block_raw)
     if sensitivity_names is None:

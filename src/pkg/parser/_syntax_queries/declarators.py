@@ -34,6 +34,7 @@ from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
 from ...caching.node_cache import memoized_node_query
 from ...caching.tags import cache_tag
+from .expressions.constant_evaluation import evaluate_constant_expression
 
 _ANSI_PORT_ITEMS_TAG = cache_tag("ansi_port_items", __name__)
 _PORT_DATA_TYPE_TAG = cache_tag("port_data_type", __name__)
@@ -59,7 +60,6 @@ def declarator_initializer_value(raw: object, scope: object = None) -> int | Non
     `int` (via `evaluate_constant_expression`), else `None` -- used to populate
     `Symbol.value` for `parameter`/`localparam` declarators whose RHS is a
     resolvable constant expression."""
-    from ..syntax_queries import evaluate_constant_expression
 
     initializer = getattr(raw, "initializer", None)
     expr = getattr(initializer, "expr", None)
@@ -421,7 +421,6 @@ def declarator_packed_dimension_widths(ctx: "Context") -> list[int | None]:
     dims = _declarator_owner_packed_dimensions(ctx)
     if not dims:
         return []
-    from ..syntax_queries import evaluate_constant_expression
 
     scope = getattr(ctx, "scope", lambda: None)()
     result: list[int | None] = []
@@ -474,7 +473,6 @@ def declarator_unpacked_dimension_widths(raw: object, scope: object = None) -> l
     dims = getattr(raw, "dimensions", None)
     if not dims:
         return []
-    from ..syntax_queries import evaluate_constant_expression
 
     result: list[int | None] = []
     for dim in dims:
@@ -500,7 +498,6 @@ def declarator_unpacked_dimension_widths(raw: object, scope: object = None) -> l
 def declarator_bit_width(ctx: "Context") -> int | None:
     dims = _declarator_owner_packed_dimensions(ctx)
     if dims:
-        from ..syntax_queries import evaluate_constant_expression
 
         scope = getattr(ctx, "scope", lambda: None)()
         total_width = 1
@@ -568,7 +565,6 @@ def declarator_is_signed(ctx: "Context") -> bool | None:
 def declarator_packed_range(ctx: "Context") -> tuple[int | None, int | None]:
     dims = _declarator_owner_packed_dimensions(ctx)
     if dims:
-        from ..syntax_queries import evaluate_constant_expression
 
         dim = dims[0]
         spec = getattr(dim, "specifier", None)

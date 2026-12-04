@@ -8,6 +8,7 @@ from ..syntax_kinds import (
     REAL_TYPE_KINDS,
     TIME_LITERAL_EXPRESSION_KIND,
 )
+from .assignment_records import assignment_view
 
 
 def is_fractional_time_literal(text: str, timescale_unit_scale: float = 1e-9) -> bool:
@@ -77,7 +78,6 @@ def declarator_is_implicit_real_conversion(raw: object) -> bool:
 def assignment_is_implicit_real_conversion(raw: object) -> bool:
     """Return True if an assignment right-hand side converts a real literal or fractional
     time literal to an integral target."""
-    from ..syntax_queries import assignment_view
 
     view = assignment_view(raw)
     if view is None:

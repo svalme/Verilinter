@@ -9,6 +9,16 @@ from ...traversal.visited_once import VisitedOnce
 from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ....caching.tags import cache_tag
 from .branches import SubtreeAssignmentTargets
+from ..assignment_records import assignment_target_names
+from ..node_kind_checks import is_assignment_expression, is_block_statement, is_case_statement, is_conditional_statement
+from ..case_shapes import case_item_clause, case_statement_items, has_default_case_item
+from ..conditional_shapes import (
+    conditional_statement_body,
+    conditional_statement_else_body,
+    conditional_statement_has_else,
+    iter_statement_nodes,
+)
+from .temporaries import is_block_local_temporary, unconditional_assignment_targets
 
 _LATCH_TARGETS_INDEX_TAG = cache_tag("latch_assignment_targets_index", __name__)
 
@@ -29,7 +39,6 @@ def _is_for_loop_header_assignment(assignment: object) -> bool:
 
 
 def _own_assignment_targets(node: object) -> frozenset[str]:
-    from ...syntax_queries import assignment_target_names, is_assignment_expression
 
     if not is_assignment_expression(node) or _is_for_loop_header_assignment(node):
         return frozenset()
@@ -50,19 +59,6 @@ def _analyze_statement_latch(
     Returns (has_latch, always_assigned_by_statement). `index` answers which names a statement assigns anywhere
     under it, once for the whole analysis.
     """
-    from ...syntax_queries import (
-        case_item_clause,
-        case_statement_items,
-        conditional_statement_body,
-        conditional_statement_else_body,
-        conditional_statement_has_else,
-        has_default_case_item,
-        is_block_statement,
-        is_case_statement,
-        is_conditional_statement,
-        iter_statement_nodes,
-        unconditional_assignment_targets,
-    )
 
     index = index or SubtreeAssignmentTargets(_own_assignment_targets)
     if is_block_statement(statement):
@@ -180,7 +176,6 @@ def block_local_conditional_targets(
 ) -> frozenset[str]:
     """Conditionally assigned names that only the procedural block `block_raw` reads or writes, each read after a
     write. Such a name holds no value between evaluations, so leaving it unassigned on a path is not a latch."""
-    from ...syntax_queries import is_block_local_temporary
 
     index = _assignment_targets_index(statement, cache)
     candidates = _conditional_assignment_targets(statement, index)

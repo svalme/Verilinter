@@ -36,7 +36,8 @@ from ..syntax_kinds import (
     WHILE_TOKEN_KIND,
 )
 from ..types import PortDeclarationNode
-from .node_kind_checks import is_case_statement, is_do_while_statement
+from .node_kind_checks import is_case_statement, is_do_while_statement, is_loop_generate_node
+from .enclosing_constructs import enclosing_continuous_assign, enclosing_primitive_instantiation
 
 
 def is_blocking_assignment_token(raw: object) -> bool:
@@ -115,7 +116,6 @@ def is_while_token(raw: object) -> bool:
 
 
 def is_plain_for_token(raw: object, ctx: "Context") -> bool:
-    from ..syntax_queries import is_loop_generate_node
 
     if not is_for_token(raw):
         return False
@@ -156,7 +156,6 @@ def is_force_release_token(raw: object) -> bool:
 
 
 def is_assign_deassign_token(raw: object, ctx: "Context") -> bool:
-    from ..syntax_queries import enclosing_continuous_assign
 
     if getattr(raw, "kind", None) not in ASSIGN_DEASSIGN_TOKEN_KINDS:
         return False
@@ -190,7 +189,6 @@ def is_tranif_rtranif_token(raw: object) -> bool:
 
 
 def is_gate_primitive_token(raw: object, ctx: "Context") -> bool:
-    from ..syntax_queries import enclosing_primitive_instantiation
 
     if getattr(raw, "kind", None) not in GATE_PRIMITIVE_TOKEN_KINDS:
         return False
@@ -207,7 +205,6 @@ def is_switch_primitive_token(raw: object, ctx: "Context") -> bool:
     `NO_GATE_PRIMITIVE` explicitly left out of its first pass. Same context-gating
     rationale: these keywords only name a switch primitive inside a
     `PrimitiveInstantiationSyntax`."""
-    from ..syntax_queries import enclosing_primitive_instantiation
 
     if getattr(raw, "kind", None) not in SWITCH_PRIMITIVE_TOKEN_KINDS:
         return False

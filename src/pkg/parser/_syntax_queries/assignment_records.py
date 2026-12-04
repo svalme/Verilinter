@@ -24,6 +24,9 @@ from .write_regions import write_region_of_identifier
 from .literals import is_all_wildcard_text
 from ..traversal.preorder import preorder
 from .procedural.syntax_walks import syntax_children
+from .expressions.operand_shapes import unwrap_parentheses
+from .expressions.select_widths import compute_sliced_width
+from .shared import identifier_name
 
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
@@ -68,7 +71,6 @@ def assignment_kind_of(raw: object, continuous: bool = False):
 def target_leaves(left: object) -> tuple:
     """The written references of a left-hand side as syntax nodes, in source order: the node itself,
     or each member of a concatenation. Parentheses are removed."""
-    from ..syntax_queries import unwrap_parentheses
 
     found: list = []
     pending = [left]
@@ -99,7 +101,6 @@ class AssignmentView:
     @property
     def target_names(self) -> tuple[str, ...]:
         """The name written by each reference of the left-hand side (a concatenation gives each member)."""
-        from ..syntax_queries import identifier_name
 
         return tuple(name for name in (identifier_name(leaf) for leaf in self.leaves) if name is not None)
 
@@ -132,7 +133,6 @@ def _lookup(scope: object, name: str) -> object | None:
 
 def _leaf_target(raw: object, scope: object, cache: object | None = None):
     from ...semantic.models.assignment_target import AssignmentTarget
-    from ..syntax_queries import compute_sliced_width
 
     base = _base_reference(raw)
     name, selectors = extract_assignment_target_and_selectors(base)

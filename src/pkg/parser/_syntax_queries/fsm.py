@@ -10,6 +10,13 @@ from .declarators import declarator_name
 from .shared import identifier_name
 from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
+from .assignment_records import assignment_target_names, assignment_view
+from .procedural.sensitivity_and_reset import edge_count_class, is_combinational_style_always_block
+from .procedural.branches import iter_assignment_nodes
+from .enclosing_constructs import enclosing_procedural_block
+from .node_kind_checks import is_case_statement
+from .case_shapes import case_item_expressions, case_statement_items
+from .literals import constant_integer_value
 
 _BLOCK_DECLARATORS_TAG = cache_tag("block_declarators", __name__)
 _FSM_INDEX_TAG = cache_tag("module_fsm_index", __name__)
@@ -61,7 +68,6 @@ def _module_member_write_summaries(
     module_raw: object,
     module_cache: NodeCacheLike | None,
 ) -> tuple[_MemberWriteSummary, ...]:
-    from ..syntax_queries import assignment_view, edge_count_class, iter_assignment_nodes
 
     cached = node_cache_get(module_cache, _FSM_INDEX_TAG, module_raw)
     if cached is not MISSING:
@@ -108,12 +114,6 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     stay within the current lexical container, excluding nested generate and
     subroutine scopes rather than guessing across them.
     """
-    from ..syntax_queries import (
-        assignment_target_names, assignment_view,
-        edge_count_class, enclosing_procedural_block,
-        is_case_statement, is_combinational_style_always_block,
-        iter_assignment_nodes, case_statement_items, case_item_expressions,
-    )
     if not is_case_statement(raw):
         return None
 
@@ -248,7 +248,6 @@ def resolve_case_item_value(expr: object, scope: object) -> int | None:
     a bare literal instead of a named constant). Returns `None` when neither
     resolves.
     """
-    from ..syntax_queries import constant_integer_value
 
     name = identifier_name(expr)
     if name is not None:

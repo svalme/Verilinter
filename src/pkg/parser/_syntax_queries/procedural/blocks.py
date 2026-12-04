@@ -13,6 +13,14 @@ from ...traversal.visited_once import VisitedOnce
 from ...types import SyntaxNode
 from ..shared import identifier_name
 from .syntax_walks import iter_identifier_nodes, syntax_children
+from ..node_kind_checks import (
+    is_block_statement,
+    is_case_statement,
+    is_conditional_statement,
+    is_identifier_name_node,
+    is_procedural_block,
+)
+from ..conditional_shapes import is_else_if_continuation
 
 
 def block_declares_names(raw: object) -> bool:
@@ -36,7 +44,6 @@ def reference_path(node: object) -> str | None:
     """The reference a name expression writes, with its selects taken off: `clk` for `clk` and `clks[i]`,
     `bus.clk` for `bus.clk`, `pkg::clk` for `pkg::clk`, `buses.clk` for `buses[0].clk`. `None` when the expression
     is not a name or a qualified name. Two references name the same signal only when their paths are equal."""
-    from ...syntax_queries import is_identifier_name_node
 
     pieces: list[str] = []
     seen = VisitedOnce()
@@ -112,13 +119,6 @@ def procedural_nesting_depth(ctx: "Context") -> int:
 def _nesting_step(vnode: object, depth_above: int) -> int:
     """The nesting depth at a vnode, from the depth above it: it restarts at a procedural block and adds one for a block,
     a case statement and a conditional that is not the `else if` of another."""
-    from ...syntax_queries import (
-        is_block_statement,
-        is_case_statement,
-        is_conditional_statement,
-        is_else_if_continuation,
-        is_procedural_block,
-    )
 
     raw = vnode.raw  # type: ignore[attr-defined]
     if is_procedural_block(raw):

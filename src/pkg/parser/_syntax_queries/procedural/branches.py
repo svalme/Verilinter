@@ -10,6 +10,9 @@ from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
 from ..shared import identifier_name, same_expression
 from .syntax_walks import node_syntax_children
+from ..node_kind_checks import is_assignment_expression, is_conditional_statement
+from ..case_shapes import has_default_case_item
+from ..conditional_shapes import is_else_clause_node
 
 
 BranchSignature = tuple[tuple[str, int], ...]
@@ -20,7 +23,6 @@ def _same_block_children(node: object) -> list[object]:
 
 
 def iter_assignment_nodes(node: SyntaxNode) -> Iterator[SyntaxNode]:
-    from ...syntax_queries import is_assignment_expression
 
     if not isinstance(node, SyntaxNode):
         return
@@ -112,7 +114,6 @@ def construct_branch_metadata(
     without it the signature is worked out by walking up from the construct.
     """
     from ...syntax_kinds import DEFAULT_CASE_ITEM_KIND
-    from ...syntax_queries import has_default_case_item, is_conditional_statement
     from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
     parent_sig = parent_signature if parent_signature is not None else branch_exclusivity_signature(construct, tree)
@@ -143,7 +144,6 @@ _SIGNATURE_TAG = cache_tag("branch_signature", __name__)
 def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple[tuple[str, int], object] | None:
     """What the step from `node` up to its `parent` adds to a branch signature: `((construct identity, branch taken),
     the construct)` when the step leaves a branch of an enclosing construct, else None."""
-    from ...syntax_queries import is_conditional_statement, is_else_clause_node
     from ..node_kind_checks import is_case_generate_node, is_if_generate_node
 
     if is_else_clause_node(parent):
