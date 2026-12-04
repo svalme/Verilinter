@@ -46,6 +46,7 @@ ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "parser/_syntax_queries/expressions/symbol_resolution.py": (1, "unclassified"),
     "parser/_syntax_queries/fsm.py": (2, "unclassified"),
     "parser/_syntax_queries/generate/blocks.py": (1, "unclassified"),
+    "parser/_syntax_queries/implicit_net_positions.py": (1, "unclassified"),
     "parser/_syntax_queries/keywords_and_tokens.py": (6, "unclassified"),
     "parser/_syntax_queries/literals.py": (2, "unclassified"),
     "parser/_syntax_queries/loop_variables.py": (1, "unclassified"),
@@ -53,7 +54,7 @@ ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "parser/_syntax_queries/procedural/blocks.py": (2, "unclassified"),
     "parser/_syntax_queries/procedural/latch.py": (1, "unclassified"),
     "parser/_syntax_queries/procedural/sensitivity_and_reset.py": (1, "unclassified"),
-    "parser/_syntax_queries/procedural/temporaries.py": (2, "unclassified"),
+    "parser/_syntax_queries/procedural/temporaries.py": (3, "unclassified"),
     "parser/_syntax_queries/storage_kind.py": (1, "unclassified"),
     "parser/_syntax_queries/structural_name_predicates.py": (1, "unclassified"),
     "parser/_syntax_queries/subroutines.py": (6, "unclassified"),
@@ -75,6 +76,13 @@ def _is_parent_expression(node: ast.AST) -> bool:
         and isinstance(node.args[1], ast.Constant)
         and node.args[1].value in PARENT_ATTRIBUTES
     )
+
+
+def _assigns_parent(value: ast.AST) -> bool:
+    """True for `x = x.parent` and for the tuple form `node, parent = parent, getattr(parent, "parent", None)`."""
+    if isinstance(value, ast.Tuple):
+        return any(_is_parent_expression(element) for element in value.elts)
+    return _is_parent_expression(value)
 
 
 class _WalkFinder(ast.NodeVisitor):
@@ -99,7 +107,7 @@ class _WalkFinder(ast.NodeVisitor):
     visit_For = _visit_loop
 
     def visit_Assign(self, node: ast.Assign) -> None:
-        if self._loops and _is_parent_expression(node.value):
+        if self._loops and _assigns_parent(node.value):
             self._climbing.add(id(self._loops[-1]))
         self.generic_visit(node)
 
