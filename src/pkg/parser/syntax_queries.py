@@ -26,6 +26,14 @@ from ._syntax_queries.storage_kind import declarator_storage_kind
 from ._syntax_queries.access import (
     binary_operands,
     contains_descendant,
+    identifier_access_modes,
+    is_in_for_loop_header,
+    is_nonblocking_assignment_node,
+    identifier_is_assignment_lhs,
+    unary_write_operand,
+    iter_identifier_reads,
+)
+from ._syntax_queries.enclosing_constructs import (
     enclosing_assignment_expression,
     enclosing_case_statement,
     enclosing_continuous_assign,
@@ -35,12 +43,7 @@ from ._syntax_queries.access import (
     enclosing_procedural_block,
     enclosing_subroutine_declaration,
     enclosing_task_declaration,
-    identifier_access_modes,
-    is_in_for_loop_header,
-    is_nonblocking_assignment_node,
-    identifier_is_assignment_lhs,
-    unary_write_operand,
-    iter_identifier_reads,
+    enclosing_conditional_statement,
 )
 from ._syntax_queries.assignment_records import (
     statement_assigns_register,
@@ -300,7 +303,6 @@ from ._syntax_queries.structural_name_predicates import (
     is_subroutine_prototype_name,
 )
 from ._syntax_queries.keywords_and_tokens import (
-    enclosing_conditional_statement,
     is_assign_deassign_token,
     is_blocking_assignment_token,
     is_case_generate_keyword_pair,
@@ -324,32 +326,32 @@ from ._syntax_queries.keywords_and_tokens import (
     is_plain_for_token,
     is_plain_while_token,
     is_posedge_event,
-    is_priority_if_token,
     is_repeat_token,
     is_supply0_supply1_token,
     is_switch_primitive_token,
     is_tran_rtran_token,
     is_tranif_rtranif_token,
     is_trireg_token,
-    is_unique0_case_token,
-    is_unique0_if_token,
-    is_unique_if_token,
-    is_unique_priority_case_token,
     is_uwire_token,
     is_wait_token,
     is_wand_wor_token,
     is_while_token,
     is_defparam_token,
 )
+from ._syntax_queries.statement_qualifiers import (
+    is_priority_if_token,
+    is_unique0_case_token,
+    is_unique0_if_token,
+    is_unique_if_token,
+    is_unique_priority_case_token,
+    case_statement_unique_or_priority,
+    conditional_statement_unique_or_priority,
+)
 from ._syntax_queries.case_shapes import (
     case_item_clause,
     case_item_expressions,
     case_statement_items,
     has_default_case_item,
-)
-from ._syntax_queries.statement_qualifiers import (
-    case_statement_unique_or_priority,
-    conditional_statement_unique_or_priority,
 )
 from ._syntax_queries.module_ports import instantiated_module_names, module_ports_in_file
 from ._syntax_queries.module_file import (

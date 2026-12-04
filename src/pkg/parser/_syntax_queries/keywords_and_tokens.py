@@ -24,16 +24,12 @@ from ..syntax_kinds import (
     EDGE_KEYWORD_TOKEN_KIND,
     NEGEDGE_KEYWORD_TOKEN_KIND,
     POSEDGE_KEYWORD_TOKEN_KIND,
-    PRIORITY_KEYWORD_TOKEN_KIND,
     REPEAT_TOKEN_KIND,
     SUPPLY0_SUPPLY1_TOKEN_KINDS,
     SWITCH_PRIMITIVE_TOKEN_KINDS,
     TRANIF_RTRANIF_TOKEN_KINDS,
     TRAN_RTRAN_TOKEN_KINDS,
     TRIREG_TOKEN_KIND,
-    UNIQUE0_TOKEN_KIND,
-    UNIQUE_KEYWORD_TOKEN_KIND,
-    UNIQUE_PRIORITY_TOKEN_KINDS,
     UWIRE_TOKEN_KIND,
     WAIT_TOKEN_KIND,
     WAND_WOR_TOKEN_KINDS,
@@ -41,7 +37,6 @@ from ..syntax_kinds import (
 )
 from ..types import PortDeclarationNode
 from .node_kind_checks import is_case_statement, is_do_while_statement
-from .statement_qualifiers import case_statement_unique_or_priority, conditional_statement_unique_or_priority
 
 
 def is_blocking_assignment_token(raw: object) -> bool:
@@ -150,74 +145,6 @@ def is_case_inside_token(raw: object, ctx: "Context") -> bool:
 
 def is_inside_operator_token(raw: object, ctx: "Context") -> bool:
     return getattr(raw, "kind", None) == INSIDE_TOKEN_KIND and not is_case_inside_token(raw, ctx)
-
-
-def is_unique_priority_case_token(raw: object, ctx: "Context") -> bool:
-    from ..syntax_queries import enclosing_case_statement
-
-    if getattr(raw, "kind", None) not in UNIQUE_PRIORITY_TOKEN_KINDS:
-        return False
-
-    case_statement = enclosing_case_statement(ctx)
-    if case_statement is None:
-        return False
-
-    return case_statement_unique_or_priority(case_statement.raw) in {"unique", "priority"}
-
-
-def is_unique0_case_token(raw: object, ctx: "Context") -> bool:
-    from ..syntax_queries import enclosing_case_statement
-
-    if UNIQUE0_TOKEN_KIND is None or getattr(raw, "kind", None) != UNIQUE0_TOKEN_KIND:
-        return False
-
-    case_statement = enclosing_case_statement(ctx)
-    if case_statement is None:
-        return False
-
-    return case_statement_unique_or_priority(case_statement.raw) == "unique0"
-
-
-def enclosing_conditional_statement(ctx: "Context") -> "BaseVNode | None":
-    from ..syntax_queries import is_conditional_statement
-
-    for ancestor in ctx.iter_ancestors():
-        if is_conditional_statement(ancestor.raw):
-            return ancestor
-    return None
-
-
-def is_unique_if_token(raw: object, ctx: "Context") -> bool:
-    if getattr(raw, "kind", None) != UNIQUE_KEYWORD_TOKEN_KIND:
-        return False
-
-    conditional_statement = enclosing_conditional_statement(ctx)
-    if conditional_statement is None:
-        return False
-
-    return conditional_statement_unique_or_priority(conditional_statement.raw) == "unique"
-
-
-def is_priority_if_token(raw: object, ctx: "Context") -> bool:
-    if getattr(raw, "kind", None) != PRIORITY_KEYWORD_TOKEN_KIND:
-        return False
-
-    conditional_statement = enclosing_conditional_statement(ctx)
-    if conditional_statement is None:
-        return False
-
-    return conditional_statement_unique_or_priority(conditional_statement.raw) == "priority"
-
-
-def is_unique0_if_token(raw: object, ctx: "Context") -> bool:
-    if UNIQUE0_TOKEN_KIND is None or getattr(raw, "kind", None) != UNIQUE0_TOKEN_KIND:
-        return False
-
-    conditional_statement = enclosing_conditional_statement(ctx)
-    if conditional_statement is None:
-        return False
-
-    return conditional_statement_unique_or_priority(conditional_statement.raw) == "unique0"
 
 
 def is_defparam_token(raw: object) -> bool:
