@@ -23,7 +23,7 @@ from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
     procedural_block_reset_predicates,
     procedural_block_top_level_reset_names,
 )
-from ..parser._syntax_queries.shared import node_location
+from ..parser.syntax import node_location
 from ..parser.traversal.preorder import preorder
 from .reset_polarity import asserted_branch
 

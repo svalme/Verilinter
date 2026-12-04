@@ -41,12 +41,11 @@ FOLDER_DEPENDENCIES = frozenset(
 
 # Imports of a private package (a path segment that starts with one underscore) from outside the package that owns it.
 PRIVATE_PACKAGE_IMPORTS = {
-    "classifiers/assignment_style.py": 2,
-    "classifiers/assignment_triggers.py": 3,
+    "classifiers/assignment_style.py": 1,
     "classifiers/block_kind.py": 1,
-    "classifiers/clock.py": 2,
-    "classifiers/reset.py": 3,
-    "classifiers/reset_polarity.py": 2,
+    "classifiers/clock.py": 1,
+    "classifiers/reset.py": 2,
+    "classifiers/reset_polarity.py": 1,
     "classifiers/reset_uses.py": 1,
 }
 

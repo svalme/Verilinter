@@ -19,7 +19,7 @@ from ..parser.syntax_kinds import (
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
 from ..parser.traversal.visited_once import VisitedOnce
-from ..parser._syntax_queries.expressions.operand_shapes import unwrap_parentheses
+from ..parser.syntax import unwrap_parentheses
 from ..parser._syntax_queries.procedural.blocks import reference_path
 
 _ACTIVE_LEVEL = {"posedge": 1, "negedge": 0}

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .classification import Classification
 from ..parser._syntax_queries.procedural.blocks import signal_leaf
-from ..parser._syntax_queries.procedural.sensitivity_and_reset import procedural_block_edge_events
+from ..parser.syntax import procedural_block_edge_events
 
 
 def classify_clock(raw: object) -> Classification[str]:
