@@ -265,10 +265,7 @@ from ._syntax_queries.real_number_conversions import (
     declarator_is_implicit_real_conversion,
 )
 from ._syntax_queries.literals import (
-    comparison_operands,
     constant_integer_value,
-    has_case_overlapping_items,
-    has_casex_casez_wildcard_case_item,
     is_assignment_inside_expression,
     is_loop_control_assignment,
     is_explicit_xz_literal,
@@ -277,9 +274,10 @@ from ._syntax_queries.literals import (
     literal_width_and_signed,
     is_width_adaptive_literal,
     is_unsized_literal_in_flagged_value_context,
-    is_xz_equality_comparison,
     sized_literal_overflow,
 )
+from ._syntax_queries.expressions.comparisons import comparison_operands, is_xz_equality_comparison
+from ._syntax_queries.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
 from ._syntax_queries.structural_name_predicates import (
     is_bind_directive_target,
     is_cover_cross_item,

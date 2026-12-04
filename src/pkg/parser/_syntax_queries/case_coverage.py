@@ -10,7 +10,7 @@ from __future__ import annotations
 from ..syntax_kinds import CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND, DEFAULT_CASE_ITEM_KIND
 from .case_shapes import case_item_expressions, case_statement_items
 from .conditional_shapes import case_pragma_names
-from .literals import _extract_case_pattern
+from .case_patterns import extract_case_pattern
 
 
 def _wildcards(raw: object) -> str:
@@ -33,7 +33,7 @@ def case_is_provably_not_full(raw: object, selector_width: int | None) -> bool:
         if getattr(item, "kind", None) == DEFAULT_CASE_ITEM_KIND:
             return False
         for expression in case_item_expressions(item):
-            pattern = _extract_case_pattern(expression, wildcards)
+            pattern = extract_case_pattern(expression, wildcards)
             if pattern is None:
                 return False  # an item that is not a constant: the code does not settle the coverage
             width, bits = pattern
