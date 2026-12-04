@@ -27,7 +27,7 @@ from ..types import SyntaxNode
 from .expressions.constant_evaluation import evaluate_constant_expression
 from .expressions.operand_shapes import unwrap_parentheses
 from .literals import constant_integer_value
-from .shared import identifier_name
+from .shared import identifier_name, raw_node_children
 from .subroutines import _find_subroutine_in_container_syntax
 from .system_tasks import system_task_name
 
@@ -130,8 +130,6 @@ def has_loop_exit_or_timing_control(statement_node: object, allow_break: bool = 
     (`#`, `@`, `wait`), or a call statement to a task or method, which may
     block, that prevents an infinite loop from hanging simulation.
     Breaks inside nested child loops do not escape the outer loop."""
-    from ..syntax import raw_node_children
-
     pending = [(statement_node, allow_break)]
     seen = VisitedOnce()
     while pending:

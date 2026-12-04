@@ -50,8 +50,11 @@ PRIVATE_PACKAGE_IMPORTS = {
     "classifiers/reset_uses.py": 1,
 }
 
-# Imports of the public query facade, written inside a function body, by the query modules the facade re-exports: a cycle worked
-# around by importing late.
+# The two modules that re-export the queries: the public facade and the intermediate one it is built from.
+QUERY_FACADES = frozenset({("parser", "syntax"), ("parser", "syntax_queries")})
+
+# Imports of either facade, written inside a function body, by the query modules the facades re-export: a cycle worked around by
+# importing late.
 LATE_IMPORTS_THROUGH_THE_FACADE = {
     "parser/_syntax_queries/access.py": 10,
     "parser/_syntax_queries/assignment_records.py": 3,
@@ -140,7 +143,7 @@ class _Imports(ast.NodeVisitor):
             if segment.startswith("_") and not segment.startswith("__") and self.own[:index] != target[:index]:
                 self.private[self.relative] += 1
                 break
-        if self.own[:2] == ("parser", "_syntax_queries") and self.function_depth and target == ("parser", "syntax_queries"):
+        if self.own[:2] == ("parser", "_syntax_queries") and self.function_depth and target in QUERY_FACADES:
             self.late_facade[self.relative] += 1
         if own_folder == "walk" and target_folder == "handlers":
             self.walk_to_handlers[self.relative] += 1
