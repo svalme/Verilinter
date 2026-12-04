@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.engine import analyze
-from src.pkg.parser._syntax_queries.procedural.blocks import node_syntax_children
+from src.pkg.parser._syntax_queries.procedural.syntax_walks import node_syntax_children
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import branch_exclusivity_signature
 from src.pkg.parser.traversal.preorder import preorder

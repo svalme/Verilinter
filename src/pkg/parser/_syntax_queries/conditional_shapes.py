@@ -146,7 +146,7 @@ def is_conditional_constant_expression(raw: object) -> bool:
     if not conditions:
         return False
 
-    from .procedural.blocks import iter_identifier_nodes
+    from .procedural.syntax_walks import iter_identifier_nodes
     from .expressions.constant_evaluation import evaluate_constant_expression
     from .expressions.operand_shapes import unwrap_parentheses
     from .literals import constant_integer_value

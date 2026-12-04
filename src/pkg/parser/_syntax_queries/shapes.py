@@ -124,7 +124,7 @@ def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> b
         return True
 
     from .expressions.constant_evaluation import evaluate_constant_expression
-    from .procedural.blocks import iter_identifier_nodes
+    from .procedural.syntax_walks import iter_identifier_nodes
 
     val = evaluate_constant_expression(width_node, scope=scope)
     if val is not None:

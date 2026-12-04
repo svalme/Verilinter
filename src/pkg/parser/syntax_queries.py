@@ -40,6 +40,7 @@ from ._syntax_queries.access import (
     is_nonblocking_assignment_node,
     identifier_is_assignment_lhs,
     unary_write_operand,
+    iter_identifier_reads,
 )
 from ._syntax_queries.assignment_records import (
     statement_assigns_register,
@@ -111,15 +112,11 @@ from ._syntax_queries.procedural.branches import (
     iter_assignment_nodes,
     SubtreeAssignmentTargets,
 )
-from ._syntax_queries.procedural.latch import (
-    block_local_conditional_targets,
-    conditionally_assigned_names,
-    has_latch_pattern,
-)
+from ._syntax_queries.procedural.latch import block_local_conditional_targets, conditionally_assigned_names, has_latch_pattern
+from ._syntax_queries.procedural.syntax_walks import node_syntax_children
 from ._syntax_queries.procedural.blocks import (
     block_declares_names,
     block_statement_label,
-    iter_identifier_reads,
     procedural_nesting_depth,
 )
 from ._syntax_queries.procedural.temporaries import is_block_local_temporary, unconditional_assignment_targets
@@ -696,4 +693,5 @@ __all__ = [
     "is_loop_condition_constantly_true",
     "is_loop_statement",
     "loop_statement_body",
+    "node_syntax_children",
 ]

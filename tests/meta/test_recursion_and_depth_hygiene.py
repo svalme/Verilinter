@@ -232,7 +232,7 @@ def test_all_ast_traversal_while_loops_are_bounded() -> None:
         ('parser/_syntax_queries/loops.py', 'scope is not None and seen.first_time(scope)'),
         ('parser/_syntax_queries/loops.py', 'pending'),
         ('parser/_syntax_queries/package_scoping.py', 'seen.first_time(node)'),
-        ('parser/_syntax_queries/procedural/blocks.py', 'pending'),
+        ('parser/_syntax_queries/access.py', 'pending'),  # iter_identifier_reads: an explicit stack of (node, depth)
         ('parser/_syntax_queries/procedural/blocks.py', "getattr(current, 'kind', None) == SCOPED_NAME_KIND and seen.first_time(current)"),
         ('parser/_syntax_queries/procedural/blocks.py', "getattr(getattr(current, 'parent', None), 'kind', None) == SCOPED_NAME_KIND and seen.first_time(current)"),
         ('classifiers/assignment_triggers.py', "stmt is not None and getattr(stmt, 'kind', None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)"),

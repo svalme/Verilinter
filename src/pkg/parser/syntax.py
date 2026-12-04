@@ -377,6 +377,7 @@ from .syntax_queries import (
     is_loop_condition_constantly_true,
     is_loop_statement,
     loop_statement_body,
+    node_syntax_children,
 )
 
 __all__ = [
@@ -750,4 +751,5 @@ __all__ = [
     "is_loop_condition_constantly_true",
     "is_loop_statement",
     "loop_statement_body",
+    "node_syntax_children",
 ]

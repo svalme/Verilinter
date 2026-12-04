@@ -10,18 +10,9 @@ from ...syntax_kinds import (
 )
 from ...traversal.preorder import preorder
 from ...traversal.visited_once import VisitedOnce
-from ...types import ProceduralBlockNode, SyntaxNode
+from ...types import SyntaxNode
 from ..shared import identifier_name
-
-
-def node_syntax_children(node: object) -> Iterator[SyntaxNode]:
-    try:
-        children = iter(node)
-    except TypeError:
-        return
-    for child in children:
-        if isinstance(child, SyntaxNode):
-            yield child
+from .syntax_walks import iter_identifier_nodes, syntax_children
 
 
 def block_declares_names(raw: object) -> bool:
@@ -39,52 +30,6 @@ def block_statement_label(raw: object) -> str | None:
         return None
     value = getattr(getattr(getattr(raw, "blockName", None), "name", None), "value", None)
     return value if isinstance(value, str) and value else None
-
-
-def iter_identifier_reads(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
-    """Yield (name, raw_node) for every read-access identifier under `root`, in document
-    order. Does not descend into a nested procedural block."""
-
-    from ...syntax_queries import identifier_name, is_identifier_name_node
-    from ..access import _identifier_access_modes_over_ancestors
-
-    if not isinstance(root, SyntaxNode):
-        return
-
-    ancestors: list[object] = []  # the nodes from `root` down to the parent of the one being looked at
-    pending: list[tuple[SyntaxNode, int]] = [(root, 0)]
-    seen = VisitedOnce()
-    while pending:
-        node, depth = pending.pop()
-        if not seen.first_time(node):
-            continue
-        del ancestors[depth:]
-        if is_identifier_name_node(node):
-            name = identifier_name(node)
-            if name:
-                is_read, _is_write = _identifier_access_modes_over_ancestors(ancestors, node)
-                if is_read:
-                    yield name, node
-        ancestors.append(node)
-        children = [child for child in node_syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
-        pending.extend((child, depth + 1) for child in reversed(children))
-
-
-def _syntax_children(node: object) -> list[object]:
-    return [child for child in node_syntax_children(node) if isinstance(child, SyntaxNode)]
-
-
-def iter_identifier_nodes(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
-    from ...syntax_queries import identifier_name, is_identifier_name_node
-
-    if not isinstance(root, SyntaxNode):
-        return
-
-    for node in preorder(root, _syntax_children):
-        if is_identifier_name_node(node):
-            name = identifier_name(node)
-            if name:
-                yield name, node
 
 
 def reference_path(node: object) -> str | None:
@@ -142,7 +87,7 @@ def signal_leaf(path: str) -> str:
 def qualified_reference_paths(root: SyntaxNode) -> set[str]:
     """The paths of the qualified references (`bus.rst_n`, `pkg::rst`) in `root`, each as the whole reference."""
     paths: set[str] = set()
-    for node in preorder(root, _syntax_children):
+    for node in preorder(root, syntax_children):
         if getattr(node, "kind", None) != SCOPED_NAME_KIND:
             continue
         parent = getattr(node, "parent", None)

@@ -15,7 +15,6 @@ from .access import (
     assignment_right,
     enclosing_continuous_assign,
     enclosing_procedural_block,
-    _syntax_children,
 )
 from .declarators import declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name
 from .node_kind_checks import is_assignment_expression, is_read_write_assignment_expression
@@ -25,6 +24,7 @@ from .shapes import extract_assignment_target_and_selectors
 from .write_regions import write_region_of_identifier
 from .literals import is_all_wildcard_text
 from ..traversal.preorder import preorder
+from .procedural.syntax_walks import syntax_children
 
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
@@ -276,4 +276,4 @@ def statement_assigns_register(raw: object, register_name: str) -> bool:
 
 def _same_block_children(node: object) -> list[SyntaxNode]:
     """The syntax children of `node` that belong to the procedural block it is in."""
-    return [child for child in _syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
+    return [child for child in syntax_children(node) if not isinstance(child, ProceduralBlockNode)]

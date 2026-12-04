@@ -19,7 +19,7 @@ from ..module_file import is_module_declaration_node
 from ..module_ports import module_port_directions
 from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ....caching.tags import cache_tag
-from .blocks import iter_identifier_nodes
+from .syntax_walks import iter_identifier_nodes
 
 _MODULE_IDENTIFIERS_TAG = cache_tag("module_identifier_index", __name__)
 _UNCONDITIONAL_TARGETS_TAG = cache_tag("unconditional_assignment_targets", __name__)

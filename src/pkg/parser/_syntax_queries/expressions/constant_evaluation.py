@@ -402,7 +402,7 @@ def constant_text_identifiers(expr_text: str | None) -> frozenset[str]:
         return frozenset()
     try:
         from ...parse import parse_text
-        from ..procedural.blocks import iter_identifier_nodes
+        from ..procedural.syntax_walks import iter_identifier_nodes
 
         tree = parse_text(expr_text.strip())
         if tree is None or getattr(tree, "root", None) is None:

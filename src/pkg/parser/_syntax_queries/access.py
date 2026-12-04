@@ -7,17 +7,16 @@ from ..syntax_kinds import (
 )
 from ..traversal.preorder import preorder
 from ..traversal.visited_once import VisitedOnce
-from ..types import SyntaxNode
+from ..types import SyntaxNode, ProceduralBlockNode
 from .expressions.width_estimators import simple_expression_width_and_signed
-from .shared import raw_node_children
-
-
-def _syntax_children(node: object) -> list[SyntaxNode]:
-    return [child for child in raw_node_children(node) if isinstance(child, SyntaxNode)]
+from .shared import identifier_name
+from .node_kind_checks import is_identifier_name_node
+from collections.abc import Iterator
+from .procedural.syntax_walks import node_syntax_children, syntax_children
 
 
 def contains_descendant(root: SyntaxNode, target: SyntaxNode) -> bool:
-    return any(node is target for node in preorder(root, _syntax_children))
+    return any(node is target for node in preorder(root, syntax_children))
 
 
 def assignment_left(raw: object) -> SyntaxNode | None:
@@ -68,7 +67,7 @@ def _selectors_containing_identifier(raw: object, raw_identifier: SyntaxNode) ->
             return contains_descendant(current, raw_identifier)
 
         # the identifier is in one child at most, so the search continues in that child
-        current = next((child for child in _syntax_children(current) if contains_descendant(child, raw_identifier)), None)
+        current = next((child for child in syntax_children(current) if contains_descendant(child, raw_identifier)), None)
     return False
 
 
@@ -286,3 +285,28 @@ def assignment_right(raw: object) -> SyntaxNode | None:
 # Re-exported from .width_estimators for backward compatibility
 __all_expressions = [simple_expression_width_and_signed]
 
+
+def iter_identifier_reads(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
+    """Yield (name, raw_node) for every read-access identifier under `root`, in document
+    order. Does not descend into a nested procedural block."""
+
+    if not isinstance(root, SyntaxNode):
+        return
+
+    ancestors: list[object] = []  # the nodes from `root` down to the parent of the one being looked at
+    pending: list[tuple[SyntaxNode, int]] = [(root, 0)]
+    seen = VisitedOnce()
+    while pending:
+        node, depth = pending.pop()
+        if not seen.first_time(node):
+            continue
+        del ancestors[depth:]
+        if is_identifier_name_node(node):
+            name = identifier_name(node)
+            if name:
+                is_read, _is_write = _identifier_access_modes_over_ancestors(ancestors, node)
+                if is_read:
+                    yield name, node
+        ancestors.append(node)
+        children = [child for child in node_syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
+        pending.extend((child, depth + 1) for child in reversed(children))

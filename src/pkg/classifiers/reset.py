@@ -15,7 +15,8 @@ from ..parser.syntax_kinds import (
     CONDITIONAL_STATEMENT_KIND,
 )
 from ..parser.types import ProceduralBlockNode, SyntaxNode, SyntaxTree
-from ..parser._syntax_queries.procedural.blocks import node_syntax_children, referenced_signal_names
+from ..parser._syntax_queries.procedural.blocks import referenced_signal_names
+from ..parser.syntax import node_syntax_children
 from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
     edge_count_class,
     procedural_block_async_reset_signals,

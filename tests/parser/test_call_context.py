@@ -3,7 +3,7 @@ with and without the cache, and the three questions built on them answer as they
 from __future__ import annotations
 
 from src.pkg.parser._syntax_queries.call_context import call_context
-from src.pkg.parser._syntax_queries.procedural.blocks import node_syntax_children
+from src.pkg.parser._syntax_queries.procedural.syntax_walks import node_syntax_children
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import is_system_task_output_argument, is_type_query_argument
 from src.pkg.parser.syntax_kinds import INVOCATION_EXPRESSION_KIND, NAMED_ARGUMENT_KIND, ORDERED_ARGUMENT_KIND

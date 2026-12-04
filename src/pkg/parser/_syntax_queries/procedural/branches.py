@@ -9,7 +9,7 @@ from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STA
 from ...traversal.preorder import preorder
 from ...types import ProceduralBlockNode, SyntaxNode, SyntaxTree
 from ..shared import identifier_name, same_expression
-from .blocks import node_syntax_children
+from .syntax_walks import node_syntax_children
 
 
 BranchSignature = tuple[tuple[str, int], ...]

@@ -26,11 +26,11 @@ from ..expressions.operand_shapes import unwrap_parentheses
 from ..shared import identifier_name
 from .blocks import (
     enclosing_qualified_reference,
-    iter_identifier_nodes,
-    iter_identifier_reads,
     reference_path,
     referenced_signal_names,
 )
+from ..access import iter_identifier_reads
+from .syntax_walks import iter_identifier_nodes
 
 
 def _event_expression_parts(node: object) -> list[object]:

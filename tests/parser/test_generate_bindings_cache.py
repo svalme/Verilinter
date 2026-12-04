@@ -3,7 +3,7 @@ generate block and not once per write inside it."""
 from __future__ import annotations
 
 from src.pkg.parser._syntax_queries.generate.loops import generate_bindings
-from src.pkg.parser._syntax_queries.procedural.blocks import node_syntax_children
+from src.pkg.parser._syntax_queries.procedural.syntax_walks import node_syntax_children
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.traversal.preorder import preorder
 from tests.support.pass_counting import count_calls
