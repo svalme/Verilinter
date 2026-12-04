@@ -174,6 +174,19 @@ Place every new or moved file in the folder or subfolder that fits its theme, an
 
 A Python module stays under 700 lines (`tests/meta/test_file_size_limits.py`); the only exemption is a constants table (`parser/syntax_kinds.py`). A module that holds several concerns is split by concern, and related modules are grouped in a folder with an `__init__.py`: `parser/_syntax_queries/expressions/` (operand shapes, the one symbol lookup, constant evaluation, select widths, width estimators), `parser/_syntax_queries/procedural/` (block walking, sensitivity and reset, branches), `parser/_syntax_queries/generate/`. Keep one lookup mechanism per concern in one module (`expressions/symbol_resolution.py`) so a helper cannot reach for another; `tests/meta/test_name_lookup_boundary.py` lists the files allowed to call a name lookup.
 
+### Predicates Live With What They Ask About
+
+A predicate (`is_...`, `has_...`) answers one yes or no question about one kind of thing, and lives where that thing is dealt with, not where it is first needed:
+
+- A predicate that only asks a node's kind goes in `parser/_syntax_queries/node_kind_checks.py`; one that only asks a token's kind goes in `keywords_and_tokens.py`. `tests/meta/test_predicate_placement.py` fails on a new one elsewhere.
+- A predicate that asks more than the kind (a parent, a text, a count, the children) is a shape predicate and lives with the shape it describes. It imports the kind predicates it needs.
+- A question about the walk context (the `enclosing_X` queries and the tests that need them) lives with those queries, not among the kind or token predicates.
+- A predicate that evaluates (constants, scopes, types, widths) lives in the value-analysis modules; the shape modules do not evaluate.
+- A predicate does not strip parentheses, casts or wrappers from its argument unless its name says it does. The caller prepares the argument, or uses a named operand-level wrapper that unwraps and calls the strict predicate.
+- Search `parser/syntax.py` for an existing predicate before adding one. A predicate used by two or more modules sits in the lowest module of its theme, so that neither imports the other.
+- A predicate returns a bool and changes nothing.
+- When several predicates are about one subject and callers read more than one of them from the same node, group them in a small view object (`AssignmentView` is the model): a constructor that returns None for any other node, and properties for the facts. When predicates are mutually exclusive answers to one question (a connection is named, ordered, wildcard or empty), write one function that returns an enum. Predicates that callers use one at a time stay functions.
+
 ### `parser/` Is for Syntax
 
 `parser/` turns text into syntax and answers questions about syntax: the parse, the syntax kinds and types, traversal, and pure syntax queries. It is not the folder for whatever receives a syntax node. Put a module where its theme is: infrastructure that several folders use (the node cache and its lifecycle) in `caching/`, facts about scopes, symbols and records in `semantic/`, questions that need a scope or a record in a resolver or an analysis folder, and what the walk decides in `walk/` and `handlers/`. Create the folder when the theme has none; do not put a module in `parser/` because the code beside it is there. `parser/` still holds some analysis that needs the semantic model (assignment records, subroutine formals, write regions, constant evaluation, the width estimators, `elaboration/`); do not add to it.
