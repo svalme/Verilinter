@@ -7,7 +7,7 @@ from ..syntax_kinds import (
 )
 from ..traversal.preorder import preorder
 from ..traversal.visited_once import VisitedOnce
-from ..types import ProceduralBlockNode, SyntaxNode
+from ..types import SyntaxNode
 from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import raw_node_children
 
@@ -267,22 +267,6 @@ def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
     from ..syntax_queries import is_case_statement
 
     return ctx.nearest("case_statement", lambda ancestor: is_case_statement(ancestor.raw))
-
-
-def _same_block_children(node: object) -> list[SyntaxNode]:
-    """The syntax children of `node` that belong to the procedural block it is in."""
-    return [child for child in _syntax_children(node) if not isinstance(child, ProceduralBlockNode)]
-
-
-def statement_assigns_register(raw: object, register_name: str) -> bool:
-    from ..syntax_queries import assignment_target_names
-
-    if raw is None:
-        return False
-    return any(
-        getattr(node, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and register_name in assignment_target_names(node)
-        for node in preorder(raw, _same_block_children)
-    )
 
 
 def identifier_is_assignment_lhs(ctx: "Context", raw_identifier: SyntaxNode) -> bool:

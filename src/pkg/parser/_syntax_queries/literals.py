@@ -1,13 +1,10 @@
 from ..syntax_kinds import (
-    ASSIGNMENT_STATEMENT_PARENT_KINDS,
     CASEX_KEYWORD_TOKEN_KIND,
     CASEZ_KEYWORD_TOKEN_KIND,
-    CONDITIONAL_EXPRESSION_KIND,
     FOR_LOOP_STATEMENT_KIND,
     INSIDE_EXPRESSION_KIND,
     INTEGER_LITERAL_EXPRESSION_KIND,
     INTEGER_VECTOR_EXPRESSION_KIND,
-    LOOP_GENERATE_KIND,
     PARAMETER_DECLARATION_KINDS,
     ENUM_TYPE_KIND,
     SIMPLE_ASSIGNMENT_KINDS,
@@ -19,25 +16,7 @@ from ..syntax_kinds import (
 )
 from ..types import DeclaratorNode
 from ..traversal.visited_once import VisitedOnce
-from .node_kind_checks import is_assignment_expression, is_unsized_literal
-
-
-def is_loop_control_assignment(raw: object) -> bool:
-    """True for an assignment in the header of a `for` loop or a loop generate (`i = 0`, `i = i + 1`,
-    `i++`, `j += 1`): it counts the iterations, and the loop body writes the data. The cause is the parent
-    construct: a header expression hangs off the loop statement, a body statement off an expression statement."""
-    return is_assignment_expression(raw) and getattr(getattr(raw, "parent", None), "kind", None) in (
-        FOR_LOOP_STATEMENT_KIND,
-        LOOP_GENERATE_KIND,
-    )
-
-
-def is_assignment_inside_expression(raw: object) -> bool:
-    """True for an assignment operator nested in a larger expression, e.g. `(a = b) ? x : y`."""
-    if not is_assignment_expression(raw) or is_loop_control_assignment(raw):
-        return False
-    parent = getattr(raw, "parent", None)
-    return parent is not None and getattr(parent, "kind", None) not in ASSIGNMENT_STATEMENT_PARENT_KINDS
+from .node_kind_checks import is_unsized_literal
 
 
 def is_width_adaptive_literal(raw: object) -> bool:
@@ -249,28 +228,6 @@ def constant_integer_value(raw: object) -> int | None:
         return -value if value is not None else None
 
     return _unsigned_literal_integer_value(raw)
-
-
-def is_tristate_continuous_assign(raw: object) -> bool:
-    """True if `raw` (a ContinuousAssignSyntax, the same node
-    `enclosing_continuous_assign`/`is_continuous_assign` return/check) contains
-    a sub-assignment whose right-hand side is a ternary with a fully
-    high-impedance (`z`-only) branch -- the classic tri-state driver-enable
-    pattern (`assign bus = enable ? value : 'bz;`, or the reversed form).
-    """
-    assignments = getattr(raw, "assignments", None)
-    if not assignments:
-        return False
-
-    for assignment in assignments:
-        rhs = getattr(assignment, "right", None)
-        if getattr(rhs, "kind", None) != CONDITIONAL_EXPRESSION_KIND:
-            continue
-        left = getattr(rhs, "left", None)
-        right = getattr(rhs, "right", None)
-        if is_all_wildcard_text(left, "z") or is_all_wildcard_text(right, "z"):
-            return True
-    return False
 
 
 # IEEE 1800: an unsized decimal number such as `5` is a signed integer of at least 32 bits.

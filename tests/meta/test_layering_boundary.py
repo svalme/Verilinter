@@ -55,7 +55,7 @@ QUERY_FACADES = frozenset({("parser", "syntax"), ("parser", "syntax_queries")})
 # Imports of either facade, written inside a function body, by the query modules the facades re-export: a cycle worked around by
 # importing late.
 LATE_IMPORTS_THROUGH_THE_FACADE = {
-    "parser/_syntax_queries/access.py": 10,
+    "parser/_syntax_queries/access.py": 9,
     "parser/_syntax_queries/assignment_records.py": 3,
     "parser/_syntax_queries/declarators.py": 5,
     "parser/_syntax_queries/fsm.py": 3,

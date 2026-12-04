@@ -17,9 +17,13 @@ from ..syntax_kinds import (
     SIGNAL_EVENT_EXPRESSION_KIND,
     TASK_DECLARATION_KIND,
     TIMING_CONTROL_EXPRESSION_KIND,
+    ASSIGNMENT_STATEMENT_PARENT_KINDS,
+    FOR_LOOP_STATEMENT_KIND,
+    LOOP_GENERATE_KIND,
 )
 from ..types import SyntaxNode
 from ..traversal.visited_once import VisitedOnce
+from .node_kind_checks import is_assignment_expression
 
 _PROCEDURAL_KINDS = {*PROCEDURAL_BLOCK_KINDS, FUNCTION_DECLARATION_KIND, TASK_DECLARATION_KIND}
 # an assignment expression is illegal inside an event expression and inside a procedural `assign` or `force`
@@ -63,3 +67,21 @@ def assignment_expression_is_rejected(raw: object) -> bool:
     procedural code, it has a timing control, or it sits in an event expression or a procedural `assign` or `force`."""
     in_procedural, forbidden = _enclosing_context(raw)
     return not is_parenthesized_assignment(raw) or not in_procedural or forbidden or has_timing_control(raw)
+
+
+def is_loop_control_assignment(raw: object) -> bool:
+    """True for an assignment in the header of a `for` loop or a loop generate (`i = 0`, `i = i + 1`,
+    `i++`, `j += 1`): it counts the iterations, and the loop body writes the data. The cause is the parent
+    construct: a header expression hangs off the loop statement, a body statement off an expression statement."""
+    return is_assignment_expression(raw) and getattr(getattr(raw, "parent", None), "kind", None) in (
+        FOR_LOOP_STATEMENT_KIND,
+        LOOP_GENERATE_KIND,
+    )
+
+
+def is_assignment_inside_expression(raw: object) -> bool:
+    """True for an assignment operator nested in a larger expression, e.g. `(a = b) ? x : y`."""
+    if not is_assignment_expression(raw) or is_loop_control_assignment(raw):
+        return False
+    parent = getattr(raw, "parent", None)
+    return parent is not None and getattr(parent, "kind", None) not in ASSIGNMENT_STATEMENT_PARENT_KINDS

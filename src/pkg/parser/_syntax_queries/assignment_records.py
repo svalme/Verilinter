@@ -1,15 +1,30 @@
 from dataclasses import dataclass
 
-from ..syntax_kinds import CONCATENATION_EXPRESSION_KIND, DOT_TOKEN_KIND, NONBLOCKING_ASSIGNMENT_KIND, SCOPED_NAME_KIND, SHIFT_ASSIGNMENT_KINDS
+from ..syntax_kinds import (
+    CONCATENATION_EXPRESSION_KIND,
+    DOT_TOKEN_KIND,
+    NONBLOCKING_ASSIGNMENT_KIND,
+    SCOPED_NAME_KIND,
+    SHIFT_ASSIGNMENT_KINDS,
+    CONDITIONAL_EXPRESSION_KIND,
+)
 from ..traversal.visited_once import VisitedOnce
-from ..types import SyntaxNode
-from .access import assignment_left, assignment_right, enclosing_continuous_assign, enclosing_procedural_block
+from ..types import SyntaxNode, ProceduralBlockNode
+from .access import (
+    assignment_left,
+    assignment_right,
+    enclosing_continuous_assign,
+    enclosing_procedural_block,
+    _syntax_children,
+)
 from .declarators import declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name
 from .node_kind_checks import is_assignment_expression, is_read_write_assignment_expression
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 from .shapes import extract_assignment_target_and_selectors
 from .write_regions import write_region_of_identifier
+from .literals import is_all_wildcard_text
+from ..traversal.preorder import preorder
 
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
@@ -226,3 +241,39 @@ def compound_assignment_target_and_rhs(ctx: object, vnode: object):
         return None, None
     target = record.combined_target()
     return (target, record.rhs) if target is not None else (None, None)
+
+
+def is_tristate_continuous_assign(raw: object) -> bool:
+    """True if `raw` (a ContinuousAssignSyntax, the same node
+    `enclosing_continuous_assign`/`is_continuous_assign` return/check) contains
+    a sub-assignment whose right-hand side is a ternary with a fully
+    high-impedance (`z`-only) branch -- the classic tri-state driver-enable
+    pattern (`assign bus = enable ? value : 'bz;`, or the reversed form).
+    """
+    assignments = getattr(raw, "assignments", None)
+    if not assignments:
+        return False
+
+    for assignment in assignments:
+        rhs = getattr(assignment, "right", None)
+        if getattr(rhs, "kind", None) != CONDITIONAL_EXPRESSION_KIND:
+            continue
+        left = getattr(rhs, "left", None)
+        right = getattr(rhs, "right", None)
+        if is_all_wildcard_text(left, "z") or is_all_wildcard_text(right, "z"):
+            return True
+    return False
+
+
+def statement_assigns_register(raw: object, register_name: str) -> bool:
+    if raw is None:
+        return False
+    return any(
+        getattr(node, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and register_name in assignment_target_names(node)
+        for node in preorder(raw, _same_block_children)
+    )
+
+
+def _same_block_children(node: object) -> list[SyntaxNode]:
+    """The syntax children of `node` that belong to the procedural block it is in."""
+    return [child for child in _syntax_children(node) if not isinstance(child, ProceduralBlockNode)]

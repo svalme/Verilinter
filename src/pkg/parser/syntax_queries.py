@@ -10,7 +10,11 @@ from ._syntax_queries.shared import (
     token_raw_text,
 )
 from ._syntax_queries.body_port_declarations import is_inout_port_declaration_in_body, port_declaration_names_a_port
-from ._syntax_queries.assignment_expression_position import assignment_expression_is_rejected
+from ._syntax_queries.assignment_expression_position import (
+    assignment_expression_is_rejected,
+    is_assignment_inside_expression,
+    is_loop_control_assignment,
+)
 from ._syntax_queries.implicit_net_positions import identifier_may_declare_implicit_net
 from ._syntax_queries.case_coverage import (
     case_is_provably_not_full,
@@ -35,8 +39,19 @@ from ._syntax_queries.access import (
     is_in_for_loop_header,
     is_nonblocking_assignment_node,
     identifier_is_assignment_lhs,
-    statement_assigns_register,
     unary_write_operand,
+)
+from ._syntax_queries.assignment_records import (
+    statement_assigns_register,
+    is_tristate_continuous_assign,
+    assignment_record,
+    assignment_target_and_rhs,
+    compound_assignment_target_and_rhs,
+    assignment_target_names,
+    assignment_targets,
+    assignment_view,
+    driver_id_of,
+    statement_id_of,
 )
 from ._syntax_queries.expressions.operand_shapes import (
     conditional_arms,
@@ -266,11 +281,8 @@ from ._syntax_queries.real_number_conversions import (
 )
 from ._syntax_queries.literals import (
     constant_integer_value,
-    is_assignment_inside_expression,
-    is_loop_control_assignment,
     is_explicit_xz_literal,
     is_explicit_xz_value_literal,
-    is_tristate_continuous_assign,
     literal_width_and_signed,
     is_width_adaptive_literal,
     is_unsized_literal_in_flagged_value_context,
@@ -369,7 +381,6 @@ from ._syntax_queries.system_tasks import (
     system_task_name,
 )
 from ._syntax_queries.write_regions import write_region_of_identifier
-from ._syntax_queries.assignment_records import assignment_record, assignment_target_and_rhs, compound_assignment_target_and_rhs, assignment_target_names, assignment_targets, assignment_view, driver_id_of, statement_id_of
 from ._syntax_queries.subroutines import (
     function_returns_value,
     return_statement_has_value,
