@@ -57,21 +57,21 @@ from ._syntax_queries.expressions.operand_shapes import (
     conditional_arms,
     has_explicit_signedness_cast,
     is_sign_neutral_expression,
-    has_only_non_negative_constant_values,
     has_operand_determined_sign,
     has_self_determined_type,
     is_width_bounded_operand,
     is_context_determined_expression,
     unwrap_parentheses,
 )
-from ._syntax_queries.expressions.select_widths import compute_sliced_width
-from ._syntax_queries.expressions.type_widths import typedef_layout
 from ._syntax_queries.expressions.constant_evaluation import (
+    has_only_non_negative_constant_values,
     constant_text_identifiers,
     evaluate_constant_expression,
     evaluate_constant_text_expression,
     evaluate_packed_dimension_bounds,
 )
+from ._syntax_queries.expressions.select_widths import compute_sliced_width
+from ._syntax_queries.expressions.type_widths import typedef_layout
 from ._syntax_queries.expressions.width_estimators import (
     expression_width_and_signed,
     natural_expression_width_and_signed,

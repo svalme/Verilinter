@@ -87,54 +87,6 @@ def has_self_determined_type(expr: object) -> bool:
     return getattr(unwrap_parentheses(expr), "kind", None) in _SELF_DETERMINED_KINDS
 
 
-def has_only_non_negative_constant_values(expr: object, scope: object = None) -> bool:
-    """True when every value `expr` can take is a constant that is not negative: a constant expression whose
-    evaluated value is non-negative (`2**31 - 1`, a parameter of known value), or a conditional whose arms all are
-    (`c ? 8 : 9`). Such a value reads the same signed or unsigned, so its signedness changes nothing. `~0` is
-    -1, so it does not qualify."""
-    from .constant_evaluation import evaluate_constant_expression
-
-    pending = [expr]
-    seen = VisitedOnce()
-    while pending:
-        current = unwrap_parentheses(pending.pop())
-        if getattr(current, "kind", None) == CONDITIONAL_EXPRESSION_KIND:
-            arms = (getattr(current, "left", None), getattr(current, "right", None))
-            if any(arm is None for arm in arms):
-                return False
-            if seen.first_time(current):
-                pending.extend(arms)
-            continue
-        if not _only_fixed_constants(current, scope):
-            return False
-        value = evaluate_constant_expression(current, scope=scope)
-        if not (isinstance(value, int) and value >= 0):
-            return False
-    return True
-
-
-def _only_fixed_constants(expr: object, scope: object) -> bool:
-    """True when every name in `expr` is a localparam or an enum member, whose value an instance cannot change."""
-    from ...syntax_kinds import IDENTIFIER_NAME_KIND
-    from ..shared import identifier_name
-    from .symbol_resolution import resolve_symbol_in_scope
-
-    pending = [expr]
-    seen = VisitedOnce()
-    while pending:
-        node = pending.pop()
-        if not seen.first_time(node):
-            continue
-        if getattr(node, "kind", None) == IDENTIFIER_NAME_KIND:
-            symbol = resolve_symbol_in_scope(scope, identifier_name(node) or "")
-            kind = getattr(getattr(symbol, "kind", None), "value", None)
-            if symbol is None or not (getattr(symbol, "is_localparam", False) or kind == "enum_member"):
-                return False
-        if isinstance(node, SyntaxNode):
-            pending.extend(child for child in node if isinstance(child, SyntaxNode))
-    return True
-
-
 def has_operand_determined_sign(expr: object) -> bool:
     """True when the signedness slang gives `expr` is the one the language gives it from its operands alone
     (the type of an expression does not depend on its context, only its size does), so
