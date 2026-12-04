@@ -20,7 +20,7 @@ from ...syntax_kinds import (
     SIMPLE_SEQUENCE_EXPR_KIND,
 )
 from ...types import SyntaxNode
-from ..node_kind_checks import is_unsized_literal
+from ..node_kind_checks import is_unsized_literal, is_width_adaptive_literal
 
 
 def conditional_arms(expr: object) -> tuple[object, object] | None:
@@ -92,9 +92,13 @@ def has_operand_determined_sign(expr: object) -> bool:
     (the type of an expression does not depend on its context, only its size does), so
     an operator expression qualifies as well as a name or a select. False for a literal with no width of its
     own, whose sign is compared by the caller's own rule."""
-    from ..literals import is_width_adaptive_literal
+    return not is_width_adaptive_operand(expr)
 
-    return not is_width_adaptive_literal(expr)
+
+def is_width_adaptive_operand(expr: object) -> bool:
+    """True when `expr`, with its parentheses removed, is a literal with no width of its own (`'0`, `'1`, `0`).
+    The width of what it is connected or assigned to decides how many bits it fills."""
+    return is_width_adaptive_literal(unwrap_parentheses(expr))
 
 
 def is_width_bounded_operand(expr: object) -> bool:

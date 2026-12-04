@@ -47,6 +47,7 @@ from ..syntax_kinds import (
     DO_WHILE_STATEMENT_KIND,
     IMMEDIATE_ASSERTION_KINDS,
     INTEGER_LITERAL_EXPRESSION_KIND,
+    UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
     MOD_EXPRESSION_KIND,
     PROCEDURAL_BLOCK_KINDS,
     READ_WRITE_ASSIGNMENT_KINDS,
@@ -259,6 +260,12 @@ def is_identifier_name_node(raw: object) -> bool:
 
 def is_unsized_literal(raw: object) -> bool:
     return getattr(raw, "kind", None) == INTEGER_LITERAL_EXPRESSION_KIND
+
+
+def is_width_adaptive_literal(raw: object) -> bool:
+    """True for a literal with no width of its own: an unbased unsized fill (`'0`, `'1`, `'x`, `'z`) or an
+    unsized decimal (`0`). It tests the node itself; a parenthesized literal is `is_width_adaptive_operand`."""
+    return getattr(raw, "kind", None) in (INTEGER_LITERAL_EXPRESSION_KIND, UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND)
 
 
 def is_comparison_expression(raw: object) -> bool:

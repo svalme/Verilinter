@@ -26,7 +26,7 @@ from ..parser.syntax import (
     is_constant_symbol_operand,
     has_operand_determined_sign,
     has_self_determined_type,
-    is_width_adaptive_literal,
+    is_width_adaptive_operand,
     literal_width_and_signed,
     natural_expression_width_and_signed,
 )
@@ -211,7 +211,7 @@ class ExpressionTypeResolver:
 
 
 def _determination(expr: object) -> WidthDetermination:
-    if is_width_adaptive_literal(expr):
+    if is_width_adaptive_operand(expr):
         return WidthDetermination.ADAPTS
     return WidthDetermination.SELF if has_self_determined_type(expr) else WidthDetermination.CONTEXT
 
