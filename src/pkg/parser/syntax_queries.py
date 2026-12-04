@@ -293,13 +293,7 @@ from ._syntax_queries.structural_name_predicates import (
     is_subroutine_prototype_name,
 )
 from ._syntax_queries.keywords_and_tokens import (
-    case_item_clause,
-    case_item_expressions,
-    case_statement_items,
-    case_statement_unique_or_priority,
-    conditional_statement_unique_or_priority,
     enclosing_conditional_statement,
-    has_default_case_item,
     is_assign_deassign_token,
     is_blocking_assignment_token,
     is_case_generate_keyword_pair,
@@ -339,6 +333,16 @@ from ._syntax_queries.keywords_and_tokens import (
     is_wand_wor_token,
     is_while_token,
     is_defparam_token,
+)
+from ._syntax_queries.case_shapes import (
+    case_item_clause,
+    case_item_expressions,
+    case_statement_items,
+    has_default_case_item,
+)
+from ._syntax_queries.statement_qualifiers import (
+    case_statement_unique_or_priority,
+    conditional_statement_unique_or_priority,
 )
 from ._syntax_queries.module_ports import instantiated_module_names, module_ports_in_file
 from ._syntax_queries.module_file import (

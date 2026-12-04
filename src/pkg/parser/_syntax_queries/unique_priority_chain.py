@@ -9,7 +9,7 @@ from __future__ import annotations
 from ..syntax_kinds import CONDITIONAL_STATEMENT_KIND
 from ..types import SyntaxNode
 from ..traversal.visited_once import VisitedOnce
-from .keywords_and_tokens import conditional_statement_unique_or_priority
+from .statement_qualifiers import conditional_statement_unique_or_priority
 
 
 def unique_priority_if_without_else(raw: object) -> bool:

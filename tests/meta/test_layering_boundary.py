@@ -59,7 +59,7 @@ LATE_IMPORTS_THROUGH_THE_FACADE = {
     "parser/_syntax_queries/assignment_records.py": 3,
     "parser/_syntax_queries/declarators.py": 5,
     "parser/_syntax_queries/fsm.py": 3,
-    "parser/_syntax_queries/keywords_and_tokens.py": 8,
+    "parser/_syntax_queries/keywords_and_tokens.py": 7,
     "parser/_syntax_queries/literals.py": 2,
     "parser/_syntax_queries/module_file.py": 2,
     "parser/_syntax_queries/procedural/blocks.py": 4,

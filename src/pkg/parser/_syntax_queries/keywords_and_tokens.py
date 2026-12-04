@@ -39,32 +39,9 @@ from ..syntax_kinds import (
     WAND_WOR_TOKEN_KINDS,
     WHILE_TOKEN_KIND,
 )
-from ..types import DefaultCaseItemNode, PortDeclarationNode, SyntaxNode
+from ..types import PortDeclarationNode
 from .node_kind_checks import is_case_statement, is_do_while_statement
-
-
-def case_statement_items(raw: object) -> list[SyntaxNode]:
-    """Return the case-item nodes under a `CaseStatementSyntax`, or `[]` if the
-    node has no recognizable item list."""
-    items = getattr(raw, "items", None)
-    if items is None:
-        return []
-    return [item for item in items if isinstance(item, SyntaxNode)]
-
-
-def case_item_expressions(raw: object) -> list[SyntaxNode]:
-    """Return the selector expressions for one case item, or `[]` when the item
-    has no expression list (for example a `default` item)."""
-    items = getattr(raw, "expressions", None)
-    if items is None:
-        return []
-    return [item for item in items if isinstance(item, SyntaxNode)]
-
-
-def case_item_clause(raw: object) -> SyntaxNode | None:
-    """Return the statement or clause body under a case item, or None."""
-    clause = getattr(raw, "clause", None)
-    return clause if isinstance(clause, SyntaxNode) else None
+from .statement_qualifiers import case_statement_unique_or_priority, conditional_statement_unique_or_priority
 
 
 def is_blocking_assignment_token(raw: object) -> bool:
@@ -173,28 +150,6 @@ def is_case_inside_token(raw: object, ctx: "Context") -> bool:
 
 def is_inside_operator_token(raw: object, ctx: "Context") -> bool:
     return getattr(raw, "kind", None) == INSIDE_TOKEN_KIND and not is_case_inside_token(raw, ctx)
-
-
-def _normalized_unique_or_priority(raw: object) -> str | None:
-    value = getattr(raw, "uniqueOrPriority", None)
-    if value is None:
-        return None
-    normalized = str(value).strip()
-    return normalized or None
-
-
-def case_statement_unique_or_priority(raw: object) -> str | None:
-    if not is_case_statement(raw):
-        return None
-    return _normalized_unique_or_priority(raw)
-
-
-def conditional_statement_unique_or_priority(raw: object) -> str | None:
-    from ..syntax_queries import is_conditional_statement
-
-    if not is_conditional_statement(raw):
-        return None
-    return _normalized_unique_or_priority(raw)
 
 
 def is_unique_priority_case_token(raw: object, ctx: "Context") -> bool:
@@ -342,11 +297,6 @@ def is_case_generate_keyword_pair(raw: object) -> bool:
     kw_kind = getattr(kw, "kind", kw)
     end_kw_kind = getattr(end_kw, "kind", end_kw)
     return (kw_kind == CASE_KEYWORD_TOKEN_KIND and end_kw_kind == ENDCASE_KEYWORD_TOKEN_KIND)
-
-
-def has_default_case_item(raw: object) -> bool:
-    items = getattr(raw, "items", [])
-    return any(isinstance(item, DefaultCaseItemNode) for item in items)
 
 
 def is_posedge_event(raw: object) -> bool:

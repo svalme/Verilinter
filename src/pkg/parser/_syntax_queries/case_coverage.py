@@ -8,7 +8,7 @@ non-constant item, an item wider than the selector, an unknown selector width) i
 from __future__ import annotations
 
 from ..syntax_kinds import CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND, DEFAULT_CASE_ITEM_KIND
-from .keywords_and_tokens import case_item_expressions, case_statement_items
+from .case_shapes import case_item_expressions, case_statement_items
 from .conditional_shapes import case_pragma_names
 from .literals import _extract_case_pattern
 
