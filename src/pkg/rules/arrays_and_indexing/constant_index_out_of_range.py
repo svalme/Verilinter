@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...parser.syntax import (
+    SelectShape,
     element_select_index_or_range,
     evaluate_constant_expression,
     identifier_select_base_and_selectors,
@@ -63,16 +64,16 @@ def _is_constant_index_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
                 continue
             min_bound, max_bound, bit_width = dimension
 
-        if shape == "bit":
+        if shape is SelectShape.BIT:
             index = evaluate_constant_expression(payload, scope=scope)
             if index is not None and (index < min_bound or index > max_bound):
                 return True
-        elif shape == "simple_range":
+        elif shape is SelectShape.SIMPLE_RANGE:
             left, right = payload
             for bound in (evaluate_constant_expression(left, scope=scope), evaluate_constant_expression(right, scope=scope)):
                 if bound is not None and (bound < min_bound or bound > max_bound):
                     return True
-        elif shape in ("ascending", "descending"):
+        elif shape in (SelectShape.ASCENDING, SelectShape.DESCENDING):
             _base, width_expr = payload
             width = evaluate_constant_expression(width_expr, scope=scope)
             if width is not None and width > bit_width:

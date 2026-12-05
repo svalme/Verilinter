@@ -1,7 +1,7 @@
 """The width of a bit-select, part-select or element select of a declared symbol."""
 from __future__ import annotations
 
-from ..shapes import element_select_index_or_range
+from ..shapes import SelectShape, element_select_index_or_range
 from .constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 
 
@@ -11,16 +11,16 @@ def _selector_width(selector: object, scope: object = None) -> int | None:
     if unwrapped is None:
         return None
     shape, payload = unwrapped
-    if shape == "bit":
+    if shape is SelectShape.BIT:
         return 1
-    if shape == "simple_range":
+    if shape is SelectShape.SIMPLE_RANGE:
         left, right = payload
         l_val = evaluate_constant_expression(left, scope=scope)
         r_val = evaluate_constant_expression(right, scope=scope)
         if l_val is not None and r_val is not None:
             return abs(l_val - r_val) + 1
         return None
-    if shape in ("ascending", "descending"):
+    if shape in (SelectShape.ASCENDING, SelectShape.DESCENDING):
         _base, width_expr = payload
         return evaluate_constant_expression(width_expr, scope=scope)
     return None
@@ -126,7 +126,7 @@ def compute_sliced_width(
 
         if s_idx < num_unpacked:
             # Indexing or slicing an unpacked array dimension
-            if shape == "bit":
+            if shape is SelectShape.BIT:
                 if is_last:
                     rem_unpacked = unpacked_widths[s_idx + 1:]
                     if any(d is None for d in rem_unpacked) or packed_elem_width is None:
@@ -136,7 +136,7 @@ def compute_sliced_width(
                         for d in rem_unpacked:
                             prod *= d
                         slice_width = prod
-            elif shape == "simple_range":
+            elif shape is SelectShape.SIMPLE_RANGE:
                 left, right = payload
                 l_val = evaluate_constant_expression(left, scope=scope)
                 r_val = evaluate_constant_expression(right, scope=scope)
@@ -152,7 +152,7 @@ def compute_sliced_width(
                         for d in rem_unpacked:
                             prod *= d
                         slice_width = prod
-            elif shape in ("ascending", "descending"):
+            elif shape in (SelectShape.ASCENDING, SelectShape.DESCENDING):
                 _base, width_expr = payload
                 w_val = evaluate_constant_expression(width_expr, scope=scope)
                 if w_val is None:
@@ -170,7 +170,7 @@ def compute_sliced_width(
             # Indexing or slicing packed dimensions
             p_idx = s_idx - num_unpacked
 
-            if shape == "bit":
+            if shape is SelectShape.BIT:
                 if is_last:
                     rem_dims = packed_widths[p_idx + 1:] if packed_widths else []
                     if not rem_dims:
@@ -183,7 +183,7 @@ def compute_sliced_width(
                             prod *= d
                         slice_width = prod
 
-            elif shape == "simple_range":
+            elif shape is SelectShape.SIMPLE_RANGE:
                 left, right = payload
                 l_val = evaluate_constant_expression(left, scope=scope)
                 r_val = evaluate_constant_expression(right, scope=scope)
@@ -202,7 +202,7 @@ def compute_sliced_width(
                             prod *= d
                         slice_width = prod
 
-            elif shape in ("ascending", "descending"):
+            elif shape in (SelectShape.ASCENDING, SelectShape.DESCENDING):
                 _base, width_expr = payload
                 w_val = evaluate_constant_expression(width_expr, scope=scope)
                 if w_val is None:

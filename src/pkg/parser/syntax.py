@@ -172,6 +172,7 @@ from ._syntax_queries.procedural.blocks import (
 )
 from ._syntax_queries.procedural.temporaries import is_block_local_temporary, unconditional_assignment_targets
 from ._syntax_queries.shapes import (
+    SelectShape,
     element_select_index_or_range,
     extract_assignment_target_and_selectors,
     identifier_select_base_and_selectors,
@@ -522,6 +523,7 @@ __all__ = [
     "generate_label_redefined",
     "in_inactive_generate_branch",
     "else_clause_body",
+    "SelectShape",
     "element_select_index_or_range",
     "evaluate_constant_expression",
     "write_region_of_identifier",

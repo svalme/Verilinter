@@ -3,7 +3,7 @@ from ...semantic.write_region import FIELD, INDEX, NEVER, RANGE, span_step
 from ..traversal.visited_once import VisitedOnce
 from .expressions.constant_evaluation import evaluate_constant_expression
 from .generate.loops import evaluate_under, generate_bindings
-from .shapes import element_select_index_or_range
+from .shapes import SelectShape, element_select_index_or_range
 from .shared import identifier_name
 
 
@@ -15,7 +15,7 @@ def _selector_values(selector: object, scope: object, binding: dict[str, int]) -
     if unwrapped is None:
         return None
     shape, payload = unwrapped
-    if shape == "bit":
+    if shape is SelectShape.BIT:
         value = evaluate_under(payload, scope, binding)
         return (INDEX, value, value)
     left, right = payload  # type: ignore[misc]
@@ -23,11 +23,11 @@ def _selector_values(selector: object, scope: object, binding: dict[str, int]) -
     second = evaluate_under(right, scope, binding)
     if first is None or second is None:
         return (RANGE, None, None)
-    if shape == "simple_range":
+    if shape is SelectShape.SIMPLE_RANGE:
         return (RANGE, min(first, second), max(first, second))
     if second <= 0:
         return (RANGE, None, None)
-    if shape == "ascending":
+    if shape is SelectShape.ASCENDING:
         return (RANGE, first, first + second - 1)
     return (RANGE, first - second + 1, first)
 

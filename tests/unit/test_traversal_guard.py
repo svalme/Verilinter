@@ -429,3 +429,13 @@ class TestTruncationTelemetry:
 
         assert any(e.reason == "cycle_detected" for e in events)
 
+
+
+def test_the_reasons_a_traversal_stops_are_members_that_store_as_their_text() -> None:
+    from src.pkg.parser.traversal.traversal_guard import TruncationEvent, TruncationReason
+
+    event = TruncationEvent(query_name="q", reason=TruncationReason.CYCLE_DETECTED)
+
+    assert event.to_dict()["reason"] == "cycle_detected" and type(event.to_dict()["reason"]) is str
+    assert TruncationEvent(query_name="q").reason is TruncationReason.MAX_DEPTH
+    assert TruncationReason("max_depth") is TruncationReason.MAX_DEPTH

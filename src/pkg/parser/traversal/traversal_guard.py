@@ -21,11 +21,19 @@ import logging
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Callable, Iterator, TypeVar, cast
 
 from ..types import SyntaxNode
 
 F = TypeVar("F", bound=Callable[..., Any])
+
+
+class TruncationReason(StrEnum):
+    """Why a traversal stopped: the values are the strings the events have always stored."""
+
+    MAX_DEPTH = "max_depth"  # the depth limit was reached
+    CYCLE_DETECTED = "cycle_detected"  # a node was reached again on the path being walked
 
 
 @dataclass(frozen=True)
@@ -38,7 +46,7 @@ class TruncationEvent:
     col: int | None = None
     depth: int = 0
     limit: int = 0
-    reason: str = "max_depth"  # "max_depth" | "cycle_detected"
+    reason: TruncationReason = TruncationReason.MAX_DEPTH
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -48,7 +56,7 @@ class TruncationEvent:
             "col": self.col,
             "depth": self.depth,
             "limit": self.limit,
-            "reason": self.reason,
+            "reason": str(self.reason),
         }
 
 
@@ -119,7 +127,7 @@ def record_truncation(
     node: object,
     depth: int,
     limit: int,
-    reason: str = "max_depth",
+    reason: TruncationReason = TruncationReason.MAX_DEPTH,
     args: tuple[Any, ...] = (),
     kwargs: dict[str, Any] | None = None,
 ) -> None:
@@ -261,7 +269,7 @@ class ActivePath:
                 node=node,
                 depth=self._depth,
                 limit=self._max_depth,
-                reason="cycle_detected",
+                reason=TruncationReason.CYCLE_DETECTED,
             )
             return _INACTIVE_SCOPE
         if self._depth >= self._max_depth:
@@ -270,7 +278,7 @@ class ActivePath:
                 node=node,
                 depth=self._depth,
                 limit=self._max_depth,
-                reason="max_depth",
+                reason=TruncationReason.MAX_DEPTH,
             )
             return _INACTIVE_SCOPE
         return ActivePathScope(self, nid)
@@ -375,7 +383,7 @@ def guarded_traversal(
                     node=node,
                     depth=len(path),
                     limit=max_depth,
-                    reason="cycle_detected",
+                    reason=TruncationReason.CYCLE_DETECTED,
                     args=args,
                     kwargs=kwargs,
                 )
@@ -387,7 +395,7 @@ def guarded_traversal(
                     node=node,
                     depth=len(path),
                     limit=max_depth,
-                    reason="max_depth",
+                    reason=TruncationReason.MAX_DEPTH,
                     args=args,
                     kwargs=kwargs,
                 )
@@ -445,7 +453,7 @@ def guarded_generator(
                     node=node,
                     depth=len(path),
                     limit=max_depth,
-                    reason="cycle_detected",
+                    reason=TruncationReason.CYCLE_DETECTED,
                     args=args,
                     kwargs=kwargs,
                 )
@@ -457,7 +465,7 @@ def guarded_generator(
                     node=node,
                     depth=len(path),
                     limit=max_depth,
-                    reason="max_depth",
+                    reason=TruncationReason.MAX_DEPTH,
                     args=args,
                     kwargs=kwargs,
                 )
@@ -500,7 +508,7 @@ def ast_descendants_iter(
                 node=curr,
                 depth=depth,
                 limit=max_depth,
-                reason="max_depth",
+                reason=TruncationReason.MAX_DEPTH,
             )
             continue
 

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from types import CodeType
 from typing import Any, TypeVar, cast
 
-from .traversal_guard import _copy_default, _make_node_extractor, record_truncation
+from .traversal_guard import TruncationReason, _copy_default, _make_node_extractor, record_truncation
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -54,7 +54,7 @@ def run_descent(generator: Generator[Any, Any, Any], node: object, default: Any 
                         node=call.node,
                         depth=len(frames),
                         limit=0,
-                        reason="cycle_detected",
+                        reason=TruncationReason.CYCLE_DETECTED,
                     )
                     call.generator.close()
                     value = _default_for(call.default, call.node)

@@ -2,6 +2,8 @@
 of continuous assignments, procedural assignments, and declarator
 initializers, plus element-select (bit/part-select) decoding."""
 
+from enum import StrEnum
+
 from ..traversal.visited_once import VisitedOnce
 from ..syntax_kinds import (
     ASCENDING_RANGE_SELECT_KIND,
@@ -45,29 +47,37 @@ def identifier_select_base_and_selectors(raw: object) -> tuple[str, list[SyntaxN
     return name, [selector for selector in selectors if isinstance(selector, SyntaxNode)]
 
 
+class SelectShape(StrEnum):
+    """How one `[...]` of an element select is written."""
+
+    BIT = "bit"  # `a[N]`
+    SIMPLE_RANGE = "simple_range"  # `a[M:L]`
+    ASCENDING = "ascending"  # `a[base+:W]`
+    DESCENDING = "descending"  # `a[base-:W]`
+
+
 def element_select_index_or_range(
     selector: object,
-) -> tuple[str, object] | None:
-    """Unwrap one `ElementSelectSyntax` selector into a `(shape, payload)` pair:
-    `("bit", expr)` for `a[N]`, or `("simple_range" | "ascending" | "descending",
-    (left, right))` for `a[M:L]` / `a[base+:W]` / `a[base-:W]`. Else `None`.
+) -> tuple[SelectShape, object] | None:
+    """Unwrap one `ElementSelectSyntax` selector into a `(shape, payload)` pair: `(SelectShape.BIT, expr)` for
+    `a[N]`, or `(SIMPLE_RANGE | ASCENDING | DESCENDING, (left, right))` for the three range forms. Else `None`.
     """
     inner = getattr(selector, "selector", None)
     inner_kind = getattr(inner, "kind", None)
     if inner_kind == BIT_SELECT_KIND:
         expr = getattr(inner, "expr", None)
-        return ("bit", expr) if isinstance(expr, SyntaxNode) else None
+        return (SelectShape.BIT, expr) if isinstance(expr, SyntaxNode) else None
     if inner_kind in RANGE_SELECT_KINDS:
         left = getattr(inner, "left", None)
         right = getattr(inner, "right", None)
         if not isinstance(left, SyntaxNode) or not isinstance(right, SyntaxNode):
             return None
         if inner_kind == SIMPLE_RANGE_SELECT_KIND:
-            shape = "simple_range"
+            shape = SelectShape.SIMPLE_RANGE
         elif inner_kind == ASCENDING_RANGE_SELECT_KIND:
-            shape = "ascending"
+            shape = SelectShape.ASCENDING
         elif inner_kind == DESCENDING_RANGE_SELECT_KIND:
-            shape = "descending"
+            shape = SelectShape.DESCENDING
         else:
             shape = None
         return (shape, (left, right)) if shape is not None else None

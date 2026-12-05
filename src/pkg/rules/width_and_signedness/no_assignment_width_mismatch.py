@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...parser.syntax import (
+    SelectShape,
     has_only_non_negative_constant_values,
     has_explicit_signedness_cast,
     element_select_index_or_range,
@@ -70,7 +71,7 @@ def _check_index_selector_width_mismatch(
             if isinstance(dim_w, int) and dim_w > 1:
                 req_bits = max(1, (dim_w - 1).bit_length())
                 unwrapped = element_select_index_or_range(sel)
-                if unwrapped is not None and unwrapped[0] == "bit":
+                if unwrapped is not None and unwrapped[0] is SelectShape.BIT:
                     idx_w, _ = simple_expression_width_and_signed(scope, unwrapped[1], tree)
                     if isinstance(idx_w, int) and idx_w < req_bits:
                         return (req_bits, idx_w)
