@@ -5,7 +5,7 @@ from enum import StrEnum
 
 
 class DriverKind(StrEnum):
-    """Values equal the categories the parser reports for a driver block (`driver_block_category`)."""
+    """What `driver_block_category` reports for a driver block. The values are the names stored with a driver."""
 
     CONTINUOUS = "continuous"  # a continuous assign that does not drive through a tri-state conditional
     TRISTATE_CONTINUOUS = "tristate_continuous"  # a continuous assign whose value can be high impedance (`en ? d : 1'bz`)

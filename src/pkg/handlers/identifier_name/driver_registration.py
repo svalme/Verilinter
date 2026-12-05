@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from ...classifiers.block_kind import driver_block_category, is_checked_always_block
 from ...parser.syntax import driver_id_of
-from ...semantic.driver_kind import DriverKind
 from ...vnodes.base_vnode import Location
 
 if TYPE_CHECKING:
@@ -18,7 +17,7 @@ def register_driver_block(driver_block: BaseVNode, symbol_table: SymbolTable) ->
     write. The block's kind is recorded under the id once, here, from its syntax, so no rule has to read it
     back out of the id text."""
     driver_id = driver_id_of(driver_block)
-    symbol_table.record_driver_kind(driver_id, DriverKind(driver_block_category(driver_block)))
+    symbol_table.record_driver_kind(driver_id, driver_block_category(driver_block))
     if is_checked_always_block(driver_block.raw):
         symbol_table.record_checked_always_driver(driver_id)
     return driver_id, driver_block.location

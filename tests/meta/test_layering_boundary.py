@@ -26,7 +26,7 @@ FOLDER_DEPENDENCIES = frozenset(
     {
         ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
         ("(root)", "store"), ("(root)", "vnodes"), ("(root)", "walk"),
-        ("classifiers", "parser"),
+        ("classifiers", "parser"), ("classifiers", "semantic"),
         ("constructs", "parser"),  # the views of language constructs (decided): above `parser`, beneath what reads them
         ("handlers", "classifiers"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
         ("handlers", "vnodes"), ("handlers", "walk"),
