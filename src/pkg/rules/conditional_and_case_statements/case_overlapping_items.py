@@ -1,4 +1,4 @@
-from ...parser.syntax import has_case_overlapping_items, is_case_statement
+from ...constructs.case_statement import case_statement_view
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -16,4 +16,5 @@ class CaseOverlappingItemsRule(Rule):
     overlaps_with = ("NO_DUPLICATE_CASE_ITEM",)
 
     def applies(self, vnode: BaseVNode, _ctx: object) -> bool:
-        return is_case_statement(vnode.raw) and has_case_overlapping_items(vnode.raw)
+        case = case_statement_view(vnode.raw)
+        return case is not None and case.has_overlapping_items

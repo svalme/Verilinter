@@ -445,7 +445,7 @@ Sharing is for **common discovery and identical facts**, not for collapsing dist
 
 ### G. Layering: Imports Point Down
 
-A module imports only from modules beneath it, so a lower level can be read, tested and changed without the levels above it. The folders read from the bottom up roughly as `caching` (the node-identity memo and its lifecycle; it imports nothing else of the package), `parser` (syntax kinds, types, pure queries), `semantic` (scopes, symbols, records), `classifiers` and `resolvers`, `walk` and `handlers`, `rules`, then `engine`, `workers` and `store`.
+A module imports only from modules beneath it, so a lower level can be read, tested and changed without the levels above it. The folders read from the bottom up roughly as `caching` (the node-identity memo and its lifecycle; it imports nothing else of the package), `parser` (syntax kinds, types, pure queries), `semantic` (scopes, symbols, records), `constructs` (views of language constructs, built on the parser's queries), `classifiers` and `resolvers`, `walk` and `handlers`, `rules`, then `engine`, `workers` and `store`.
 
 Where a module sits is decided by what it is about, and the layering follows from that: `parser/` holds syntax and questions of syntax only, infrastructure used by several folders (the node cache) has its own folder, and a module is not placed in `parser/` only because it takes a syntax node.
 
@@ -453,9 +453,11 @@ Some imports do not follow that direction; `tests/meta/test_layering_boundary.py
 
 - a dependency between two top-level folders that is not already listed (`handlers` and `walk` import each other, and that pair is kept: the base handler and the default handler are handlers),
 - an import of a private package (a segment starting with `_`) from outside the package that owns it,
-- an import inside a function body to avoid a cycle (the query modules import the public facade this way),
+- an import of a package module inside a function body to avoid a cycle (none remain),
 - a star import,
 - `walk` importing a handler module.
+
+A view of a construct (`constructs/`, for example `CaseStatementView`) takes one syntax node and answers the questions about it in one place. It holds only the node, reads each fact when asked, and gets it from the query function, so the logic and its caching stay in the query modules; it returns `None` for any other node. A rule that reads several facts of one construct uses the view; a rule that asks one fact keeps calling the function.
 
 Code that needs something from a higher level moves the thing down to a level both can import, or receives it as an argument or a protocol. The lists in the test only shrink: a change that removes an import lowers its entry.
 

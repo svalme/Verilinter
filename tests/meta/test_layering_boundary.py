@@ -27,11 +27,12 @@ FOLDER_DEPENDENCIES = frozenset(
         ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
         ("(root)", "store"), ("(root)", "vnodes"), ("(root)", "walk"),
         ("classifiers", "parser"),
+        ("constructs", "parser"),  # the views of language constructs (decided): above `parser`, beneath what reads them
         ("handlers", "classifiers"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
         ("handlers", "vnodes"), ("handlers", "walk"),
         ("parser", "semantic"),
         ("resolvers", "parser"), ("resolvers", "semantic"), ("resolvers", "vnodes"),
-        ("rules", "classifiers"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
+        ("rules", "classifiers"), ("rules", "constructs"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
         ("rules", "walk"),
         ("store", "rules"), ("store", "semantic"),
         ("vnodes", "parser"),
