@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .port_direction import PortDirection
 from ..expr_type import ExprType
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ class ConnectionRecord:
 
     instance: InstanceRecord
     port_name: str | None
-    direction: str | None
+    direction: PortDirection | None
     port: Symbol | None
     connection: PortConnection | None
     signal: Symbol | None

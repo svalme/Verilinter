@@ -1,3 +1,4 @@
+from src.pkg.semantic.models import PortDirection
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -280,7 +281,7 @@ class TestReadBeforeWriteRule:
         st = SymbolTable()
         sym = Symbol(name="d", kind="variable")
         sym.is_port = True
-        sym.port_direction = "input"
+        sym.port_direction = PortDirection.INPUT
         sym.add_declaration({"line": 1, "col": 8})
         sym.add_use({"line": 3, "col": 5}, read=True)
         st.global_scope.define(sym)
@@ -291,7 +292,7 @@ class TestReadBeforeWriteRule:
         st = SymbolTable()
         sym = Symbol(name="io", kind="variable")
         sym.is_port = True
-        sym.port_direction = "inout"
+        sym.port_direction = PortDirection.INOUT
         sym.add_declaration({"line": 1, "col": 8})
         sym.add_use({"line": 3, "col": 5}, read=True)
         st.global_scope.define(sym)
@@ -304,7 +305,7 @@ class TestReadBeforeWriteRule:
         st = SymbolTable()
         sym = Symbol(name="y", kind="variable")
         sym.is_port = True
-        sym.port_direction = "output"
+        sym.port_direction = PortDirection.OUTPUT
         sym.add_declaration({"line": 1, "col": 8})
         sym.add_use({"line": 3, "col": 5}, read=True)
         st.global_scope.define(sym)

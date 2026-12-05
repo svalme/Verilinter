@@ -10,6 +10,7 @@ from .parser.parse import extract_header_dependencies, extract_parse_diagnostics
 from .parser.syntax import instantiated_module_names, module_ports_in_file
 from .rules.register_rules import *
 from .store.keys import MODULE_PORT_SCAN_FINGERPRINT, PACKAGE_SCAN_FINGERPRINT
+from .semantic.models.port_direction import stored_port_direction
 from .semantic.module_registry import fingerprint_module_ports, record_module_ports
 from .semantic.package_registry import fingerprint_package_registry, record_packages_from_symbol_table
 from .semantic.symbol_table import SymbolTable
@@ -170,7 +171,7 @@ def scan_module_ports(
         )
         if payload is not None and isinstance(payload.get("module_ports"), dict):
             ports_by_module = {
-                name: [(port, direction) for port, direction in ports]
+                name: [(port, stored_port_direction(direction)) for port, direction in ports]
                 for name, ports in payload["module_ports"].items()
             }
             children = [str(name) for name in payload.get("instantiated", [])]

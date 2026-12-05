@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 import pytest
 
+from src.pkg.semantic.models import PortDirection
 from src.pkg.parser.parse import parse_text
 
 from src.pkg.engine import LintPipeline
@@ -161,7 +162,7 @@ class TestLintPipeline:
         symbol.add_declaration({"line": 1, "col": 3, "file": "top.sv"})
         symbol.is_port = True
         symbol.is_function_return = False
-        symbol.port_direction = "output"
+        symbol.port_direction = PortDirection.OUTPUT
         symbol.bit_width = 16
         symbol.msb = 15
         symbol.lsb = 0

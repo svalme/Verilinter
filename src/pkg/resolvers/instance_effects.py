@@ -10,15 +10,13 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ..semantic.models import BindingStyle, InstanceRecord, PortConnection
+from ..semantic.models import DRIVING_DIRECTIONS, BindingStyle, InstanceRecord, PortConnection, PortDirection
 from .module_resolver import ModuleResolver, PortList
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_table import SymbolTable
 from ..semantic.write_region import WriteRegion
 from ..parser.syntax import assignment_targets
-
-_DRIVING = ("output", "inout")
 
 INSTANCE_DRIVER_PREFIX = "instance:"
 
@@ -49,7 +47,7 @@ class _Connected(NamedTuple):
 
     symbol: Symbol
     region: WriteRegion
-    direction: str | None
+    direction: PortDirection | None
     listed: bool
     port_name: str | None
     location: dict | None
@@ -127,7 +125,7 @@ def apply_instance_port_effects(symbol_table: SymbolTable) -> None:
             symbol, direction, port_name = connected.symbol, connected.direction, connected.port_name
             if direction is None:
                 continue
-            if direction in _DRIVING and port_name is not None:
+            if direction in DRIVING_DIRECTIONS and port_name is not None:
                 symbol.is_driven_by_instance = True
                 symbol.add_use(
                     connected.location,

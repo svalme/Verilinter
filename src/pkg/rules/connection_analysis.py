@@ -10,6 +10,8 @@ from ..parser.syntax import (
 )
 from .name_lookup import named_symbol
 from ..semantic.models import (
+    DRIVING_DIRECTIONS,
+    PortDirection,
     POSITIONAL_STYLES,
     BindingStyle,
     ConnectionRecord,
@@ -220,7 +222,7 @@ def _default_value_is_connected(record: ConnectionRecord) -> bool:
     instance leaves out by name, off the end of a positional list, or as a blank positional slot. An explicit
     empty named connection (`.p()`) leaves the port unconnected and the default is not used. An output with an
     initializer is not a default connection: it sets the variable's starting value and still drops the output."""
-    if record.direction != "input" or not getattr(record.port, "has_declaration_initializer", False):
+    if record.direction is not PortDirection.INPUT or not getattr(record.port, "has_declaration_initializer", False):
         return False
     conn = record.connection
     return conn is None or conn.get("kind") == BindingStyle.EMPTY
@@ -279,7 +281,7 @@ def unread_instance_output_details(
 
     for record in connection_records_of(symbol_table, instantiation):
         port, conn = record.port, record.connection
-        if port is None or port.port_direction != "output" or conn is None or conn.get("kind") == BindingStyle.EMPTY:
+        if port is None or port.port_direction is not PortDirection.OUTPUT or conn is None or conn.get("kind") == BindingStyle.EMPTY:
             continue
         expr_name = conn.get("expr_name")
         if not isinstance(expr_name, str):
@@ -287,7 +289,7 @@ def unread_instance_output_details(
         symbol = named_symbol(parent_scope, expr_name)
         if symbol is None:
             continue
-        if symbol.is_port and symbol.port_direction in ("output", "inout"):
+        if symbol.is_port and symbol.port_direction in DRIVING_DIRECTIONS:
             # The connected signal is itself the enclosing module's own output/
             # inout port -- forwarding an instance's output straight to a port is
             # the standard pass-through pattern (e.g. the last stage of a

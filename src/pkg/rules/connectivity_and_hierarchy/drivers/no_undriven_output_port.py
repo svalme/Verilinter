@@ -2,6 +2,7 @@ from typing import Any
 
 from ....semantic.driver_evidence import DriverEvidence
 from ...base_symbol_rule import BaseSymbolRule
+from ....semantic.models import PortDirection
 from ....semantic.symbol_table import SymbolTable
 from ....semantic.symbol_kind import SymbolKind
 from ...symbol_rule_runner import symbol_rule_runner
@@ -23,7 +24,7 @@ class NoUndrivenOutputPortRule(BaseSymbolRule):
             for sym in scope.symbols.values():
                 if not sym.is_explicit_kind(SymbolKind.VARIABLE):
                     continue
-                if sym.port_direction != "output":
+                if sym.port_direction is not PortDirection.OUTPUT:
                     continue
                 if not sym.is_read:
                     continue

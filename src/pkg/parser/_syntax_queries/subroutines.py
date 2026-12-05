@@ -17,14 +17,15 @@ from ..syntax_kinds import (
     ORDERED_ARGUMENT_KIND,
     PACKAGE_DECLARATION_KIND,
     PORT_DECLARATION_KIND,
-    PORT_DIRECTION_TOKEN_KINDS,
     SCOPED_NAME_KIND,
     SIMPLE_RANGE_SELECT_KIND,
     SYSTEM_NAME_KIND,
     TASK_DECLARATION_KIND,
     VOID_TYPE_KIND,
 )
+from ...semantic.models.port_direction import PortDirection
 from ..types import SyntaxNode
+from .port_direction import port_direction_of_token
 from .call_context import call_context
 from .package_scoping import scoped_name_package_qualifier
 from .shared import identifier_name
@@ -60,19 +61,19 @@ def return_statement_has_value(raw: object) -> bool:
     return getattr(raw, "returnValue", None) is not None
 
 
-def extract_formals_from_subroutine_syntax(node: object) -> list[tuple[str, str]]:
+def extract_formals_from_subroutine_syntax(node: object) -> list[tuple[str, PortDirection]]:
     """Extract (formal_name, direction) list from a TaskDeclaration or FunctionDeclaration node,
     preserving declaration order and inherited port directions."""
-    result: list[tuple[str, str]] = []
+    result: list[tuple[str, PortDirection]] = []
     proto = getattr(node, "prototype", None)
     port_list = getattr(proto, "portList", None)
     ports = getattr(port_list, "ports", None)
     if ports is not None:
-        direction = "input"
+        direction = PortDirection.INPUT
         for p in ports:
             if getattr(p, "kind", None) == FUNCTION_PORT_KIND:
                 d_token = getattr(p, "direction", None)
-                d_str = PORT_DIRECTION_TOKEN_KINDS.get(getattr(d_token, "kind", None))
+                d_str = port_direction_of_token(d_token)
                 if d_str is not None:
                     direction = d_str
                 decl = getattr(p, "declarator", None)
@@ -89,7 +90,7 @@ def extract_formals_from_subroutine_syntax(node: object) -> list[tuple[str, str]
             continue
         header = getattr(item, "header", None)
         d_token = getattr(header, "direction", None)
-        direction = PORT_DIRECTION_TOKEN_KINDS.get(getattr(d_token, "kind", None), "input")
+        direction = port_direction_of_token(d_token, PortDirection.INPUT)
         for decl in getattr(item, "declarators", ()) or ():
             name = identifier_name(getattr(decl, "name", None))
             if name:
@@ -108,10 +109,10 @@ def _find_subroutine_in_container_syntax(container: object, callee_name: str) ->
 
 
 
-def _formals_of_subroutine_scope(scope: object) -> list[tuple[str, str]]:
+def _formals_of_subroutine_scope(scope: object) -> list[tuple[str, PortDirection]]:
     """`(name, direction)` of each formal of a task or function scope; the function result variable is not one."""
     return [
-        (s.name, s.port_direction or "input")
+        (s.name, s.port_direction or PortDirection.INPUT)
         for s in getattr(scope, "symbols", {}).values()
         if getattr(s, "is_port", False)
         and not getattr(s, "is_function_return", False)
@@ -120,10 +121,10 @@ def _formals_of_subroutine_scope(scope: object) -> list[tuple[str, str]]:
 
 def subroutine_formal_direction(
     raw: object, symbol_table: SymbolTable, ctx: Context
-) -> str | None:
+) -> PortDirection | None:
     """If `raw` is passed as an argument to a user-defined subroutine call (task or function),
-    returns the direction of the corresponding formal argument ("output", "inout", "ref", "input").
-    If `raw` is inside a selector expression (e.g. index `idx` in `arr[idx]`), returns "input".
+    returns the `PortDirection` of the corresponding formal argument.
+    If `raw` is inside a selector expression (e.g. index `idx` in `arr[idx]`), returns `PortDirection.INPUT`.
     If `raw` is not a subroutine argument or the subroutine cannot be resolved, returns None.
     """
     if not isinstance(raw, SyntaxNode):
@@ -151,7 +152,7 @@ def subroutine_formal_direction(
     while check_node is not None and check_node is not arg_node and seen.first_time(check_node):
         p = getattr(check_node, "parent", None)
         if p is not None and getattr(p, "kind", None) in _SELECTOR_KINDS:
-            return "input"
+            return PortDirection.INPUT
         check_node = p
 
     # Determine callee name and optional package qualifier
@@ -166,7 +167,7 @@ def subroutine_formal_direction(
     if not callee_name:
         return None
 
-    formals: list[tuple[str, str]] | None = None
+    formals: list[tuple[str, PortDirection]] | None = None
 
     # 1. Resolve from SymbolTable scope hierarchy
     packages = symbol_table.package_resolver()
@@ -181,7 +182,7 @@ def subroutine_formal_direction(
             for child in getattr(scope, "children", ()):
                 if getattr(child, "kind", None) in ("task", "function") and getattr(child, "name", None) == callee_name:
                     formals = [
-                        (s.name, s.port_direction or "input")
+                        (s.name, s.port_direction or PortDirection.INPUT)
                         for s in getattr(child, "symbols", {}).values()
                         if getattr(s, "is_port", False)
                         and not getattr(s, "is_function_return", False)

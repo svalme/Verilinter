@@ -1,3 +1,4 @@
+from src.pkg.semantic.models import PortDirection
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -52,7 +53,7 @@ class TestNoUndrivenOutputPortRule:
         st = SymbolTable()
         sym = Symbol(name="y", kind="variable")
         sym.is_port = True
-        sym.port_direction = "output"
+        sym.port_direction = PortDirection.OUTPUT
         sym.add_declaration({"line": 1, "col": 30})
         sym.add_use({"line": 5, "col": 9}, read=True)
         st.global_scope.define(sym)
@@ -67,7 +68,7 @@ class TestNoUndrivenOutputPortRule:
         st = SymbolTable()
         sym = Symbol(name="y", kind="variable")
         sym.is_port = True
-        sym.port_direction = "output"
+        sym.port_direction = PortDirection.OUTPUT
         sym.add_declaration({"line": 1, "col": 30})
         sym.add_use({"line": 4, "col": 5}, write=True)
         sym.add_use({"line": 5, "col": 9}, read=True)
@@ -79,7 +80,7 @@ class TestNoUndrivenOutputPortRule:
         st = SymbolTable()
         sym = Symbol(name="clk", kind="variable")
         sym.is_port = True
-        sym.port_direction = "input"
+        sym.port_direction = PortDirection.INPUT
         sym.add_declaration({"line": 1, "col": 24})
         sym.add_use({"line": 5, "col": 9}, read=True)
         st.global_scope.define(sym)

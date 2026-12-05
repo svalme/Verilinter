@@ -2,6 +2,7 @@ from typing import Any
 
 from ...base_symbol_rule import BaseSymbolRule
 from ....resolvers.driver_resolver import DriverResolver
+from ....semantic.models import PortDirection
 from ....semantic.symbol_table import SymbolTable
 from ...symbol_rule_runner import symbol_rule_runner
 
@@ -25,7 +26,7 @@ class UndrivenSubroutineOutputRule(BaseSymbolRule):
             if scope.kind not in SUBROUTINE_SCOPE_KINDS:
                 continue
             for sym in scope.symbols.values():
-                if sym.port_direction != "output" or drivers.writes(sym) or not sym.declarations:
+                if sym.port_direction is not PortDirection.OUTPUT or drivers.writes(sym) or not sym.declarations:
                     continue
 
                 loc = sym.declarations[0]

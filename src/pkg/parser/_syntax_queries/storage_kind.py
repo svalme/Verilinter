@@ -22,6 +22,7 @@ from ..syntax_kinds import (
     PORT_DECLARATION_KIND,
     VARIABLE_PORT_HEADER_KIND,
 )
+from ...semantic.models.port_direction import PortDirection
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
 
 if TYPE_CHECKING:
@@ -79,9 +80,9 @@ def _port_storage_kind(port: object, ctx: "Context") -> str | None:
     direction = _explicit_port_direction(source) or _inherited_port_direction(source, ctx)
     if getattr(getattr(header, "varKeyword", None), "valueText", ""):
         return VARIABLE
-    if direction == "ref":
+    if direction is PortDirection.REF:
         return VARIABLE
-    if direction != "output":
+    if direction is not PortDirection.OUTPUT:
         # an input or inout port with the kind omitted is a net of the default net type, whatever its data type
         return NET
     # an output port with the kind omitted: a net for an implicit data type, a variable for an explicit one

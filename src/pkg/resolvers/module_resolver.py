@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ..semantic.models.port_direction import stored_port_direction
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_kind import SymbolKind
@@ -44,7 +45,7 @@ class ModuleResolver:
             return [(symbol.name, symbol.port_direction) for symbol in scope.symbols.values() if symbol.is_port]
         entries = self._table.module_ports.get(name) if name else None
         if entries:
-            return [(port["name"], port.get("direction")) for port in entries[0]["ports"]]
+            return [(port["name"], stored_port_direction(port.get("direction"))) for port in entries[0]["ports"]]
         return None
 
     def port_symbols(self, name: str | None) -> list[Symbol] | None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from src.pkg.semantic.models import PortDirection
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.rules.connectivity_and_hierarchy.drivers.input_net_port_write import InputNetPortWriteRule
@@ -56,7 +57,7 @@ def test_a_port_whose_declaration_does_not_say_has_only_its_procedural_writes_re
     symbol_table = SymbolTable()
     symbol = Symbol(name="a", kind="variable")
     symbol.is_port = True
-    symbol.port_direction = "input"
+    symbol.port_direction = PortDirection.INPUT
     symbol.add_declaration({"line": 1, "col": 1})
     symbol.add_use({"line": 2, "col": 1}, write=True)
     symbol_table.global_scope.define(symbol)

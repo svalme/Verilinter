@@ -28,7 +28,7 @@ class PortDirectionSuffixRule(Rule):
         if not declarator_is_port(ctx):
             return False
         direction = declarator_port_direction(ctx)
-        suffix = PORT_DIRECTION_SUFFIX_BY_DIRECTION.get(direction or "")
+        suffix = PORT_DIRECTION_SUFFIX_BY_DIRECTION.get(direction)
         if suffix is None:
             return False
         name = declarator_name(vnode.raw)

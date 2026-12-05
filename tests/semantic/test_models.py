@@ -4,6 +4,7 @@ from dataclasses import asdict
 
 import pytest
 
+from src.pkg.semantic.models import PortDirection
 from src.pkg.workers import (
     WorkerResult,
     worker_result_from_payload as _worker_result_from_payload,
@@ -303,7 +304,7 @@ class TestSymbolTableAndWorkerResultIntegration:
         task_scope.file = "pkg.sv"
         formal = Symbol("rst_n", "variable")
         formal.is_port = True
-        formal.port_direction = "input"
+        formal.port_direction = PortDirection.INPUT
         formal.add_declaration({"line": 25, "col": 10, "file": "pkg.sv"})
         task_scope.define(formal)
         task_scope.set_parent(pkg_scope)

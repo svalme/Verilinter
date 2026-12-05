@@ -27,8 +27,9 @@ from ..syntax_kinds import (
     PARAMETER_DECLARATION_KINDS,
     PARAMETER_DECLARATION_STATEMENT_KIND,
     PORT_DECLARATION_KIND,
-    PORT_DIRECTION_TOKEN_KINDS,
 )
+from ...semantic.models.port_direction import PortDirection
+from .port_direction import port_direction_of_token
 from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
@@ -168,10 +169,10 @@ def declarator_is_localparam(ctx: "Context") -> bool:
     return False
 
 
-def _explicit_port_direction(raw: object) -> str | None:
+def _explicit_port_direction(raw: object) -> PortDirection | None:
     header = getattr(raw, "header", None)
     direction = getattr(header, "direction", None)
-    return PORT_DIRECTION_TOKEN_KINDS.get(getattr(direction, "kind", None))
+    return port_direction_of_token(direction)
 
 
 def _iter_ansi_ports(node: object) -> Iterator[object]:
@@ -198,7 +199,7 @@ def _ansi_port_list_items(list_node: object, ctx: object = None) -> list[object]
 
 
 
-def _inherited_port_direction(raw: object, ctx: object = None) -> str | None:
+def _inherited_port_direction(raw: object, ctx: object = None) -> PortDirection | None:
     """A port that omits its own direction keyword (`input clk, wen,` -- `wen`
     has no keyword of its own) inherits the *previous* port's direction in the
     same ANSI port list. pyslang models this literally: `wen`'s own
@@ -254,7 +255,7 @@ def _effective_function_port_data_type(raw: object) -> object | None:
     """Resolve effective `dataType` for a `FunctionPortSyntax`, inheriting across
     comma-grouped subroutine ports that omit both direction and dataType."""
     own_type = getattr(raw, "dataType", None)
-    own_dir = PORT_DIRECTION_TOKEN_KINDS.get(getattr(getattr(raw, "direction", None), "kind", None))
+    own_dir = port_direction_of_token(getattr(raw, "direction", None))
     if own_type is not None or own_dir is not None:
         return own_type
     parent = getattr(raw, "parent", None)
@@ -262,7 +263,7 @@ def _effective_function_port_data_type(raw: object) -> object | None:
     for port in getattr(parent, "ports", None) or ():
         if getattr(port, "kind", None) != FUNCTION_PORT_KIND:
             continue
-        p_dir = PORT_DIRECTION_TOKEN_KINDS.get(getattr(getattr(port, "direction", None), "kind", None))
+        p_dir = port_direction_of_token(getattr(port, "direction", None))
         p_type = getattr(port, "dataType", None)
         if p_dir is not None or p_type is not None:
             inherited = p_type
@@ -351,8 +352,8 @@ def declarator_named_type_dimension_count(ctx: "Context") -> int | None:
     return 0
 
 
-def declarator_port_direction(ctx: "Context") -> str | None:
-    """Return "input" / "output" / "inout" / "ref" for a port declarator, else
+def declarator_port_direction(ctx: "Context") -> PortDirection | None:
+    """Return the `PortDirection` of a port declarator, else
     None. Falls back to `_inherited_port_direction` for an ANSI port that
     shares a preceding port's direction keyword instead of repeating it."""
     for ancestor in ctx.iter_ancestors():
@@ -361,14 +362,14 @@ def declarator_port_direction(ctx: "Context") -> str | None:
         if kind == FUNCTION_PORT_KIND:
             # Function/task ANSI arguments default to input and inherit omitted
             # directions from earlier arguments in the same prototype.
-            direction = "input"
+            direction = PortDirection.INPUT
             parent = getattr(raw, "parent", None)
             ports = getattr(parent, "ports", None) or ()
             for port in ports:
                 if getattr(port, "kind", None) != FUNCTION_PORT_KIND:
                     continue
                 dir_tok = getattr(port, "direction", None)
-                direction = PORT_DIRECTION_TOKEN_KINDS.get(getattr(dir_tok, "kind", None), direction)
+                direction = port_direction_of_token(dir_tok, direction)
                 if port is raw:
                     return direction
             return direction

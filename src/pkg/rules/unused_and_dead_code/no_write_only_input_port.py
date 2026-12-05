@@ -2,6 +2,7 @@ from typing import Any
 
 from ..base_symbol_rule import BaseSymbolRule
 from ...resolvers.driver_resolver import DriverResolver, is_declared_default_write
+from ...semantic.models import PortDirection
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol_kind import SymbolKind
 from ..symbol_rule_runner import symbol_rule_runner
@@ -23,7 +24,7 @@ class NoWriteOnlyInputPortRule(BaseSymbolRule):
             for sym in scope.symbols.values():
                 if not sym.is_explicit_kind(SymbolKind.VARIABLE):
                     continue
-                if sym.port_direction != "input":
+                if sym.port_direction is not PortDirection.INPUT:
                     continue
                 writes = [e for e in drivers.other_writes(sym) if not is_declared_default_write(sym, e)]
                 if not writes or sym.is_read:

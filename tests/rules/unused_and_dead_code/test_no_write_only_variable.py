@@ -1,3 +1,4 @@
+from src.pkg.semantic.models import PortDirection
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -110,7 +111,7 @@ class TestNoWriteOnlyVariableRule:
         st = SymbolTable()
         sym = Symbol(name="a", kind="variable")
         sym.is_port = True
-        sym.port_direction = "input"
+        sym.port_direction = PortDirection.INPUT
         sym.add_declaration({"line": 1, "col": 24})
         sym.add_use({"line": 4, "col": 5}, write=True)
         st.global_scope.define(sym)

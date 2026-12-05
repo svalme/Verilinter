@@ -1,6 +1,7 @@
 from typing import Any
 
 from ..base_symbol_rule import BaseSymbolRule
+from ...semantic.models import READING_DIRECTIONS
 from ...semantic.driver_evidence import DriverEvidence
 from ...semantic.driver_kind import DriverKind
 from ...semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
@@ -31,7 +32,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
                 # same is_port/port_direction exclusion NO_UNDRIVEN_OUTPUT_PORT and
                 # NO_WRITE_ONLY_INPUT_PORT already use. Output ports keep the check: a read
                 # before any local write there is the real "undriven output" bug shape.
-                if sym.is_port and sym.port_direction in ("input", "inout", "ref"):
+                if sym.is_port and sym.port_direction in READING_DIRECTIONS:
                     continue
                 # A signal an instance drives, or one that something this file cannot see may
                 # drive, is driven outside any locally visible assignment, so a read of it is

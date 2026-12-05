@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .models.port_direction import stored_port_direction
 from .scope import Scope
 from .scope_kinds import SUBROUTINE_SCOPE_KINDS, ScopeKind
 from .symbol import Symbol
@@ -146,7 +147,7 @@ def seed_cross_file_packages(
                 for f in sub_data.get("formals", []):
                     formal_sym = Symbol(name=str(f["name"]), kind=SymbolKind.VARIABLE)
                     formal_sym.is_port = True
-                    formal_sym.port_direction = f.get("direction")
+                    formal_sym.port_direction = stored_port_direction(f.get("direction"))
                     decls = f.get("declarations")
                     if decls:
                         for d in decls:

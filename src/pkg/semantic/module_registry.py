@@ -10,12 +10,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .models.port_direction import PortDirection
 from .symbol_table import SymbolTable
 
 
 def record_module_ports(
     file_path: str,
-    ports_by_module: dict[str, list[tuple[str, str | None]]],
+    ports_by_module: dict[str, list[tuple[str, PortDirection | None]]],
     registry: dict[str, list[dict[str, Any]]],
 ) -> None:
     for name, ports in ports_by_module.items():

@@ -448,13 +448,6 @@ TRANIF_RTRANIF_TOKEN_KINDS = {
 }
 
 
-PORT_DIRECTION_TOKEN_KINDS = {
-    sl.TokenKind.InputKeyword: "input",
-    sl.TokenKind.OutputKeyword: "output",
-    sl.TokenKind.InOutKeyword: "inout",
-    sl.TokenKind.RefKeyword: "ref",
-}
-
 SPECIFY_BLOCK_KIND = _syntax_kind("SpecifyBlock")
 PRIMITIVE_DECLARATION_KIND = _syntax_kind("UdpDeclaration")
 ALIAS_STATEMENT_KIND = _syntax_kind("NetAlias")
@@ -964,7 +957,6 @@ __all__ = [
     "PATTERN_CASE_ITEM_KIND",
     "PORT_CONNECTION_KINDS",
     "PORT_DECLARATION_KIND",
-    "PORT_DIRECTION_TOKEN_KINDS",
     "POSEDGE_KEYWORD_TOKEN_KIND",
     "POWER_EXPRESSION_KIND",
     "PRIORITY_KEYWORD_TOKEN_KIND",

@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ....resolvers.driver_resolver import DriverResolver, is_declared_default_write, write_events
+from ....semantic.models import PortDirection
 from ....semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
 from ....semantic.symbol import UseEvent
 from ....semantic.symbol_kind import SymbolKind
@@ -43,7 +44,7 @@ def input_port_writes(symbol_table: SymbolTable) -> InputPortWrites:
         if scope.kind in SUBROUTINE_SCOPE_KINDS:
             continue
         for sym in scope.symbols.values():
-            if not sym.is_explicit_kind(SymbolKind.VARIABLE) or sym.port_direction != "input":
+            if not sym.is_explicit_kind(SymbolKind.VARIABLE) or sym.port_direction is not PortDirection.INPUT:
                 continue
             events = [e for e in write_events(sym) if not is_declared_default_write(sym, e)]
             is_variable = sym.storage_kind == "variable"

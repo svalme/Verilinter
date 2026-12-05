@@ -19,6 +19,7 @@ from ...parser.syntax import (
     write_region_of_identifier,
 )
 
+from ...semantic.models import PortDirection
 from .driver_registration import register_driver_block
 
 if TYPE_CHECKING:
@@ -79,11 +80,11 @@ class UseEventContextExtractor:
             is_read, is_write = False, True
         else:
             subroutine_direction = subroutine_formal_direction(vnode.raw, symbol_table, ctx)
-            if subroutine_direction == "output":
+            if subroutine_direction is PortDirection.OUTPUT:
                 is_read, is_write = False, True
-            elif subroutine_direction in ("inout", "ref"):
+            elif subroutine_direction in (PortDirection.INOUT, PortDirection.REF):
                 is_read, is_write = True, True
-            elif subroutine_direction == "input":
+            elif subroutine_direction is PortDirection.INPUT:
                 is_read, is_write = True, False
 
         driver_block = enclosing_procedural_block(ctx) or enclosing_continuous_assign(ctx) or enclosing_task_declaration(ctx)

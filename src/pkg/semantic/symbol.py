@@ -10,6 +10,7 @@ from .write_region import WriteRegion
 
 if TYPE_CHECKING:
     from ..vnodes.base_vnode import Location
+    from .models.port_direction import PortDirection
     from .scope import Scope
     from .symbol_table import SymbolTable
 
@@ -41,7 +42,7 @@ class Symbol:
 
         self.is_port: bool = False
         self.is_function_return: bool = False
-        self.port_direction: str | None = None  # "input" / "output" / "inout" / "ref" when is_port
+        self.port_direction: PortDirection | None = None  # when is_port
         self.bit_width: int | None = None
         self.msb: int | None = None
         self.lsb: int | None = None
