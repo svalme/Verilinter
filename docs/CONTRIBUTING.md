@@ -74,6 +74,15 @@ or parenthesized sub-expressions). Always prefer native `pyslang` AST node match
 queries, and semantic models. Regexes should only be used as a targeted last resort for simple lexical token patterns
 (such as identifier naming style conventions).
 
+**Prefer an enum over a string for a closed set of values.** A value that is one of a fixed set (a connection style, a
+qualifier, a driver kind, whether the language rejects or accepts a construct) is a `StrEnum`, compared with `is`
+against a member or tested for membership in a named set of members. A literal compared with `==` or `in` breaks
+silently when one copy is misspelled and says nowhere which values exist. A member equals, hashes and serializes as its
+string, so stored data does not change; parse stored text with the enum constructor, which rejects an unknown value.
+A function that gives one of several exclusive answers returns the enum, and two rules that split along one property
+compare against two members of it, so they cannot overlap or leave a gap. Text that is not a closed set (a name, a
+message, a path) stays a string.
+
 **`BaseDiagnostic` is the shared base for both rule kinds (`Rule` and `BaseSymbolRule`).** It provides
 `report(vnode) -> dict` using `self.code`/`self.message`, and `report_at(location, message)` for a finding at a
 stored location (a symbol's declaration, an instance, an event). Both copy the file and the macro `expansion` of the

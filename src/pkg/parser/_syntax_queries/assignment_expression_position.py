@@ -7,6 +7,8 @@ within a procedural continuous assignment (`assign` or `force` in a procedure). 
 those positions, the language rejects it. The answer is read from the syntax alone."""
 from __future__ import annotations
 
+from enum import StrEnum
+
 from ..syntax_kinds import (
     FUNCTION_DECLARATION_KIND,
     MODULE_DECLARATION_KIND,
@@ -85,3 +87,19 @@ def is_assignment_inside_expression(raw: object) -> bool:
         return False
     parent = getattr(raw, "parent", None)
     return parent is not None and getattr(parent, "kind", None) not in ASSIGNMENT_STATEMENT_PARENT_KINDS
+
+
+class ExpressionAssignmentUse(StrEnum):
+    """How the language treats an assignment nested in a larger expression. The two members are the only answers, so a
+    check for one is a check against the other."""
+
+    REJECTED = "rejected"  # the language rejects it: not parenthesized, not in procedural code, a timing control, or a forbidden context
+    ACCEPTED = "accepted"  # the language accepts it: parenthesized, in procedural code, none of those
+
+
+def assignment_expression_use(raw: object) -> ExpressionAssignmentUse | None:
+    """`REJECTED` or `ACCEPTED` for an assignment operator nested in a larger expression (`if (a = b)`,
+    `(a = b) ? x : y`), None for any other node, a statement-level assignment, or a loop-header assignment."""
+    if not is_assignment_inside_expression(raw):
+        return None
+    return ExpressionAssignmentUse.REJECTED if assignment_expression_is_rejected(raw) else ExpressionAssignmentUse.ACCEPTED

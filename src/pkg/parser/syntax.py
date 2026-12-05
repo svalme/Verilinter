@@ -56,8 +56,9 @@ from ._syntax_queries.shared import (
 )
 from ._syntax_queries.body_port_declarations import is_inout_port_declaration_in_body, port_declaration_names_a_port
 from ._syntax_queries.assignment_expression_position import (
+    ExpressionAssignmentUse,
     assignment_expression_is_rejected,
-    is_assignment_inside_expression,
+    assignment_expression_use,
     is_loop_control_assignment,
 )
 from ._syntax_queries.implicit_net_positions import identifier_may_declare_implicit_net
@@ -577,8 +578,9 @@ __all__ = [
     "is_assertion_control_task",
     "is_assign_deassign_token",
     "is_assignment_expression",
-    "is_assignment_inside_expression",
+    "ExpressionAssignmentUse",
     "assignment_expression_is_rejected",
+    "assignment_expression_use",
     "identifier_may_declare_implicit_net",
     "is_loop_control_assignment",
     "is_associative_array_dimension_node",

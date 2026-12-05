@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from ...parser.syntax import assignment_expression_is_rejected, is_assignment_inside_expression
+from ...parser.syntax import ExpressionAssignmentUse, assignment_expression_use
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -25,4 +25,4 @@ class ParenthesizedAssignmentExpressionRule(Rule):
     target_node_types = (BinaryExpressionNode,)
 
     def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:
-        return is_assignment_inside_expression(vnode.raw) and not assignment_expression_is_rejected(vnode.raw)
+        return assignment_expression_use(vnode.raw) is ExpressionAssignmentUse.ACCEPTED
