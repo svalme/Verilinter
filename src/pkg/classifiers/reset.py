@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..semantic.models import ResetStyle
 from .classification import Classification, Statedness
 from ..parser.syntax_kinds import (
     ALWAYS_BLOCK_KIND,
@@ -18,6 +19,7 @@ from ..parser.types import ProceduralBlockNode, SyntaxNode, SyntaxTree
 from ..parser._syntax_queries.procedural.blocks import referenced_signal_names
 from ..parser.syntax import node_syntax_children
 from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
+    EdgeCountClass,
     edge_count_class,
     procedural_block_async_reset_signals,
     procedural_block_edge_events,
@@ -67,10 +69,10 @@ class ResetTest:
 
 
 @dataclass(frozen=True)
-class ResetClassification(Classification[str]):
+class ResetClassification(Classification[ResetStyle]):
     """`Classification` of the reset a block states, with the facts a rule reads.
 
-    `value` is `"async"` or `"sync"`; `evidence` is the reset signals' paths. `signals` carries each reset signal
+    `value` is a `ResetStyle`; `evidence` is the reset signals' paths. `signals` carries each reset signal
     with its edge, `tests` the conditionals that test a reset signal, `edges` every edge event of the sensitivity
     list in order (the clock and the resets), whatever the status. `stating_predicates` are the predicates through
     which the block's first statement could state a reset (the conditions of its top-level `if` and `else if` chain,
@@ -84,7 +86,7 @@ class ResetClassification(Classification[str]):
     @property
     def is_async(self) -> bool:
         """The block has an asynchronous reset the tool found, stated or implied."""
-        return self.has_value and self.value == "async"
+        return self.has_value and self.value is ResetStyle.ASYNC
 
 
 def _stating_expansion(raw: object, evidence: frozenset[str], tree: SyntaxTree) -> dict[str, object] | None:
@@ -135,12 +137,12 @@ def _reset_tests(raw: object, resets: frozenset[str], edge_of: dict[str, str]) -
 def _classification(
     raw: object,
     status: Statedness,
-    value: str,
+    value: ResetStyle,
     resets: frozenset[str],
     edges: tuple[tuple[str, str], ...],
     expansion: dict[str, object] | None = None,
 ) -> ResetClassification:
-    edge_of = {path: edge for edge, path in edges} if value == "async" else {}
+    edge_of = {path: edge for edge, path in edges} if value is ResetStyle.ASYNC else {}
     return ResetClassification(
         status,
         value,
@@ -153,7 +155,7 @@ def _classification(
     )
 
 
-def _stated(raw: object, value: str, resets: frozenset[str], edges: tuple[tuple[str, str], ...], tree: SyntaxTree | None) -> ResetClassification:
+def _stated(raw: object, value: ResetStyle, resets: frozenset[str], edges: tuple[tuple[str, str], ...], tree: SyntaxTree | None) -> ResetClassification:
     expansion = _stating_expansion(raw, resets, tree) if tree is not None else None
     status = Statedness.EXPANDED if expansion is not None else Statedness.STATED
     return _classification(raw, status, value, resets, edges, expansion)
@@ -186,17 +188,17 @@ def classify_reset(raw: object, tree: SyntaxTree | None = None) -> ResetClassifi
     macro and the place in its body; without it the result is `STATED`. Both count as stated (`is_stated`)."""
     edges = tuple(procedural_block_edge_events(raw))
     edge_class = edge_count_class(raw)
-    if edge_class == "sync":
+    if edge_class is EdgeCountClass.SYNC:
         tested = procedural_block_top_level_reset_names(raw)
         if tested:
-            return _stated(raw, "sync", frozenset(tested), edges, tree)
-    elif edge_class == "async":
+            return _stated(raw, ResetStyle.SYNC, frozenset(tested), edges, tree)
+    elif edge_class is EdgeCountClass.ASYNC:
         resets = procedural_block_async_reset_signals(raw)
         if resets:
-            return _stated(raw, "async", frozenset(resets), edges, tree)
+            return _stated(raw, ResetStyle.ASYNC, frozenset(resets), edges, tree)
         implied = _resets_tested_elsewhere(raw, edges)
         if implied:
-            return _classification(raw, Statedness.IMPLIED, "async", implied, edges)
+            return _classification(raw, Statedness.IMPLIED, ResetStyle.ASYNC, implied, edges)
     return ResetClassification(
         Statedness.SILENT, edges=edges, stating_predicates=tuple(procedural_block_reset_predicates(raw))
     )

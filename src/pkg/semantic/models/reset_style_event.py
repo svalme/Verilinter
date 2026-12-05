@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .reset_style import ResetStyle
+
 if TYPE_CHECKING:
     from ...vnodes.base_vnode import Location
 
@@ -11,13 +13,13 @@ if TYPE_CHECKING:
 class ResetStyleEvent:
     """The reset a procedural block states, or that it states none, as the symbol table records it for one block.
 
-    `style` is the reset style the block states or implies (`"async"` or `"sync"`), None when it has none.
+    `style` is the reset style the block states or implies (`ResetStyle`), None when it has none.
     `is_stated` is true when the code says it at this place, false when it is implied or absent. `evidence` holds the
     names the style rests on. `branches` are the generate branches the block sits in, so two blocks in different
     branches of one construct are not taken to be built together."""
 
     module_name: str
-    style: str | None
+    style: ResetStyle | None
     is_stated: bool
     evidence: frozenset[str]
     location: Location

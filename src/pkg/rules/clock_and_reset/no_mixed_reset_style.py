@@ -2,7 +2,7 @@ from typing import Any
 
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
-from ...semantic.models import ResetStyleEvent
+from ...semantic.models import ResetStyle, ResetStyleEvent
 from ...semantic.symbol_table import SymbolTable
 from ..symbol_rule_runner import symbol_rule_runner
 
@@ -26,11 +26,11 @@ class NoMixedResetStyleRule(BaseSymbolRule):
             # its edge signal; a synchronous block states one only by testing, in its top-level condition,
             # a signal the module also uses as an asynchronous reset. A block with no reset has no style.
             stated = [event for event in module_events if event.is_stated]
-            async_resets = frozenset().union(*(event.evidence for event in stated if event.style == "async"))
+            async_resets = frozenset().union(*(event.evidence for event in stated if event.style is ResetStyle.ASYNC))
             events = [
                 (event.style, event.location, event.branches)
                 for event in stated
-                if event.style == "async" or event.evidence & async_resets
+                if event.style is ResetStyle.ASYNC or event.evidence & async_resets
             ]
             # Two blocks in different branches of one generate construct are never built together, so they do not
             # mix; a block is compared with the earlier blocks that can be built beside it.

@@ -146,6 +146,7 @@ from ._syntax_queries.package_scoping import (
     tree_has_package_declaration,
 )
 from ._syntax_queries.procedural.sensitivity_and_reset import (
+    EdgeCountClass,
     edge_count_class,
     enclosing_combinational_style_always_block,
     is_combinational_style_always_block,
@@ -481,6 +482,7 @@ __all__ = [
     "case_statement_selector_name",
     "StatementQualifier",
     "case_statement_unique_or_priority",
+    "EdgeCountClass",
     "edge_count_class",
     "construct_branch_metadata",
     "clocking_declaration_event",

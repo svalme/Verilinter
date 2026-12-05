@@ -75,7 +75,7 @@ def _module_member_write_summaries(
 
     summaries: list[_MemberWriteSummary] = []
     for member in getattr(module_raw, "members", ()):
-        is_seq = edge_count_class(member) in ("sync", "async")
+        is_seq = edge_count_class(member) is not None
         written: set[str] = set()
         nb_targets: set[str] = set()
         nb_rhs: dict[str, set[str]] = {}
@@ -144,7 +144,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
         return _finish(None)
     sequential = None
     next_state = None
-    if edge_count_class(block.raw) in ("sync", "async"):
+    if edge_count_class(block.raw) is not None:
         if not any(getattr(a, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and
                    state in assignment_target_names(a)
                    for a in iter_assignment_nodes(block.raw)):

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from enum import StrEnum
 
 from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import (
@@ -161,15 +162,22 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
     return edge_count, events
 
 
-def edge_count_class(raw: object) -> str | None:
-    """How many edge-qualified signals a block's sensitivity list names: one is `"sync"`, two or more `"async"`,
-    none `None`. It counts edges and says nothing about a reset: `always_ff @(posedge clk)` with no reset is
-    `"sync"`. The reset a block states is `classify_reset`."""
+class EdgeCountClass(StrEnum):
+    """How many edge-qualified signals a sensitivity list names. It counts edges and says nothing about a reset."""
+
+    SYNC = "sync"  # one edge signal
+    ASYNC = "async"  # two or more edge signals
+
+
+def edge_count_class(raw: object) -> EdgeCountClass | None:
+    """How many edge-qualified signals a block's sensitivity list names: one is `SYNC`, two or more `ASYNC`, none
+    `None`. It counts edges and says nothing about a reset: `always_ff @(posedge clk)` with no reset is `SYNC`. The
+    reset a block states is `classify_reset`."""
     edge_count, _events = _inspect_edge_events(raw)
     if edge_count == 1:
-        return "sync"
+        return EdgeCountClass.SYNC
     if edge_count >= 2:
-        return "async"
+        return EdgeCountClass.ASYNC
     return None
 
 
