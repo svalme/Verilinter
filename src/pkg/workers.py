@@ -126,6 +126,9 @@ def lint_single_tree(
                     "file": scope.file,
                     "location": scope.location,
                     "symbols": symbols,
+                    "overridable_parameters": (
+                        None if scope.overridable_parameters is None else list(scope.overridable_parameters)
+                    ),
                 }
             )
 

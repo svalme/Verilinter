@@ -31,6 +31,9 @@ class Scope:
         # built outside a symbol table.
         self.packages: dict[str, list[Scope]] | None = None
         self.fsm_models: list[object] = []
+        # A module scope: the names an instance may override, in declaration order, read from the module's syntax
+        # (`overridable_parameter_names`). None for a scope that is not a module or was built without that record.
+        self.overridable_parameters: tuple[str, ...] | None = None
         # An `interface` definition: its signals are driven and read by the modules that connect to it.
         self.is_interface: bool = False
         # A package scope rebuilt from the corpus-wide registry for a package another input file declares; it

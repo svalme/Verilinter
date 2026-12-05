@@ -2,6 +2,7 @@ from ...walk.dispatch import dispatch
 from ...walk.context import Context, ModuleFrame
 from ...classifiers.reset import module_async_reset_signals
 from ...caching.node_cache import NodeCache
+from ...parser.elaboration.parameter_invariance import overridable_parameter_names
 from ...parser.syntax import (
     is_interface_declaration_node,
     is_package_declaration_node,
@@ -41,6 +42,7 @@ class ModuleDeclarationHandler(SyntaxNodeHandler):
             location=vnode.location,
         )
         module_scope.is_interface = is_interface_declaration_node(vnode.raw)
+        module_scope.overridable_parameters = overridable_parameter_names(vnode.raw)
         symbol_table.register_module(name, module_scope)
         async_resets = module_async_reset_signals(vnode.raw)
         module_frame = ModuleFrame(

@@ -100,6 +100,8 @@ def _build_cross_file_symbol_table(
                 location["file"] = module["file"]
             scope = Scope(kind=ScopeKind.MODULE, name=module["name"], location=location)
             scope.file = module.get("file")
+            listed = module.get("overridable_parameters")
+            scope.overridable_parameters = None if listed is None else tuple(listed)
             for symbol_data in module.get("symbols", []):
                 symbol = symbol_from_dict(symbol_data)
                 scope.define(symbol)

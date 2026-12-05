@@ -68,7 +68,10 @@ def instance_parameter_scope(
     if not child_params:
         return ParameterScope()
 
-    overridable_params = [p for p in child_params if not getattr(p, "is_localparam", False)]
+    overridable_names = child_scope.overridable_parameters
+    if overridable_names is None:
+        # a module scope built without the list (an old record) has no known order of overridable parameters
+        overridable_names = ()
 
     effective: dict[str, int] = {}
     # A parameter the instance overrides with a value that cannot be evaluated has no known value: it must not
@@ -83,12 +86,12 @@ def instance_parameter_scope(
             overridden_unknown.add(p_name)
 
     for index, ov in enumerate(ordered_parameter_overrides(instantiation)):
-        if index < len(overridable_params):
+        if index < len(overridable_names):
             val = ov.get("expr_value")
             if isinstance(val, int):
-                effective[overridable_params[index].name] = val
+                effective[overridable_names[index]] = val
             else:
-                overridden_unknown.add(overridable_params[index].name)
+                overridden_unknown.add(overridable_names[index])
 
     for param in child_params:
         if param.name in effective or param.name in overridden_unknown:

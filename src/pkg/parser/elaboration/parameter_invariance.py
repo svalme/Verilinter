@@ -121,6 +121,12 @@ def _declared_parameters(syntax: object) -> tuple[tuple[str, ...], frozenset[str
     return tuple(overridable), frozenset(always)
 
 
+def overridable_parameter_names(syntax: object) -> tuple[str, ...]:
+    """The parameters of a module definition that an instance may override, in declaration order. A position in an
+    ordered override (`#(10, logic, 20)`) names the parameter at that place in this list, a type parameter included."""
+    return _declared_parameters(syntax)[0]
+
+
 def _override_site(override: object, child: str, position: int, counts: Counter[str]) -> _OverrideSite:
     name = getattr(override, "name", None)
     named = override.kind == sl.SyntaxKind.NamedParamAssignment and name is not None
