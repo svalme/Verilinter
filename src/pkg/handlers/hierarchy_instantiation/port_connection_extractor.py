@@ -18,7 +18,7 @@ from ...parser.syntax import (
 )
 from ...semantic.expr_type import WidthDetermination
 from ..identifier_name.symbol_resolver import symbol_named
-from ...semantic.models import BindingStyle, PortConnection
+from ...semantic.models import BindingStyle, InstanceConnectionStyle, PortConnection
 
 if TYPE_CHECKING:
     from ...semantic.scope import Scope
@@ -51,7 +51,7 @@ class PortConnectionExtractor:
         item: Any,
         tree: Any,
         scope: Scope | None = None,
-    ) -> tuple[list[PortConnection], str]:
+    ) -> tuple[list[PortConnection], InstanceConnectionStyle]:
         connections: list[PortConnection] = []
         connection_kinds: set[BindingStyle] = set()
 
@@ -132,12 +132,12 @@ class PortConnectionExtractor:
 
         explicit_kinds = connection_kinds - {BindingStyle.WILDCARD}
         if len(explicit_kinds) > 1:
-            style = "mixed"
+            style = InstanceConnectionStyle.MIXED
         elif explicit_kinds:
-            style = str(next(iter(explicit_kinds)))
+            style = InstanceConnectionStyle(next(iter(explicit_kinds)))
         elif BindingStyle.WILDCARD in connection_kinds:
-            style = str(BindingStyle.WILDCARD)
+            style = InstanceConnectionStyle.WILDCARD
         else:
-            style = str(BindingStyle.EMPTY)
+            style = InstanceConnectionStyle.EMPTY
 
         return connections, style

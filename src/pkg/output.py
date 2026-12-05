@@ -16,7 +16,7 @@ from .rules.connection_analysis import (
     width_unknown_details,
 )
 from .resolvers.module_resolver import ModuleResolver
-from .semantic.models import POSITIONAL_STYLES, BindingStyle
+from .semantic.models import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
 from .semantic.symbol_table import SymbolTable
 
 
@@ -184,7 +184,7 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
         parent = str(inst.get("parent_module") or "<unknown>")
         child = str(inst.get("child_module") or "<unknown>")
         instance_name = str(inst.get("instance_name") or "<unnamed>")
-        style = str(inst.get("connection_style") or "empty")
+        style = InstanceConnectionStyle(inst.get("connection_style") or InstanceConnectionStyle.EMPTY)
         lines.append(f"{parent} -> {child} ({instance_name}) [{style}]")
 
         child_port_list = modules.port_symbols(child) or []
@@ -194,14 +194,14 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
 
         if wildcard_present:
             lines.append("  <wildcard port binding: explicit per-port mapping not expanded>")
-        elif style == "named":
+        elif style is InstanceConnectionStyle.NAMED:
             for port in child_port_list:
                 conn = named_ports.get(port.name)
                 if conn is None:
                     lines.append(f"  {port.name}: <unconnected>")
                     continue
                 lines.append(f"  {port.name}: {conn.get('expr_text') or '<open>'}")
-        elif style in {"ordered", "mixed"}:
+        elif style in {InstanceConnectionStyle.ORDERED, InstanceConnectionStyle.MIXED}:
             for index, port in enumerate(child_port_list):
                 conn = ordered_connections[index] if index < len(ordered_connections) else None
                 if conn is None or conn.get("kind") == BindingStyle.EMPTY:
@@ -212,7 +212,7 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
         issues: list[str] = []
         if wildcard_present:
             issues.append("uses wildcard port connections")
-        if style == "mixed":
+        if style is InstanceConnectionStyle.MIXED:
             issues.append("mixes named and ordered connections")
         if has_ordered_port_connections(inst):
             issues.append("uses ordered port connections")

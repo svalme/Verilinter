@@ -14,5 +14,25 @@ class BindingStyle(StrEnum):
     EMPTY = "empty"  # an empty position of a port list, as in `(a, , b)`, for a port connection only
 
 
+class InstanceConnectionStyle(StrEnum):
+    """How the whole port list of one instance is written: one binding style, or `mixed` when named and ordered
+    connections are both present. A wildcard beside explicit connections does not make a list mixed."""
+
+    NAMED = "named"
+    ORDERED = "ordered"
+    WILDCARD = "wildcard"
+    EMPTY = "empty"
+    MIXED = "mixed"
+
+
+class InstanceOverrideStyle(StrEnum):
+    """How the whole parameter override list of one instance is written: `none` when it has no overrides."""
+
+    NAMED = "named"
+    ORDERED = "ordered"
+    MIXED = "mixed"
+    NONE = "none"
+
+
 # The styles that bind by position: an empty position still takes the place of one port.
 POSITIONAL_STYLES = frozenset({BindingStyle.ORDERED, BindingStyle.EMPTY})

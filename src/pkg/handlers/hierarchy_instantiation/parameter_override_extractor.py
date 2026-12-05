@@ -11,7 +11,7 @@ from ...parser.syntax import (
     parameter_override_style,
     source_text_for_node,
 )
-from ...semantic.models import BindingStyle, ParameterOverride
+from ...semantic.models import BindingStyle, InstanceOverrideStyle, ParameterOverride
 
 if TYPE_CHECKING:
     from ...semantic.scope import Scope
@@ -31,7 +31,7 @@ class ParameterOverrideExtractor:
         raw_node: Any,
         tree: Any,
         scope: Scope | None = None,
-    ) -> tuple[list[ParameterOverride], str]:
+    ) -> tuple[list[ParameterOverride], InstanceOverrideStyle]:
         parameter_overrides: list[ParameterOverride] = []
         parameter_override_kinds: set[BindingStyle] = set()
 
@@ -63,10 +63,11 @@ class ParameterOverrideExtractor:
                 )
                 parameter_override_kinds.add(BindingStyle.ORDERED)
 
-        overall_style = (
-            "mixed"
-            if len(parameter_override_kinds) > 1
-            else str(next(iter(parameter_override_kinds), "none"))
-        )
+        if len(parameter_override_kinds) > 1:
+            overall_style = InstanceOverrideStyle.MIXED
+        elif parameter_override_kinds:
+            overall_style = InstanceOverrideStyle(next(iter(parameter_override_kinds)))
+        else:
+            overall_style = InstanceOverrideStyle.NONE
 
         return parameter_overrides, overall_style

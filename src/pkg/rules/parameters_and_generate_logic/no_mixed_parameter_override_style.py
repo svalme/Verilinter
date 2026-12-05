@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...semantic.models import InstanceOverrideStyle
 from ...semantic.symbol_table import SymbolTable
 from ..base_symbol_rule import BaseSymbolRule
 from ..module_rule_runner import module_rule_runner
@@ -15,7 +16,7 @@ class NoMixedParameterOverrideStyleRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []
         for inst in symbol_table.instantiations:
-            if inst.get("parameter_override_style") != "mixed":
+            if inst.get("parameter_override_style") is not InstanceOverrideStyle.MIXED:
                 continue
             loc = dict(inst.get("location") or {})
             message = (

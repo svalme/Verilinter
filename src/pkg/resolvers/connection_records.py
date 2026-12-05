@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from ..semantic.expr_type import ExprType, WidthDetermination
 from .instance_ports import instance_parameter_scope, specialized_port_symbol
-from ..semantic.models import POSITIONAL_STYLES, BindingStyle, ConnectionRecord, InstanceRecord, PortConnection
+from ..semantic.models import POSITIONAL_STYLES, BindingStyle, ConnectionRecord, InstanceConnectionStyle, InstanceRecord, PortConnection
 from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_table import SymbolTable
@@ -116,7 +116,7 @@ def _estimated_connection_records(symbol_table: SymbolTable, instance: InstanceR
 
     named = [conn for conn in instance.connections if conn.get("kind") == BindingStyle.NAMED]
     ordered = [conn for conn in instance.connections if conn.get("kind") in POSITIONAL_STYLES]
-    use_named = instance.connection_style == "named"
+    use_named = instance.connection_style is InstanceConnectionStyle.NAMED
     wildcard = any(conn.get("kind") == BindingStyle.WILDCARD for conn in instance.connections)
 
     if ports is None:

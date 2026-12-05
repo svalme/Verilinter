@@ -4,6 +4,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from .binding_style import InstanceConnectionStyle, InstanceOverrideStyle
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
 
@@ -49,9 +50,9 @@ class InstanceRecord(Mapping[str, Any]):
     child_module: str | None = None
     instance_name: str | None = None
     location: dict[str, Any] | None = None
-    connection_style: str = "empty"
+    connection_style: InstanceConnectionStyle = InstanceConnectionStyle.EMPTY
     connections: list[PortConnection] = field(default_factory=list)
-    parameter_override_style: str = "none"
+    parameter_override_style: InstanceOverrideStyle = InstanceOverrideStyle.NONE
     parameter_overrides: list[ParameterOverride] = field(default_factory=list)
     generate_branch_signature: tuple[Any, ...] = ()
     # True when the instance sits in a generate branch that the default parameter values switch off.
@@ -83,9 +84,9 @@ class InstanceRecord(Mapping[str, Any]):
             "child_module": self.child_module,
             "instance_name": self.instance_name,
             "location": dict(self.location) if self.location is not None else None,
-            "connection_style": self.connection_style,
+            "connection_style": str(self.connection_style),
             "connections": [c.to_dict() for c in self.connections],
-            "parameter_override_style": self.parameter_override_style,
+            "parameter_override_style": str(self.parameter_override_style),
             "parameter_overrides": [p.to_dict() for p in self.parameter_overrides],
             "generate_branch_signature": self.generate_branch_signature,
             "in_inactive_generate_branch": self.in_inactive_generate_branch,
@@ -122,9 +123,9 @@ class InstanceRecord(Mapping[str, Any]):
             child_module=data.get("child_module"),
             instance_name=data.get("instance_name"),
             location=loc,
-            connection_style=str(data.get("connection_style", "empty")),
+            connection_style=InstanceConnectionStyle(data.get("connection_style", InstanceConnectionStyle.EMPTY)),
             connections=connections,
-            parameter_override_style=str(data.get("parameter_override_style", "none")),
+            parameter_override_style=InstanceOverrideStyle(data.get("parameter_override_style", InstanceOverrideStyle.NONE)),
             parameter_overrides=overrides,
             generate_branch_signature=sig,
             in_inactive_generate_branch=bool(data.get("in_inactive_generate_branch", False)),

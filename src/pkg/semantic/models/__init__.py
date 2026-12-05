@@ -1,6 +1,6 @@
 from .assignment_record import AssignmentKind, AssignmentRecord
 from .assignment_target import AssignmentTarget
-from .binding_style import POSITIONAL_STYLES, BindingStyle
+from .binding_style import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle, InstanceOverrideStyle
 from .connection_record import ConnectionRecord
 from .instance_record import InstanceRecord
 from .parameter_override import ParameterOverride
@@ -12,6 +12,8 @@ __all__ = [
     "AssignmentRecord",
     "AssignmentTarget",
     "BindingStyle",
+    "InstanceConnectionStyle",
+    "InstanceOverrideStyle",
     "ConnectionRecord",
     "InstanceRecord",
     "ParameterOverride",
