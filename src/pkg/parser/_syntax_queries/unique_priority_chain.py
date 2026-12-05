@@ -9,14 +9,14 @@ from __future__ import annotations
 from ..syntax_kinds import CONDITIONAL_STATEMENT_KIND
 from ..types import SyntaxNode
 from ..traversal.visited_once import VisitedOnce
-from .statement_qualifiers import conditional_statement_unique_or_priority
+from .statement_qualifiers import StatementQualifier, conditional_statement_unique_or_priority
 
 
 def unique_priority_if_without_else(raw: object) -> bool:
     """True for the first `if` of a chain that is marked `unique` or `priority` and ends without an `else`."""
     if getattr(raw, "kind", None) != CONDITIONAL_STATEMENT_KIND:
         return False
-    if conditional_statement_unique_or_priority(raw) not in ("unique", "priority"):
+    if conditional_statement_unique_or_priority(raw) not in (StatementQualifier.UNIQUE, StatementQualifier.PRIORITY):
         return False
     node = raw
     seen = VisitedOnce()

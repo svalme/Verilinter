@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from ..parser.syntax import (
+    StatementQualifier,
     case_is_provably_not_full,
     case_item_expressions,
     case_selector_expression,
@@ -40,8 +41,8 @@ class CaseStatementView:
         return has_default_case_item(self.node)
 
     @cached_property
-    def qualifier(self) -> str | None:
-        """`unique`, `unique0` or `priority` when the statement is written with one, else None."""
+    def qualifier(self) -> StatementQualifier | None:
+        """The `unique`, `unique0` or `priority` the statement is written with, else None."""
         return case_statement_unique_or_priority(self.node)
 
     @cached_property

@@ -380,6 +380,7 @@ from ._syntax_queries.keywords_and_tokens import (
     is_defparam_token,
 )
 from ._syntax_queries.statement_qualifiers import (
+    StatementQualifier,
     is_priority_if_token,
     is_unique0_case_token,
     is_unique0_if_token,
@@ -477,6 +478,7 @@ __all__ = [
     "case_item_expressions",
     "case_statement_items",
     "case_statement_selector_name",
+    "StatementQualifier",
     "case_statement_unique_or_priority",
     "edge_count_class",
     "construct_branch_metadata",
