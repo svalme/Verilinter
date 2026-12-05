@@ -459,6 +459,11 @@ Some imports do not follow that direction; `tests/meta/test_layering_boundary.py
 
 A view of a construct (`constructs/`, for example `CaseStatementView`) takes one syntax node and answers the questions about it in one place. It holds only the node, reads each fact when asked, and gets it from the query function, so the logic and its caching stay in the query modules; it returns `None` for any other node. A rule that reads several facts of one construct uses the view; a rule that asks one fact keeps calling the function.
 
+A view is distinct from a **handler** (`handlers/`):
+
+- **View (`constructs/`):** A passive, read-only reader constructed on demand for one raw `SyntaxNode`. It inspects what is inside that construct (`CaseStatementView` exposes `selector`, `items`, `has_default`, `qualifier`, `has_overlapping_items`, `pragmas`), holds no traversal state, and never touches `Context`, scopes, or `SymbolTable`. It sits directly above `parser/`.
+- **Handler (`handlers/`):** An active AST-walk hook (`BaseHandler` subclasses registered with `@dispatch.register(...)`) invoked automatically by `Walker` as it enters and exits nodes. It controls child traversal (`children`), pushes scopes or typed frames onto `Context` (`update_context`), and mutates `SymbolTable` (`on_exit` / symbol recording)—for example, `CaseStatementHandler` pushes `CaseStatementFrame` (carrying the `FsmModel`) onto `Context` and appends the model to `module_scope.fsm_models`. A handler or rule may call a view, but a view never runs the walk or updates shared state.
+
 Code that needs something from a higher level moves the thing down to a level both can import, or receives it as an argument or a protocol. The lists in the test only shrink: a change that removes an import lowers its entry.
 
 ---
