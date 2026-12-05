@@ -105,7 +105,4 @@ def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
 
 
 def enclosing_conditional_statement(ctx: "Context") -> "BaseVNode | None":
-    for ancestor in ctx.iter_ancestors():
-        if is_conditional_statement(ancestor.raw):
-            return ancestor
-    return None
+    return ctx.nearest("conditional_statement", lambda ancestor: is_conditional_statement(ancestor.raw))

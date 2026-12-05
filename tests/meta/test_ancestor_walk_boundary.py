@@ -43,7 +43,6 @@ ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "classifiers/reset_uses.py": (3, "unclassified"),
     "parser/_syntax_queries/assignment_expression_position.py": (1, "unclassified"),
     "parser/_syntax_queries/declarators.py": (9, "unclassified"),
-    "parser/_syntax_queries/enclosing_constructs.py": (1, "unclassified"),
     "parser/_syntax_queries/expressions/symbol_resolution.py": (1, "unclassified"),
     "parser/_syntax_queries/fsm.py": (2, "unclassified"),
     "parser/_syntax_queries/generate/blocks.py": (1, "unclassified"),
