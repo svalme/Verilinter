@@ -25,7 +25,7 @@ KIND_ONLY_PREDICATES_OUTSIDE_THEIR_HOME = {
     "parser/_syntax_queries/conditional_shapes.py": 2,
     "parser/_syntax_queries/declarators.py": 1,
     "parser/_syntax_queries/generate/blocks.py": 1,
-    "parser/_syntax_queries/instantiation.py": 7,
+    "parser/_syntax_queries/instantiation.py": 1,
     "parser/_syntax_queries/loops.py": 1,
     "parser/_syntax_queries/module_file.py": 1,
     "parser/_syntax_queries/shapes.py": 3,

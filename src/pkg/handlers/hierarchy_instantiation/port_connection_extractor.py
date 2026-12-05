@@ -3,16 +3,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable
 
 from ...parser.syntax import (
-    is_empty_port_connection,
     is_sign_neutral_expression,
-    is_named_port_connection,
-    is_ordered_port_connection,
-    is_wildcard_port_connection,
     named_port_connection_has_parentheses,
     named_port_connection_name,
     node_location,
     port_connection_expression,
     port_connection_list,
+    port_connection_style,
     is_context_determined_expression,
     is_width_adaptive_operand,
     natural_expression_width_and_signed,
@@ -21,7 +18,7 @@ from ...parser.syntax import (
 )
 from ...semantic.expr_type import WidthDetermination
 from ..identifier_name.symbol_resolver import symbol_named
-from ...semantic.models import PortConnection
+from ...semantic.models import BindingStyle, PortConnection
 
 if TYPE_CHECKING:
     from ...semantic.scope import Scope
@@ -56,10 +53,11 @@ class PortConnectionExtractor:
         scope: Scope | None = None,
     ) -> tuple[list[PortConnection], str]:
         connections: list[PortConnection] = []
-        connection_kinds: set[str] = set()
+        connection_kinds: set[BindingStyle] = set()
 
         for conn in port_connection_list(item):
-            if is_named_port_connection(conn):
+            binding = port_connection_style(conn)
+            if binding is BindingStyle.NAMED:
                 port_name = named_port_connection_name(conn)
                 expr = port_connection_expression(conn)
                 has_open_paren = named_port_connection_has_parentheses(conn)
@@ -82,7 +80,7 @@ class PortConnectionExtractor:
                     expr_width, expr_signed = None, None
                 connections.append(
                     PortConnection(
-                        kind="named",
+                        kind=BindingStyle.NAMED,
                         port_name=port_name,
                         expr_text=expr_text,
                         expr_name=expr_name,
@@ -94,8 +92,8 @@ class PortConnectionExtractor:
                         expr_node=expr,
                     )
                 )
-                connection_kinds.add("named")
-            elif is_ordered_port_connection(conn):
+                connection_kinds.add(BindingStyle.NAMED)
+            elif binding is BindingStyle.ORDERED:
                 expr = port_connection_expression(conn)
                 expr_text = source_text_for_node(expr, tree) if expr is not None else None
                 expr_width, expr_signed = (
@@ -105,7 +103,7 @@ class PortConnectionExtractor:
                 )
                 connections.append(
                     PortConnection(
-                        kind="ordered",
+                        kind=BindingStyle.ORDERED,
                         expr_text=expr_text,
                         expr_name=simple_identifier_text(expr_text),
                         expr_width=expr_width,
@@ -115,31 +113,31 @@ class PortConnectionExtractor:
                         expr_node=expr,
                     )
                 )
-                connection_kinds.add("ordered")
-            elif is_wildcard_port_connection(conn):
+                connection_kinds.add(BindingStyle.ORDERED)
+            elif binding is BindingStyle.WILDCARD:
                 connections.append(
                     PortConnection(
-                        kind="wildcard",
+                        kind=BindingStyle.WILDCARD,
                         location=node_location(conn, tree),
                     )
                 )
-                connection_kinds.add("wildcard")
-            elif is_empty_port_connection(conn):
+                connection_kinds.add(BindingStyle.WILDCARD)
+            elif binding is BindingStyle.EMPTY:
                 connections.append(
                     PortConnection(
-                        kind="empty",
+                        kind=BindingStyle.EMPTY,
                         location=node_location(conn, tree),
                     )
                 )
 
-        explicit_kinds = connection_kinds - {"wildcard"}
+        explicit_kinds = connection_kinds - {BindingStyle.WILDCARD}
         if len(explicit_kinds) > 1:
             style = "mixed"
         elif explicit_kinds:
-            style = next(iter(explicit_kinds))
-        elif "wildcard" in connection_kinds:
-            style = "wildcard"
+            style = str(next(iter(explicit_kinds)))
+        elif BindingStyle.WILDCARD in connection_kinds:
+            style = str(BindingStyle.WILDCARD)
         else:
-            style = "empty"
+            style = str(BindingStyle.EMPTY)
 
         return connections, style

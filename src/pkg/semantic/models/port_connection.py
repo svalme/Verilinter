@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..expr_type import ExprType, WidthDetermination
+from .binding_style import BindingStyle
 
 
 @dataclass
@@ -16,7 +17,7 @@ class PortConnection(Mapping[str, Any]):
     for seamless compatibility with existing rules and tests.
     """
 
-    kind: str  # "named", "ordered", "wildcard", "empty"
+    kind: BindingStyle
     location: dict[str, Any] | None = None
     port_name: str | None = None
     expr_text: str | None = None
@@ -43,7 +44,7 @@ class PortConnection(Mapping[str, Any]):
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "kind": self.kind,
+            "kind": str(self.kind),
             "location": dict(self.location) if self.location is not None else None,
             "port_name": self.port_name,
             "expr_text": self.expr_text,
@@ -61,7 +62,7 @@ class PortConnection(Mapping[str, Any]):
         raw_loc = data.get("location")
         loc = dict(raw_loc) if raw_loc is not None else None
         return cls(
-            kind=str(data.get("kind", "empty")),
+            kind=BindingStyle(data.get("kind", BindingStyle.EMPTY)),
             location=loc,
             port_name=data.get("port_name"),
             expr_text=data.get("expr_text"),

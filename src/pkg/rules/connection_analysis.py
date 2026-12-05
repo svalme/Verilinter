@@ -9,7 +9,14 @@ from ..parser.syntax import (
     is_mutually_exclusive_branch_pair,
 )
 from .name_lookup import named_symbol
-from ..semantic.models import ConnectionRecord, InstanceRecord, ParameterOverride, PortConnection
+from ..semantic.models import (
+    POSITIONAL_STYLES,
+    BindingStyle,
+    ConnectionRecord,
+    InstanceRecord,
+    ParameterOverride,
+    PortConnection,
+)
 from ..resolvers.instance_ports import (
     named_parameter_overrides,
     ordered_parameter_overrides,
@@ -25,7 +32,7 @@ def ordered_connections(instantiation: InstanceRecord | dict[str, object]) -> li
     return [
         conn
         for conn in instantiation.get("connections", [])
-        if isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") in {"ordered", "empty"}
+        if isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") in POSITIONAL_STYLES
     ]
 
 
@@ -33,20 +40,20 @@ def named_connections(instantiation: InstanceRecord | dict[str, object]) -> list
     return [
         conn
         for conn in instantiation.get("connections", [])
-        if isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == "named"
+        if isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == BindingStyle.NAMED
     ]
 
 
 def has_wildcard_port_connections(instantiation: InstanceRecord | dict[str, object]) -> bool:
     return any(
-        isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == "wildcard"
+        isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == BindingStyle.WILDCARD
         for conn in instantiation.get("connections", [])
     )
 
 
 def has_ordered_port_connections(instantiation: InstanceRecord | dict[str, object]) -> bool:
     return any(
-        isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == "ordered"
+        isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == BindingStyle.ORDERED
         for conn in instantiation.get("connections", [])
     )
 
@@ -73,7 +80,7 @@ def unknown_named_port_names(
     unknown: list[str] = []
     for record in connection_records_of(symbol_table, instantiation):
         conn = record.connection
-        if not record.child_known or conn is None or record.port is not None or conn.get("kind") != "named":
+        if not record.child_known or conn is None or record.port is not None or conn.get("kind") != BindingStyle.NAMED:
             continue
         port_name = conn.get("port_name")
         if isinstance(port_name, str) and port_name not in unknown:
@@ -92,13 +99,13 @@ def extra_ordered_connections(
         if record.child_known
         and record.port is None
         and record.connection is not None
-        and record.connection.get("kind") in ("ordered", "empty")
+        and record.connection.get("kind") in POSITIONAL_STYLES
     ]
 
 
 def has_ordered_parameter_overrides(instantiation: InstanceRecord | dict[str, object]) -> bool:
     return any(
-        isinstance(override, (ParameterOverride, Mapping, dict)) and override.get("kind") == "ordered"
+        isinstance(override, (ParameterOverride, Mapping, dict)) and override.get("kind") == BindingStyle.ORDERED
         for override in instantiation.get("parameter_overrides", [])
     )
 
@@ -216,12 +223,12 @@ def _default_value_is_connected(record: ConnectionRecord) -> bool:
     if record.direction != "input" or not getattr(record.port, "has_declaration_initializer", False):
         return False
     conn = record.connection
-    return conn is None or conn.get("kind") == "empty"
+    return conn is None or conn.get("kind") == BindingStyle.EMPTY
 
 
 def _is_left_open(conn: Mapping[str, object]) -> bool:
     """A connection with no expression: a positional empty slot, or a named `.p()`."""
-    return conn.get("kind") == "empty" or conn.get("expr_text") is None
+    return conn.get("kind") == BindingStyle.EMPTY or conn.get("expr_text") is None
 
 
 def width_unknown_details(
@@ -272,7 +279,7 @@ def unread_instance_output_details(
 
     for record in connection_records_of(symbol_table, instantiation):
         port, conn = record.port, record.connection
-        if port is None or port.port_direction != "output" or conn is None or conn.get("kind") == "empty":
+        if port is None or port.port_direction != "output" or conn is None or conn.get("kind") == BindingStyle.EMPTY:
             continue
         expr_name = conn.get("expr_name")
         if not isinstance(expr_name, str):

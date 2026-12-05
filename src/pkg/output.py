@@ -16,6 +16,7 @@ from .rules.connection_analysis import (
     width_unknown_details,
 )
 from .resolvers.module_resolver import ModuleResolver
+from .semantic.models import POSITIONAL_STYLES, BindingStyle
 from .semantic.symbol_table import SymbolTable
 
 
@@ -187,8 +188,8 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
         lines.append(f"{parent} -> {child} ({instance_name}) [{style}]")
 
         child_port_list = modules.port_symbols(child) or []
-        named_ports = {conn.get("port_name"): conn for conn in inst.get("connections", []) if conn.get("kind") == "named"}
-        ordered_connections = [conn for conn in inst.get("connections", []) if conn.get("kind") in {"ordered", "empty"}]
+        named_ports = {conn.get("port_name"): conn for conn in inst.get("connections", []) if conn.get("kind") == BindingStyle.NAMED}
+        ordered_connections = [conn for conn in inst.get("connections", []) if conn.get("kind") in POSITIONAL_STYLES]
         wildcard_present = has_wildcard_port_connections(inst)
 
         if wildcard_present:
@@ -203,7 +204,7 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
         elif style in {"ordered", "mixed"}:
             for index, port in enumerate(child_port_list):
                 conn = ordered_connections[index] if index < len(ordered_connections) else None
-                if conn is None or conn.get("kind") == "empty":
+                if conn is None or conn.get("kind") == BindingStyle.EMPTY:
                     lines.append(f"  {port.name}: <unconnected>")
                     continue
                 lines.append(f"  {port.name}: {conn.get('expr_text') or '<open>'}")

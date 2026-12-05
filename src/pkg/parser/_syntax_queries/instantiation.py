@@ -1,6 +1,7 @@
 """Module-instantiation shape queries: instance/type names, port connections,
 and parameter overrides (named and ordered)."""
 
+from ...semantic.models.binding_style import BindingStyle
 from ..syntax_kinds import (
     EMPTY_PORT_CONNECTION_KIND,
     NAMED_PARAM_ASSIGNMENT_KIND,
@@ -93,28 +94,28 @@ def is_port_connection_node(raw: object) -> bool:
     )
 
 
-def is_named_port_connection(raw: object) -> bool:
-    return getattr(raw, "kind", None) == NAMED_PORT_CONNECTION_KIND
+_PORT_CONNECTION_STYLES = {
+    NAMED_PORT_CONNECTION_KIND: BindingStyle.NAMED,
+    ORDERED_PORT_CONNECTION_KIND: BindingStyle.ORDERED,
+    WILDCARD_PORT_CONNECTION_KIND: BindingStyle.WILDCARD,
+    EMPTY_PORT_CONNECTION_KIND: BindingStyle.EMPTY,
+}
+_PARAMETER_OVERRIDE_STYLES = {
+    NAMED_PARAM_ASSIGNMENT_KIND: BindingStyle.NAMED,
+    ORDERED_PARAM_ASSIGNMENT_KIND: BindingStyle.ORDERED,
+}
 
 
-def is_ordered_port_connection(raw: object) -> bool:
-    return getattr(raw, "kind", None) == ORDERED_PORT_CONNECTION_KIND
+def port_connection_style(raw: object) -> BindingStyle | None:
+    """How one entry of an instance's port list is written (by name, by position, `.*`, or empty), or None when `raw` is
+    not an entry of a port list."""
+    return _PORT_CONNECTION_STYLES.get(getattr(raw, "kind", None))
 
 
-def is_wildcard_port_connection(raw: object) -> bool:
-    return getattr(raw, "kind", None) == WILDCARD_PORT_CONNECTION_KIND
-
-
-def is_empty_port_connection(raw: object) -> bool:
-    return getattr(raw, "kind", None) == EMPTY_PORT_CONNECTION_KIND
-
-
-def is_named_parameter_override(raw: object) -> bool:
-    return getattr(raw, "kind", None) == NAMED_PARAM_ASSIGNMENT_KIND
-
-
-def is_ordered_parameter_override(raw: object) -> bool:
-    return getattr(raw, "kind", None) == ORDERED_PARAM_ASSIGNMENT_KIND
+def parameter_override_style(raw: object) -> BindingStyle | None:
+    """How one entry of an instance's parameter list is written (by name or by position), or None when `raw` is not an
+    entry of a parameter list."""
+    return _PARAMETER_OVERRIDE_STYLES.get(getattr(raw, "kind", None))
 
 
 def named_parameter_override_name(raw: object) -> str | None:

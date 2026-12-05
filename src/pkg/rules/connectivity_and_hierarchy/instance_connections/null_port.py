@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING, Any
 
-from ....parser.syntax import is_empty_non_ansi_port, is_empty_port_connection
+from ....parser.syntax import is_empty_non_ansi_port, port_connection_style
 from ....parser.types import EmptyNonAnsiPortNode, EmptyPortConnectionNode
+from ....semantic.models import BindingStyle
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
 from ...rule_runner import rule_runner
@@ -20,11 +21,11 @@ class NullPortRule(Rule):
     target_node_types = (EmptyNonAnsiPortNode, EmptyPortConnectionNode)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        return is_empty_non_ansi_port(vnode.raw) or is_empty_port_connection(vnode.raw)
+        return is_empty_non_ansi_port(vnode.raw) or port_connection_style(vnode.raw) is BindingStyle.EMPTY
 
     def report(self, vnode: BaseVNode) -> dict[str, Any]:
         loc = vnode.location or {}
-        if is_empty_port_connection(vnode.raw):
+        if port_connection_style(vnode.raw) is BindingStyle.EMPTY:
             msg = "Empty (null) port connection in module instance (perhaps extraneous comma)"
         else:
             msg = "Null port on module (perhaps extraneous comma)"

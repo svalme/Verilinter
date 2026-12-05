@@ -4,6 +4,8 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from .binding_style import BindingStyle
+
 
 @dataclass
 class ParameterOverride(Mapping[str, Any]):
@@ -14,7 +16,7 @@ class ParameterOverride(Mapping[str, Any]):
     for seamless compatibility.
     """
 
-    kind: str  # "named", "ordered"
+    kind: BindingStyle
     location: dict[str, Any] | None = None
     param_name: str | None = None
     expr_text: str | None = None
@@ -24,7 +26,7 @@ class ParameterOverride(Mapping[str, Any]):
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "kind": self.kind,
+            "kind": str(self.kind),
             "location": dict(self.location) if self.location is not None else None,
             "param_name": self.param_name,
             "expr_text": self.expr_text,
@@ -38,7 +40,7 @@ class ParameterOverride(Mapping[str, Any]):
         raw_loc = data.get("location")
         loc = dict(raw_loc) if raw_loc is not None else None
         return cls(
-            kind=str(data.get("kind", "ordered")),
+            kind=BindingStyle(data.get("kind", BindingStyle.ORDERED)),
             location=loc,
             param_name=data.get("param_name"),
             expr_text=data.get("expr_text"),

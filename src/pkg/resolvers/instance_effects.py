@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ..semantic.models import InstanceRecord, PortConnection
+from ..semantic.models import BindingStyle, InstanceRecord, PortConnection
 from .module_resolver import ModuleResolver, PortList
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
@@ -77,19 +77,19 @@ def _connected_signals(instance: InstanceRecord, ports: PortList, scope: Scope) 
     supplies a signal of the port's own name for each port the list does not mention; `listed` is False for
     those, since the walk saw no identifier for them."""
     found: list[_Connected] = []
-    named = {str(conn.get("port_name")) for conn in instance.connections if conn.get("kind") == "named"}
+    named = {str(conn.get("port_name")) for conn in instance.connections if conn.get("kind") == BindingStyle.NAMED}
     directions = dict(ports)
     ordered_index = 0
     for conn in instance.connections:
         kind = conn.get("kind")
-        if kind == "named":
+        if kind == BindingStyle.NAMED:
             port_name = str(conn.get("port_name"))
             direction = directions.get(port_name)
-        elif kind == "ordered":
+        elif kind == BindingStyle.ORDERED:
             port_name = ports[ordered_index][0] if ordered_index < len(ports) else None
             direction = ports[ordered_index][1] if ordered_index < len(ports) else None
             ordered_index += 1
-        elif kind == "wildcard":
+        elif kind == BindingStyle.WILDCARD:
             for name, port_direction in ports:
                 symbol = scope.lookup_hierarchical(name) if name not in named else None
                 if symbol is not None:

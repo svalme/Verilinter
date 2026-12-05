@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from ..semantic.models import InstanceRecord, ParameterOverride
+from ..semantic.models import BindingStyle, InstanceRecord, ParameterOverride
 from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_kind import SymbolKind
@@ -23,7 +23,7 @@ def named_parameter_overrides(instantiation: InstanceRecord | dict[str, object])
     return [
         p
         for p in instantiation.get("parameter_overrides", [])
-        if isinstance(p, (ParameterOverride, Mapping, dict)) and p.get("kind") == "named"
+        if isinstance(p, (ParameterOverride, Mapping, dict)) and p.get("kind") == BindingStyle.NAMED
     ]
 
 
@@ -33,7 +33,7 @@ def ordered_parameter_overrides(
     return [
         p
         for p in instantiation.get("parameter_overrides", [])
-        if isinstance(p, (ParameterOverride, Mapping, dict)) and p.get("kind") == "ordered"
+        if isinstance(p, (ParameterOverride, Mapping, dict)) and p.get("kind") == BindingStyle.ORDERED
     ]
 
 
