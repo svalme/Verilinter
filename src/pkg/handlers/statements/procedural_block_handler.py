@@ -1,4 +1,5 @@
 from ...walk.context import Context, ContextFlag, ProceduralBlockFrame
+from ...semantic.models import ResetStyleEvent
 from ...semantic.scope import enclosing_module_scope
 from ...semantic.symbol_table import SymbolTable
 from ..syntax_node_handler import SyntaxNodeHandler
@@ -58,10 +59,14 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
         module_scope = enclosing_module_scope(ctx.scope())
         if module_scope is not None and module_scope.name:
             symbol_table.register_reset_style_event(
-                module_scope.name,
-                reset,
-                vnode.location,
-                branch_exclusivity_signature(vnode.raw, vnode.tree, cache=ctx),
+                ResetStyleEvent(
+                    module_name=module_scope.name,
+                    style=reset.value,
+                    is_stated=reset.is_stated,
+                    evidence=reset.evidence,
+                    location=vnode.location,
+                    branches=branch_exclusivity_signature(vnode.raw, vnode.tree, cache=ctx),
+                )
             )
 
         return ctx

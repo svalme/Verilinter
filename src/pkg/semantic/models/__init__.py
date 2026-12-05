@@ -5,6 +5,7 @@ from .connection_record import ConnectionRecord
 from .instance_record import InstanceRecord
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
+from .reset_style_event import ResetStyleEvent
 
 __all__ = [
     "AssignmentKind",
@@ -16,5 +17,6 @@ __all__ = [
     "ParameterOverride",
     "POSITIONAL_STYLES",
     "PortConnection",
+    "ResetStyleEvent",
 ]
 

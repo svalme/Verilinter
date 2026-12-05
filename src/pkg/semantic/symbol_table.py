@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from .driver_kind import DriverKind
 from .models.instance_record import InstanceRecord
+from .models.reset_style_event import ResetStyleEvent
 from .package_resolver import PackageResolver
 from .resolution import UnresolvedReference
 from .symbol import Symbol
@@ -13,7 +14,6 @@ from .scope import Scope
 from .scope_kinds import ScopeKind
 
 if TYPE_CHECKING:
-    from ..classifiers.classification import Classification
     from ..vnodes.base_vnode import Location
 
 
@@ -39,7 +39,7 @@ class SymbolTable:
         self.connection_widths_skipped: bool = False
         # (module_name, the reset the block states ("sync"|"async", with the signals it rests on) or silent, location,
         # the generate branches the block is in: branches of one construct are never built together)
-        self.reset_style_events: list[tuple[str, Classification[str], Location, tuple[tuple[str, int], ...]]] = []
+        self.reset_style_events: list[ResetStyleEvent] = []
         self.driver_kinds: dict[str, DriverKind] = {}
         self.checked_always_drivers: set[str] = set()
         self.branch_constructs: dict[str, tuple[set[int] | None, tuple[tuple[str, int], ...]]] = {}
@@ -123,16 +123,10 @@ class SymbolTable:
         inst = record if isinstance(record, InstanceRecord) else InstanceRecord.from_dict(record)
         self.instantiations.append(inst)
 
-    def register_reset_style_event(
-        self,
-        module_name: str,
-        reset: Classification[str],
-        location: Location,
-        branch_signature: tuple[tuple[str, int], ...] = (),
-    ) -> None:
-        """Record the reset a procedural block in `module_name` states (or that it is silent), and the generate
-        branches it sits in, for `NO_MIXED_RESET_STYLE`."""
-        self.reset_style_events.append((module_name, reset, location, branch_signature))
+    def register_reset_style_event(self, event: ResetStyleEvent) -> None:
+        """Record the reset a procedural block states (or that it is silent), and the generate branches it sits in,
+        for `NO_MIXED_RESET_STYLE`."""
+        self.reset_style_events.append(event)
 
     def record_driver_kind(self, driver_id: str, kind: DriverKind) -> None:
         """Record what owns the writes of `driver_id`: a continuous assign or a kind of procedural block."""
