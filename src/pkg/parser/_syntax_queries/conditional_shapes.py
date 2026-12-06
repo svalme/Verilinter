@@ -26,6 +26,7 @@ from ...caching.tags import cache_tag
 from .node_kind_checks import is_block_statement, is_conditional_statement
 from .expressions.operand_shapes import unwrap_parentheses
 from .literals import constant_integer_value
+from ..node_access import kind_of
 
 _CHAIN_TAG = cache_tag("else_if_chain", __name__)
 
@@ -44,7 +45,7 @@ def is_else_if_continuation(raw: object) -> bool:
     if not is_conditional_statement(raw):
         return False
     clause = getattr(raw, "parent", None)
-    return getattr(clause, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(clause, "parent", None))
+    return kind_of(clause) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(clause, "parent", None))
 
 
 def _chain_info(raw: object, cache: object | None = None) -> tuple[object, int, bool]:
@@ -77,7 +78,7 @@ def is_later_branch_block_of_chain(raw: object, cache: object | None = None) -> 
     parent = getattr(raw, "parent", None)
     if is_conditional_statement(parent) and getattr(parent, "statement", None) == raw:
         conditional, is_else_branch = parent, False
-    elif getattr(parent, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(parent, "parent", None)):
+    elif kind_of(parent) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(parent, "parent", None)):
         conditional, is_else_branch = parent.parent, True
     else:
         return False
@@ -94,7 +95,7 @@ def chain_head_of_branch_block(raw: object, cache: object | None = None) -> obje
     parent = getattr(raw, "parent", None)
     if is_conditional_statement(parent) and getattr(parent, "statement", None) == raw:
         conditional = parent
-    elif getattr(parent, "kind", None) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(parent, "parent", None)):
+    elif kind_of(parent) == ELSE_CLAUSE_KIND and is_conditional_statement(getattr(parent, "parent", None)):
         conditional = parent.parent
     else:
         return None
@@ -121,7 +122,7 @@ def conditional_statement_body(raw: object) -> SyntaxNode | None:
 
 
 def is_else_clause_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) == ELSE_CLAUSE_KIND
+    return kind_of(raw) == ELSE_CLAUSE_KIND
 
 
 def else_clause_body(raw: object) -> SyntaxNode | None:
@@ -140,9 +141,9 @@ def is_unwrapped_if_body(raw: object) -> bool:
     """True if the `if` branch of a conditional statement, or of a generate `if`, is a single
     statement or module item not wrapped in begin/end. A generate branch that opens `begin ... end`
     is a generate block and counts as wrapped."""
-    if getattr(raw, "kind", None) == IF_GENERATE_KIND:
+    if kind_of(raw) == IF_GENERATE_KIND:
         body = getattr(raw, "block", None)
-        return isinstance(body, SyntaxNode) and getattr(body, "kind", None) != GENERATE_BLOCK_KIND
+        return isinstance(body, SyntaxNode) and kind_of(body) != GENERATE_BLOCK_KIND
     if not is_conditional_statement(raw):
         return False
     body = conditional_statement_body(raw)
@@ -160,13 +161,13 @@ def is_unwrapped_else_body(raw: object) -> bool:
     return (
         isinstance(body, SyntaxNode)
         and not is_block_statement(body)
-        and getattr(body, "kind", None) not in (GENERATE_BLOCK_KIND, IF_GENERATE_KIND)
+        and kind_of(body) not in (GENERATE_BLOCK_KIND, IF_GENERATE_KIND)
         and not is_conditional_statement(body)
     )
 
 
 def is_parallel_block_statement(raw: object) -> bool:
-    return getattr(raw, "kind", None) == PARALLEL_BLOCK_STATEMENT_KIND
+    return kind_of(raw) == PARALLEL_BLOCK_STATEMENT_KIND
 
 
 def iter_statement_nodes(raw: SyntaxNode) -> Iterator[SyntaxNode]:
@@ -202,7 +203,7 @@ def has_full_parallel_case_pragma(raw: object, tree: SyntaxTree) -> bool:
 def case_pragma_names(raw: object, tree: SyntaxTree) -> frozenset[CasePragma]:
     """Which of `full_case` and `parallel_case` the line before a case keyword names (a tool pragma, not part of the
     standard)."""
-    if getattr(raw, "kind", None) not in CASE_TOKEN_KINDS:
+    if kind_of(raw) not in CASE_TOKEN_KINDS:
         return frozenset()
     location = getattr(raw, "location", None)
     if location is None:
@@ -233,7 +234,7 @@ def _block_holds_macro_usage(raw: object) -> bool:
         for trivia in getattr(token, "trivia", ()) or ():
             syntax = getattr(trivia, "syntax", None)
             syntax = syntax() if callable(syntax) else syntax
-            if getattr(syntax, "kind", None) == MACRO_USAGE_KIND:
+            if kind_of(syntax) == MACRO_USAGE_KIND:
                 return True
     return False
 
@@ -245,7 +246,7 @@ def is_empty_conditional_or_case_branch(raw: object) -> bool:
     or a case item's `.clause`. Needs no ancestor walk, same one-level-up
     `.parent` check style as `is_unsized_literal_in_flagged_value_context`.
     """
-    kind = getattr(raw, "kind", None)
+    kind = kind_of(raw)
     if kind == EMPTY_STATEMENT_KIND:
         is_empty = True
     elif is_block_statement(raw):
@@ -259,7 +260,7 @@ def is_empty_conditional_or_case_branch(raw: object) -> bool:
         return False
 
     parent = getattr(raw, "parent", None)
-    parent_kind = getattr(parent, "kind", None)
+    parent_kind = kind_of(parent)
     if parent_kind == CONDITIONAL_STATEMENT_KIND:
         return getattr(parent, "statement", None) is raw
     if parent_kind == ELSE_CLAUSE_KIND:

@@ -9,20 +9,21 @@ from ..traversal.preorder import preorder
 from ..syntax_kinds import INOUT_KEYWORD_TOKEN_KIND, NON_ANSI_PORT_LIST_KIND, PORT_DECLARATION_KIND, PORT_REFERENCE_KIND
 from .module_ports import _declarator_names
 from .shared import raw_node_children
+from ..node_access import kind_of
 
 
 def is_inout_port_declaration_in_body(raw: object) -> bool:
     """True for a `PortDeclaration` whose direction is `inout`."""
-    if getattr(raw, "kind", None) != PORT_DECLARATION_KIND:
+    if kind_of(raw) != PORT_DECLARATION_KIND:
         return False
     direction = getattr(getattr(raw, "header", None), "direction", None)
-    return getattr(direction, "kind", None) == INOUT_KEYWORD_TOKEN_KIND
+    return kind_of(direction) == INOUT_KEYWORD_TOKEN_KIND
 
 
 def _non_ansi_port_names(port_list: object) -> set[str]:
     names: set[str] = set()
     for found in preorder(port_list, raw_node_children):
-        if getattr(found, "kind", None) == PORT_REFERENCE_KIND:
+        if kind_of(found) == PORT_REFERENCE_KIND:
             text = getattr(getattr(found, "name", None), "valueText", "")
             if text:
                 names.add(text)
@@ -35,7 +36,7 @@ def port_declaration_names_a_port(raw: object) -> bool:
     port: the language rejects each of those."""
     module = getattr(raw, "parent", None)
     port_list = getattr(getattr(module, "header", None), "ports", None)
-    if port_list is None or getattr(port_list, "kind", None) != NON_ANSI_PORT_LIST_KIND:
+    if port_list is None or kind_of(port_list) != NON_ANSI_PORT_LIST_KIND:
         return False
     declared = _declarator_names(raw)
     return bool(declared) and set(declared) <= _non_ansi_port_names(port_list)

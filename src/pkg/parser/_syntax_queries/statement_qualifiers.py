@@ -14,6 +14,7 @@ from ..syntax_kinds import (
     UNIQUE_KEYWORD_TOKEN_KIND,
     UNIQUE_PRIORITY_TOKEN_KINDS,
 )
+from ..node_access import kind_of
 
 
 class StatementQualifier(StrEnum):
@@ -52,7 +53,7 @@ def conditional_statement_unique_or_priority(raw: object) -> StatementQualifier 
 
 def _is_qualifier_token(raw: object, ctx: "Context", token_kinds: tuple, enclosing, qualifier_of, accepted: frozenset) -> bool:
     """True when `raw` is one of `token_kinds` and the statement `enclosing(ctx)` finds is written with one of `accepted`."""
-    if getattr(raw, "kind", None) not in token_kinds:
+    if kind_of(raw) not in token_kinds:
         return False
     statement = enclosing(ctx)
     if statement is None:

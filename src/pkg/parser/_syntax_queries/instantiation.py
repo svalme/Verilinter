@@ -11,6 +11,7 @@ from ..syntax_kinds import (
     WILDCARD_PORT_CONNECTION_KIND,
 )
 from ..types import SyntaxNode
+from ..node_access import kind_of
 
 
 def instantiation_type_name(raw: object) -> str | None:
@@ -88,7 +89,7 @@ def is_port_connection_node(raw: object) -> bool:
     actually driving the net) generally isn't resolvable at the point a
     single file is walked -- the instantiated module may be defined in
     another file, or simply not yet visited."""
-    return getattr(raw, "kind", None) in (
+    return kind_of(raw) in (
         NAMED_PORT_CONNECTION_KIND,
         ORDERED_PORT_CONNECTION_KIND,
     )
@@ -109,13 +110,13 @@ _PARAMETER_OVERRIDE_STYLES = {
 def port_connection_style(raw: object) -> BindingStyle | None:
     """How one entry of an instance's port list is written (by name, by position, `.*`, or empty), or None when `raw` is
     not an entry of a port list."""
-    return _PORT_CONNECTION_STYLES.get(getattr(raw, "kind", None))
+    return _PORT_CONNECTION_STYLES.get(kind_of(raw))
 
 
 def parameter_override_style(raw: object) -> BindingStyle | None:
     """How one entry of an instance's parameter list is written (by name or by position), or None when `raw` is not an
     entry of a parameter list."""
-    return _PARAMETER_OVERRIDE_STYLES.get(getattr(raw, "kind", None))
+    return _PARAMETER_OVERRIDE_STYLES.get(kind_of(raw))
 
 
 def named_parameter_override_name(raw: object) -> str | None:

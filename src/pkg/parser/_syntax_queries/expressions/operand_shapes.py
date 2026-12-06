@@ -21,13 +21,14 @@ from ...syntax_kinds import (
 )
 from ...types import SyntaxNode
 from ..node_kind_checks import is_unsized_literal, is_width_adaptive_literal
+from ...node_access import kind_of
 
 
 def conditional_arms(expr: object) -> tuple[object, object] | None:
     """The two arms `(when true, when false)` of a conditional expression `c ? a : b`, each with its parentheses
     removed, or None when `expr` is not a conditional expression."""
     expr = unwrap_parentheses(expr)
-    if getattr(expr, "kind", None) != CONDITIONAL_EXPRESSION_KIND:
+    if kind_of(expr) != CONDITIONAL_EXPRESSION_KIND:
         return None
     return unwrap_parentheses(getattr(expr, "left", None)), unwrap_parentheses(getattr(expr, "right", None))
 
@@ -37,7 +38,7 @@ def unwrap_parentheses(expr: object) -> object:
     and `SimpleSequenceExprSyntax` wrappers down to the underlying expression."""
     seen = VisitedOnce()
     while expr is not None and seen.first_time(expr):
-        kind = getattr(expr, "kind", None)
+        kind = kind_of(expr)
         if kind == PARENTHESIZED_EXPRESSION_KIND:
             inner = getattr(expr, "expression", None)
             if inner is None:
@@ -59,7 +60,7 @@ def is_context_determined_expression(expr: object) -> bool:
     Such a result can need more bits than its operands, and its operands are evaluated at the width of the
     target, so a target wider than the estimated operand width is sized on purpose and is not a mismatch.
     """
-    return getattr(unwrap_parentheses(expr), "kind", None) in CONTEXT_DETERMINED_EXPRESSION_KINDS
+    return kind_of(unwrap_parentheses(expr)) in CONTEXT_DETERMINED_EXPRESSION_KINDS
 
 
 # Expressions whose type slang fixes from the expression itself. An operator expression (`+`, `|`, `?:`, a shift)
@@ -84,7 +85,7 @@ def has_self_determined_type(expr: object) -> bool:
     """True when the type slang gives `expr` is the type the expression has of its own: a name, select,
     concatenation, cast or call. False for an operator expression and an unsized literal, which take their width
     from the context."""
-    return getattr(unwrap_parentheses(expr), "kind", None) in _SELF_DETERMINED_KINDS
+    return kind_of(unwrap_parentheses(expr)) in _SELF_DETERMINED_KINDS
 
 
 def has_operand_determined_sign(expr: object) -> bool:
@@ -107,7 +108,7 @@ def is_width_bounded_operand(expr: object) -> bool:
     An arithmetic result such as `a + b` is evaluated at the context width, so it can exceed the
     width its operands suggest and is not bounded in this sense.
     """
-    kind = getattr(unwrap_parentheses(expr), "kind", None)
+    kind = kind_of(unwrap_parentheses(expr))
     return kind in (
         IDENTIFIER_NAME_KIND,
         IDENTIFIER_SELECT_NAME_KIND,
@@ -125,7 +126,7 @@ def is_sign_neutral_expression(expr: object) -> bool:
     seen = VisitedOnce()
     while True:
         expr = unwrap_parentheses(expr)
-        if getattr(expr, "kind", None) not in SHIFT_EXPRESSION_KINDS:
+        if kind_of(expr) not in SHIFT_EXPRESSION_KINDS:
             return is_unsized_literal(expr)
         if not seen.first_time(expr):
             return False
@@ -136,11 +137,11 @@ def signedness_cast(expr: object) -> tuple[object, bool] | None:
     """Recognize the width-preserving signedness casts structurally: the system functions `$signed(x)` and
     `$unsigned(x)` and the keyword forms `signed'(x)` and `unsigned'(x)`. Returns the argument and whether the result
     is signed."""
-    if getattr(expr, "kind", None) == SIGNED_CAST_EXPRESSION_KIND:
+    if kind_of(expr) == SIGNED_CAST_EXPRESSION_KIND:
         argument = getattr(expr, "inner", None)
         signing = getattr(getattr(expr, "signing", None), "valueText", None)
         return (argument, signing == "signed") if isinstance(argument, SyntaxNode) and signing in ("signed", "unsigned") else None
-    if getattr(expr, "kind", None) != INVOCATION_EXPRESSION_KIND:
+    if kind_of(expr) != INVOCATION_EXPRESSION_KIND:
         return None
     token = getattr(getattr(expr, "left", None), "systemIdentifier", None)
     name = getattr(token, "valueText", None)
@@ -160,6 +161,6 @@ def has_explicit_signedness_cast(expr: object) -> bool:
         expr = unwrap_parentheses(expr)
         if signedness_cast(expr) is not None:
             return True
-        if getattr(expr, "kind", None) not in SHIFT_EXPRESSION_KINDS or not seen.first_time(expr):
+        if kind_of(expr) not in SHIFT_EXPRESSION_KINDS or not seen.first_time(expr):
             return False
         expr = getattr(expr, "left", None)

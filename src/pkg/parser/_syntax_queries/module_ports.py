@@ -27,6 +27,7 @@ from .declarators import _ansi_port_list_items, _explicit_port_direction, _inher
 from .module_file import module_declaration_name
 from .instantiation import instantiation_type_name
 from .shared import identifier_name
+from ..node_access import kind_of
 
 _INSTANTIATION_MEMBER_CONTAINER_KINDS = frozenset(
     kind
@@ -62,7 +63,7 @@ def module_port_directions(module: object) -> list[tuple[str, str | None]]:
     ports: list[tuple[str, str | None]] = []
     header_ports = getattr(getattr(module, "header", None), "ports", None)
     for item in _ansi_port_list_items(header_ports):
-        if getattr(getattr(item, "header", None), "kind", None) == INTERFACE_PORT_HEADER_KIND:
+        if kind_of(getattr(item, "header", None)) == INTERFACE_PORT_HEADER_KIND:
             direction = None
         else:
             direction = _explicit_port_direction(item) or _inherited_port_direction(item)
@@ -70,7 +71,7 @@ def module_port_directions(module: object) -> list[tuple[str, str | None]]:
     if ports:
         return ports
     for member in getattr(module, "members", None) or ():
-        if getattr(member, "kind", None) == PORT_DECLARATION_KIND:
+        if kind_of(member) == PORT_DECLARATION_KIND:
             direction = _explicit_port_direction(member)
             ports.extend((name, direction) for name in _declarator_names(member))
     return ports
@@ -80,10 +81,10 @@ def module_ports_in_file(tree: SyntaxTree) -> dict[str, list[tuple[str, str | No
     """Module name to its ports for each module declared at the top level of the file."""
     root = tree.root
     found: dict[str, list[tuple[str, str | None]]] = {}
-    if getattr(root, "kind", None) != COMPILATION_UNIT_KIND:
+    if kind_of(root) != COMPILATION_UNIT_KIND:
         return found
     for member in getattr(root, "members", None) or ():
-        if getattr(member, "kind", None) != MODULE_DECLARATION_KIND:
+        if kind_of(member) != MODULE_DECLARATION_KIND:
             continue
         name = module_declaration_name(member)
         if name:
@@ -96,7 +97,7 @@ def _instantiation_container_children(node: object) -> list[object]:
 
     Skips procedural blocks, functions/tasks, declarations, port lists and expressions so the pre-scan only visits
     module/interface/program/checker member lists, generate constructs and `bind` directives."""
-    kind = getattr(node, "kind", None)
+    kind = kind_of(node)
     if kind in _INSTANTIATION_MEMBER_CONTAINER_KINDS:
         return [member for member in (getattr(node, "members", None) or ()) if member is not None]
     if kind == LOOP_GENERATE_KIND:
@@ -124,7 +125,7 @@ def _instantiation_container_children(node: object) -> list[object]:
 
 def _iter_instantiations(node: object) -> Iterator[object]:
     for found in preorder(node, _instantiation_container_children):
-        if getattr(found, "kind", None) == HIERARCHY_INSTANTIATION_KIND:
+        if kind_of(found) == HIERARCHY_INSTANTIATION_KIND:
             yield found
 
 

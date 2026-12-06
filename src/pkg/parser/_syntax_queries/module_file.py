@@ -7,6 +7,7 @@ from ..syntax_kinds import (
     TIMESCALE_DIRECTIVE_KIND,
 )
 from ..types import SyntaxTree
+from ..node_access import kind_of
 
 
 def module_declaration_name(raw: object) -> str | None:
@@ -20,9 +21,9 @@ def module_declaration_names_in_file(tree: SyntaxTree) -> list[str]:
 
     root = tree.root
     names: list[str] = []
-    if getattr(root, "kind", None) == COMPILATION_UNIT_KIND:
+    if kind_of(root) == COMPILATION_UNIT_KIND:
         for member in getattr(root, "members", None) or []:
-            if getattr(member, "kind", None) != MODULE_DECLARATION_KIND:
+            if kind_of(member) != MODULE_DECLARATION_KIND:
                 continue
             name = module_declaration_name(member)
             if name:
@@ -58,19 +59,19 @@ def primitive_declaration_name(raw: object) -> str | None:
 
 
 def is_module_declaration_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) == MODULE_DECLARATION_KIND
+    return kind_of(raw) == MODULE_DECLARATION_KIND
 
 
 def is_first_module_declaration_in_file(raw: object, tree: SyntaxTree) -> bool:
     if not is_module_declaration_node(raw):
         return False
     root = tree.root
-    if getattr(root, "kind", None) == COMPILATION_UNIT_KIND:
+    if kind_of(root) == COMPILATION_UNIT_KIND:
         members = getattr(root, "members", None)
         if members is None:
             return False
         for member in members:
-            if getattr(member, "kind", None) == MODULE_DECLARATION_KIND:
+            if kind_of(member) == MODULE_DECLARATION_KIND:
                 return member is raw
         return False
     return root is raw
@@ -86,7 +87,7 @@ def _first_module_declaration(tree: SyntaxTree) -> object | None:
         return _FIRST_MODULE_MEMO[1]
     first = None
     for member in getattr(tree.root, "members", None) or []:
-        if getattr(member, "kind", None) == MODULE_DECLARATION_KIND:
+        if kind_of(member) == MODULE_DECLARATION_KIND:
             first = member
             break
     _FIRST_MODULE_MEMO[0], _FIRST_MODULE_MEMO[1] = tree, first
@@ -96,9 +97,9 @@ def _first_module_declaration(tree: SyntaxTree) -> object | None:
 def is_extra_module_declaration_in_file(raw: object, tree: SyntaxTree) -> bool:
     if not is_module_declaration_node(raw):
         return False
-    if getattr(tree.root, "kind", None) != COMPILATION_UNIT_KIND:
+    if kind_of(tree.root) != COMPILATION_UNIT_KIND:
         return False
-    if getattr(getattr(raw, "parent", None), "kind", None) != COMPILATION_UNIT_KIND:
+    if kind_of(getattr(raw, "parent", None)) != COMPILATION_UNIT_KIND:
         return False  # a module declared inside another module is not a member of the file
     first = _first_module_declaration(tree)
     return first is not None and raw is not first
@@ -114,7 +115,7 @@ def _has_timescale_in_trivia(tok: object) -> bool:
         syn = getattr(tr, "syntax", None)
         if callable(syn):
             syn = syn()
-        if getattr(syn, "kind", None) == TIMESCALE_DIRECTIVE_KIND:
+        if kind_of(syn) == TIMESCALE_DIRECTIVE_KIND:
             return True
     return False
 
@@ -130,7 +131,7 @@ def has_timescale_directive_before(raw: object, tree: SyntaxTree) -> bool:
     if _has_timescale_in_trivia(first_tok):
         return True
 
-    if getattr(root, "kind", None) == COMPILATION_UNIT_KIND:
+    if kind_of(root) == COMPILATION_UNIT_KIND:
         for member in getattr(root, "members", None) or []:
             mem_tok = getattr(member, "getFirstToken", lambda: None)()
             if _has_timescale_in_trivia(mem_tok):
@@ -147,7 +148,7 @@ def has_timescale_directive_before(raw: object, tree: SyntaxTree) -> bool:
 
 def _declares_time_unit(member: object) -> bool:
     keyword = getattr(member, "keyword", None)
-    return getattr(member, "kind", None) == TIME_UNITS_DECLARATION_KIND and getattr(keyword, "valueText", "") == "timeunit"
+    return kind_of(member) == TIME_UNITS_DECLARATION_KIND and getattr(keyword, "valueText", "") == "timeunit"
 
 
 def has_time_unit_declaration(raw: object, tree: SyntaxTree) -> bool:
@@ -156,7 +157,7 @@ def has_time_unit_declaration(raw: object, tree: SyntaxTree) -> bool:
     if any(_declares_time_unit(member) for member in getattr(raw, "members", None) or []):
         return True
     root = getattr(tree, "root", None)
-    if getattr(root, "kind", None) != COMPILATION_UNIT_KIND:
+    if kind_of(root) != COMPILATION_UNIT_KIND:
         return False
     for member in getattr(root, "members", None) or []:
         if member is raw:

@@ -26,6 +26,7 @@ from ..syntax_kinds import (
 from ..types import SyntaxNode
 from ..traversal.visited_once import VisitedOnce
 from .node_kind_checks import is_assignment_expression
+from ..node_access import kind_of
 
 _PROCEDURAL_KINDS = {*PROCEDURAL_BLOCK_KINDS, FUNCTION_DECLARATION_KIND, TASK_DECLARATION_KIND}
 # an assignment expression is illegal inside an event expression and inside a procedural `assign` or `force`
@@ -34,7 +35,7 @@ _FORBIDDEN_CONTEXT_KINDS = {SIGNAL_EVENT_EXPRESSION_KIND, PROCEDURAL_ASSIGN_STAT
 
 def is_parenthesized_assignment(raw: object) -> bool:
     """True when the assignment expression is the direct content of a pair of parentheses."""
-    return getattr(getattr(raw, "parent", None), "kind", None) == PARENTHESIZED_EXPRESSION_KIND
+    return kind_of(getattr(raw, "parent", None)) == PARENTHESIZED_EXPRESSION_KIND
 
 
 def _enclosing_context(raw: object) -> tuple[bool, bool]:
@@ -43,7 +44,7 @@ def _enclosing_context(raw: object) -> tuple[bool, bool]:
     node = getattr(raw, "parent", None)
     seen = VisitedOnce()
     while isinstance(node, SyntaxNode) and seen.first_time(node):
-        kind = getattr(node, "kind", None)
+        kind = kind_of(node)
         if kind in _FORBIDDEN_CONTEXT_KINDS:
             forbidden = True
         if kind in _PROCEDURAL_KINDS:
@@ -61,7 +62,7 @@ def is_in_procedural_code(raw: object) -> bool:
 
 def has_timing_control(raw: object) -> bool:
     """True when the assignment carries a timing control (`a = #1 b`): a blocking assignment in an expression may not."""
-    return getattr(getattr(raw, "right", None), "kind", None) == TIMING_CONTROL_EXPRESSION_KIND
+    return kind_of(getattr(raw, "right", None)) == TIMING_CONTROL_EXPRESSION_KIND
 
 
 def assignment_expression_is_rejected(raw: object) -> bool:
@@ -75,7 +76,7 @@ def is_loop_control_assignment(raw: object) -> bool:
     """True for an assignment in the header of a `for` loop or a loop generate (`i = 0`, `i = i + 1`,
     `i++`, `j += 1`): it counts the iterations, and the loop body writes the data. The cause is the parent
     construct: a header expression hangs off the loop statement, a body statement off an expression statement."""
-    return is_assignment_expression(raw) and getattr(getattr(raw, "parent", None), "kind", None) in (
+    return is_assignment_expression(raw) and kind_of(getattr(raw, "parent", None)) in (
         FOR_LOOP_STATEMENT_KIND,
         LOOP_GENERATE_KIND,
     )
@@ -86,7 +87,7 @@ def is_assignment_inside_expression(raw: object) -> bool:
     if not is_assignment_expression(raw) or is_loop_control_assignment(raw):
         return False
     parent = getattr(raw, "parent", None)
-    return parent is not None and getattr(parent, "kind", None) not in ASSIGNMENT_STATEMENT_PARENT_KINDS
+    return parent is not None and kind_of(parent) not in ASSIGNMENT_STATEMENT_PARENT_KINDS
 
 
 class ExpressionAssignmentUse(StrEnum):

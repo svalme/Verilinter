@@ -10,6 +10,7 @@ from ..vocabulary.findings.category import RuleCategory
 from ..vocabulary.findings.severity import Severity
 from .types import SyntaxNode, SyntaxTree
 from ._syntax_queries.package_scoping import tree_has_package_declaration
+from .node_access import kind_of
 
 
 def parse_file(
@@ -117,12 +118,12 @@ def tree_uses_default_nettype_none(tree: SyntaxTree | None) -> bool:
         return False
     tok = getattr(root, "getFirstToken", lambda: None)()
     end_of_file = getattr(sl.TokenKind, "EndOfFile", None)
-    while tok is not None and getattr(tok, "kind", None) != end_of_file:
+    while tok is not None and kind_of(tok) != end_of_file:
         for tr in getattr(tok, "trivia", ()):
             syn = getattr(tr, "syntax", None)
             if callable(syn):
                 syn = syn()
-            if getattr(syn, "kind", None) == DEFAULT_NETTYPE_DIRECTIVE_KIND:
+            if kind_of(syn) == DEFAULT_NETTYPE_DIRECTIVE_KIND:
                 net_type = getattr(syn, "netType", None)
                 if str(net_type).strip() == "none":
                     return True

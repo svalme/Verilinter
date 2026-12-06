@@ -4,6 +4,7 @@ from ..syntax_kinds import (
 )
 from ..types import SyntaxNode, SystemNameNode
 from .call_context import call_context
+from ..node_access import kind_of
 
 READMEM_SYSTEM_TASK_NAMES = {"$readmemh", "$readmemb"}
 
@@ -141,7 +142,7 @@ def is_system_task_output_argument(raw: object, cache: object | None = None) -> 
         return False
 
     arg_list = getattr(arg_node, "parent", None)
-    if getattr(arg_list, "kind", None) != ARGUMENT_LIST_KIND:
+    if kind_of(arg_list) != ARGUMENT_LIST_KIND:
         return False
     items = system_task_argument_list(arg_list)
     try:
@@ -150,7 +151,7 @@ def is_system_task_output_argument(raw: object, cache: object | None = None) -> 
         return False
 
     invocation = getattr(arg_list, "parent", None)
-    if getattr(invocation, "kind", None) != INVOCATION_EXPRESSION_KIND:
+    if kind_of(invocation) != INVOCATION_EXPRESSION_KIND:
         return False
     callee = getattr(invocation, "left", None)
     if not isinstance(callee, SystemNameNode):

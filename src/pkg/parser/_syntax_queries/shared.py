@@ -1,5 +1,6 @@
 from ..types import RawNode, SyntaxNode, SyntaxTree, Token
 from ..traversal.visited_once import VisitedOnce
+from ..node_access import kind_of
 
 
 def source_text_for_node(raw: object, tree: SyntaxTree | None) -> str | None:
@@ -56,7 +57,7 @@ def same_expression(first: object, second: object) -> bool:
             if a.kind != b.kind or a.valueText != b.valueText:
                 return False
             continue
-        if getattr(a, "kind", None) != getattr(b, "kind", None):
+        if kind_of(a) != kind_of(b):
             return False
         a_children, b_children = raw_node_children(a), raw_node_children(b)
         if len(a_children) != len(b_children):

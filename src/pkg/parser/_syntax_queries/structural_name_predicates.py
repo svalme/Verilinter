@@ -14,6 +14,7 @@ from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .call_context import call_context
 from .shared import identifier_name
+from ..node_access import kind_of
 
 
 def is_bind_directive_target(raw: object) -> bool:
@@ -23,7 +24,7 @@ def is_bind_directive_target(raw: object) -> bool:
     as an ordinary identifier read (which would otherwise register it as an implicit net).
     """
     parent = getattr(raw, "parent", None)
-    if getattr(parent, "kind", None) != BIND_DIRECTIVE_KIND:
+    if kind_of(parent) != BIND_DIRECTIVE_KIND:
         return False
     return getattr(parent, "target", None) is raw
 
@@ -38,7 +39,7 @@ def is_subroutine_prototype_name(raw: object) -> bool:
     register it as an implicit net).
     """
     parent = getattr(raw, "parent", None)
-    if getattr(parent, "kind", None) != FUNCTION_PROTOTYPE_KIND:
+    if kind_of(parent) != FUNCTION_PROTOTYPE_KIND:
         return False
     return getattr(parent, "name", None) is raw
 
@@ -54,12 +55,12 @@ def _is_scoped_name_target(raw: object, owner_kind: object, field: str = "name")
         return False
     node = getattr(raw, "parent", None)
     seen = VisitedOnce()
-    while node is not None and getattr(node, "kind", None) == SCOPED_NAME_KIND and seen.first_time(node):
+    while node is not None and kind_of(node) == SCOPED_NAME_KIND and seen.first_time(node):
         parent = getattr(node, "parent", None)
-        if getattr(parent, "kind", None) == owner_kind and getattr(parent, field, None) is node:
+        if kind_of(parent) == owner_kind and getattr(parent, field, None) is node:
             return True
         node = parent
-    return getattr(node, "kind", None) == owner_kind and getattr(node, field, None) is raw
+    return kind_of(node) == owner_kind and getattr(node, field, None) is raw
 
 
 def is_defparam_target(raw: object) -> bool:
@@ -116,7 +117,7 @@ def is_bare_subroutine_call_statement(raw: object) -> bool:
     A lone name used as a statement can only call a task or void function that takes no arguments.
     """
     parent = getattr(raw, "parent", None)
-    return getattr(parent, "kind", None) == EXPRESSION_STATEMENT_KIND and getattr(parent, "expr", None) is raw
+    return kind_of(parent) == EXPRESSION_STATEMENT_KIND and getattr(parent, "expr", None) is raw
 
 
 def is_cover_cross_item(raw: object) -> bool:
@@ -125,7 +126,7 @@ def is_cover_cross_item(raw: object) -> bool:
 
     Those identifiers name previously-declared coverpoint labels, not variables.
     """
-    return getattr(getattr(raw, "parent", None), "kind", None) == COVER_CROSS_KIND
+    return kind_of(getattr(raw, "parent", None)) == COVER_CROSS_KIND
 
 
 def is_extends_clause_base_name(raw: object) -> bool:

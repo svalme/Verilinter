@@ -21,20 +21,21 @@ from ..node_kind_checks import (
     is_procedural_block,
 )
 from ..conditional_shapes import is_else_if_continuation
+from ...node_access import kind_of
 
 
 def block_declares_names(raw: object) -> bool:
     """True for a `begin ... end` or `fork ... join` block that declares a variable of its own.
 
     Such a block is a namespace: `automatic int idx;` in two blocks names two variables."""
-    if getattr(raw, "kind", None) not in (SEQUENTIAL_BLOCK_STATEMENT_KIND, PARALLEL_BLOCK_STATEMENT_KIND):
+    if kind_of(raw) not in (SEQUENTIAL_BLOCK_STATEMENT_KIND, PARALLEL_BLOCK_STATEMENT_KIND):
         return False
-    return any(getattr(item, "kind", None) in DATA_DECLARATION_KINDS for item in getattr(raw, "items", ()))
+    return any(kind_of(item) in DATA_DECLARATION_KINDS for item in getattr(raw, "items", ()))
 
 
 def block_statement_label(raw: object) -> str | None:
     """The `: label` of a `begin` or `fork` block, or None when it has none."""
-    if getattr(raw, "kind", None) not in (SEQUENTIAL_BLOCK_STATEMENT_KIND, PARALLEL_BLOCK_STATEMENT_KIND):
+    if kind_of(raw) not in (SEQUENTIAL_BLOCK_STATEMENT_KIND, PARALLEL_BLOCK_STATEMENT_KIND):
         return None
     value = getattr(getattr(getattr(raw, "blockName", None), "name", None), "value", None)
     return value if isinstance(value, str) and value else None
@@ -48,7 +49,7 @@ def reference_path(node: object) -> str | None:
     pieces: list[str] = []
     seen = VisitedOnce()
     current = node
-    while getattr(current, "kind", None) == SCOPED_NAME_KIND and seen.first_time(current):
+    while kind_of(current) == SCOPED_NAME_KIND and seen.first_time(current):
         right = getattr(current, "right", None)
         name = identifier_name(right) if is_identifier_name_node(right) else None
         if name is None:
@@ -68,7 +69,7 @@ def enclosing_qualified_reference(node: object) -> tuple[str | None, bool] | Non
     last name. `None` when `node` is not part of a qualified reference."""
     current = node
     seen = VisitedOnce()
-    while getattr(getattr(current, "parent", None), "kind", None) == SCOPED_NAME_KIND and seen.first_time(current):
+    while kind_of(getattr(current, "parent", None)) == SCOPED_NAME_KIND and seen.first_time(current):
         current = current.parent
     if current is node:
         return None
@@ -95,10 +96,10 @@ def qualified_reference_paths(root: SyntaxNode) -> set[str]:
     """The paths of the qualified references (`bus.rst_n`, `pkg::rst`) in `root`, each as the whole reference."""
     paths: set[str] = set()
     for node in preorder(root, syntax_children):
-        if getattr(node, "kind", None) != SCOPED_NAME_KIND:
+        if kind_of(node) != SCOPED_NAME_KIND:
             continue
         parent = getattr(node, "parent", None)
-        if getattr(parent, "kind", None) == SCOPED_NAME_KIND and getattr(parent, "left", None) is node:
+        if kind_of(parent) == SCOPED_NAME_KIND and getattr(parent, "left", None) is node:
             continue
         path = reference_path(node)
         if path is not None:

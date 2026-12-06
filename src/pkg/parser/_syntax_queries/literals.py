@@ -17,6 +17,7 @@ from ..syntax_kinds import (
 from ..types import DeclaratorNode
 from ..traversal.visited_once import VisitedOnce
 from .node_kind_checks import is_unsized_literal
+from ..node_access import kind_of
 
 
 def is_unsized_literal_in_flagged_value_context(raw: object) -> bool:
@@ -45,15 +46,15 @@ def is_unsized_literal_in_flagged_value_context(raw: object) -> bool:
         ancestor = declarator.parent
         seen = VisitedOnce()
         while ancestor is not None and seen.first_time(ancestor):
-            if getattr(ancestor, "kind", None) in (*PARAMETER_DECLARATION_KINDS, ENUM_TYPE_KIND, FOR_LOOP_STATEMENT_KIND):
+            if kind_of(ancestor) in (*PARAMETER_DECLARATION_KINDS, ENUM_TYPE_KIND, FOR_LOOP_STATEMENT_KIND):
                 return False
             ancestor = getattr(ancestor, "parent", None)
         return ancestor is None
-    if getattr(assignment, "kind", None) not in SIMPLE_ASSIGNMENT_KINDS:
+    if kind_of(assignment) not in SIMPLE_ASSIGNMENT_KINDS:
         return False
     if getattr(assignment, "right", None) is not raw:
         return False
-    if getattr(getattr(assignment, "parent", None), "kind", None) == FOR_LOOP_STATEMENT_KIND:
+    if kind_of(getattr(assignment, "parent", None)) == FOR_LOOP_STATEMENT_KIND:
         return False
     return True
 
@@ -67,7 +68,7 @@ def sized_literal_overflow(raw: object) -> tuple[int, int] | None:
     (`4'shF`) two's-complement minimum-width math is a separate, more careful
     calculation not attempted here.
     """
-    if getattr(raw, "kind", None) != INTEGER_VECTOR_EXPRESSION_KIND:
+    if kind_of(raw) != INTEGER_VECTOR_EXPRESSION_KIND:
         return None
 
     size_token = getattr(raw, "size", None)
@@ -106,7 +107,7 @@ def _xz_literal_bit_text(raw: object) -> str | None:
     else `None`. Shared text-extraction step for `is_explicit_xz_literal` and
     `has_casex_casez_wildcard_case_item`.
     """
-    kind = getattr(raw, "kind", None)
+    kind = kind_of(raw)
     if kind == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
         literal_token = getattr(raw, "literal", None)
         if literal_token is None:
@@ -129,7 +130,7 @@ def is_explicit_xz_literal(raw: object) -> bool:
     text = _xz_literal_bit_text(raw)
     if text is None:
         return False
-    if getattr(raw, "kind", None) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
+    if kind_of(raw) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
         return text in ("x", "z")
     return any(ch in "xz?" for ch in text)
 
@@ -141,14 +142,14 @@ def _is_wildcard_match_operand(raw: object) -> bool:
     parent = getattr(raw, "parent", None)
     seen = VisitedOnce()
     while parent is not None and seen.first_time(parent):
-        kind = getattr(parent, "kind", None)
+        kind = kind_of(parent)
         if kind in (WILDCARD_EQUALITY_EXPRESSION_KIND, WILDCARD_INEQUALITY_EXPRESSION_KIND):
             return True
         if kind == INSIDE_EXPRESSION_KIND:
             return child is not getattr(parent, "expr", None)
         if kind == STANDARD_CASE_ITEM_KIND:
             statement = getattr(parent, "parent", None)
-            style = getattr(getattr(statement, "caseKeyword", None), "kind", None)
+            style = kind_of(getattr(statement, "caseKeyword", None))
             in_expressions = any(child is item for item in (getattr(parent, "expressions", None) or ()))
             return in_expressions and style in (CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND)
         child, parent = parent, getattr(parent, "parent", None)
@@ -177,12 +178,12 @@ def _unsigned_literal_integer_value(raw: object) -> int | None:
     fully-numeric unsigned sized literal, else `None`. Shared constant-folding
     step for `constant_integer_value`; a signed sized literal (`4'shF`) is
     skipped, the same conservative scope `sized_literal_overflow` uses."""
-    if getattr(raw, "kind", None) == INTEGER_LITERAL_EXPRESSION_KIND:
+    if kind_of(raw) == INTEGER_LITERAL_EXPRESSION_KIND:
         literal_token = getattr(raw, "literal", None)
         text = str(literal_token).strip().replace("_", "") if literal_token is not None else ""
         return int(text) if text.isdigit() else None
 
-    if getattr(raw, "kind", None) == INTEGER_VECTOR_EXPRESSION_KIND:
+    if kind_of(raw) == INTEGER_VECTOR_EXPRESSION_KIND:
         base_token = getattr(raw, "base", None)
         value_token = getattr(raw, "value", None)
         if base_token is None or value_token is None:
@@ -211,7 +212,7 @@ def constant_integer_value(raw: object) -> int | None:
     reason about" primitive for `SHIFT_AMOUNT_OUT_OF_RANGE`,
     `DIVISION_BY_ZERO_CONSTANT`, and `CONSTANT_INDEX_OUT_OF_RANGE`.
     """
-    if getattr(raw, "kind", None) == UNARY_MINUS_EXPRESSION_KIND:
+    if kind_of(raw) == UNARY_MINUS_EXPRESSION_KIND:
         operand = getattr(raw, "operand", None)
         value = _unsigned_literal_integer_value(operand)
         return -value if value is not None else None
@@ -230,7 +231,7 @@ def literal_width_and_signed(raw: object) -> tuple[int | None, bool | None] | No
     width and is unsigned. A based literal has the width written before the base (`8'hFF`, unknown when
     omitted) and is signed only when the base carries `s` (`4'sd3`).
     """
-    kind = getattr(raw, "kind", None)
+    kind = kind_of(raw)
     if kind == INTEGER_LITERAL_EXPRESSION_KIND:
         return None, True
     if kind == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:

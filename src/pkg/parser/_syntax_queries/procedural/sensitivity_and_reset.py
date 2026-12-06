@@ -35,6 +35,7 @@ from .syntax_walks import iter_identifier_nodes
 from ..keywords_and_tokens import is_any_edge_event, is_negedge_event, is_posedge_event
 from ..node_kind_checks import is_block_statement, is_conditional_statement
 from ..conditional_shapes import procedural_block_statement
+from ...node_access import kind_of
 
 
 def _event_expression_parts(node: object) -> list[object]:
@@ -67,11 +68,11 @@ def _collect_sensitivity_events(node: object) -> tuple[set[str], bool]:
 
 
 def procedural_block_sensitivity_names(raw: object) -> set[str] | None:
-    if getattr(raw, "kind", None) != ALWAYS_BLOCK_KIND:
+    if kind_of(raw) != ALWAYS_BLOCK_KIND:
         return None
 
     timing_statement = getattr(raw, "statement", None)
-    if getattr(timing_statement, "kind", None) != TIMING_CONTROL_STATEMENT_KIND:
+    if kind_of(timing_statement) != TIMING_CONTROL_STATEMENT_KIND:
         return None
 
     event_control = getattr(timing_statement, "timingControl", None)
@@ -85,11 +86,11 @@ def procedural_block_sensitivity_names(raw: object) -> set[str] | None:
 
 
 def is_combinational_style_always_block(raw: object) -> bool:
-    if getattr(raw, "kind", None) != ALWAYS_BLOCK_KIND:
+    if kind_of(raw) != ALWAYS_BLOCK_KIND:
         return False
 
     timing_statement = getattr(raw, "statement", None)
-    if getattr(timing_statement, "kind", None) != TIMING_CONTROL_STATEMENT_KIND:
+    if kind_of(timing_statement) != TIMING_CONTROL_STATEMENT_KIND:
         return False
 
     event_control = getattr(timing_statement, "timingControl", None)
@@ -101,13 +102,13 @@ def is_combinational_style_always_block(raw: object) -> bool:
 
 
 def is_sequential_style_procedural_block(raw: object) -> bool:
-    if getattr(raw, "kind", None) == ALWAYS_FF_BLOCK_KIND:
+    if kind_of(raw) == ALWAYS_FF_BLOCK_KIND:
         return True
-    if getattr(raw, "kind", None) != ALWAYS_BLOCK_KIND:
+    if kind_of(raw) != ALWAYS_BLOCK_KIND:
         return False
 
     timing_statement = getattr(raw, "statement", None)
-    if getattr(timing_statement, "kind", None) != TIMING_CONTROL_STATEMENT_KIND:
+    if kind_of(timing_statement) != TIMING_CONTROL_STATEMENT_KIND:
         return False
 
     event_control = getattr(timing_statement, "timingControl", None)
@@ -124,11 +125,11 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[EdgeKind, str]]]:
     `edge` event); the path is the reference as written without its selects (`reference_path`).
     """
 
-    if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
+    if kind_of(raw) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
         return 0, []
 
     timing_statement = getattr(raw, "statement", None)
-    if getattr(timing_statement, "kind", None) != TIMING_CONTROL_STATEMENT_KIND:
+    if kind_of(timing_statement) != TIMING_CONTROL_STATEMENT_KIND:
         return 0, []
 
     event_control = getattr(timing_statement, "timingControl", None)
@@ -201,14 +202,14 @@ def _first_statement(raw: object) -> object:
     """The first statement of procedural block `raw`'s body, past its timing control and any leading declarations."""
 
     timing_statement = getattr(raw, "statement", None)
-    if getattr(timing_statement, "kind", None) == TIMING_CONTROL_STATEMENT_KIND:
+    if kind_of(timing_statement) == TIMING_CONTROL_STATEMENT_KIND:
         stmt = getattr(timing_statement, "statement", None)
     else:
         stmt = timing_statement
     if not is_block_statement(stmt):
         return stmt
     for item in getattr(stmt, "items", None) or ():
-        if getattr(item, "kind", None) not in BLOCK_ITEM_SKIP_KINDS:
+        if kind_of(item) not in BLOCK_ITEM_SKIP_KINDS:
             return item
     return None
 
@@ -221,14 +222,14 @@ def procedural_block_reset_predicates(raw: object) -> list[SyntaxNode]:
     first-statement assignment (`q <= rst ? 1'b0 : d;`). A condition that follows another statement, sits in
     a `case`, or sits inside a larger expression (`q <= d + (rst ? 1 : 0)`) states none."""
 
-    if getattr(raw, "kind", None) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
+    if kind_of(raw) not in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
         return []
 
     first_stmt = _first_statement(raw)
     predicates: list[SyntaxNode] = []
-    if getattr(first_stmt, "kind", None) == EXPRESSION_STATEMENT_KIND:
+    if kind_of(first_stmt) == EXPRESSION_STATEMENT_KIND:
         assignment = getattr(first_stmt, "expr", None)
-        if getattr(assignment, "kind", None) in SIMPLE_ASSIGNMENT_KINDS:
+        if kind_of(assignment) in SIMPLE_ASSIGNMENT_KINDS:
             predicate = getattr(unwrap_parentheses(getattr(assignment, "right", None)), "predicate", None)
             if isinstance(predicate, SyntaxNode):
                 predicates.append(predicate)
@@ -304,7 +305,7 @@ def _names_subroutine_call(node: object) -> bool:
     """True when `node` is the name of a task or function being called: the callee of a call with arguments, or a
     task call written as a statement on its own (`task_name;`). Such a name is not a signal."""
     parent = getattr(node, "parent", None)
-    kind = getattr(parent, "kind", None)
+    kind = kind_of(parent)
     if kind == EXPRESSION_STATEMENT_KIND:
         return True
     return kind == INVOCATION_EXPRESSION_KIND and getattr(parent, "left", None) is node

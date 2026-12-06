@@ -27,6 +27,7 @@ from .declarators import (
 )
 from .shared import identifier_name
 from ...caching.node_cache import MISSING, node_cache_get, node_cache_put
+from ..node_access import kind_of
 
 
 def identifier_select_base_and_selectors(raw: object) -> tuple[str, list[SyntaxNode]] | None:
@@ -61,7 +62,7 @@ def element_select_index_or_range(
     `a[N]`, or `(SIMPLE_RANGE | ASCENDING | DESCENDING, (left, right))` for the three range forms. Else `None`.
     """
     inner = getattr(selector, "selector", None)
-    inner_kind = getattr(inner, "kind", None)
+    inner_kind = kind_of(inner)
     if inner_kind == BIT_SELECT_KIND:
         expr = getattr(inner, "expr", None)
         return (SelectShape.BIT, expr) if isinstance(expr, SyntaxNode) else None
@@ -83,15 +84,15 @@ def element_select_index_or_range(
 
 
 def is_ascending_range_select(raw: object) -> bool:
-    return getattr(raw, "kind", None) == ASCENDING_RANGE_SELECT_KIND
+    return kind_of(raw) == ASCENDING_RANGE_SELECT_KIND
 
 
 def is_descending_range_select(raw: object) -> bool:
-    return getattr(raw, "kind", None) == DESCENDING_RANGE_SELECT_KIND
+    return kind_of(raw) == DESCENDING_RANGE_SELECT_KIND
 
 
 def is_indexed_part_select(raw: object) -> bool:
-    return getattr(raw, "kind", None) in (ASCENDING_RANGE_SELECT_KIND, DESCENDING_RANGE_SELECT_KIND)
+    return kind_of(raw) in (ASCENDING_RANGE_SELECT_KIND, DESCENDING_RANGE_SELECT_KIND)
 
 
 def indexed_part_select_width_expression(raw: object) -> SyntaxNode | None:
@@ -106,12 +107,12 @@ def is_reversed_indexed_part_select(raw: object) -> bool:
     was typed with `: ` immediately followed by `+` or `-` without intervening whitespace
     (e.g. `r[2 :+ 1]` or `r[2 :- 1]`), which is almost certainly a typo for
     `+:` or `-:`."""
-    if getattr(raw, "kind", None) != SIMPLE_RANGE_SELECT_KIND:
+    if kind_of(raw) != SIMPLE_RANGE_SELECT_KIND:
         return False
     right = getattr(raw, "right", None)
     if right is None:
         return False
-    rk = getattr(right, "kind", None)
+    rk = kind_of(right)
     if rk not in (UNARY_PLUS_EXPRESSION_KIND, UNARY_MINUS_EXPRESSION_KIND):
         return False
     colon_tok = getattr(raw, "range", None)
@@ -137,7 +138,7 @@ def extract_assignment_target_and_selectors(
     nested_selectors: list[SyntaxNode] = []
     curr = raw
     seen = VisitedOnce()
-    while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
+    while kind_of(curr) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
         sel = getattr(curr, "select", None)
         if isinstance(sel, SyntaxNode):
             nested_selectors.append(sel)
@@ -149,7 +150,7 @@ def extract_assignment_target_and_selectors(
 def _base_name_and_selectors(raw: object) -> tuple[str | None, list[SyntaxNode]]:
     """The name and own selectors of what an element-select chain ends in."""
 
-    kind = getattr(raw, "kind", None)
+    kind = kind_of(raw)
     if kind in (IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND):
         name = getattr(getattr(raw, "identifier", None), "value", None)
         selectors = getattr(raw, "selectors", None) if kind == IDENTIFIER_SELECT_NAME_KIND else None

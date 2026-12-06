@@ -18,6 +18,7 @@ from ..node_kind_checks import (
 )
 from ..case_shapes import has_default_case_item
 from ..conditional_shapes import is_else_clause_node
+from ...node_access import kind_of
 
 
 BranchSignature = tuple[tuple[str, int], ...]
@@ -126,10 +127,10 @@ def construct_branch_metadata(
         required_branches = {0, 1} if else_clause is not None else None
         return required_branches, parent_sig
 
-    if getattr(construct, "kind", None) == CASE_STATEMENT_KIND or is_case_generate_node(construct):
+    if kind_of(construct) == CASE_STATEMENT_KIND or is_case_generate_node(construct):
         items = getattr(construct, "items", ())
         has_default = has_default_case_item(construct) or any(
-            getattr(it, "kind", None) == DEFAULT_CASE_ITEM_KIND for it in items
+            kind_of(it) == DEFAULT_CASE_ITEM_KIND for it in items
         )
         unique_or_priority = getattr(construct, "uniqueOrPriority", None)
         has_unique_priority = bool(unique_or_priority)
@@ -158,12 +159,12 @@ def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple
             primary = getattr(parent, "block", None)
         if node is primary:
             return (_construct_identity(parent, tree), 0), parent
-    elif getattr(parent, "kind", None) in CASE_ITEM_KINDS:
+    elif kind_of(parent) in CASE_ITEM_KINDS:
         clause = getattr(parent, "clause", None)
         if node is clause:
             construct = getattr(parent, "parent", None)
             if construct is not None and (
-                getattr(construct, "kind", None) == CASE_STATEMENT_KIND or is_case_generate_node(construct)
+                kind_of(construct) == CASE_STATEMENT_KIND or is_case_generate_node(construct)
             ):
                 items = getattr(construct, "items", ())
                 branch_idx = next((i for i, it in enumerate(items) if it is parent), -1)

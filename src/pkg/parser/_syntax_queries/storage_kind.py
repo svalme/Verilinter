@@ -25,6 +25,7 @@ from ..syntax_kinds import (
 from ...vocabulary.symbols.port_direction import PortDirection
 from ...vocabulary.symbols.storage_kind import StorageKind
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
+from ..node_access import kind_of
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -34,7 +35,7 @@ def declarator_storage_kind(ctx: "Context") -> StorageKind | None:
     """A `StorageKind` for the declarator being defined, or None when the syntax does not say."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind in NET_DECLARATION_KINDS:
             return StorageKind.NET
         if kind in DATA_DECLARATION_KINDS:
@@ -52,7 +53,7 @@ def _carries_kind(port: object) -> bool:
     data_type = getattr(header, "dataType", None)
     return (
         _explicit_port_direction(port) is not None
-        or getattr(data_type, "kind", None) != IMPLICIT_TYPE_KIND
+        or kind_of(data_type) != IMPLICIT_TYPE_KIND
         or bool(getattr(data_type, "dimensions", ()))
         or bool(getattr(getattr(data_type, "signing", None), "valueText", ""))
         or any(getattr(getattr(header, name, None), "valueText", "") for name in ("netType", "varKeyword"))
@@ -63,14 +64,14 @@ def _port_storage_kind(port: object, ctx: "Context") -> StorageKind | None:
     """A port that omits its own direction and type (`input logic a, b`: `b`) takes them from the nearest
     earlier port that states them."""
     source = port
-    if getattr(port, "kind", None) in ANSI_PORT_KINDS and not _carries_kind(port):
+    if kind_of(port) in ANSI_PORT_KINDS and not _carries_kind(port):
         for sibling in _ansi_port_list_items(getattr(port, "parent", None), ctx):
             if sibling is port:
                 break
             if _carries_kind(sibling):
                 source = sibling
     header = getattr(source, "header", None)
-    header_kind = getattr(header, "kind", None)
+    header_kind = kind_of(header)
     if header_kind == NET_PORT_HEADER_KIND:
         return StorageKind.NET
     if header_kind != VARIABLE_PORT_HEADER_KIND:
@@ -85,4 +86,4 @@ def _port_storage_kind(port: object, ctx: "Context") -> StorageKind | None:
         return StorageKind.NET
     # an output port with the kind omitted: a net for an implicit data type, a variable for an explicit one
     data_type = getattr(header, "dataType", None)
-    return StorageKind.NET if getattr(data_type, "kind", None) == IMPLICIT_TYPE_KIND else StorageKind.VARIABLE
+    return StorageKind.NET if kind_of(data_type) == IMPLICIT_TYPE_KIND else StorageKind.VARIABLE

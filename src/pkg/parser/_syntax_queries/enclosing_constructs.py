@@ -16,6 +16,7 @@ from ..syntax_kinds import (
     TASK_DECLARATION_KIND,
 )
 from .instantiation import is_port_connection_node
+from ..node_access import kind_of
 
 
 def enclosing_procedural_block(ctx: "Context") -> "BaseVNode | None":
@@ -23,7 +24,7 @@ def enclosing_procedural_block(ctx: "Context") -> "BaseVNode | None":
 
 
 def enclosing_primitive_instantiation(ctx: "Context") -> "BaseVNode | None":
-    return ctx.nearest("primitive_instantiation", lambda ancestor: getattr(ancestor.raw, "kind", None) == PRIMITIVE_INSTANTIATION_KIND)
+    return ctx.nearest("primitive_instantiation", lambda ancestor: kind_of(ancestor.raw) == PRIMITIVE_INSTANTIATION_KIND)
 
 
 def enclosing_continuous_assign(ctx: "Context") -> "BaseVNode | None":
@@ -33,13 +34,13 @@ def enclosing_continuous_assign(ctx: "Context") -> "BaseVNode | None":
 def enclosing_task_declaration(ctx: "Context") -> "BaseVNode | None":
     """The nearest task declaration around the current position, or `None`. Writes inside a task body belong to
     the task, whichever process calls it."""
-    return ctx.nearest("task_declaration", lambda ancestor: getattr(ancestor.raw, "kind", None) == TASK_DECLARATION_KIND)
+    return ctx.nearest("task_declaration", lambda ancestor: kind_of(ancestor.raw) == TASK_DECLARATION_KIND)
 
 
 def enclosing_subroutine_declaration(ctx: "Context") -> "BaseVNode | None":
     return ctx.nearest(
         "subroutine_declaration",
-        lambda ancestor: getattr(ancestor.raw, "kind", None) in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND),
+        lambda ancestor: kind_of(ancestor.raw) in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND),
     )
 
 
@@ -76,7 +77,7 @@ def enclosing_for_loop_ids(ctx: "Context") -> tuple[str, ...]:
     than requiring the exact same nearest loop.
     """
     def loop_id(ancestor: "BaseVNode") -> str | None:
-        if getattr(ancestor.raw, "kind", None) != FOR_LOOP_STATEMENT_KIND:
+        if kind_of(ancestor.raw) != FOR_LOOP_STATEMENT_KIND:
             return None
         loc = ancestor.location
         return f"loop:{loc.get('file', '')}:{loc['line']}:{loc['col']}"

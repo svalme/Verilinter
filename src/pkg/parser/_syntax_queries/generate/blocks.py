@@ -8,10 +8,11 @@ from ...syntax_kinds import (
     GENERATE_REGION_KIND,
 )
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node, is_loop_generate_node
+from ...node_access import kind_of
 
 
 def is_generate_block_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) == GENERATE_BLOCK_KIND
+    return kind_of(raw) == GENERATE_BLOCK_KIND
 
 
 def loop_generate_genvar_name(raw: object) -> str | None:
@@ -21,7 +22,7 @@ def loop_generate_genvar_name(raw: object) -> str | None:
     The inline genvar name is a bare token, not a `DeclaratorSyntax`.
     """
     genvar_token = getattr(raw, "genvar", None)
-    if getattr(genvar_token, "kind", None) != GENVAR_KEYWORD_KIND:
+    if kind_of(genvar_token) != GENVAR_KEYWORD_KIND:
         return None
     ident = getattr(raw, "identifier", None)
     val = getattr(ident, "value", None)
@@ -90,11 +91,11 @@ def _scope_constructs(raw: object) -> list[object] | None:
         return None
     scope = parent
     seen = VisitedOnce()
-    while getattr(scope, "kind", None) == GENERATE_REGION_KIND and seen.first_time(scope):
+    while kind_of(scope) == GENERATE_REGION_KIND and seen.first_time(scope):
         scope = getattr(scope, "parent", None)
     members: list[object] = []
     for member in getattr(scope, "members", None) or ():
-        if getattr(member, "kind", None) == GENERATE_REGION_KIND:
+        if kind_of(member) == GENERATE_REGION_KIND:
             members.extend(getattr(member, "members", None) or ())
         else:
             members.append(member)

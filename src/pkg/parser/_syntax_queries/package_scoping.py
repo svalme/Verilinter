@@ -12,15 +12,16 @@ from ..syntax_kinds import (
 )
 from ..traversal.visited_once import VisitedOnce
 from .shared import identifier_name
+from ..node_access import kind_of
 
 
 def is_member_selector(raw: object) -> bool:
     """The right side of a dot selects a member, not a lexical-scope symbol."""
     parent = getattr(raw, "parent", None)
-    if getattr(parent, "kind", None) == ASSIGNMENT_PATTERN_ITEM_KIND:
+    if kind_of(parent) == ASSIGNMENT_PATTERN_ITEM_KIND:
         return getattr(parent, "key", None) is raw
-    return (getattr(parent, "kind", None) == SCOPED_NAME_KIND
-            and getattr(getattr(parent, "separator", None), "kind", None) == DOT_TOKEN_KIND
+    return (kind_of(parent) == SCOPED_NAME_KIND
+            and kind_of(getattr(parent, "separator", None)) == DOT_TOKEN_KIND
             and getattr(parent, "right", None) is raw)
 
 
@@ -30,8 +31,8 @@ def is_hierarchical_path_base(raw: object) -> bool:
     The segment may be a variable, an instance, a generate-block label or a name this file cannot see.
     """
     parent = getattr(raw, "parent", None)
-    return (getattr(parent, "kind", None) == SCOPED_NAME_KIND
-            and getattr(getattr(parent, "separator", None), "kind", None) == DOT_TOKEN_KIND
+    return (kind_of(parent) == SCOPED_NAME_KIND
+            and kind_of(getattr(parent, "separator", None)) == DOT_TOKEN_KIND
             and getattr(parent, "left", None) is raw)
 
 
@@ -40,7 +41,7 @@ def member_selector_base_name(raw: object) -> str | None:
     if not is_member_selector(raw):
         return None
     left = getattr(getattr(raw, "parent", None), "left", None)
-    if getattr(left, "kind", None) != IDENTIFIER_NAME_KIND:
+    if kind_of(left) != IDENTIFIER_NAME_KIND:
         return None
     return identifier_name(left)
 
@@ -55,8 +56,8 @@ def hierarchical_path_prefix(raw: object) -> list[str] | None:
     path, or when a segment is not a plain name (a call, a cast, a package scope).
     """
     parent = getattr(raw, "parent", None)
-    if not (getattr(parent, "kind", None) == SCOPED_NAME_KIND
-            and getattr(getattr(parent, "separator", None), "kind", None) == DOT_TOKEN_KIND
+    if not (kind_of(parent) == SCOPED_NAME_KIND
+            and kind_of(getattr(parent, "separator", None)) == DOT_TOKEN_KIND
             and getattr(parent, "right", None) is raw):
         return None
     return _path_segments(getattr(parent, "left", None))
@@ -67,14 +68,14 @@ def _path_segments(node: object) -> list[str] | None:
     names: list[str] = []
     seen = VisitedOnce()
     while seen.first_time(node):
-        if getattr(node, "kind", None) != SCOPED_NAME_KIND:
+        if kind_of(node) != SCOPED_NAME_KIND:
             first = _path_segment_name(node)
             if first is None:
                 return None
             names.append(first)
             names.reverse()
             return names
-        if getattr(getattr(node, "separator", None), "kind", None) != DOT_TOKEN_KIND:
+        if kind_of(getattr(node, "separator", None)) != DOT_TOKEN_KIND:
             return None
         last = _path_segment_name(getattr(node, "right", None))
         if last is None:
@@ -85,7 +86,7 @@ def _path_segments(node: object) -> list[str] | None:
 
 
 def _path_segment_name(node: object) -> str | None:
-    kind = getattr(node, "kind", None)
+    kind = kind_of(node)
     if kind == ROOT_SCOPE_KIND:
         return ROOT_PATH_SEGMENT
     if kind in (IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND):
@@ -105,10 +106,10 @@ def _is_double_colon_scoped_name(node: object) -> bool:
     `perms_t` struct variable parses to a `ScopedNameSyntax` exactly like
     `pkg::name`, separator token `.` vs `::`).
     """
-    if getattr(node, "kind", None) != SCOPED_NAME_KIND:
+    if kind_of(node) != SCOPED_NAME_KIND:
         return False
     separator = getattr(node, "separator", None)
-    return getattr(separator, "kind", None) == DOUBLE_COLON_TOKEN_KIND
+    return kind_of(separator) == DOUBLE_COLON_TOKEN_KIND
 
 
 def is_scoped_name_qualifier(raw: object) -> bool:
@@ -143,7 +144,7 @@ def scoped_name_package_qualifier(raw: object) -> str | None:
     if not _is_double_colon_scoped_name(parent) or getattr(parent, "right", None) is not raw:
         return None
     left = getattr(parent, "left", None)
-    if getattr(left, "kind", None) == SCOPED_NAME_KIND:
+    if kind_of(left) == SCOPED_NAME_KIND:
         return None
     return identifier_name(left)
 
@@ -156,7 +157,7 @@ def package_import_items(raw: object) -> list[tuple[str, str | None]]:
     tokens, not `IdentifierNameSyntax` nodes, so `IdentifierNameHandler` never
     visits them -- this is the only place that reads them.
     """
-    if getattr(raw, "kind", None) != PACKAGE_IMPORT_DECLARATION_KIND:
+    if kind_of(raw) != PACKAGE_IMPORT_DECLARATION_KIND:
         return []
     items: list[tuple[str, str | None]] = []
     for item in getattr(raw, "items", None) or []:
@@ -165,7 +166,7 @@ def package_import_items(raw: object) -> list[tuple[str, str | None]]:
         if not package_name:
             continue
         item_token = getattr(item, "item", None)
-        if getattr(item_token, "kind", None) == STAR_TOKEN_KIND:
+        if kind_of(item_token) == STAR_TOKEN_KIND:
             items.append((package_name, None))
             continue
         item_name = getattr(item_token, "valueText", None)
@@ -180,4 +181,4 @@ def tree_has_package_declaration(tree: object) -> bool:
     members = getattr(root, "members", None)
     if not members:
         return False
-    return any(getattr(m, "kind", None) == PACKAGE_DECLARATION_KIND for m in members)
+    return any(kind_of(m) == PACKAGE_DECLARATION_KIND for m in members)

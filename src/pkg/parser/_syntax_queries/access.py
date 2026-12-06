@@ -16,6 +16,7 @@ from .node_kind_checks import (
 )
 from collections.abc import Iterator
 from .procedural.syntax_walks import node_syntax_children, syntax_children
+from ..node_access import kind_of
 
 
 def contains_descendant(root: SyntaxNode, target: SyntaxNode) -> bool:
@@ -64,7 +65,7 @@ def _selectors_containing_identifier(raw: object, raw_identifier: SyntaxNode) ->
         if select is not None and isinstance(select, SyntaxNode) and contains_descendant(select, raw_identifier):
             return True
 
-        if getattr(current, "kind", None) == ELEMENT_SELECT_KIND:
+        if kind_of(current) == ELEMENT_SELECT_KIND:
             return contains_descendant(current, raw_identifier)
 
         # the identifier is in one child at most, so the search continues in that child
@@ -144,14 +145,14 @@ def syntax_identifier_access_modes(raw_identifier: SyntaxNode) -> tuple[bool, bo
 
 
 def is_nonblocking_assignment_node(raw: object) -> bool:
-    return getattr(raw, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND
+    return kind_of(raw) == NONBLOCKING_ASSIGNMENT_KIND
 
 
 def is_in_for_loop_header(raw: object, ctx: "Context") -> bool:
     """True if `raw` sits in the init/stop/iteration clauses of its nearest
     enclosing `for` loop, not in the loop's body statement."""
     for ancestor in ctx.iter_ancestors():
-        if getattr(ancestor.raw, "kind", None) != FOR_LOOP_STATEMENT_KIND:
+        if kind_of(ancestor.raw) != FOR_LOOP_STATEMENT_KIND:
             continue
         statement = getattr(ancestor.raw, "statement", None)
         if statement is None:

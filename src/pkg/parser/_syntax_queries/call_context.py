@@ -10,6 +10,7 @@ from __future__ import annotations
 from ..syntax_kinds import INVOCATION_EXPRESSION_KIND, NAMED_ARGUMENT_KIND, ORDERED_ARGUMENT_KIND
 from .node_chain import chain_value
 from ...caching.tags import cache_tag
+from ..node_access import kind_of
 
 _CALL_CONTEXT_TAG = cache_tag("call_context", __name__)
 _ARGUMENT_KINDS = (ORDERED_ARGUMENT_KIND, NAMED_ARGUMENT_KIND)
@@ -19,7 +20,7 @@ _NO_CALL: tuple[object | None, object | None] = (None, None)
 def _step(
     _child: object, above: object, known: tuple[object | None, object | None]
 ) -> tuple[object | None, object | None]:
-    kind = getattr(above, "kind", None)
+    kind = kind_of(above)
     if kind in _ARGUMENT_KINDS:
         return (above, known[1])
     if kind == INVOCATION_EXPRESSION_KIND:

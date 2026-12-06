@@ -4,6 +4,7 @@ from __future__ import annotations
 from ..node_kind_checks import is_comparison_expression
 from ...syntax_kinds import EQUALITY_EXPRESSION_KIND, INEQUALITY_EXPRESSION_KIND
 from ..literals import is_explicit_xz_literal
+from ...node_access import kind_of
 
 
 def comparison_operands(raw: object) -> tuple[object, object, str] | None:
@@ -22,7 +23,7 @@ def is_xz_equality_comparison(raw: object) -> bool:
     -- distinct SyntaxKinds from case-equality `===`/`!==` and wildcard-equality
     `==?`/`!=?`) comparing against an explicit X/Z literal on either side.
     """
-    if getattr(raw, "kind", None) not in (EQUALITY_EXPRESSION_KIND, INEQUALITY_EXPRESSION_KIND):
+    if kind_of(raw) not in (EQUALITY_EXPRESSION_KIND, INEQUALITY_EXPRESSION_KIND):
         return False
     left = getattr(raw, "left", None)
     right = getattr(raw, "right", None)
