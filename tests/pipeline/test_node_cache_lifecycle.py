@@ -26,7 +26,6 @@ from src.pkg.rules.register_rules import rule_runner
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from src.pkg.workers import lint_single_tree
 from tests.support.pass_counting import count_calls

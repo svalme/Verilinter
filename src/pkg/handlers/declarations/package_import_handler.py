@@ -1,13 +1,10 @@
 from ...parser.syntax import package_import_items
-from ...parser.types import PackageImportDeclarationNode
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...walk.context import Context
-from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
 
 
-@dispatch.register(PackageImportDeclarationNode)
 class PackageImportHandler(SyntaxNodeHandler):
     """Records `import pkg::*;` / `import pkg::name;` onto the importing scope.
 

@@ -1,14 +1,11 @@
 """Keep aggregate fields and generate-block locals out of enclosing namespaces."""
 from ...parser.syntax import generate_block_label, genvar_declaration_names_and_locations, loop_generate_genvar_name
-from ...parser.types import GenerateBlockNode, GenvarDeclarationNode, StructUnionTypeNode, LoopGenerateNode
 from ...semantic.symbol import Symbol
 from ...vocabulary.symbols.symbol_kind import SymbolKind
-from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
 from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
-@dispatch.register(StructUnionTypeNode)
 class StructUnionTypeHandler(SyntaxNodeHandler):
     def update_context(self, ctx, vnode, symbol_table):
         scope = symbol_table.new_scope(kind=ScopeKind.AGGREGATE, location=vnode.location)
@@ -18,7 +15,6 @@ class StructUnionTypeHandler(SyntaxNodeHandler):
         symbol_table.pop_scope()
 
 
-@dispatch.register(LoopGenerateNode)
 class LoopGenerateHandler(SyntaxNodeHandler):
     def update_context(self, ctx, vnode, symbol_table):
         scope = symbol_table.new_scope(kind=ScopeKind.GENERATE_FOR, location=vnode.location)
@@ -33,7 +29,6 @@ class LoopGenerateHandler(SyntaxNodeHandler):
         symbol_table.pop_scope()
 
 
-@dispatch.register(GenerateBlockNode)
 class GenerateBlockHandler(SyntaxNodeHandler):
     """Each `begin ... end` body of an if/case/loop generate construct is its own scope."""
 
@@ -45,7 +40,6 @@ class GenerateBlockHandler(SyntaxNodeHandler):
         symbol_table.pop_scope()
 
 
-@dispatch.register(GenvarDeclarationNode)
 class GenvarDeclarationHandler(SyntaxNodeHandler):
     """Declares each name in `genvar a, b;` in the enclosing scope."""
 

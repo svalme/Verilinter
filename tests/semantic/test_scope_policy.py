@@ -15,7 +15,6 @@ from src.pkg.semantic.scope_kinds import SCOPE_POLICY, ScopePolicyEntry
 from src.pkg.vocabulary.symbols.scope_kind import ScopeKind
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

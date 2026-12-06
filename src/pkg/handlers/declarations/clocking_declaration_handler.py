@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from ...parser.syntax import clocking_declaration_event, clocking_declaration_signals
-from ...parser.types import ClockingDeclarationNode
 from ...resolvers.driver_resolver import clocking_driver_id
 from ...semantic.symbol import Symbol
 from ...vocabulary.symbols.symbol_kind import SymbolKind
@@ -10,12 +9,10 @@ from ...vnodes.base_vnode import BaseVNode
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...vnodes.register_vnodes import vnode_factory
 from ...walk.context import Context
-from ...walk.dispatch import dispatch
 from ..identifier_name.symbol_resolver import symbol_named
 from ..syntax_node_handler import SyntaxNodeHandler
 
 
-@dispatch.register(ClockingDeclarationNode)
 class ClockingDeclarationHandler(SyntaxNodeHandler):
     """Handles ClockingDeclarationSyntax by registering clocking signal use-events (reads and writes)
     into the active module scope's symbol table with driver IDs representing the clocking block."""

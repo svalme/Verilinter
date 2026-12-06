@@ -8,7 +8,6 @@ from src.pkg.semantic.symbol_serialization import use_event_from_dict
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.semantic.write_region import normalize_region, regions_may_overlap, span_step
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

@@ -17,7 +17,6 @@ from src.pkg.resolvers.instance_ports import instance_parameter_scope
 from src.pkg.resolvers.module_resolver import ModuleResolver
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 TAIL = "\nmodule top; m u (); endmodule\n"

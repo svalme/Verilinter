@@ -1,14 +1,11 @@
 from ...analysis.structures.fsm import state_machine_model
-from ...parser.types import CaseStatementNode
 from ...semantic.scope import enclosing_module_scope
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...walk.context import CaseStatementFrame, Context
-from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
 
 
-@dispatch.register(CaseStatementNode)
 class CaseStatementHandler(SyntaxNodeHandler):
     """Precompute the shared structural `FsmModel` once per case statement and
     ride it down `ctx.case_frame` so descendant tokens (`endcase`) and case-level FSM

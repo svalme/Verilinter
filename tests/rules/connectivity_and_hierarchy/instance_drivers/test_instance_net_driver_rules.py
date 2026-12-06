@@ -19,7 +19,6 @@ from src.pkg.rules.connectivity_and_hierarchy.drivers.multiple_instance_net_driv
 )
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 SUB = "module sub(output wire out); endmodule\n"

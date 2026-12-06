@@ -62,5 +62,3 @@ class Dispatch:
         self._resolved[raw_cls] = handler
         return handler
 
-
-dispatch = Dispatch()

@@ -4,7 +4,6 @@ import pytest
 
 from src.pkg.parser.parse import parse_file
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.resolution import ResolutionStatus, UnresolvedReference

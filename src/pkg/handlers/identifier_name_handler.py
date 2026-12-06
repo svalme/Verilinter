@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 from ..parser.syntax import hierarchical_path_prefix
-from ..parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ..semantic.symbol_table import SymbolTable
 from ..vnodes.base_vnode import BaseVNode
 from ..vnodes.identifier_vnode import IdentifierNameVNode
 from ..vnodes.register_vnodes import vnode_factory
 from ..walk.context import Context
-from ..walk.dispatch import dispatch
 from .base_handler import BaseHandler
 from .identifier_name import (
     DEFAULT_STRUCTURAL_NAME_PREDICATES,
@@ -86,7 +84,3 @@ class IdentifierNameHandler(BaseHandler[IdentifierNameVNode]):
 
     def __str__(self) -> str:
         return "IdentifierNameHandler"
-
-
-for _raw_type in IDENTIFIER_NAME_NODE_TYPES:
-    dispatch.register(_raw_type)(IdentifierNameHandler)

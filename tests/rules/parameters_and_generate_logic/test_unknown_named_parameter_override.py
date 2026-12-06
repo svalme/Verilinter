@@ -3,7 +3,6 @@ from src.pkg.parser.parse import parse_text
 from src.pkg.rules.parameters_and_generate_logic.unknown_named_parameter_override import UnknownNamedParameterOverrideRule
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

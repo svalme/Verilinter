@@ -14,7 +14,6 @@ from src.pkg.rules.width_and_signedness.operand import (
 )
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.lint_harness import run_inline_lint_case
 from tests.support.parse_diagnostics import assert_no_parse_errors

@@ -12,7 +12,6 @@ from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver, T
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.resolvers.width_source_resolver import WidthSource
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 MODULE = """

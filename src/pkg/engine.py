@@ -8,7 +8,6 @@ from typing import Any, Sequence
 from .analysis_store import FileHashCache
 from .diagnostics import sort_diagnostics
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
-from .handlers.register_handlers import dispatch as _registered_dispatch
 from .parser.parse import extract_parse_diagnostics
 from .pipeline_cache import (
     load_cached_worker_results,

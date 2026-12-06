@@ -8,7 +8,6 @@ from src.pkg.rules.combinational_logic.multiple_net_drivers import MultipleNetDr
 from src.pkg.rules.combinational_logic.no_multiple_drivers import NoMultipleDriversRule
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 

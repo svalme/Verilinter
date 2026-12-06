@@ -6,7 +6,6 @@ from src.pkg.rules.unused_and_dead_code.no_unused_parameter import NoUnusedParam
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 

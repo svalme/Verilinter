@@ -14,12 +14,9 @@ from ...parser.syntax import (
     is_combinational_style_always_block,
     missing_sensitivity_trigger_nodes,
 )
-from ...parser.types import ProceduralBlockNode
-from ...walk.dispatch import dispatch
 from ...classifiers.assignment_triggers import procedural_block_assignment_triggers
 from ...classifiers.reset import classify_reset
 
-@dispatch.register(ProceduralBlockNode)
 class ProceduralBlockHandler(SyntaxNodeHandler):
     def update_context(self, ctx: Context, vnode: SyntaxVNode, symbol_table: SymbolTable) -> Context:
         ctx = ctx.push(vnode)

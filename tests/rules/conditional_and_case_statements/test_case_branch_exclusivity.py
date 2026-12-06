@@ -15,7 +15,6 @@ from src.pkg.rules.connectivity_and_hierarchy.drivers.multiple_instance_driver_c
 from src.pkg.resolvers.instance_effects import apply_instance_port_effects
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

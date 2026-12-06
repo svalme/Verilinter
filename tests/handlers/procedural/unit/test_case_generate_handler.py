@@ -3,7 +3,6 @@ import pytest
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax_kinds import ENDCASE_KEYWORD_TOKEN_KIND
 from src.pkg.walk.context import Context, ContextFlag
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.walker import Walker
 from src.pkg.vnodes.base_vnode import BaseVNode

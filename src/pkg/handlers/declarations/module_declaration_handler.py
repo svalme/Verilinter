@@ -1,4 +1,3 @@
-from ...walk.dispatch import dispatch
 from ...walk.context import Context, ModuleFrame
 from ...classifiers.reset import module_async_reset_signals
 from ...caching.node_cache import NodeCache
@@ -10,12 +9,10 @@ from ...parser.syntax import (
 )
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
-from ...parser.types import ModuleDeclarationNode
 from ..syntax_node_handler import SyntaxNodeHandler
 from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
-@dispatch.register(ModuleDeclarationNode)
 class ModuleDeclarationHandler(SyntaxNodeHandler):
 
     def update_context(self, ctx: Context, vnode: SyntaxVNode, symbol_table: SymbolTable) -> Context:

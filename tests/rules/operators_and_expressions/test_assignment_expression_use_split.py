@@ -11,7 +11,6 @@ from src.pkg.parser.traversal.preorder import preorder
 from src.pkg.rules.register_rules import rule_runner
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 REJECTED_CODE, ACCEPTED_CODE = "ASSIGNEQEXPR", "PARENTHESIZED_ASSIGNMENT_EXPRESSION"

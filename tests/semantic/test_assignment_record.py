@@ -6,7 +6,6 @@ from src.pkg.analysis.assignments.assignment_records import assignment_record
 from src.pkg.semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

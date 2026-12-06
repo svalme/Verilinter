@@ -14,7 +14,6 @@ from src.pkg.resolvers.width_source_resolver import WidthSource, WidthSourceReso
 from src.pkg.rules.width_and_signedness.operand import classify_operand
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 DESIGN = """

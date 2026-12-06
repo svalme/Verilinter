@@ -1,4 +1,3 @@
-from ...walk.dispatch import dispatch
 from ...walk.context import Context
 from ...parser.syntax import is_task_declaration_node
 from ...analysis.structures.subroutines import function_returns_value, subroutine_name
@@ -7,12 +6,10 @@ from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol import Symbol
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...vnodes.syntax_vnode import SyntaxVNode
-from ...parser.types import FunctionDeclarationNode
 from ..syntax_node_handler import SyntaxNodeHandler
 from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
-@dispatch.register(FunctionDeclarationNode)
 class FunctionDeclarationHandler(SyntaxNodeHandler):
     """Gives a function/task its own nested scope for its ports and body locals.
 

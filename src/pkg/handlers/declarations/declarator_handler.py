@@ -1,4 +1,3 @@
-from ...walk.dispatch import dispatch
 from ...walk.context import Context
 from ...parser.syntax import declarator_has_initializer, declarator_interface_type_name, declarator_named_type_dimension_count, declarator_named_type_reference, declarator_initializer_expression, declarator_is_event, declarator_is_enum_member, declarator_storage_kind, declarator_is_localparam, declarator_is_parameter, declarator_is_port, declarator_is_signed, declarator_name, declarator_packed_dimension_texts, declarator_port_direction, declarator_unpacked_dimension_texts, enclosing_continuous_assign, enclosing_procedural_block, source_text_for_node
 from ...analysis.expressions.declarator_widths import declarator_bit_width, declarator_named_type_dimensions_width, declarator_initializer_value, declarator_packed_dimension_widths, declarator_packed_range, declarator_unpacked_dimension_widths
@@ -7,13 +6,11 @@ from ..identifier_name.symbol_resolver import symbol_named
 from ...semantic.symbol import Symbol
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
-from ...parser.types import DeclaratorNode
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ..syntax_node_handler import SyntaxNodeHandler
 from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
-@dispatch.register(DeclaratorNode)
 class DeclaratorHandler(SyntaxNodeHandler):
     def update_context(self, ctx: Context, vnode: SyntaxVNode, symbol_table: SymbolTable) -> Context:
         name = declarator_name(vnode.raw)

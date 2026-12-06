@@ -1,13 +1,10 @@
-from ...walk.dispatch import dispatch
 from ...walk.context import Context
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
-from ...parser.types import ForLoopStatementNode
 from ..syntax_node_handler import SyntaxNodeHandler
 from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
-@dispatch.register(ForLoopStatementNode)
 class ForLoopStatementHandler(SyntaxNodeHandler):
     """Gives a procedural `for` loop's header (and body) its own nested scope.
 

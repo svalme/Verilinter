@@ -7,7 +7,6 @@ from src.pkg.semantic.package_registry import record_packages_from_symbol_table,
 from src.pkg.semantic.package_resolver import PackageResolver
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

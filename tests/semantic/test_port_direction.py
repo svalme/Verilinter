@@ -11,7 +11,6 @@ from src.pkg.vocabulary.symbols.port_direction import DRIVING_DIRECTIONS, READIN
 from src.pkg.semantic.module_registry import record_module_ports
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 SOURCE = """

@@ -5,7 +5,6 @@ import os
 from src.pkg.parser.parse import parse_file
 from src.pkg.parser.types import SyntaxTree
 from src.pkg.handlers.register_handlers import *
-from src.pkg.walk.dispatch import dispatch
 
 from src.pkg.vnodes.syntax_vnode import SyntaxVNode
 from src.pkg.walk.walker import Walker

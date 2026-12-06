@@ -6,7 +6,6 @@ from src.pkg.rules.register_rules import rule_runner
 from src.pkg.rules.width_and_signedness.comparison_signedness_mismatch import ComparisonSignednessMismatchRule
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
 

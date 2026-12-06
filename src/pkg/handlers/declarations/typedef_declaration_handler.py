@@ -1,21 +1,13 @@
 from ...parser.syntax import type_parameter_names_and_locations, typedef_declaration_name_and_location
 from ...analysis.expressions.type_widths import typedef_layout
-from ...parser.types import (
-    ForwardTypedefDeclarationNode,
-    TypedefDeclarationNode,
-    TypeParameterDeclarationNode,
-)
 from ...semantic.symbol import Symbol
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...walk.context import Context
-from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
 
 
-@dispatch.register(TypedefDeclarationNode)
-@dispatch.register(ForwardTypedefDeclarationNode)
 class TypedefDeclarationHandler(SyntaxNodeHandler):
     """Registers declared typedef names as symbols with kind='typedef' in the current scope.
 
@@ -41,7 +33,6 @@ class TypedefDeclarationHandler(SyntaxNodeHandler):
         return "TypedefDeclarationHandler"
 
 
-@dispatch.register(TypeParameterDeclarationNode)
 class TypeParameterDeclarationHandler(SyntaxNodeHandler):
     """Registers `parameter type t = ...` names as type symbols in the current scope.
 

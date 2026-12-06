@@ -11,7 +11,6 @@ from src.pkg.semantic.models import InstanceRecord
 from src.pkg.vocabulary.symbols.binding_style import InstanceConnectionStyle, InstanceOverrideStyle
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 HEAD = "module sub #(parameter W = 4, parameter D = 2) (input logic a, input logic b); endmodule\n"

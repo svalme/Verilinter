@@ -8,7 +8,6 @@ from src.pkg.rules.connectivity_and_hierarchy.instance_connections.null_port imp
 from src.pkg.rules.register_rules import rule_runner
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.lint_harness import run_inline_lint_case
 

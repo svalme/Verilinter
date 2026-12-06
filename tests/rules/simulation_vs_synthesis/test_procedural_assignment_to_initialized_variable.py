@@ -7,7 +7,6 @@ from src.pkg.parser.parse import parse_text
 from src.pkg.rules.simulation_vs_synthesis.procedural.procedural_assignment_to_initialized_variable import ProceduralAssignmentToInitializedVariableRule
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 from tests.support.lint_harness import run_inline_lint_case
 

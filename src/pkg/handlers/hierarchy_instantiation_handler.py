@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..walk.dispatch import dispatch
 from ..walk.context import Context
 from ..semantic.models import InstanceRecord
 from ..semantic.scope import Scope, enclosing_module_scope
@@ -11,7 +10,7 @@ from ..vocabulary.symbols.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
 from ..parser.syntax import branch_exclusivity_signature, hierarchical_instance_name, hierarchical_instance_list, instantiation_type_name
 from ..analysis.structures.generate_branches import in_inactive_generate_branch
-from ..parser.types import HierarchicalInstanceNode, HierarchyInstantiationNode
+from ..parser.types import HierarchicalInstanceNode
 from ..vnodes.syntax_vnode import SyntaxVNode
 from .identifier_name.symbol_resolver import symbol_named
 from .syntax_node_handler import SyntaxNodeHandler
@@ -21,7 +20,6 @@ from .hierarchy_instantiation import (
 )
 
 
-@dispatch.register(HierarchyInstantiationNode)
 class HierarchyInstantiationHandler(SyntaxNodeHandler):
     """Handles hierarchy instantiation syntax nodes, coordinating parameter
 

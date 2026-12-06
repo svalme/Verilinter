@@ -4,11 +4,10 @@ from src.pkg.semantic.driver_kind import DriverKind
 
 from src.pkg.parser.parse import parse_text
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.walker import Walker
 from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.rule_runner import rule_runner
+from src.pkg.rules.register_rules import rule_runner
 from src.pkg.rules.register_rules import *
 from src.pkg.rules.sequential_logic.no_blocking_sequential_logic import NoBlockingAssignmentInSequentialRule
 from src.pkg.rules.combinational_logic.no_nonblocking_comb import NoNonBlockingAssignmentInCombRule

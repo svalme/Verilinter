@@ -9,7 +9,6 @@ from src.pkg.parser.parse import parse_text
 from src.pkg.rules.register_rules import rule_runner
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 CODES = ("NO_UNIQUE_IF", "NO_PRIORITY_IF", "NO_UNIQUE0_IF", "NO_UNIQUE_PRIORITY_CASE", "NO_UNIQUE0_CASE")

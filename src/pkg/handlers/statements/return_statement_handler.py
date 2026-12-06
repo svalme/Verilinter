@@ -1,14 +1,11 @@
 from ...analysis.structures.subroutines import return_statement_has_value
-from ...parser.types import ReturnStatementNode
 from ...semantic.scope import enclosing_function_scope
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...walk.context import Context
-from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
 
 
-@dispatch.register(ReturnStatementNode)
 class ReturnStatementHandler(SyntaxNodeHandler):
     """Counts `return expr;` as a write of the enclosing function's result variable.
 

@@ -396,7 +396,7 @@ class TestSymbolNamed:
         from src.pkg.parser.parse import parse_text
         from src.pkg.semantic.symbol_table import SymbolTable
         from src.pkg.walk.context import Context
-        from src.pkg.walk.dispatch import dispatch
+        from src.pkg.handlers.register_handlers import dispatch
         from src.pkg.walk.walker import Walker
 
         table = SymbolTable()
@@ -420,7 +420,7 @@ class TestSymbolNamed:
         from src.pkg.parser.parse import parse_text
         from src.pkg.semantic.symbol_table import SymbolTable
         from src.pkg.walk.context import Context
-        from src.pkg.walk.dispatch import dispatch
+        from src.pkg.handlers.register_handlers import dispatch
         from src.pkg.walk.walker import Walker
 
         table = SymbolTable()

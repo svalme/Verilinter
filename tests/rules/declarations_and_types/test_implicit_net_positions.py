@@ -11,7 +11,6 @@ from src.pkg.rules.declarations_and_types.no_implicit_net import NoImplicitNetRu
 from src.pkg.rules.declarations_and_types.undeclared_variable import UndeclaredVariableRule
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
-from src.pkg.walk.dispatch import dispatch
 from src.pkg.walk.walker import Walker
 
 PRELUDE = "module c(input i, output o); endmodule\nmodule c2(input [1:0] i, output [1:0] o); endmodule\n"
