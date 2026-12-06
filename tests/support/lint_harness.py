@@ -11,7 +11,7 @@ from src.pkg.parser.types import SyntaxTree
 
 from src.pkg.handlers.register_handlers import *
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch

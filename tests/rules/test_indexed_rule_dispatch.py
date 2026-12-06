@@ -8,7 +8,7 @@ import pytest
 from src.pkg.parser.types import DeclaratorNode, HierarchicalInstanceNode, ModuleDeclarationNode
 from src.pkg.rules.base_rule import Rule
 from src.pkg.rules.rule_runner import RuleRunner
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.vnodes.base_vnode import BaseVNode
 from src.pkg.vnodes.syntax_vnode import SyntaxVNode
 from src.pkg.vnodes.token_vnode import TokenVNode

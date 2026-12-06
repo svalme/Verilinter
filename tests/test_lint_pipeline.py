@@ -20,7 +20,7 @@ from src.pkg.workers import (
 from src.pkg.semantic.symbol import Symbol, UseEvent
 from src.pkg.semantic.symbol_serialization import symbol_from_dict, symbol_to_dict
 from src.pkg.rules.rule_runner import RuleRunner
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.rules.symbol_rule_runner import SymbolRuleRunner
 from src.pkg.rules.module_rule_runner import ModuleRuleRunner
 from src.pkg.rules.base_rule import Rule

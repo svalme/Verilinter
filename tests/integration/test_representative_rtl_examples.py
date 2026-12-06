@@ -35,7 +35,7 @@ excluding them -- trivial to satisfy and arguably better practice for a
 teaching example regardless.
 """
 
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 from tests.support.lint_harness import run_inline_lint_case
 

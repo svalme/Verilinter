@@ -4,7 +4,7 @@ import inspect
 
 import pytest
 
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.store import keys
 from src.pkg.store.keys import selection_key
 

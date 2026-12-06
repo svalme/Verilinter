@@ -11,7 +11,7 @@ from .analysis_store import AnalysisStore, FileHashCache
 from .elaboration.elaborated_widths import ElaboratedWidths
 from .elaboration.width_payload import from_payload, to_payload
 from .elaboration.width_walker import build_elaborated_widths
-from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
 from .store.keys import elaboration_keys
 from .workers import WorkerResult, warn_store_unavailable, worker_result_from_payload

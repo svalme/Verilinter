@@ -29,6 +29,9 @@ Each type below is listed with who produces it and who stores or reads it.
   selected by `--category` and the `categories` configuration field.
 - `profile.RuleProfile`: the built-in rule profiles (`all`, `rtl_strict`, `sv_rtl_subset`, `legacy_verilog`). Listed by each rule in
   `default_profiles`; selected by `--profile`, the `profile` configuration field and the engine's `rule_profile` argument.
+- `rule_selection.RuleSelection`: optional filter over rule codes, categories and profiles. Built by the configuration,
+  profiles and tests; hashed into cache and run-history keys by `store/` and matched against rule metadata by
+  `rules/rule_selection.allows_rule`.
 
 `symbols/`: what the analysis records about declared names, scopes and instances.
 

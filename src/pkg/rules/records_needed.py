@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..elaboration.limit_diagnostics import ELABORATION_LIMIT_CODE
-from .rule_selection import RuleSelection
+from ..vocabulary.findings.rule_selection import RuleSelection
 
 
 def records_needed(

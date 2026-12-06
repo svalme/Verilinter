@@ -34,7 +34,7 @@ FOLDER_DEPENDENCIES = frozenset(
         ("resolvers", "analysis"), ("resolvers", "elaboration"), ("resolvers", "parser"), ("resolvers", "semantic"),
         ("rules", "analysis"), ("rules", "classifiers"), ("rules", "constructs"), ("rules", "elaboration"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
         ("rules", "walk"),
-        ("store", "rules"), ("store", "semantic"),
+        ("store", "semantic"),
         ("vnodes", "parser"),
         ("walk", "parser"), ("walk", "resolvers"), ("walk", "semantic"), ("walk", "vnodes"),
     }

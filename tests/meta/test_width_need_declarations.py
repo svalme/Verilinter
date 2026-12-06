@@ -14,7 +14,7 @@ from src.pkg.elaboration.limit_diagnostics import limit_diagnostics
 from src.pkg.engine import analyze
 from src.pkg.rules.records_needed import records_needed
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.semantic.scope import WIDTH_RECORD_SKIPPED, UndeclaredRecordRead
 from tests.support.breadth_catalog import BREADTH_ROOT, parse_breadth_cases
 

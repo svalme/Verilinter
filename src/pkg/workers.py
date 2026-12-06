@@ -10,7 +10,7 @@ from .elaboration.limit_diagnostics import limit_diagnostics
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal.traversal_guard import collect_truncations
 from .rules.register_rules import rule_runner, symbol_rule_runner
-from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.models import InstanceRecord
 from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state
 from .semantic.module_registry import seed_cross_file_module_ports

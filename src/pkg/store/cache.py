@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from ..rules.rule_selection import RuleSelection
+from ..vocabulary.findings.rule_selection import RuleSelection
 from .connection import StoreConnection
 from .keys import PRESCAN_KEY_FRAGMENTS, FileHashCache, file_sha256, selection_key
 from .timestamps import utc_now_iso

@@ -13,7 +13,7 @@ from .vocabulary.findings.category import RuleCategory
 from .vocabulary.findings.profile import RuleProfile
 from .vocabulary.findings.severity import Severity
 from .rules.profiles import parse_rule_profile
-from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.rule_selection import RuleSelection
 
 
 @dataclass(frozen=True)

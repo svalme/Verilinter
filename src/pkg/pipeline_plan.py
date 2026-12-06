@@ -12,7 +12,7 @@ from .elaboration.file_width_record import WidthInputs
 from .prescans import file_fingerprint
 from .rules.profiles import rule_selection_for_profile
 from .rules.records_needed import records_needed
-from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.rule_selection import RuleSelection
 from .store.keys import pyslang_version
 from .vocabulary.findings.profile import RuleProfile
 

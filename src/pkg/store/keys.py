@@ -8,7 +8,7 @@ from functools import lru_cache
 from importlib import metadata
 from pathlib import Path
 
-from ..rules.rule_selection import RuleSelection
+from ..vocabulary.findings.rule_selection import RuleSelection
 
 ANALYZER_CACHE_VERSION = "2026-12-04-overridable-parameters"
 

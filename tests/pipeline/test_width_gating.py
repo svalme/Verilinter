@@ -5,7 +5,7 @@ from pathlib import Path
 
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.engine import analyze
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from tests.pipeline.test_pass_counts import _write
 from tests.support.pass_counting import count_calls
 

@@ -36,7 +36,7 @@ from .prescans import (
     scan_packages_from_trees,
 )
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
 from .vnodes.register_vnodes import vnode_factory as _registered_vnode_factory
 from .vocabulary.findings.profile import RuleProfile

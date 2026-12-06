@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import src.run_lint as run_lint_module
 from src.pkg.parser.parse import parse_file
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.run_lint import run
 from tests.support.run_lint_helpers import DATA, INITIAL_BLOCK_DATA
 

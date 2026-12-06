@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.engine import analyze
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from tests.support.pass_counting import count_calls
 
 ASSIGNMENT_DESIGN = """

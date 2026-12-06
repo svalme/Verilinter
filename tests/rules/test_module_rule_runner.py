@@ -2,7 +2,7 @@ from typing import Any
 
 from src.pkg.rules.base_symbol_rule import BaseSymbolRule
 from src.pkg.rules.module_rule_runner import ModuleRuleRunner
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 
 class TestModuleRuleRunnerSelection:

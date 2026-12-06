@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
 from .store.cache import FileAnalysisCache
 from .store.connection import BUSY_TIMEOUT_SECONDS, StoreConnection

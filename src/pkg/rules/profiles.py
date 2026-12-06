@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from ..vocabulary.findings.profile import RuleProfile
-from .rule_selection import RuleSelection
+from ..vocabulary.findings.rule_selection import RuleSelection
 
 
 def available_rule_profiles() -> tuple[RuleProfile, ...]:

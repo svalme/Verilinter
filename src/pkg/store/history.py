@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..rules.rule_selection import RuleSelection
+from ..vocabulary.findings.rule_selection import RuleSelection
 from ..semantic.symbol_table import SymbolTable
 from .connection import StoreConnection
 from .keys import selection_key

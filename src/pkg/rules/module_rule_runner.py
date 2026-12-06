@@ -1,8 +1,9 @@
 from typing import Any
 
 from ..semantic.symbol_table import SymbolTable
+from ..vocabulary.findings.rule_selection import RuleSelection
 from .base_symbol_rule import BaseSymbolRule
-from .rule_selection import RuleSelection
+from .rule_selection import allows_rule
 
 
 class ModuleRuleRunner:
@@ -25,7 +26,7 @@ class ModuleRuleRunner:
     def for_selection(self, selection: RuleSelection | None) -> ModuleRuleRunner:
         if selection is None:
             return self
-        return ModuleRuleRunner([rule for rule in self._rules if selection.allows(rule)])
+        return ModuleRuleRunner([rule for rule in self._rules if allows_rule(selection, rule)])
 
     def rules_for(self, selection: RuleSelection | None) -> list:
         """The rules a selection enables."""
@@ -34,7 +35,7 @@ class ModuleRuleRunner:
     def _selected_rules(self, selection: RuleSelection | None) -> list[BaseSymbolRule]:
         if selection is None:
             return self._rules
-        return [rule for rule in self._rules if selection.allows(rule)]
+        return [rule for rule in self._rules if allows_rule(selection, rule)]
 
     def run(
         self,

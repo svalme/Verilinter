@@ -1,36 +1,22 @@
+"""Rule-layer matching predicate for `RuleSelection` metadata filters."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from ..vocabulary.findings.category import RuleCategory
-from ..vocabulary.findings.profile import RuleProfile
+from ..vocabulary.findings.rule_selection import RuleSelection
 from .base_diagnostic import BaseDiagnostic
 
 
-@dataclass(frozen=True)
-class RuleSelection:
-    """Optional runner-side filter for rule metadata.
+def allows_rule(selection: RuleSelection, rule: BaseDiagnostic) -> bool:
+    """Return True when `selection` enables `rule` based on its code, category, and default profiles."""
+    if selection.enabled_codes is not None and rule.code not in selection.enabled_codes:
+        return False
 
-    This is intentionally lightweight and default-open: omitted filters do not
-    constrain the rule set, and untagged rules stay enabled under profile
-    filtering so profile support can roll out incrementally.
-    """
+    if selection.enabled_categories is not None and rule.category not in selection.enabled_categories:
+        return False
 
-    enabled_codes: frozenset[str] | None = None
-    enabled_categories: frozenset[RuleCategory] | None = None
-    enabled_profiles: frozenset[RuleProfile] | None = None
+    if selection.enabled_profiles is None:
+        return True
 
-    def allows(self, rule: BaseDiagnostic) -> bool:
-        if self.enabled_codes is not None and rule.code not in self.enabled_codes:
-            return False
+    if not rule.default_profiles:
+        return True
 
-        if self.enabled_categories is not None and rule.category not in self.enabled_categories:
-            return False
-
-        if self.enabled_profiles is None:
-            return True
-
-        if not rule.default_profiles:
-            return True
-
-        return not self.enabled_profiles.isdisjoint(rule.default_profiles)
+    return not selection.enabled_profiles.isdisjoint(rule.default_profiles)

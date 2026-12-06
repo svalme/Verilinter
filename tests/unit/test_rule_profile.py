@@ -8,8 +8,9 @@ from src.pkg.diagnostics import metadata_by_code
 from src.pkg.pipeline_plan import build_rule_selection
 from src.pkg.rules.profiles import available_rule_profiles, parse_rule_profile, rule_selection_for_profile
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from src.pkg.rules.rule_selection import RuleSelection
+from src.pkg.rules.rule_selection import allows_rule
 from src.pkg.vocabulary.findings.profile import RuleProfile
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 CLI_DEFAULTS = dict(rules=None, categories=None, defines=None, fmt=None, jobs=None, severity=None, baseline=None, store=None, no_cache=False)
 
@@ -31,7 +32,7 @@ def test_every_rule_lists_profile_members_and_none_lists_all() -> None:
 def test_choosing_all_keeps_every_rule_and_a_named_profile_filters() -> None:
     assert rule_selection_for_profile("all") == RuleSelection()
     selection = rule_selection_for_profile("legacy_verilog")
-    kept = [rule for rule in _all_rules() if selection.allows(rule)]
+    kept = [rule for rule in _all_rules() if allows_rule(selection, rule)]
     assert 0 < len(kept) < len(_all_rules())
     assert all(RuleProfile.LEGACY_VERILOG in rule.default_profiles or not rule.default_profiles for rule in kept)
 
