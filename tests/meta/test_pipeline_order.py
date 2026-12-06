@@ -16,6 +16,7 @@ pytestmark = pytest.mark.meta
 
 PKG = Path(__file__).resolve().parents[2] / "src" / "pkg"
 ENGINE = PKG / "engine.py"
+PIPELINE_MERGE = PKG / "pipeline_merge.py"
 WORKERS = PKG / "workers.py"
 
 
@@ -54,6 +55,11 @@ def engine_tree() -> ast.Module:
 
 
 @pytest.fixture(scope="module")
+def pipeline_merge_tree() -> ast.Module:
+    return ast.parse(PIPELINE_MERGE.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
 def workers_tree() -> ast.Module:
     return ast.parse(WORKERS.read_text(encoding="utf-8"))
 
@@ -62,8 +68,17 @@ def test_paths_pipeline_runs_prescans_then_workers_then_merge_then_module_rules(
     lines = _call_lines(_function(engine_tree, "analyze_paths"))
     _assert_order(
         lines,
-        ["scan_packages", "scan_module_ports", "run_workers", "_build_cross_file_symbol_table", "run", "enrich_diagnostics"],
+        ["scan_packages", "scan_module_ports", "run_workers", "build_cross_file_symbol_table", "run", "finalize_diagnostics"],
         "analyze_paths",
+    )
+
+
+def test_finalize_diagnostics_enriches_then_sorts_then_filters_baseline(pipeline_merge_tree: ast.Module) -> None:
+    lines = _call_lines(_function(pipeline_merge_tree, "finalize_diagnostics"))
+    _assert_order(
+        lines,
+        ["enrich_diagnostics", "sort_diagnostics", "filter_by_baseline"],
+        "finalize_diagnostics",
     )
 
 
@@ -71,7 +86,7 @@ def test_trees_pipeline_runs_prescans_then_workers_then_merge_then_module_rules(
     lines = _call_lines(_function(engine_tree, "analyze_trees"))
     _assert_order(
         lines,
-        ["scan_packages_from_trees", "scan_module_ports_from_trees", "lint_single_tree", "_build_cross_file_symbol_table", "run"],
+        ["scan_packages_from_trees", "scan_module_ports_from_trees", "lint_single_tree", "build_cross_file_symbol_table", "run"],
         "analyze_trees",
     )
 

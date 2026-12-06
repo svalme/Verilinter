@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg import engine
+from src.pkg import pipeline_cache
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.engine import analyze
 from src.pkg.elaboration.width_payload import from_payload, to_payload
@@ -41,14 +41,14 @@ class Project:
         # `include` in the child needs the header too, so the child includes it explicitly.
         self.write("child.sv", '`include "defs.svh"\n' + CHILD)
         self.write("top.sv", TOP)
-        original = engine.build_elaborated_widths
+        original = pipeline_cache.build_elaborated_widths
         project = self
 
         def counting(*args, **kwargs):
             project.builds += 1
             return original(*args, **kwargs)
 
-        monkeypatch.setattr(engine, "build_elaborated_widths", counting)
+        monkeypatch.setattr(pipeline_cache, "build_elaborated_widths", counting)
 
     def write(self, name: str, text: str) -> Path:
         path = self.root / name

@@ -5,7 +5,7 @@ import pytest
 
 from src.pkg.config import config_from_cli, load_config
 from src.pkg.diagnostics import metadata_by_code
-from src.pkg.engine import _build_rule_selection
+from src.pkg.pipeline_plan import build_rule_selection
 from src.pkg.rules.profiles import available_rule_profiles, parse_rule_profile, rule_selection_for_profile
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from src.pkg.rules.rule_selection import RuleSelection
@@ -61,9 +61,9 @@ def test_the_configuration_file_parses_the_profile(tmp_path) -> None:
 
 def test_the_engine_rejects_an_unknown_profile_and_treats_all_as_open() -> None:
     with pytest.raises(ValueError, match="unknown rule profile"):
-        _build_rule_selection(None, "nope")
-    assert _build_rule_selection(None, "all") is None
-    assert _build_rule_selection(None, RuleProfile.RTL_STRICT).enabled_profiles == frozenset({RuleProfile.RTL_STRICT})
+        build_rule_selection(None, "nope")
+    assert build_rule_selection(None, "all") is None
+    assert build_rule_selection(None, RuleProfile.RTL_STRICT).enabled_profiles == frozenset({RuleProfile.RTL_STRICT})
 
 
 def test_every_builtin_finding_and_rule_metadata_still_loads() -> None:

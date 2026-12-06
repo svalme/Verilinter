@@ -58,7 +58,7 @@ def scan_packages(
     so package visibility has to be known before that walk starts -- unlike
     UNDEFINED_MODULE/DUPLICATE_MODULE, which reconcile module definitions
     across files only after every worker finishes (see
-    `_build_cross_file_symbol_table`).
+    `build_cross_file_symbol_table`).
 
     What a file exports depends on that file alone (its content, the headers it includes, the include directories and
     the defines), so with a `store` the result of a file is kept under its hash, as for the module ports, and an

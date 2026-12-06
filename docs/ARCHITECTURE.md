@@ -349,7 +349,7 @@ Add one when two or more rules need the same facts about a construct and each cu
 
 Verilinter employs dependency injection (DI) across its analysis pipeline, walker, and AST handlers to enable isolated testing, mock backends, and decoupled extension:
 
-### A. Pipeline & Storage Dependency Injection (`engine.py`, with `prescans.py` and `workers.py`)
+### A. Pipeline & Storage Dependency Injection (`engine.py`, with `pipeline_plan.py`, `pipeline_cache.py`, `pipeline_merge.py`, `prescans.py`, and `workers.py`)
 `LintPipeline` accepts optional dependency injection in its constructor:
 - `rule_runner`: Custom or filtered `RuleRunner` instance for syntax AST rules.
 - `symbol_rule_runner`: Custom `SymbolRuleRunner` instance for per-file symbol table rules.
