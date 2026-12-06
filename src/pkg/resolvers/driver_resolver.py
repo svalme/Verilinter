@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..vocabulary.storage_kind import StorageKind
 from ..vocabulary.location import Location
 from ..semantic.driver_kind import DriverKind
 from .instance_effects import is_instance_driver_id
@@ -100,7 +101,7 @@ class DriverResolver:
         a variable accepts one continuous driver and no other writer. A procedural write beside another driver is
         not resolved here. A claim that the language rules a pair out needs the declaration to say variable, so a
         signal whose declaration does not say which is judged as the weaker claim."""
-        if symbol.storage_kind == "variable":
+        if symbol.storage_kind is StorageKind.VARIABLE:
             return False
         return all(self._drives_continuously(driver_id) for driver_id in (first_id, other_id))
 

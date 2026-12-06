@@ -23,24 +23,22 @@ from ..syntax_kinds import (
     VARIABLE_PORT_HEADER_KIND,
 )
 from ...semantic.models.port_direction import PortDirection
+from ...vocabulary.storage_kind import StorageKind
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
-NET = "net"
-VARIABLE = "variable"
 
-
-def declarator_storage_kind(ctx: "Context") -> str | None:
-    """`"net"` or `"variable"` for the declarator being defined, or None when the syntax does not say."""
+def declarator_storage_kind(ctx: "Context") -> StorageKind | None:
+    """A `StorageKind` for the declarator being defined, or None when the syntax does not say."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
         kind = getattr(raw, "kind", None)
         if kind in NET_DECLARATION_KINDS:
-            return NET
+            return StorageKind.NET
         if kind in DATA_DECLARATION_KINDS:
-            return VARIABLE
+            return StorageKind.VARIABLE
         if kind in ANSI_PORT_KINDS or kind == PORT_DECLARATION_KIND:
             return _port_storage_kind(raw, ctx)
         if kind in PARAMETER_DECLARATION_KINDS:
@@ -61,7 +59,7 @@ def _carries_kind(port: object) -> bool:
     )
 
 
-def _port_storage_kind(port: object, ctx: "Context") -> str | None:
+def _port_storage_kind(port: object, ctx: "Context") -> StorageKind | None:
     """A port that omits its own direction and type (`input logic a, b`: `b`) takes them from the nearest
     earlier port that states them."""
     source = port
@@ -74,17 +72,17 @@ def _port_storage_kind(port: object, ctx: "Context") -> str | None:
     header = getattr(source, "header", None)
     header_kind = getattr(header, "kind", None)
     if header_kind == NET_PORT_HEADER_KIND:
-        return NET
+        return StorageKind.NET
     if header_kind != VARIABLE_PORT_HEADER_KIND:
         return None
     direction = _explicit_port_direction(source) or _inherited_port_direction(source, ctx)
     if getattr(getattr(header, "varKeyword", None), "valueText", ""):
-        return VARIABLE
+        return StorageKind.VARIABLE
     if direction is PortDirection.REF:
-        return VARIABLE
+        return StorageKind.VARIABLE
     if direction is not PortDirection.OUTPUT:
         # an input or inout port with the kind omitted is a net of the default net type, whatever its data type
-        return NET
+        return StorageKind.NET
     # an output port with the kind omitted: a net for an implicit data type, a variable for an explicit one
     data_type = getattr(header, "dataType", None)
-    return NET if getattr(data_type, "kind", None) == IMPLICIT_TYPE_KIND else VARIABLE
+    return StorageKind.NET if getattr(data_type, "kind", None) == IMPLICIT_TYPE_KIND else StorageKind.VARIABLE

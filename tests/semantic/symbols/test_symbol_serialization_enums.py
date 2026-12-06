@@ -11,6 +11,7 @@ import pytest
 from src.pkg.semantic.models import PortDirection
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_serialization import symbol_from_dict, symbol_to_dict
+from src.pkg.vocabulary.storage_kind import StorageKind
 
 
 @pytest.mark.parametrize("direction", list(PortDirection) + [None], ids=lambda d: str(d))
@@ -22,3 +23,13 @@ def test_a_port_direction_is_a_member_after_the_text_round_trip(direction: PortD
     restored = symbol_from_dict(json.loads(json.dumps(symbol_to_dict(symbol))))
 
     assert restored.port_direction is direction
+
+
+@pytest.mark.parametrize("storage", list(StorageKind) + [None], ids=lambda s: str(s))
+def test_a_storage_kind_is_a_member_after_the_text_round_trip(storage: StorageKind | None) -> None:
+    symbol = Symbol(name="s", kind="variable")
+    symbol.storage_kind = storage
+
+    restored = symbol_from_dict(json.loads(json.dumps(symbol_to_dict(symbol))))
+
+    assert restored.storage_kind is storage

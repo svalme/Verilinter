@@ -1,4 +1,5 @@
 from src.pkg.semantic.models import PortDirection
+from src.pkg.vocabulary.storage_kind import StorageKind
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -54,7 +55,7 @@ class TestNoInputPortWriteRule:
         sym = Symbol(name="a", kind="variable")
         sym.is_port = True
         sym.port_direction = PortDirection.INPUT
-        sym.storage_kind = "variable"
+        sym.storage_kind = StorageKind.VARIABLE
         sym.add_declaration({"line": 1, "col": 20})
         sym.add_use({"line": 4, "col": 5}, write=True)
         st.global_scope.define(sym)

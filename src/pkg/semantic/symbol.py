@@ -10,6 +10,7 @@ from .write_region import WriteRegion
 
 if TYPE_CHECKING:
     from ..vocabulary.location import Location
+    from ..vocabulary.storage_kind import StorageKind
     from .models.port_direction import PortDirection
     from .scope import Scope
     from .symbol_table import SymbolTable
@@ -69,7 +70,7 @@ class Symbol:
         self.is_event: bool = False
         # "net" or "variable" when the declaration says which (`wire w;` and `input wire p` are nets, `logic v;` and
         # `output logic p` are variables, an `inout` is a net); None when it does not say.
-        self.storage_kind: str | None = None
+        self.storage_kind: StorageKind | None = None
         self.is_type_parameter: bool = False  # a `parameter type t` name; its width is unknown until overridden
         self.interface_type_name: str | None = None  # declared type name; an interface only once resolved
         self.member_widths: dict[str, int] | None = None  # for a typedef of, or a variable of, a packed struct or union

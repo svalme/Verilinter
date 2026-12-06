@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.storage_kind import StorageKind
 from ...vocabulary.claim import Claim
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
@@ -27,7 +28,7 @@ class MultipleNetDriversRule(BaseSymbolRule):
             first_driver_loc = conflict.first_driver_location
             first_driver_line = first_driver_loc.get("line", 0) if isinstance(first_driver_loc, dict) else 0
             name = conflict.symbol.name
-            if conflict.symbol.storage_kind == "net":
+            if conflict.symbol.storage_kind is StorageKind.NET:
                 message = (
                     f"Net '{name}' has more than one continuous driver, which the language resolves "
                     f"(first driver at line {first_driver_line})"

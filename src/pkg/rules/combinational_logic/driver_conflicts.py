@@ -11,6 +11,7 @@ from ...semantic.symbol import Symbol, UseEvent
 from ...semantic.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.write_region import regions_may_overlap
+from ...vocabulary.storage_kind import StorageKind
 from ...vocabulary.location import Location
 
 _PLAIN_PROCEDURAL_KINDS = (DriverKind.INITIAL, DriverKind.SEQUENTIAL, DriverKind.COMBINATIONAL, DriverKind.ALWAYS)
@@ -99,7 +100,7 @@ def _driver_pair_is_legal(sym: Symbol, first_id: str, other_id: str, resolver: D
         return False
     if first_clocking and other_clocking:
         return True
-    if sym.storage_kind == "net":
+    if sym.storage_kind is StorageKind.NET:
         return True
     kind = resolver.kind_of(other_id if first_clocking else first_id)
     return kind is not None and not kind.is_continuous

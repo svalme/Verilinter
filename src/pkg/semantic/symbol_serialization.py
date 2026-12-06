@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..vocabulary.storage_kind import StorageKind
 from .models.port_direction import stored_port_direction
 from .symbol import Symbol, UseEvent
 from .write_region import normalize_region
@@ -20,7 +21,10 @@ _CONSTRUCTOR_ATTRIBUTES = ("name", "kind")
 _NOT_SERIALIZED = frozenset({"scope"})
 # An attribute that holds an enum member is stored as its text; the text is parsed back into the member when the symbol is read,
 # so a comparison with `is` against a member holds for a symbol that crossed a process boundary or came out of the store.
-_PARSED_ATTRIBUTES: dict[str, Any] = {"port_direction": stored_port_direction}
+_PARSED_ATTRIBUTES: dict[str, Any] = {
+    "port_direction": stored_port_direction,
+    "storage_kind": lambda text: None if text is None else StorageKind(text),
+}
 _ATTRIBUTES: tuple[str, ...] = tuple(
     attribute
     for attribute in vars(_PROTOTYPE)

@@ -21,4 +21,6 @@ The types, each with who produces it and who stores or reads it:
   diagnostic.
 - `claim.Claim`: what a rule says about the code it reports (a defect, a risk, a convention, or that the tool could
   not decide). Set once on every rule; read by the rule register, `docs/RULES.md` and the run scripts.
+- `storage_kind.StorageKind`: whether a declared signal is a net or a variable. Produced by the declaration queries of
+  the parser; stored on `Symbol` and read by the driver resolver and the rules about drivers.
 """

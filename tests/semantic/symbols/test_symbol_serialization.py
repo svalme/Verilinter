@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from src.pkg.semantic.models.port_direction import PortDirection
 from src.pkg.semantic.symbol import Symbol
+from src.pkg.vocabulary.storage_kind import StorageKind
 from src.pkg.semantic.symbol_serialization import serialized_attributes, symbol_from_dict, symbol_to_dict
 
 # A distinctive non-default value for every instance attribute of Symbol. The serializer takes its field
@@ -38,7 +39,7 @@ _SAMPLE_VALUES: dict[str, object] = {
     "is_driven_by_instance": True,
     "has_declaration_initializer": True,
     "is_event": True,
-    "storage_kind": "net",
+    "storage_kind": StorageKind.NET,
     "is_type_parameter": True,
     "interface_type_name": "data_t",
     "member_widths": {"valid": 1, "data": 8},

@@ -13,6 +13,7 @@ from ....semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
 from ....semantic.symbol import UseEvent
 from ....semantic.symbol_kind import SymbolKind
 from ....semantic.symbol_table import SymbolTable
+from ....vocabulary.storage_kind import StorageKind
 from ....vocabulary.location import Location
 
 
@@ -47,7 +48,7 @@ def input_port_writes(symbol_table: SymbolTable) -> InputPortWrites:
             if not sym.is_explicit_kind(SymbolKind.VARIABLE) or sym.port_direction is not PortDirection.INPUT:
                 continue
             events = [e for e in write_events(sym) if not is_declared_default_write(sym, e)]
-            is_variable = sym.storage_kind == "variable"
+            is_variable = sym.storage_kind is StorageKind.VARIABLE
             first_rejected = next((e for e in events if is_variable or _is_procedural(resolver, e)), None)
             first_accepted = next((e for e in events if not is_variable and not _is_procedural(resolver, e)), None)
             if first_rejected is not None:
