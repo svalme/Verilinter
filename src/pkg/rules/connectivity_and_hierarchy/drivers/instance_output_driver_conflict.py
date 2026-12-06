@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...symbol_rule_runner import symbol_rule_runner
@@ -16,7 +17,7 @@ class InstanceOutputDriverConflictRule(BaseSymbolRule):
 
     code = "INSTANCE_OUTPUT_DRIVER_CONFLICT"
     claim = Claim.DEFECT
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

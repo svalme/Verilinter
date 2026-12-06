@@ -6,6 +6,7 @@ from typing import Any
 import pyslang as sl
 
 from .syntax_kinds import DEFAULT_NETTYPE_DIRECTIVE_KIND
+from ..vocabulary.category import RuleCategory
 from ..vocabulary.severity import Severity
 from .types import SyntaxNode, SyntaxTree
 from ._syntax_queries.package_scoping import tree_has_package_declaration
@@ -191,7 +192,7 @@ def extract_parse_diagnostics(tree: SyntaxTree, default_file: str) -> list[dict[
                 "line": line,
                 "col": col,
                 "severity": Severity.ERROR,
-                "category": "syntax_and_structure",
+                "category": RuleCategory.SYNTAX_AND_STRUCTURE,
             }
         )
     return errors

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_simulation_control_task
 from ....parser.types import SystemNameNode
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoSimulationControlTaskRule(Rule):
     code = "NO_SIMULATION_CONTROL_TASK"
     claim = Claim.CONVENTION
     message = "Use of $stop/$finish is discouraged in synthesizable RTL; these are simulation-only control tasks"
-    category = "classic_rtl_exclusion"
+    category = RuleCategory.CLASSIC_RTL_EXCLUSION
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (SystemNameNode,)
 

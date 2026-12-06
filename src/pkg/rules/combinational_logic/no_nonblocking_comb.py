@@ -1,4 +1,5 @@
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     enclosing_combinational_style_always_block,
     is_nonblocking_assignment_operator,
@@ -14,7 +15,7 @@ class NoNonBlockingAssignmentInCombRule(Rule):
     code = "NO_NONBLOCKING_COMBINATIONAL"
     claim = Claim.RISK
     message = "Non-blocking assignment used in combinational logic"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (Token,)
 

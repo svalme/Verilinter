@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_illegal_indexed_part_select_width
 from ...parser.types import RangeSelectNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class IndexedPartSelectWidthRule(Rule):
     code = "INDEXED_PART_SELECT_WIDTH"
     claim = Claim.DEFECT
     message = "Width of indexed part-select (+: / -:) must be a constant positive integer expression"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (RangeSelectNode,)
 

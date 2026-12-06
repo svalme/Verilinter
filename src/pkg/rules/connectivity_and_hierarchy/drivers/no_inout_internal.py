@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_inout_port_declaration_in_body, port_declaration_names_a_port
 from ....parser.types import PortDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -21,7 +22,7 @@ class NoInternalInoutRule(Rule):
     code = "NO_INOUT_INTERNAL"
     claim = Claim.DEFECT
     message = "Internal inout declarations are not allowed"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (PortDeclarationNode,)
 

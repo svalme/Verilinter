@@ -2,6 +2,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..module_rule_runner import module_rule_runner
@@ -13,7 +14,7 @@ _WHITE, _GRAY, _BLACK = 0, 1, 2
 class CircularModuleInstantiationRule(BaseSymbolRule):
     code = "CIRCULAR_MODULE_INSTANTIATION"
     claim = Claim.DEFECT
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

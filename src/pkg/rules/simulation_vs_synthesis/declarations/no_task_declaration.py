@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_task_declaration_node
 from ....parser.types import FunctionDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoTaskDeclarationRule(Rule):
     code = "NO_TASK_DECLARATION"
     claim = Claim.CONVENTION
     message = "Use of task declarations is discouraged in synthesizable RTL"
-    category = "rtl_subset"
+    category = RuleCategory.RTL_SUBSET
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (FunctionDeclarationNode,)
 

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_empty_conditional_or_case_branch
 from ...parser.types import BlockStatementNode, EmptyStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -21,7 +22,7 @@ class EmptyConditionalBranchRule(Rule):
     claim = Claim.RISK
     mechanism = "omission"
     message = "if/else branch or case item body is empty"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BlockStatementNode, EmptyStatementNode)
 

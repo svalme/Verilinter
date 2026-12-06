@@ -1,4 +1,5 @@
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...constructs.case_statement import case_statement_view
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -11,7 +12,7 @@ class CaseOverlappingItemsRule(Rule):
     code = "CASE_OVERLAPPING_ITEMS"
     claim = Claim.RISK
     message = "Case statement contains duplicate or overlapping case items"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (CaseStatementNode,)
     overlaps_with = ("NO_DUPLICATE_CASE_ITEM",)

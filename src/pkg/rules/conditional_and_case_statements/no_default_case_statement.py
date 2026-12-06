@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import enclosing_case_statement, has_default_case_item, is_endcase_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -17,7 +18,7 @@ class NoDefaultCaseStatementRule(Rule):
     claim = Claim.RISK
     mechanism = "omission"
     message = "Case statement missing default case"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (Token,)
 

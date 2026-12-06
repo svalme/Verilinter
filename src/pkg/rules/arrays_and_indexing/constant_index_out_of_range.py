@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     SelectShape,
     element_select_index_or_range,
@@ -89,7 +90,7 @@ class ConstantIndexOutOfRangeRule(Rule):
     claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Constant bit-select or part-select index is out of the signal's declared range"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = SELECT_EXPRESSION_NODE_TYPES
 

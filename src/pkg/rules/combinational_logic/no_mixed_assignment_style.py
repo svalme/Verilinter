@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_assignment_expression
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoMixedAssignmentStyleRule(Rule):
     code = "NO_MIXED_ASSIGNMENT_STYLE"
     claim = Claim.RISK
     message = "Mixed blocking and non-blocking assignments used in the same procedural block"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BinaryExpressionNode,)
 

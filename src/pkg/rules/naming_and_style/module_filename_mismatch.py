@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_module_filename_mismatch
 from ...parser.types import ModuleDeclarationNode
 from ...semantic.scope import enclosing_module_scope
@@ -17,7 +18,7 @@ class ModuleFilenameMismatchRule(Rule):
     code = "MODULE_FILENAME_MISMATCH"
     claim = Claim.CONVENTION
     message = "No module in this file matches its filename; rename the file or the module for consistency"
-    category = "module_style"
+    category = RuleCategory.MODULE_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ModuleDeclarationNode,)
 

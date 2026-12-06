@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.confidence import Confidence
 from ...semantic.symbol_table import SymbolTable
 from ..base_symbol_rule import BaseSymbolRule
@@ -17,7 +18,7 @@ class PortConnectionWidthMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_MISMATCH"
     needs_connection_widths = True
     claim = Claim.RISK
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
@@ -40,7 +41,7 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_UNKNOWN"
     needs_connection_widths = True
     claim = Claim.ANALYSIS_LIMIT
-    category = "analysis_limits"
+    category = RuleCategory.ANALYSIS_LIMITS
     confidence = Confidence.ANALYSIS_LIMIT
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
@@ -64,7 +65,7 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
 class PortConnectionSignednessMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
     claim = Claim.RISK
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

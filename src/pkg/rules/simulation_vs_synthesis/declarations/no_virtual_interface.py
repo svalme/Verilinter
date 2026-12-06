@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_virtual_interface_type_node
 from ....parser.types import VirtualInterfaceTypeNode
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoVirtualInterfaceRule(Rule):
     code = "NO_VIRTUAL_INTERFACE"
     claim = Claim.CONVENTION
     message = "Use of virtual interface declarations is discouraged in synthesizable RTL; virtual interfaces are a testbench-only construct"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (VirtualInterfaceTypeNode,)
 

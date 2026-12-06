@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import declarator_is_parameter, declarator_name
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
@@ -17,7 +18,7 @@ class ParameterNameCasingRule(Rule):
     code = "PARAMETER_NAME_CASING"
     claim = Claim.CONVENTION
     message = "Parameter name is not ALL_CAPS_WITH_UNDERSCORES"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (DeclaratorNode,)
 

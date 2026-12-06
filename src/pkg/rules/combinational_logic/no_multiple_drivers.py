@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..symbol_rule_runner import symbol_rule_runner
@@ -18,7 +19,7 @@ class NoMultipleDriversRule(BaseSymbolRule):
 
     code = "NO_MULTIPLE_DRIVERS"
     claim = Claim.DEFECT
-    category = "semantic_correctness"
+    category = RuleCategory.SEMANTIC_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

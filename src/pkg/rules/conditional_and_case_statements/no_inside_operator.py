@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_inside_operator_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoInsideOperatorRule(Rule):
     code = "NO_INSIDE_OPERATOR"
     claim = Claim.CONVENTION
     message = "Use of the inside operator is discouraged in this RTL subset"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (Token,)
 

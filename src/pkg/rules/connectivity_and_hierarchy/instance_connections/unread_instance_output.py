@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import unread_instance_output_details
@@ -11,7 +12,7 @@ from ...module_rule_runner import module_rule_runner
 class UnreadInstanceOutputRule(BaseSymbolRule):
     code = "UNREAD_INSTANCE_OUTPUT"
     claim = Claim.RISK
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

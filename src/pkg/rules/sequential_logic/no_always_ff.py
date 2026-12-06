@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_always_ff_block
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoAlwaysFFRule(Rule):
     code = "NO_ALWAYS_FF"
     claim = Claim.CONVENTION
     message = "Use of always_ff is discouraged in this RTL subset"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (ProceduralBlockNode,)
 

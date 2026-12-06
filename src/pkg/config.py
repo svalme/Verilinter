@@ -9,6 +9,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - exercised only on Python < 3.11
     import tomli as tomllib
 
+from .vocabulary.category import RuleCategory
 from .vocabulary.severity import Severity
 from .rules.profiles import available_rule_profiles
 from .rules.rule_selection import RuleSelection
@@ -18,7 +19,7 @@ from .rules.rule_selection import RuleSelection
 class LintConfig:
     profile: str | None = None
     rules: tuple[str, ...] = ()
-    categories: tuple[str, ...] = ()
+    categories: tuple[RuleCategory, ...] = ()
     defines: tuple[str, ...] = ()
     fmt: str = "text"
     jobs: int = 1
@@ -74,6 +75,18 @@ def _parse_string_list(value: Any, field_name: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
         raise ValueError(f"config field '{field_name}' must be a non-empty string list")
     return tuple(value)
+
+
+def _parse_categories(names: Any, where: str) -> tuple[RuleCategory, ...]:
+    """The categories `names` spell. A name that is not a category raises, so a typo does not select no rules."""
+    parsed: list[RuleCategory] = []
+    for name in names:
+        try:
+            parsed.append(RuleCategory(name))
+        except ValueError:
+            available = ", ".join(sorted(category.value for category in RuleCategory))
+            raise ValueError(f"unknown rule category '{name}' in {where}; available categories: {available}") from None
+    return tuple(parsed)
 
 
 def _severity_named(text: str) -> Severity | None:
@@ -161,7 +174,7 @@ def load_config(path: Path) -> LintConfig:
     return LintConfig(
         profile=profile,
         rules=_parse_string_list(data.get("rules"), "rules"),
-        categories=_parse_string_list(data.get("categories"), "categories"),
+        categories=_parse_categories(_parse_string_list(data.get("categories"), "categories"), "config field 'categories'"),
         defines=_parse_string_list(data.get("defines"), "defines"),
         fmt=fmt,
         jobs=jobs,
@@ -246,7 +259,7 @@ def config_from_cli(
     return LintConfig(
         profile=profile,
         rules=tuple(rules or ()),
-        categories=tuple(categories or ()),
+        categories=_parse_categories(categories or (), "--category"),
         defines=tuple(defines or ()),
         fmt=fmt or "text",
         jobs=jobs or 1,

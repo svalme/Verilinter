@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_associative_array_dimension_node
 from ...parser.types import ASSOCIATIVE_ARRAY_DIMENSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoAssociativeArrayRule(Rule):
     code = "NO_ASSOCIATIVE_ARRAY"
     claim = Claim.CONVENTION
     message = "Use of associative array declarations (arr[*], arr[string], arr[int], etc.) is discouraged in synthesizable RTL; associative arrays are a software-oriented SystemVerilog construct"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = ASSOCIATIVE_ARRAY_DIMENSION_NODE_TYPES
 

@@ -7,6 +7,7 @@ from typing import Any
 
 from .parser.elaboration.elaborated_widths import ELABORATION_LIMIT_CODE
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
+from .vocabulary.category import RuleCategory
 from .vocabulary.confidence import Confidence
 from .vocabulary.severity import Severity
 
@@ -16,7 +17,7 @@ Diagnostic = dict[str, Any]
 @dataclass(frozen=True)
 class RuleMetadata:
     code: str
-    category: str
+    category: RuleCategory
     default_severity: Severity
     message: str
     confidence: Confidence = Confidence.UNREVIEWED
@@ -26,14 +27,14 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
     metadata: dict[str, RuleMetadata] = {
         "PARSER_ERROR": RuleMetadata(
             code="PARSER_ERROR",
-            category="syntax_and_structure",
+            category=RuleCategory.SYNTAX_AND_STRUCTURE,
             default_severity=Severity.ERROR,
             message="Syntax error or parser failure reported by the parser.",
             confidence=Confidence.DEFINITE,
         ),
         ELABORATION_LIMIT_CODE: RuleMetadata(
             code=ELABORATION_LIMIT_CODE,
-            category="syntax_and_structure",
+            category=RuleCategory.SYNTAX_AND_STRUCTURE,
             default_severity=Severity.WARNING,
             message="A module has more distinct parameter assignments than the width walk covers.",
             confidence=Confidence.DEFINITE,
@@ -72,11 +73,12 @@ def enrich_diagnostics(
                 severity_overrides.get(rule_metadata.code, rule_metadata.default_severity),
             )
         else:
-            copy.setdefault("category", "uncategorized")
+            copy.setdefault("category", RuleCategory.UNCATEGORIZED)
             copy.setdefault("confidence", Confidence.UNREVIEWED)
             copy.setdefault("severity", severity_overrides.get(copy["code"], Severity.WARNING))
         copy["severity"] = Severity(copy["severity"])  # a finding read back from the cache holds the text
         copy["confidence"] = Confidence(copy["confidence"])
+        copy["category"] = RuleCategory(copy["category"])
         enriched.append(copy)
 
     return enriched

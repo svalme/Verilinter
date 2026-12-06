@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import has_wildcard_port_connections
@@ -11,7 +12,7 @@ from ...module_rule_runner import module_rule_runner
 class NoWildcardPortConnectionRule(BaseSymbolRule):
     code = "NO_WILDCARD_PORT_CONNECTION"
     claim = Claim.CONVENTION
-    category = "module_style"
+    category = RuleCategory.MODULE_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

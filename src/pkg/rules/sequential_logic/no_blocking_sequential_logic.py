@@ -1,4 +1,5 @@
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     enclosing_combinational_style_always_block,
     is_blocking_assignment_token,
@@ -15,7 +16,7 @@ class NoBlockingAssignmentInSequentialRule(Rule):
     code = "NO_BLOCKING_SEQUENTIAL"
     claim = Claim.RISK
     message = "Blocking assignment used in sequential logic"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (Token,)
 

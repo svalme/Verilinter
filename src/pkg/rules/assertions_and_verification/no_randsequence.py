@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_randsequence_statement_node
 from ...parser.types import RandSequenceStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoRandsequenceRule(Rule):
     code = "NO_RANDSEQUENCE"
     claim = Claim.CONVENTION
     message = "Use of randsequence blocks is discouraged in synthesizable RTL; randsequence is a verification-oriented control construct"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (RandSequenceStatementNode,)
 

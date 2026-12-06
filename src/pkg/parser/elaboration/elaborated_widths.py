@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pyslang as sl
 
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.severity import Severity
 from .parameter_invariance import ParameterFlow
 from .type_origin import TypeOrigin
@@ -349,7 +350,7 @@ class ElaboratedWidths:
                 "line": line,
                 "col": column,
                 "severity": Severity.WARNING,
-                "category": "syntax_and_structure",
+                "category": RuleCategory.SYNTAX_AND_STRUCTURE,
             }
             for name, module_path, line, column in sorted(self.limited_modules)
             if module_path == path

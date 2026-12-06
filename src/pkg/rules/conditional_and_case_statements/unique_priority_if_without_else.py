@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import unique_priority_if_without_else
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -23,7 +24,7 @@ class UniquePriorityIfWithoutElseRule(Rule):
     claim = Claim.RISK
     mechanism = "omission"
     message = "unique/priority if chain has no final else: a violation is reported when no condition matches"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (ConditionalStatementNode,)
 

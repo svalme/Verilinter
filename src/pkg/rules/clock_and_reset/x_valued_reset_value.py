@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...classifiers.reset_uses import is_within_async_reset_conditional
 from ...parser.syntax import is_explicit_xz_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
@@ -17,7 +18,7 @@ class AsyncResetXZValueRule(Rule):
     code = "ASYNC_RESET_XZ_VALUE"
     claim = Claim.RISK
     message = "Explicit X/Z literal assigned inside an async-reset conditional, defeating reset determinism"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = LITERAL_EXPRESSION_NODE_TYPES
     overlaps_with = ("EXPLICIT_XZ_LITERAL",)

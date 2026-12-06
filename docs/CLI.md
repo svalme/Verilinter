@@ -75,6 +75,7 @@ verilinter --rule NO_SELF_ASSIGNMENT --rule NO_DUPLICATE_CASE_ITEM tests/data
 
 Enable only the listed rule category or categories.
 Repeat the flag to allow multiple categories.
+A name that is not a category is an error that lists the valid names. The same applies to the `categories` config field.
 
 ```bash
 verilinter --category rtl_correctness tests/data

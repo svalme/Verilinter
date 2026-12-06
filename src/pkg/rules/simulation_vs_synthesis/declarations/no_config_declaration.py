@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_config_declaration_node
 from ....parser.types import ConfigDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoConfigDeclarationRule(Rule):
     code = "NO_CONFIG_DECLARATION"
     claim = Claim.CONVENTION
     message = "Use of config declarations is discouraged in synthesizable RTL; library/config binding is a compilation-flow concern, not design intent"
-    category = "classic_rtl_exclusion"
+    category = RuleCategory.CLASSIC_RTL_EXCLUSION
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (ConfigDeclarationNode,)
 

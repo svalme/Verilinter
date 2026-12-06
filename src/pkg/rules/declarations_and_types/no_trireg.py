@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_trireg_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoTriregRule(Rule):
     code = "NO_TRIREG"
     claim = Claim.CONVENTION
     message = "Use of trireg is discouraged in RTL; prefer explicit storage and connectivity modeling instead"
-    category = "classic_rtl_exclusion"
+    category = RuleCategory.CLASSIC_RTL_EXCLUSION
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (Token,)
 

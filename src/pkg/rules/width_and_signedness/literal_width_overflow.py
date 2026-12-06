@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import sized_literal_overflow
 from ...parser.types import IntegerVectorExpressionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -18,7 +19,7 @@ class LiteralWidthOverflowRule(Rule):
     code = "LITERAL_WIDTH_OVERFLOW"
     claim = Claim.RISK
     message = "Sized literal's value does not fit in its declared width"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (IntegerVectorExpressionNode,)
 

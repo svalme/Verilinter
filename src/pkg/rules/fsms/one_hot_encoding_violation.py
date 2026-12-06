@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     is_case_statement,
     state_machine_model,
@@ -58,7 +59,7 @@ class OneHotEncodingViolationRule(Rule):
     code = "ONE_HOT_ENCODING_VIOLATION"
     claim = Claim.RISK
     message = "State register's declared width implies one-hot encoding, but at least one state value doesn't have exactly one bit set"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (CaseStatementNode,)
 

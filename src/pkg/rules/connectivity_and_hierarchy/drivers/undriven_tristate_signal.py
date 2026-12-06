@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import signal_names_connected_to_instances
 from ....semantic.driver_kind import DriverKind
@@ -15,7 +16,7 @@ from ....vocabulary.scope_kind import ScopeKind
 class UndrivenTristateSignalRule(BaseSymbolRule):
     code = "UNDRIVEN_TRISTATE_SIGNAL"
     claim = Claim.RISK
-    category = "semantic_correctness"
+    category = RuleCategory.SEMANTIC_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

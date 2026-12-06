@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...semantic.models import InstanceOverrideStyle
 from ...semantic.symbol_table import SymbolTable
 from ..base_symbol_rule import BaseSymbolRule
@@ -11,7 +12,7 @@ from ..module_rule_runner import module_rule_runner
 class NoMixedParameterOverrideStyleRule(BaseSymbolRule):
     code = "NO_MIXED_PARAMETER_OVERRIDE_STYLE"
     claim = Claim.DEFECT
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

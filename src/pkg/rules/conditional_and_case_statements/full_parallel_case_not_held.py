@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...constructs.case_statement import case_statement_view
 from ...parser.syntax import simple_expression_width_and_signed
 from ...parser.types import CaseStatementNode
@@ -43,7 +44,7 @@ class FullParallelCaseNotHeldRule(Rule):
     needs_file_widths = True
     claim = Claim.RISK
     message = "full_case/parallel_case pragma on a case that is not full or not parallel"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (CaseStatementNode,)
 

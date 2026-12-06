@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     assignment_is_implicit_real_conversion,
     declarator_is_implicit_real_conversion,
@@ -19,7 +20,7 @@ class NoImplicitRealConversionRule(Rule):
     code = "NO_IMPLICIT_REAL_CONVERSION"
     claim = Claim.RISK
     message = "Implicit conversion of real or fractional value to integral target loses fractional precision"
-    category = "declarations_and_types"
+    category = RuleCategory.DECLARATIONS_AND_TYPES
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (DeclaratorNode, BinaryExpressionNode)
 

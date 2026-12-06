@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     block_local_conditional_targets,
     has_latch_pattern,
@@ -23,7 +24,7 @@ class NoLatchInAlwaysCombRule(Rule):
     claim = Claim.RISK
     mechanism = "omission"
     message = "always_comb block contains a conditional-only assignment that can infer latch-like storage"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ProceduralBlockNode,)
 

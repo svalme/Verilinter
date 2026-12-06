@@ -2,6 +2,7 @@ from abc import ABC
 from typing import Any
 
 from ..vnodes.base_vnode import BaseVNode
+from ..vocabulary.category import RuleCategory
 from ..vocabulary.claim import Claim
 from ..vocabulary.confidence import Confidence
 
@@ -9,7 +10,7 @@ from ..vocabulary.confidence import Confidence
 class BaseDiagnostic(ABC):
     code: str = "UNSPEC"
     message: str = "No message"
-    category: str = "uncategorized"
+    category: RuleCategory = RuleCategory.UNCATEGORIZED
     # How much the tool trusts a finding; the members of `Confidence` say what each level means.
     confidence: Confidence = Confidence.UNREVIEWED
     # What a finding asserts: "defect" (the language rules the code out or it cannot work), "risk" (legal code

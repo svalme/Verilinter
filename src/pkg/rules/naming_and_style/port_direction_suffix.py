@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import declarator_is_port, declarator_name, declarator_port_direction
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
@@ -17,7 +18,7 @@ class PortDirectionSuffixRule(Rule):
     code = "PORT_DIRECTION_SUFFIX"
     claim = Claim.CONVENTION
     message = "Port name missing expected direction suffix (_i/_o/_io)"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (DeclaratorNode,)
 

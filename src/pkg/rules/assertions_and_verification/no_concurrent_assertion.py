@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_concurrent_assertion_node
 from ...parser.types import ConcurrentAssertionStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoConcurrentAssertionRule(Rule):
     code = "NO_CONCURRENT_ASSERTION"
     claim = Claim.CONVENTION
     message = "Use of concurrent assertions (assert/assume/cover property) is discouraged in synthesizable RTL; assertions belong in verification, not design"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (ConcurrentAssertionStatementNode,)
 

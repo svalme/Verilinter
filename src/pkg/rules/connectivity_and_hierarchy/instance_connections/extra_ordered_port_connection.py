@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import child_port_count, extra_ordered_connections
@@ -11,7 +12,7 @@ from ...module_rule_runner import module_rule_runner
 class ExtraOrderedPortConnectionRule(BaseSymbolRule):
     code = "EXTRA_ORDERED_PORT_CONNECTION"
     claim = Claim.DEFECT
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

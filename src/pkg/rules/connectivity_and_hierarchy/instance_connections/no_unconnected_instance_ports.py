@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import unconnected_port_names
@@ -12,7 +13,7 @@ class NoUnconnectedInstancePortsRule(BaseSymbolRule):
     code = "NO_UNCONNECTED_INSTANCE_PORTS"
     claim = Claim.RISK
     mechanism = "omission"
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

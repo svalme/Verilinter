@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...classifiers.clock import classify_clock
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -18,7 +19,7 @@ class ClockSignalNamingRule(Rule):
     code = "CLOCK_SIGNAL_NAMING"
     claim = Claim.CONVENTION
     message = "Clock signal is not named 'clk' or suffixed '_clk'"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ProceduralBlockNode,)
 

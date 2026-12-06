@@ -1,4 +1,5 @@
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import assignment_record, same_expression, unwrap_parentheses
 from ...parser.types import BinaryExpressionNode
 from ...semantic.models.assignment_record import AssignmentKind
@@ -12,7 +13,7 @@ class NoSelfAssignmentRule(Rule):
     code = "NO_SELF_ASSIGNMENT"
     claim = Claim.RISK
     message = "Self-assignment detected"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BinaryExpressionNode,)
 

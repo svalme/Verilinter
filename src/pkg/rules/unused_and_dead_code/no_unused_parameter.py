@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.confidence import Confidence
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbol_kind import SymbolKind
@@ -13,7 +14,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 class NoUnusedParameterRule(BaseSymbolRule):
     code = "NO_UNUSED_PARAMETER"
     claim = Claim.RISK
-    category = "semantic_correctness"
+    category = RuleCategory.SEMANTIC_CORRECTNESS
     confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

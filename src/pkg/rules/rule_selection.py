@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..vocabulary.category import RuleCategory
 from .base_diagnostic import BaseDiagnostic
 
 
@@ -15,7 +16,7 @@ class RuleSelection:
     """
 
     enabled_codes: frozenset[str] | None = None
-    enabled_categories: frozenset[str] | None = None
+    enabled_categories: frozenset[RuleCategory] | None = None
     enabled_profiles: frozenset[str] | None = None
 
     def allows(self, rule: BaseDiagnostic) -> bool:

@@ -1,4 +1,5 @@
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_conditional_constant_expression
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -11,7 +12,7 @@ class ConditionalConstantExpressionRule(Rule):
     code = "CONDITIONAL_CONSTANT_EXPRESSION"
     claim = Claim.RISK
     message = "Conditional statement has a constant expression predicate"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ConditionalStatementNode,)
 

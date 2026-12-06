@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_unlabeled_generate_block
 from ...parser.types import GenerateBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class MissingGenerateBlockLabelRule(Rule):
     code = "MISSING_GENERATE_BLOCK_LABEL"
     claim = Claim.CONVENTION
     message = "Generate block is missing an explicit label"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("legacy_verilog",)
     target_node_types = (GenerateBlockNode,)
 

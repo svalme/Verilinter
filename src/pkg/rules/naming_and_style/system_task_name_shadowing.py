@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import ALL_SYSTEM_TASK_NAMES, declarator_name, subroutine_name
 from ...parser.types import DeclaratorNode, FunctionDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
@@ -21,7 +22,7 @@ class SystemTaskNameShadowingRule(Rule):
     code = "SYSTEM_TASK_NAME_SHADOWING"
     claim = Claim.CONVENTION
     message = "Name matches a built-in system task or function name without its '$', which is easy to confuse with it"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (DeclaratorNode, FunctionDeclarationNode)
 

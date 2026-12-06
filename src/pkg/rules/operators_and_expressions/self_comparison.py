@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands, identifier_name, same_expression, unwrap_parentheses
 from ...parser.types import BinaryExpressionNode
@@ -17,7 +18,7 @@ class SelfComparisonRule(Rule):
     code = "SELF_COMPARISON"
     claim = Claim.RISK
     message = "Signal is compared with itself"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     confidence = Confidence.DEFINITE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BinaryExpressionNode,)

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...classifiers.reset import classify_reset
 from ...classifiers.reset_uses import reset_covers_register
 from ...parser.syntax import (
@@ -50,7 +51,7 @@ class MissingStateRegisterResetRule(Rule):
     claim = Claim.RISK
     mechanism = "omission"
     message = "State register is not assigned inside the reset branch; its post-reset value is undefined"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (CaseStatementNode,)
 

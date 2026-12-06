@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import (
     chain_head_of_branch_block,
     is_block_statement,
@@ -36,7 +37,7 @@ class DeeplyNestedBlockRule(Rule):
     code = "DEEPLY_NESTED_BLOCK"
     claim = Claim.CONVENTION
     message = f"Procedural block/conditional/case nesting exceeds {_MAX_NESTING_DEPTH} levels; consider refactoring"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BlockStatementNode,)
 

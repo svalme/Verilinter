@@ -30,4 +30,6 @@ The types, each with who produces it and who stores or reads it:
   symbol table opens and the sets of them the rules ask about. Produced by the scope handlers; stored on `Scope`; read by
   the parser queries, the resolvers and the rules. Which construct opens which scope is the policy table of
   `semantic/scope_kinds.py`.
+- `category.RuleCategory`: the topic group a rule belongs to. Set by each rule; carried by every finding and stored with it;
+  selected by `--category` and the `categories` configuration field.
 """

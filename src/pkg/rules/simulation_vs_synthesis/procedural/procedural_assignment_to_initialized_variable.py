@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....resolvers.driver_resolver import DriverResolver, write_events
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
@@ -12,7 +13,7 @@ from ....vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS, ScopeKind
 class ProceduralAssignmentToInitializedVariableRule(BaseSymbolRule):
     code = "PROCASSINIT"
     claim = Claim.RISK
-    category = "semantic_correctness"
+    category = RuleCategory.SEMANTIC_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_interface_declaration_node
 from ....parser.types import ModuleDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoInterfaceDeclarationRule(Rule):
     code = "NO_INTERFACE_DECLARATION"
     claim = Claim.CONVENTION
     message = "Use of interface declarations is discouraged in synthesizable RTL"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (ModuleDeclarationNode,)
 

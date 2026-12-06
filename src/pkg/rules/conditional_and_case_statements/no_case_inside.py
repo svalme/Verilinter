@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_case_inside_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoCaseInsideRule(Rule):
     code = "NO_CASE_INSIDE"
     claim = Claim.CONVENTION
     message = "Use of case inside is discouraged in this RTL subset"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (Token,)
 

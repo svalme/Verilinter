@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_event_trigger_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoEventTriggerRule(Rule):
     code = "NO_EVENT_TRIGGER"
     claim = Claim.CONVENTION
     message = "Use of event trigger statements is discouraged in synthesizable RTL"
-    category = "rtl_subset"
+    category = RuleCategory.RTL_SUBSET
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (Token,)
 

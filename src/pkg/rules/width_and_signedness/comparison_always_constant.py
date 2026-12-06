@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands
 from ...parser.types import BinaryExpressionNode
@@ -65,7 +66,7 @@ class ComparisonAlwaysConstantRule(Rule):
     claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Comparison of an unsigned operand against the limit of its range always has the same result"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BinaryExpressionNode,)

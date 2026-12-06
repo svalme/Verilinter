@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_dynamic_array_dimension_node
 from ...parser.types import VariableDimensionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoDynamicArrayRule(Rule):
     code = "NO_DYNAMIC_ARRAY"
     claim = Claim.CONVENTION
     message = "Use of dynamic array declarations (arr[]) is discouraged in synthesizable RTL; dynamic arrays are a software-oriented SystemVerilog construct"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (VariableDimensionNode,)
 

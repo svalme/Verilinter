@@ -1,4 +1,5 @@
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...constructs.case_statement import case_statement_view
 from ...parser.syntax import source_text_for_node
 from ...parser.types import CaseStatementNode
@@ -30,7 +31,7 @@ class NoDuplicateCaseItemRule(Rule):
     code = "NO_DUPLICATE_CASE_ITEM"
     claim = Claim.RISK
     message = "Duplicate case item detected"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (CaseStatementNode,)
 

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_force_release_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoForceReleaseRule(Rule):
     code = "NO_FORCE_RELEASE"
     claim = Claim.CONVENTION
     message = "Use of force/release is discouraged in RTL; prefer explicit structural or procedural intent"
-    category = "classic_rtl_exclusion"
+    category = RuleCategory.CLASSIC_RTL_EXCLUSION
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = (Token,)
 

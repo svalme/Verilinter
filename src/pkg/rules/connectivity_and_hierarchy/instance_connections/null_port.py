@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_empty_non_ansi_port, port_connection_style
 from ....parser.types import EmptyNonAnsiPortNode, EmptyPortConnectionNode
 from ....semantic.models import BindingStyle
@@ -17,7 +18,7 @@ class NullPortRule(Rule):
     code = "NULLPORT"
     claim = Claim.RISK
     message = "Null port on module (perhaps extraneous comma)"
-    category = "module_correctness"
+    category = RuleCategory.MODULE_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (EmptyNonAnsiPortNode, EmptyPortConnectionNode)
 

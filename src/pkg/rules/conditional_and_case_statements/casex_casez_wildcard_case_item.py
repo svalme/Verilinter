@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import has_casex_casez_wildcard_case_item
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class CasexCasezWildcardCaseItemRule(Rule):
     code = "CASEX_CASEZ_WILDCARD_CASE_ITEM"
     claim = Claim.RISK
     message = "casex/casez case item is composed entirely of wildcard bits and silently matches every value"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("legacy_verilog",)
     target_node_types = (CaseStatementNode,)
 

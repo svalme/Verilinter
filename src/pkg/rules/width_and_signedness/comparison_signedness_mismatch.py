@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands, is_non_negative_loop_variable
 from ...parser.types import BinaryExpressionNode
@@ -55,7 +56,7 @@ class ComparisonSignednessMismatchRule(Rule):
     needs_file_widths = True
     claim = Claim.RISK
     message = "Comparison mixes signed and unsigned operands"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BinaryExpressionNode,)

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...classifiers.reset import block_reset
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -30,7 +31,7 @@ class ResetSignalNamingRule(Rule):
     code = "RESET_SIGNAL_NAMING"
     claim = Claim.CONVENTION
     message = "Sensitivity-list signal's edge polarity does not match its _n/_b suffix convention"
-    category = "rtl_style"
+    category = RuleCategory.RTL_STYLE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (ProceduralBlockNode,)
 

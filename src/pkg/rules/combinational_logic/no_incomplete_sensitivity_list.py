@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...vocabulary.symbol_kind import SymbolKind
 from ...parser.syntax import identifier_name, is_identifier_name_node
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
@@ -19,7 +20,7 @@ class NoIncompleteSensitivityListRule(Rule):
     claim = Claim.RISK
     mechanism = "omission"
     message = "Signal is read in this block but missing from its explicit sensitivity list"
-    category = "rtl_correctness"
+    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = IDENTIFIER_NAME_NODE_TYPES
 

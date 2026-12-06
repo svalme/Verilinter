@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....parser.syntax import is_delay_control_node
 from ....parser.types import DELAY_CONTROL_NODE_TYPES
 from ....vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoDelayControlRule(Rule):
     code = "NO_DELAY_CONTROL"
     claim = Claim.CONVENTION
     message = "Use of delay controls (#delay) is discouraged in synthesizable RTL; delays are simulation-only timing"
-    category = "classic_rtl_exclusion"
+    category = RuleCategory.CLASSIC_RTL_EXCLUSION
     default_profiles = ("rtl_strict", "sv_rtl_subset")
     target_node_types = DELAY_CONTROL_NODE_TYPES
 

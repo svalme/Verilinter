@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.category import RuleCategory
 from ...parser.syntax import is_assertion_control_task
 from ...parser.types import SystemNameNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoAssertionControlTaskRule(Rule):
     code = "NO_ASSERTION_CONTROL_TASK"
     claim = Claim.CONVENTION
     message = "Use of $assertoff/$asserton/$assertkill-family assertion-control system tasks is discouraged in synthesizable RTL; these are simulation-only verification controls"
-    category = "sv_subset"
+    category = RuleCategory.SV_SUBSET
     default_profiles = ("sv_rtl_subset",)
     target_node_types = (SystemNameNode,)
 

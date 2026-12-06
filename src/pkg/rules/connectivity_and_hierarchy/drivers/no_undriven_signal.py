@@ -1,6 +1,7 @@
 from typing import Any
 
 from ....vocabulary.claim import Claim
+from ....vocabulary.category import RuleCategory
 from ....semantic.driver_evidence import DriverEvidence
 from ....resolvers.partial_drive import format_bit_runs, undriven_bits
 from ...base_symbol_rule import BaseSymbolRule
@@ -14,7 +15,7 @@ class NoUndrivenSignalRule(BaseSymbolRule):
     code = "NO_UNDRIVEN_SIGNAL"
     claim = Claim.RISK
     mechanism = "omission"
-    category = "semantic_correctness"
+    category = RuleCategory.SEMANTIC_CORRECTNESS
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
