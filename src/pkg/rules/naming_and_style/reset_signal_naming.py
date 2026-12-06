@@ -4,6 +4,7 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...classifiers.reset import block_reset
+from ...parser.syntax import EdgeKind
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -20,9 +21,9 @@ def _has_polarity_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
         return False
     for signal in reset.signals:
         suffixed = signal.path.endswith("_n") or signal.path.endswith("_b")
-        if signal.edge == "negedge" and not suffixed:
+        if signal.edge is EdgeKind.NEGEDGE and not suffixed:
             return True
-        if signal.edge == "posedge" and suffixed:
+        if signal.edge is EdgeKind.POSEDGE and suffixed:
             return True
     return False
 

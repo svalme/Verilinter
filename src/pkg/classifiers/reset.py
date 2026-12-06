@@ -20,6 +20,7 @@ from ..parser._syntax_queries.procedural.blocks import referenced_signal_names
 from ..parser.syntax import node_syntax_children
 from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
     EdgeCountClass,
+    EdgeKind,
     edge_count_class,
     procedural_block_async_reset_signals,
     procedural_block_edge_events,
@@ -28,7 +29,7 @@ from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
 )
 from ..parser.syntax import node_location
 from ..parser.traversal.preorder import preorder
-from .reset_polarity import asserted_branch
+from .reset_polarity import ResetBranch, asserted_branch
 
 if TYPE_CHECKING:
     from ..vnodes.base_vnode import BaseVNode
@@ -37,33 +38,33 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class ResetSignal:
-    """A signal the block takes as its reset, and the edge the sensitivity list gives it (`"posedge"`,
-    `"negedge"` or `"any"`); `None` for a synchronous reset, which is not in the list."""
+    """A signal the block takes as its reset, and the edge the sensitivity list gives it (an
+    `EdgeKind`); `None` for a synchronous reset, which is not in the list."""
 
     path: str
-    edge: str | None
+    edge: EdgeKind | None
 
 
 @dataclass(frozen=True)
 class ResetTest:
     """A conditional statement of the block that tests a reset signal.
 
-    `asserted` is the branch where the reset is asserted (`"then"` or `"else"`), read from the edge the signal is
+    `asserted` is the branch where the reset is asserted (a `ResetBranch`), read from the edge the signal is
     listed with (`reset_polarity`), or `None` when the condition or the edge does not say. `stated` is true when
     the block's first statement makes the test."""
 
     conditional: SyntaxNode
     predicate: object
     signal: str
-    asserted: str | None
+    asserted: ResetBranch | None
     stated: bool
 
     @property
     def asserted_statement(self) -> object | None:
         """The statement of the branch where the reset is asserted, or `None` when that is not known or absent."""
-        if self.asserted == "then":
+        if self.asserted is ResetBranch.THEN:
             return getattr(self.conditional, "statement", None)
-        if self.asserted == "else":
+        if self.asserted is ResetBranch.ELSE:
             return getattr(getattr(self.conditional, "elseClause", None), "clause", None)
         return None
 
@@ -80,7 +81,7 @@ class ResetClassification(Classification[ResetStyle]):
 
     signals: tuple[ResetSignal, ...] = ()
     tests: tuple[ResetTest, ...] = ()
-    edges: tuple[tuple[str, str], ...] = ()
+    edges: tuple[tuple[EdgeKind, str], ...] = ()
     stating_predicates: tuple[SyntaxNode, ...] = ()
 
     @property

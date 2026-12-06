@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ..syntax_kinds import CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND, DEFAULT_CASE_ITEM_KIND
 from .case_shapes import case_item_expressions, case_statement_items
-from .conditional_shapes import case_pragma_names
+from .conditional_shapes import CasePragma, case_pragma_names
 from .case_patterns import extract_case_pattern
 
 
@@ -43,7 +43,7 @@ def case_is_provably_not_full(raw: object, selector_width: int | None) -> bool:
     return covered < 2**selector_width
 
 
-def case_statement_pragmas(raw: object, tree: object) -> frozenset[str]:
+def case_statement_pragmas(raw: object, tree: object) -> frozenset[CasePragma]:
     """Which of `full_case` and `parallel_case` the line before the case statement's keyword names."""
     return case_pragma_names(getattr(raw, "caseKeyword", None), tree)  # type: ignore[arg-type]
 

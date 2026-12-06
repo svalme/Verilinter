@@ -6,7 +6,7 @@ from ..parser.syntax_kinds import EXPRESSION_STATEMENT_KIND
 from ..parser.types import SyntaxNode
 from ..parser.traversal.visited_once import VisitedOnce
 from ..parser.syntax import assignment_view, identifier_name, iter_assignment_nodes, same_expression
-from .assignment_style import classify_assignment_style
+from .assignment_style import AssignmentStyle, classify_assignment_style
 
 
 def _enclosing_statement_parent(node: object) -> object:
@@ -73,7 +73,7 @@ def procedural_block_assignment_triggers(
         view = assignment_view(node)
         if view is None:
             continue
-        is_nonblocking = style.value == "nonblocking"
+        is_nonblocking = style.value is AssignmentStyle.NONBLOCKING
         if first_is_nonblocking is None:
             first_is_nonblocking = is_nonblocking
         elif mix_trigger is None and is_nonblocking != first_is_nonblocking:

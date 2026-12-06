@@ -3,6 +3,7 @@ structure, begin/end wrapping, constant-condition detection, and the
 `full_case`/`parallel_case` pragma comment check."""
 
 from collections.abc import Iterator
+from enum import StrEnum
 from pathlib import Path
 
 from ..syntax_kinds import (
@@ -221,11 +222,18 @@ def expression_statement_expression(raw: object) -> SyntaxNode | None:
     return expr if isinstance(expr, SyntaxNode) else None
 
 
+class CasePragma(StrEnum):
+    """A synthesis directive written in the line before a case keyword. The values are the words written there."""
+
+    FULL_CASE = "full_case"
+    PARALLEL_CASE = "parallel_case"
+
+
 def has_full_parallel_case_pragma(raw: object, tree: SyntaxTree) -> bool:
     return bool(case_pragma_names(raw, tree))
 
 
-def case_pragma_names(raw: object, tree: SyntaxTree) -> frozenset[str]:
+def case_pragma_names(raw: object, tree: SyntaxTree) -> frozenset[CasePragma]:
     """Which of `full_case` and `parallel_case` the line before a case keyword names (a tool pragma, not part of the
     standard)."""
     if getattr(raw, "kind", None) not in CASE_TOKEN_KINDS:
@@ -249,7 +257,7 @@ def case_pragma_names(raw: object, tree: SyntaxTree) -> frozenset[str]:
         return frozenset()
 
     preceding_line = lines[line_number - 2].lower()
-    return frozenset(name for name in ("full_case", "parallel_case") if name in preceding_line)
+    return frozenset(pragma for pragma in CasePragma if pragma.value in preceding_line)
 
 
 def _block_holds_macro_usage(raw: object) -> bool:

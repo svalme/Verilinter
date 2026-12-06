@@ -6,6 +6,8 @@ the other level makes the `else` branch the reset branch. The code states the le
 condition this module does not read, and a reset with no edge (a synchronous reset), has no answer: `None`."""
 from __future__ import annotations
 
+from enum import StrEnum
+
 from ..parser.syntax_kinds import (
     CASE_EQUALITY_EXPRESSION_KIND,
     CASE_INEQUALITY_EXPRESSION_KIND,
@@ -21,8 +23,16 @@ from ..parser.syntax_kinds import (
 from ..parser.traversal.visited_once import VisitedOnce
 from ..parser.syntax import unwrap_parentheses
 from ..parser._syntax_queries.procedural.blocks import reference_path
+from ..parser.syntax import EdgeKind
 
-_ACTIVE_LEVEL = {"posedge": 1, "negedge": 0}
+class ResetBranch(StrEnum):
+    """The branch of a conditional in which a reset is asserted."""
+
+    THEN = "then"
+    ELSE = "else"
+
+
+_ACTIVE_LEVEL = {EdgeKind.POSEDGE: 1, EdgeKind.NEGEDGE: 0}
 _EQUALITY_KINDS = (EQUALITY_EXPRESSION_KIND, CASE_EQUALITY_EXPRESSION_KIND)
 _INEQUALITY_KINDS = (INEQUALITY_EXPRESSION_KIND, CASE_INEQUALITY_EXPRESSION_KIND)
 _NEGATION_KINDS = (UNARY_LOGICAL_NOT_EXPRESSION_KIND, UNARY_BITWISE_NOT_EXPRESSION_KIND)
@@ -84,13 +94,13 @@ def _conjuncts(condition: object) -> list[object]:
     return operands
 
 
-def asserted_branch(condition: object, signal: str, edge: str | None) -> str | None:
-    """`"then"` when the `if` branch of a conditional on `condition` is the one where `signal` is asserted,
-    `"else"` when the `else` branch is, `None` when the condition or the edge does not say.
+def asserted_branch(condition: object, signal: str, edge: EdgeKind | None) -> ResetBranch | None:
+    """`ResetBranch.THEN` when the `if` branch of a conditional on `condition` is the one where `signal` is asserted,
+    `ResetBranch.ELSE` when the `else` branch is, `None` when the condition or the edge does not say.
 
-    A conjunction answers `"then"` when one conjunct does (the branch runs only with the reset asserted); it never
-    answers `"else"`, because the `else` branch also runs when only the other conjunct is false."""
-    level = _ACTIVE_LEVEL.get(edge or "")
+    A conjunction answers `THEN` when one conjunct does (the branch runs only with the reset asserted); it never
+    answers `ELSE`, because the `else` branch also runs when only the other conjunct is false."""
+    level = _ACTIVE_LEVEL.get(edge)
     if level is None:
         return None
     operands = _conjuncts(condition)
@@ -98,7 +108,7 @@ def asserted_branch(condition: object, signal: str, edge: str | None) -> str | N
     for operand in operands:
         term = _signal_level_when_true(operand)
         if term is not None and term[0] == signal:
-            answers.append("then" if term[1] == level else "else")
+            answers.append(ResetBranch.THEN if term[1] == level else ResetBranch.ELSE)
     if len(operands) == 1:
         return answers[0] if answers else None
-    return "then" if "then" in answers else None
+    return ResetBranch.THEN if ResetBranch.THEN in answers else None

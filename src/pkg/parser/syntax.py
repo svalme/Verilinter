@@ -147,6 +147,7 @@ from ._syntax_queries.package_scoping import (
 )
 from ._syntax_queries.procedural.sensitivity_and_reset import (
     EdgeCountClass,
+    EdgeKind,
     edge_count_class,
     enclosing_combinational_style_always_block,
     is_combinational_style_always_block,
@@ -223,6 +224,7 @@ from ._syntax_queries.declarators import (
     typedef_declaration_name_and_location,
 )
 from ._syntax_queries.conditional_shapes import (
+    CasePragma,
     case_pragma_names,
     conditional_statement_body,
     conditional_statement_else_body,
@@ -483,7 +485,9 @@ __all__ = [
     "case_statement_selector_name",
     "StatementQualifier",
     "case_statement_unique_or_priority",
+    "CasePragma",
     "EdgeCountClass",
+    "EdgeKind",
     "edge_count_class",
     "construct_branch_metadata",
     "clocking_declaration_event",

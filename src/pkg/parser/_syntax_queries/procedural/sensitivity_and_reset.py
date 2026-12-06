@@ -118,9 +118,9 @@ def is_sequential_style_procedural_block(raw: object) -> bool:
     return has_edge
 
 
-def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
+def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[EdgeKind, str]]]:
     """Walk `raw`'s sensitivity-list event expression once, returning
-    `(edge_clause_count, [(edge_kind, signal_path), ...])`. The kind is `"posedge"`, `"negedge"` or `"any"` (an
+    `(edge_clause_count, [(edge_kind, signal_path), ...])`. The kind is an `EdgeKind` (`ANY` is an
     `edge` event); the path is the reference as written without its selects (`reference_path`).
     """
 
@@ -136,16 +136,16 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
         return 0, []
 
     edge_count = 0
-    events: list[tuple[str, str]] = []
+    events: list[tuple[EdgeKind, str]] = []
 
     for current in _event_expressions(getattr(event_control, "expr", None)):
         if isinstance(current, SignalEventExpressionNode):
             if is_posedge_event(current):
-                edge = "posedge"
+                edge = EdgeKind.POSEDGE
             elif is_negedge_event(current):
-                edge = "negedge"
+                edge = EdgeKind.NEGEDGE
             elif is_any_edge_event(current):
-                edge = "any"
+                edge = EdgeKind.ANY
             else:
                 edge = None
             if edge is not None:
@@ -160,6 +160,14 @@ def _inspect_edge_events(raw: object) -> tuple[int, list[tuple[str, str]]]:
                         events.append((edge, path))
 
     return edge_count, events
+
+
+class EdgeKind(StrEnum):
+    """The edge a sensitivity-list event names. `ANY` is an `edge` event (either direction)."""
+
+    POSEDGE = "posedge"
+    NEGEDGE = "negedge"
+    ANY = "any"
 
 
 class EdgeCountClass(StrEnum):
@@ -181,7 +189,7 @@ def edge_count_class(raw: object) -> EdgeCountClass | None:
     return None
 
 
-def procedural_block_edge_events(raw: object) -> list[tuple[str, str]]:
+def procedural_block_edge_events(raw: object) -> list[tuple[EdgeKind, str]]:
     """Return all (edge_kind, signal_name) tuples for edge-qualified events
     in `raw`'s sensitivity list in document order.
     """

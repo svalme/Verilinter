@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from ..parser.syntax import (
+    CasePragma,
     StatementQualifier,
     case_is_provably_not_full,
     case_item_expressions,
@@ -59,7 +60,7 @@ class CaseStatementView:
         """The expressions one item lists; empty for a `default` item."""
         return tuple(case_item_expressions(item))
 
-    def pragmas(self, tree: SyntaxTree) -> frozenset[str]:
+    def pragmas(self, tree: SyntaxTree) -> frozenset[CasePragma]:
         """Which of `full_case` and `parallel_case` the line before the case keyword names (a tool pragma)."""
         return case_statement_pragmas(self.node, tree)
 

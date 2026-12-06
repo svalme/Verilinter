@@ -4,6 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
+from src.pkg.classifiers.assignment_style import AssignmentStyle
 from src.pkg.semantic.driver_kind import DriverKind
 from src.pkg.classifiers.assignment_style import classify_assignment_style
 from src.pkg.classifiers.block_kind import classify_block_kind
@@ -49,16 +50,16 @@ def _extract_driver_blocks(code: str) -> list[sl.SyntaxNode]:
 @pytest.mark.parametrize(
     ("stmt", "expected_style"),
     [
-        ("a = b;", "blocking"),
-        ("a <= b;", "nonblocking"),
-        ("a += b;", "blocking"),
-        ("a -= b;", "blocking"),
-        ("a *= b;", "blocking"),
-        ("a /= b;", "blocking"),
-        ("a %= b;", "blocking"),
-        ("a &= b;", "blocking"),
-        ("a |= b;", "blocking"),
-        ("a ^= b;", "blocking"),
+        ("a = b;", AssignmentStyle.BLOCKING),
+        ("a <= b;", AssignmentStyle.NONBLOCKING),
+        ("a += b;", AssignmentStyle.BLOCKING),
+        ("a -= b;", AssignmentStyle.BLOCKING),
+        ("a *= b;", AssignmentStyle.BLOCKING),
+        ("a /= b;", AssignmentStyle.BLOCKING),
+        ("a %= b;", AssignmentStyle.BLOCKING),
+        ("a &= b;", AssignmentStyle.BLOCKING),
+        ("a |= b;", AssignmentStyle.BLOCKING),
+        ("a ^= b;", AssignmentStyle.BLOCKING),
     ],
     ids=[
         "blocking_simple",

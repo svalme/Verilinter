@@ -4,7 +4,7 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...constructs.case_statement import case_statement_view
-from ...parser.syntax import simple_expression_width_and_signed
+from ...parser.syntax import CasePragma, simple_expression_width_and_signed
 from ...parser.types import CaseStatementNode
 from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode
@@ -21,9 +21,9 @@ def _pragma_claim_fails(vnode: BaseVNode, ctx: "Context") -> bool:
     if case is None:
         return False
     pragmas = case.pragmas(vnode.tree)
-    if "parallel_case" in pragmas and case.has_overlapping_items:
+    if CasePragma.PARALLEL_CASE in pragmas and case.has_overlapping_items:
         return True
-    if "full_case" not in pragmas:
+    if CasePragma.FULL_CASE not in pragmas:
         return False
     width, _ = expression_type_resolver_of(ctx.scope(), cache=ctx).width_and_signed(
         ctx.scope(), case.selector, vnode.tree, simple_expression_width_and_signed

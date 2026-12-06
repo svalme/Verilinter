@@ -4,6 +4,8 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
+from src.pkg.classifiers.reset_polarity import ResetBranch
+from src.pkg.parser.syntax import EdgeKind
 from src.pkg.semantic.models.reset_style import ResetStyle
 from src.pkg.classifiers.reset import classify_reset
 from src.pkg.classifiers.classification import Classification, Statedness
@@ -260,9 +262,9 @@ def test_reset_shapes_silent_by_decision(body: str) -> None:
 @pytest.mark.parametrize(
     ("body", "asserted"),
     [
-        ("begin q = 0; if (!rst_n) q <= 0; else q <= d; end", "then"),
-        ("begin q = 0; if (rst_n) q <= d; else q <= 0; end", "else"),
-        ("case (a) 1'b0: if (!rst_n) q <= 0; default: q <= d; endcase", "then"),
+        ("begin q = 0; if (!rst_n) q <= 0; else q <= d; end", ResetBranch.THEN),
+        ("begin q = 0; if (rst_n) q <= d; else q <= 0; end", ResetBranch.ELSE),
+        ("case (a) 1'b0: if (!rst_n) q <= 0; default: q <= d; endcase", ResetBranch.THEN),
     ],
     ids=["reset_test_after_assignment", "inverted_reset_test_after_assignment", "reset_test_inside_case"],
 )
@@ -282,16 +284,16 @@ def test_reset_tested_after_the_first_statement_is_implied(body: str, asserted: 
 @pytest.mark.parametrize(
     ("condition", "asserted"),
     [
-        ("!rst_n", "then"),
-        ("~rst_n", "then"),
-        ("rst_n == 1'b0", "then"),
-        ("rst_n === 0", "then"),
-        ("rst_n != 1", "then"),
-        ("rst_n", "else"),
-        ("!(!rst_n)", "else"),
-        ("rst_n == 1'b1", "else"),
-        ("en && !rst_n", "then"),
-        ("!rst_n && en", "then"),
+        ("!rst_n", ResetBranch.THEN),
+        ("~rst_n", ResetBranch.THEN),
+        ("rst_n == 1'b0", ResetBranch.THEN),
+        ("rst_n === 0", ResetBranch.THEN),
+        ("rst_n != 1", ResetBranch.THEN),
+        ("rst_n", ResetBranch.ELSE),
+        ("!(!rst_n)", ResetBranch.ELSE),
+        ("rst_n == 1'b1", ResetBranch.ELSE),
+        ("en && !rst_n", ResetBranch.THEN),
+        ("!rst_n && en", ResetBranch.THEN),
         ("rst_n && en", None),
         ("!rst_n || en", None),
         ("rst_n < 1", None),
@@ -308,7 +310,7 @@ def test_asserted_branch_is_read_from_the_edge(condition: str, asserted: str | N
 def test_active_high_reset_edge_reads_the_other_level() -> None:
     result = _classify("always_ff @(posedge clk or posedge rst) if (rst) q <= 0; else q <= d;")
 
-    assert [test.asserted for test in result.tests] == ["then"]
+    assert [test.asserted for test in result.tests] == [ResetBranch.THEN]
 
 
 def test_a_synchronous_reset_has_no_edge_to_read_its_branch_from() -> None:
@@ -321,15 +323,15 @@ def test_a_synchronous_reset_has_no_edge_to_read_its_branch_from() -> None:
 def test_classification_carries_every_edge_and_each_reset_signal_with_its_edge() -> None:
     result = _classify("always_ff @(posedge clk or negedge rst_n) if (!rst_n) q <= 0; else q <= d;")
 
-    assert result.edges == (("posedge", "clk"), ("negedge", "rst_n"))
-    assert [(signal.path, signal.edge) for signal in result.signals] == [("rst_n", "negedge")]
+    assert result.edges == ((EdgeKind.POSEDGE, "clk"), (EdgeKind.NEGEDGE, "rst_n"))
+    assert [(signal.path, signal.edge) for signal in result.signals] == [("rst_n", EdgeKind.NEGEDGE)]
 
 
 def test_silent_block_still_carries_its_edges() -> None:
     result = _classify("always_ff @(posedge clk or negedge rst_n) q <= d;")
 
     assert result.status is Statedness.SILENT
-    assert result.edges == (("posedge", "clk"), ("negedge", "rst_n"))
+    assert result.edges == ((EdgeKind.POSEDGE, "clk"), (EdgeKind.NEGEDGE, "rst_n"))
 
 
 def _classify_with_tree(src: str) -> Classification[str]:
