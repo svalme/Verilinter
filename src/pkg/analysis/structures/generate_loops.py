@@ -25,6 +25,7 @@ from ...parser.syntax_kinds import (
 )
 from ...parser.traversal.visited_once import VisitedOnce
 from ...vocabulary.symbols.symbol_kind import SymbolKind
+from ...parser.node_access import kind_of
 
 _MAX_ITERATIONS = 256
 _MAX_BINDINGS = 1024
@@ -92,7 +93,7 @@ def _loop_variable(loop: object) -> str | None:
 def _next_value(loop: object, name: str, current: int, scope: object, binding: Binding) -> int | None:
     """The genvar's value after one iteration, from the loop's step expression; None if it is not understood."""
     step = getattr(loop, "iterationExpr", None)
-    kind = getattr(step, "kind", None)
+    kind = kind_of(step)
     if kind in (POSTINCREMENT_EXPRESSION_KIND, PREINCREMENT_EXPRESSION_KIND):
         return current + 1
     if kind in (POSTDECREMENT_EXPRESSION_KIND, PREDECREMENT_EXPRESSION_KIND):
@@ -161,7 +162,7 @@ def _generate_chain(raw: object, cache: dict[object, object] | None) -> _Generat
     nodes with no generate construct between them share one chain object."""
 
     def step(child: object, above: object, chain: _GenerateChain) -> _GenerateChain:
-        if getattr(above, "kind", None) == LOOP_GENERATE_KIND:
+        if kind_of(above) == LOOP_GENERATE_KIND:
             return ((above,) + chain[0], chain[1])
         if is_if_generate_node(above) or is_case_generate_node(above):
             return (chain[0], ((above, child),) + chain[1])

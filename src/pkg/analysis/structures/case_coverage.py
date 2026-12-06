@@ -10,10 +10,11 @@ from __future__ import annotations
 from ...parser.syntax import CasePragma, case_item_expressions, case_pragma_names, case_statement_items
 from ...parser.syntax_kinds import CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND, DEFAULT_CASE_ITEM_KIND
 from .case_patterns import extract_case_pattern
+from ...parser.node_access import kind_of
 
 
 def _wildcards(raw: object) -> str:
-    style = getattr(getattr(raw, "caseKeyword", None), "kind", None)
+    style = kind_of(getattr(raw, "caseKeyword", None))
     if style == CASEX_KEYWORD_TOKEN_KIND:
         return "xz?"
     if style == CASEZ_KEYWORD_TOKEN_KIND:
@@ -29,7 +30,7 @@ def case_is_provably_not_full(raw: object, selector_width: int | None) -> bool:
     wildcards = _wildcards(raw)
     covered = 0
     for item in case_statement_items(raw):
-        if getattr(item, "kind", None) == DEFAULT_CASE_ITEM_KIND:
+        if kind_of(item) == DEFAULT_CASE_ITEM_KIND:
             return False
         for expression in case_item_expressions(item):
             pattern = extract_case_pattern(expression, wildcards)

@@ -17,6 +17,7 @@ from ...parser.syntax_kinds import (
 )
 from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import SyntaxNode
+from ...parser.node_access import kind_of
 
 _INCREMENTS = frozenset({POSTINCREMENT_EXPRESSION_KIND, PREINCREMENT_EXPRESSION_KIND})
 
@@ -39,7 +40,7 @@ def _initial_value(initializer: object) -> int | None:
 
 def _counts_up(step: object, name: str) -> bool:
     """`name++`, `++name`, `name += c` with a non-negative constant `c`, or `name = name + c` likewise."""
-    kind = getattr(step, "kind", None)
+    kind = kind_of(step)
     if kind in _INCREMENTS:
         return identifier_name(getattr(step, "operand", None)) == name
     if kind == ADD_ASSIGNMENT_KIND:
@@ -62,7 +63,7 @@ def _written_in(body: object, name: str) -> bool:
         node = pending.pop()
         if not seen.first_time(node):
             continue
-        kind = getattr(node, "kind", None)
+        kind = kind_of(node)
         if kind in ASSIGNMENT_KINDS and identifier_name(getattr(node, "left", None)) == name:
             return True
         if kind in READ_WRITE_UNARY_KINDS and identifier_name(getattr(node, "operand", None)) == name:
@@ -81,7 +82,7 @@ def is_non_negative_loop_variable(expr: object) -> bool:
     node = getattr(expr, "parent", None)
     seen = VisitedOnce()
     while node is not None and seen.first_time(node):
-        if getattr(node, "kind", None) == FOR_LOOP_STATEMENT_KIND:
+        if kind_of(node) == FOR_LOOP_STATEMENT_KIND:
             for initializer in getattr(node, "initializers", []):
                 if _declared_name(initializer) != name:
                     continue

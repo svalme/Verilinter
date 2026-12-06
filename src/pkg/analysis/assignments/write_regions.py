@@ -4,6 +4,7 @@ from ...parser.syntax_kinds import DOT_TOKEN_KIND, SCOPED_NAME_KIND
 from ...parser.traversal.visited_once import VisitedOnce
 from ...semantic.write_region import FIELD, INDEX, NEVER, RANGE, span_step
 from ..structures.generate_loops import evaluate_under, generate_bindings
+from ...parser.node_access import kind_of
 
 
 
@@ -63,8 +64,8 @@ def write_region_of_identifier(raw_identifier: object, scope: object, cache: obj
     while seen.first_time(node):
         parent = getattr(node, "parent", None)
         if (
-            getattr(parent, "kind", None) != SCOPED_NAME_KIND
-            or getattr(getattr(parent, "separator", None), "kind", None) != DOT_TOKEN_KIND
+            kind_of(parent) != SCOPED_NAME_KIND
+            or kind_of(getattr(parent, "separator", None)) != DOT_TOKEN_KIND
             or getattr(parent, "left", None) is not node
         ):
             break

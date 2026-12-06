@@ -8,6 +8,7 @@ from ..semantic.models import AssignmentKind
 from ..parser.syntax_kinds import CONTINUOUS_ASSIGN_KIND
 from ..parser.syntax import is_loop_control_assignment
 from ..analysis.assignments.assignment_records import assignment_kind_of
+from ..parser.node_access import kind_of
 
 
 class AssignmentStyle(StrEnum):
@@ -26,6 +27,6 @@ def classify_assignment_style(raw: object) -> Classification[AssignmentStyle]:
     kind = assignment_kind_of(raw)
     if kind is None or is_loop_control_assignment(raw):
         return Classification.silent()
-    if getattr(getattr(raw, "parent", None), "kind", None) == CONTINUOUS_ASSIGN_KIND:
+    if kind_of(getattr(raw, "parent", None)) == CONTINUOUS_ASSIGN_KIND:
         return Classification.silent()
     return Classification.stated(AssignmentStyle.NONBLOCKING if kind is AssignmentKind.NONBLOCKING else AssignmentStyle.BLOCKING)

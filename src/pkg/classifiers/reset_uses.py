@@ -10,6 +10,7 @@ from ..parser.syntax_kinds import EVENT_CONTROL_OR_EXPRESSION_KINDS, INVOCATION_
 from ..parser.syntax import contains_descendant, enclosing_port_connection, enclosing_procedural_block, enclosing_qualified_reference, identifier_is_assignment_lhs, identifier_name, is_concurrent_assertion_node, is_conditional_statement, is_identifier_name_node, is_immediate_assertion_node, referenced_signal_names, system_task_name
 from ..analysis.assignments.assignment_records import statement_assigns_register
 from .reset import ResetClassification, classify_reset
+from ..parser.node_access import kind_of
 
 if TYPE_CHECKING:
     from ..vnodes.base_vnode import BaseVNode
@@ -103,14 +104,14 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
     # 3. Not flagged if in an event control or sensitivity list
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        if getattr(raw, "kind", None) in EVENT_CONTROL_OR_EXPRESSION_KINDS:
+        if kind_of(raw) in EVENT_CONTROL_OR_EXPRESSION_KINDS:
             return False
 
     # 4. Not flagged if in an assertion statement or diagnostic system task
     for ancestor in ctx.iter_ancestors():
         if is_immediate_assertion_node(ancestor.raw) or is_concurrent_assertion_node(ancestor.raw):
             return False
-        if getattr(ancestor.raw, "kind", None) == INVOCATION_EXPRESSION_KIND:
+        if kind_of(ancestor.raw) == INVOCATION_EXPRESSION_KIND:
             callee = getattr(ancestor.raw, "left", None)
             sys_name = system_task_name(callee) or identifier_name(callee) or ""
             if sys_name.startswith(("$display", "$monitor", "$strobe", "$write", "$info", "$warning", "$error", "$fatal")):

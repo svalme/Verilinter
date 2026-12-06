@@ -6,6 +6,7 @@ from ...caching.tags import cache_tag
 from ...parser.syntax import chain_value, is_case_generate_node, is_if_generate_node
 from ...parser.syntax_kinds import DEFAULT_CASE_ITEM_KIND, STANDARD_CASE_ITEM_KIND
 from ..expressions.constant_evaluation import evaluate_constant_expression
+from ...parser.node_access import kind_of
 
 _INACTIVE_TAG = cache_tag("inactive_generate_branch", __name__)
 _INACTIVE_SCOPE_TAG = cache_tag("inactive_generate_branch_scope", __name__)
@@ -21,7 +22,7 @@ def taken_case_item(case_raw: object, scope: object) -> object | None:
         return None
     default_item = None
     for item in getattr(case_raw, "items", None) or ():
-        kind = getattr(item, "kind", None)
+        kind = kind_of(item)
         if kind == DEFAULT_CASE_ITEM_KIND:
             default_item = item
         elif kind == STANDARD_CASE_ITEM_KIND:

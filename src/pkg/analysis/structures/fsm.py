@@ -22,6 +22,7 @@ from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import DeclaratorNode
 from ...vocabulary.symbols.scope_kind import ScopeKind
 from ..assignments.assignment_records import assignment_target_names, assignment_view
+from ...parser.node_access import kind_of
 
 _BLOCK_DECLARATORS_TAG = cache_tag("block_declarators", __name__)
 _FSM_INDEX_TAG = cache_tag("module_fsm_index", __name__)
@@ -89,7 +90,7 @@ def _module_member_write_summaries(
             if view is None or not view.target_names:
                 continue
             written.update(view.target_names)
-            if is_seq and getattr(a, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND:
+            if is_seq and kind_of(a) == NONBLOCKING_ASSIGNMENT_KIND:
                 nb_targets.update(view.target_names)
                 # The right-hand side names the next state only for a single-target assignment.
                 rhs_id = identifier_name(view.rhs) if len(view.target_names) == 1 else None
@@ -150,14 +151,14 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     sequential = None
     next_state = None
     if edge_count_class(block.raw) is not None:
-        if not any(getattr(a, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and
+        if not any(kind_of(a) == NONBLOCKING_ASSIGNMENT_KIND and
                    state in assignment_target_names(a)
                    for a in iter_assignment_nodes(block.raw)):
             return _finish(None)
         sequential = block.raw
-    elif getattr(block.raw, "kind", None) == ALWAYS_COMB_BLOCK_KIND or is_combinational_style_always_block(block.raw):
+    elif kind_of(block.raw) == ALWAYS_COMB_BLOCK_KIND or is_combinational_style_always_block(block.raw):
         module = next((n.raw for n in ctx.iter_ancestors()
-                       if getattr(n.raw, "kind", None) == MODULE_DECLARATION_KIND), None)
+                       if kind_of(n.raw) == MODULE_DECLARATION_KIND), None)
         # Direct sibling blocks only; generate-local and function-local
         # symbols must not be conflated with identically named module nets.
         if module is None or block.raw.parent != module:
@@ -217,7 +218,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
                     parent = getattr(child, "parent", None)
                     if parent is None or parent == item:
                         break
-                    if getattr(parent, "kind", None) == CONDITIONAL_STATEMENT_KIND:
+                    if kind_of(parent) == CONDITIONAL_STATEMENT_KIND:
                         guards.append((getattr(parent, "predicate", None), getattr(parent, "statement", None) == child))
                     child = parent
                 transitions.append(StateTransition(sources, destination, assignment, tuple(reversed(guards))))

@@ -18,6 +18,7 @@ from ...parser.syntax_kinds import (
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
 from ..expressions.constant_evaluation import evaluate_constant_expression
+from ...parser.node_access import kind_of
 
 
 def has_casex_casez_wildcard_case_item(raw: object) -> bool:
@@ -30,7 +31,7 @@ def has_casex_casez_wildcard_case_item(raw: object) -> bool:
     if not is_case_statement(raw):
         return False
 
-    style_kind = getattr(getattr(raw, "caseKeyword", None), "kind", None)
+    style_kind = kind_of(getattr(raw, "caseKeyword", None))
     if style_kind == CASEX_KEYWORD_TOKEN_KIND:
         wildcard_chars = "xz?"
     elif style_kind == CASEZ_KEYWORD_TOKEN_KIND:
@@ -48,7 +49,7 @@ def has_casex_casez_wildcard_case_item(raw: object) -> bool:
 def extract_case_pattern(expr: object, wildcards: str) -> tuple[int, str] | None:
 
     unwrapped = unwrap_parentheses(expr)
-    kind = getattr(unwrapped, "kind", None)
+    kind = kind_of(unwrapped)
 
     # 1. Unbased unsized literal: '0, '1, 'x, 'z
     if kind == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
@@ -155,7 +156,7 @@ def has_case_overlapping_items(raw: object) -> bool:
     if not is_case_statement(raw):
         return False
 
-    style_kind = getattr(getattr(raw, "caseKeyword", None), "kind", None)
+    style_kind = kind_of(getattr(raw, "caseKeyword", None))
     if style_kind == CASEX_KEYWORD_TOKEN_KIND:
         wildcards = "xz?"
     elif style_kind == CASEZ_KEYWORD_TOKEN_KIND:

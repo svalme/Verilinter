@@ -24,6 +24,7 @@ from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import SyntaxNode
 from .assignment_records import assignment_target_names
 from .temporaries import is_block_local_temporary, unconditional_assignment_targets
+from ...parser.node_access import kind_of
 
 _LATCH_TARGETS_INDEX_TAG = cache_tag("latch_assignment_targets_index", __name__)
 
@@ -37,7 +38,7 @@ def _is_for_loop_header_assignment(assignment: object) -> bool:
         parent = getattr(child, "parent", None)
         if parent is None:
             return False
-        if getattr(parent, "kind", None) == FOR_LOOP_STATEMENT_KIND:
+        if kind_of(parent) == FOR_LOOP_STATEMENT_KIND:
             return child is not getattr(parent, "statement", None)
         child = parent
     return False

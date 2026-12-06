@@ -22,6 +22,7 @@ from ..parser.syntax_kinds import (
 )
 from ..parser.traversal.visited_once import VisitedOnce
 from ..parser.syntax import EdgeKind, reference_path, unwrap_parentheses
+from ..parser.node_access import kind_of
 
 class ResetBranch(StrEnum):
     """The branch of a conditional in which a reset is asserted."""
@@ -38,7 +39,7 @@ _NEGATION_KINDS = (UNARY_LOGICAL_NOT_EXPRESSION_KIND, UNARY_BITWISE_NOT_EXPRESSI
 
 def _literal_bit(expr: object) -> int | None:
     """0 or 1 for a literal that is 0 or 1 in any base (`0`, `1'b1`, `4'd0`, `'0`), else `None`."""
-    kind = getattr(expr, "kind", None)
+    kind = kind_of(expr)
     if kind == INTEGER_LITERAL_EXPRESSION_KIND:
         token = getattr(expr, "literal", None)
     elif kind == INTEGER_VECTOR_EXPRESSION_KIND:
@@ -57,10 +58,10 @@ def _signal_level_when_true(expr: object) -> tuple[str, int] | None:
     flips = 0
     seen = VisitedOnce()
     expr = unwrap_parentheses(expr)
-    while getattr(expr, "kind", None) in _NEGATION_KINDS and seen.first_time(expr):
+    while kind_of(expr) in _NEGATION_KINDS and seen.first_time(expr):
         flips += 1
         expr = unwrap_parentheses(getattr(expr, "operand", None))
-    kind = getattr(expr, "kind", None)
+    kind = kind_of(expr)
     if kind in _EQUALITY_KINDS or kind in _INEQUALITY_KINDS:
         left, right = unwrap_parentheses(getattr(expr, "left", None)), unwrap_parentheses(getattr(expr, "right", None))
         path, bit = reference_path(left), _literal_bit(right)
@@ -85,7 +86,7 @@ def _conjuncts(condition: object) -> list[object]:
         node = unwrap_parentheses(pending.pop())
         if not seen.first_time(node):
             continue
-        if getattr(node, "kind", None) == LOGICAL_AND_EXPRESSION_KIND:
+        if kind_of(node) == LOGICAL_AND_EXPRESSION_KIND:
             pending.extend((getattr(node, "right", None), getattr(node, "left", None)))
         else:
             operands.append(node)

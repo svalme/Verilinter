@@ -56,6 +56,7 @@ from ...parser.types import SyntaxNode
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from .member_selects import member_select_width_and_signed
 from .symbol_resolution import resolve_package_member_in_scope, resolve_symbol_in_scope
+from ...parser.node_access import kind_of
 
 
 _EVALUATABLE_BINARY_KINDS = (
@@ -109,7 +110,7 @@ def _extract_predicate_expression(predicate: object) -> object:
 def _declared_bits(argument: object, scope: object) -> int | None:
     """`$bits` of a typedef or a declared variable (`$bits(status_t)`, `$bits(bus.addr)`), when its width is known."""
     argument = unwrap_parentheses(argument)
-    kind = getattr(argument, "kind", None)
+    kind = kind_of(argument)
     if kind == SCOPED_NAME_KIND:
         width, _signed = member_select_width_and_signed(scope, argument)
         return width
@@ -146,7 +147,7 @@ def evaluate_constant_expression(
         return None
 
     expr = unwrap_parentheses(expr)
-    kind = getattr(expr, "kind", None)
+    kind = kind_of(expr)
 
     # 1. Simple numeric literal fast-path (also folds unary minus on literals)
     lit_val = constant_integer_value(expr)
@@ -179,7 +180,7 @@ def evaluate_constant_expression(
         return None
 
     # 2b. A package-qualified name (`pkg::NAME`): the package's own constant.
-    if kind == SCOPED_NAME_KIND and getattr(getattr(expr, "separator", None), "kind", None) == DOUBLE_COLON_TOKEN_KIND:
+    if kind == SCOPED_NAME_KIND and kind_of(getattr(expr, "separator", None)) == DOUBLE_COLON_TOKEN_KIND:
         package_name = identifier_name(getattr(expr, "left", None))
         member_name = identifier_name(getattr(expr, "right", None))
         if package_name and member_name:
@@ -193,7 +194,7 @@ def evaluate_constant_expression(
     # A size cast (`8'(x)`) or a named type can change the value, so those are left unknown.
     if kind == SIGNED_CAST_EXPRESSION_KIND:
         return (yield evaluate_constant_expression.descend(getattr(expr, "inner", None), scope=scope, _visited=_visited))
-    if kind == CAST_EXPRESSION_KIND and getattr(getattr(expr, "left", None), "kind", None) in INTEGER_TYPE_KINDS:
+    if kind == CAST_EXPRESSION_KIND and kind_of(getattr(expr, "left", None)) in INTEGER_TYPE_KINDS:
         return (yield evaluate_constant_expression.descend(getattr(expr, "right", None), scope=scope, _visited=_visited))
 
     # 3. Unary expressions
@@ -240,7 +241,7 @@ def evaluate_constant_expression(
     if kind == CONDITIONAL_EXPRESSION_KIND:
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
+        while kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             cond_raw = getattr(curr, "predicate", None) or getattr(curr, "condition", None)
             cond_expr = _extract_predicate_expression(cond_raw)
             cond_val = (yield evaluate_constant_expression.descend(cond_expr, scope=scope, _visited=_visited))
@@ -265,7 +266,7 @@ def evaluate_constant_expression(
         operands = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) == kind and seen.first_time(curr):
+        while kind_of(curr) == kind and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -447,7 +448,7 @@ def has_only_non_negative_constant_values(expr: object, scope: object = None) ->
     seen = VisitedOnce()
     while pending:
         current = unwrap_parentheses(pending.pop())
-        if getattr(current, "kind", None) == CONDITIONAL_EXPRESSION_KIND:
+        if kind_of(current) == CONDITIONAL_EXPRESSION_KIND:
             arms = (getattr(current, "left", None), getattr(current, "right", None))
             if any(arm is None for arm in arms):
                 return False
@@ -470,7 +471,7 @@ def _only_fixed_constants(expr: object, scope: object) -> bool:
         node = pending.pop()
         if not seen.first_time(node):
             continue
-        if getattr(node, "kind", None) == IDENTIFIER_NAME_KIND:
+        if kind_of(node) == IDENTIFIER_NAME_KIND:
             symbol = resolve_symbol_in_scope(scope, identifier_name(node) or "")
             kind = getattr(symbol, "kind", None)
             if symbol is None or not (getattr(symbol, "is_localparam", False) or kind is SymbolKind.ENUM_MEMBER):
@@ -498,7 +499,7 @@ def is_conditional_constant_expression(raw: object) -> bool:
         if expr is None:
             continue
         unwrapped = unwrap_parentheses(expr)
-        if getattr(unwrapped, "kind", None) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
+        if kind_of(unwrapped) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
             return True
         val = constant_integer_value(unwrapped)
         if val is not None:

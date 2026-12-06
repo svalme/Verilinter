@@ -30,6 +30,7 @@ from ..parser.syntax import (
 )
 from ..parser.traversal.preorder import preorder
 from .reset_polarity import ResetBranch, asserted_branch
+from ..parser.node_access import kind_of
 
 if TYPE_CHECKING:
     from ..vnodes.base_vnode import BaseVNode
@@ -105,7 +106,7 @@ def _block_children(node: object) -> list[object]:
 
 
 def _conditionals(raw: object, kind: object) -> list[SyntaxNode]:
-    return [node for node in preorder(raw, _block_children) if getattr(node, "kind", None) == kind]
+    return [node for node in preorder(raw, _block_children) if kind_of(node) == kind]
 
 
 def _conditions(conditional: object) -> list[object]:
@@ -219,7 +220,7 @@ def module_async_reset_signals(module_raw: object) -> frozenset[str]:
     which, outside a reset test, `ASYNC_RESET_AS_DATA` reports. A reset only implied by the edge list is not here."""
     resets: set[str] = set()
     for member in getattr(module_raw, "members", None) or ():
-        if getattr(member, "kind", None) in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
+        if kind_of(member) in (ALWAYS_BLOCK_KIND, ALWAYS_FF_BLOCK_KIND):
             reset = classify_reset(member)
             if reset.is_stated and reset.is_async:
                 resets |= reset.evidence

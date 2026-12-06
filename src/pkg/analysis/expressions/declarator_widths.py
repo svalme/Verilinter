@@ -11,6 +11,7 @@ from ...parser.syntax import (
 from ...parser.syntax_kinds import IMPLICIT_TYPE_KIND, NAMED_TYPE_KIND
 from .constant_evaluation import evaluate_constant_expression
 from .type_widths import named_type_dimensions_width
+from ...parser.node_access import kind_of
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -34,7 +35,7 @@ def declarator_named_type_dimensions_width(ctx: "Context") -> int | None:
     none, or None when the declaration has no type name or a dimension is unknown."""
 
     data_type = declarator_owner_data_type(ctx)
-    if getattr(data_type, "kind", None) != NAMED_TYPE_KIND:
+    if kind_of(data_type) != NAMED_TYPE_KIND:
         return None
     return named_type_dimensions_width(getattr(data_type, "name", None), getattr(ctx, "scope", lambda: None)())
 
@@ -126,10 +127,10 @@ def declarator_bit_width(ctx: "Context") -> int | None:
             return 16
         if kw in ("byte",):
             return 8
-        if getattr(dt, "kind", None) == IMPLICIT_TYPE_KIND and declarator_is_parameter(ctx):
+        if kind_of(dt) == IMPLICIT_TYPE_KIND and declarator_is_parameter(ctx):
             # `parameter N = 4` has the width of its value, not a declared one.
             return None
-        if kw in ("logic", "bit", "reg", "wire") or getattr(dt, "kind", None) == IMPLICIT_TYPE_KIND:
+        if kw in ("logic", "bit", "reg", "wire") or kind_of(dt) == IMPLICIT_TYPE_KIND:
             return 1
 
     return None

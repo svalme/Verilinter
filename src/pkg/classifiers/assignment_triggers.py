@@ -8,6 +8,7 @@ from ..parser.traversal.visited_once import VisitedOnce
 from ..parser.syntax import identifier_name, iter_assignment_nodes, same_expression
 from ..analysis.assignments.assignment_records import assignment_view
 from .assignment_style import AssignmentStyle, classify_assignment_style
+from ..parser.node_access import kind_of
 
 
 def _enclosing_statement_parent(node: object) -> object:
@@ -29,7 +30,7 @@ def _enclosing_statement_parent(node: object) -> object:
         return object()
     stmt = node
     seen = VisitedOnce()
-    while stmt is not None and getattr(stmt, "kind", None) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt):
+    while stmt is not None and kind_of(stmt) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt):
         stmt = getattr(stmt, "parent", None)
     if stmt is None:
         return object()

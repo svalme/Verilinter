@@ -27,6 +27,7 @@ from ...parser.syntax_kinds import (
 from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import SyntaxNode
 from .subroutines import _find_subroutine_in_container_syntax
+from ...parser.node_access import kind_of
 
 LOOP_STATEMENT_KINDS = {
     FOREVER_STATEMENT_KIND,
@@ -47,7 +48,7 @@ _EXIT_OR_TIMING_KINDS = {
 def is_loop_statement(raw: object) -> bool:
     """True if `raw` is a procedural loop statement (`forever`, `while`,
     `do-while`, or `for`)."""
-    return getattr(raw, "kind", None) in LOOP_STATEMENT_KINDS
+    return kind_of(raw) in LOOP_STATEMENT_KINDS
 
 
 def loop_statement_body(raw: object) -> SyntaxNode | None:
@@ -61,13 +62,13 @@ def loop_statement_body(raw: object) -> SyntaxNode | None:
 def is_loop_condition_constantly_true(raw: object, scope: object = None) -> bool:
     """True if `raw` is a procedural loop whose loop condition is statically
     known to be constantly true (e.g. `forever`, `while (1)`, `for (;;)`)."""
-    kind = getattr(raw, "kind", None)
+    kind = kind_of(raw)
     if kind == FOREVER_STATEMENT_KIND:
         return True
 
     if kind == LOOP_STATEMENT_KIND:
         repeat_or_while = getattr(raw, "repeatOrWhile", None)
-        if getattr(repeat_or_while, "kind", None) != WHILE_TOKEN_KIND:
+        if kind_of(repeat_or_while) != WHILE_TOKEN_KIND:
             return False
         expr = getattr(raw, "expr", None)
         return _is_expression_constantly_true(expr, scope=scope)
@@ -90,7 +91,7 @@ def _is_expression_constantly_true(expr: object, scope: object = None) -> bool:
     if expr is None:
         return False
     unwrapped = unwrap_parentheses(expr)
-    if getattr(unwrapped, "kind", None) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
+    if kind_of(unwrapped) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
         tok = getattr(unwrapped, "literal", None)
         if tok is not None:
             text = str(tok).strip().lstrip("'").lower()
@@ -108,7 +109,7 @@ def _call_may_block(callee: object) -> bool:
     """True unless `callee` is a plain name that resolves, in an enclosing scope of the same
     syntax tree, to a function (functions cannot block). Tasks, methods, hierarchical or
     package-qualified names and names declared elsewhere are assumed to be able to block."""
-    if getattr(callee, "kind", None) != IDENTIFIER_NAME_KIND:
+    if kind_of(callee) != IDENTIFIER_NAME_KIND:
         return True
     name = identifier_name(getattr(callee, "identifier", None))
     scope = getattr(callee, "parent", None)
@@ -116,7 +117,7 @@ def _call_may_block(callee: object) -> bool:
     while scope is not None and seen.first_time(scope):
         declaration = _find_subroutine_in_container_syntax(scope, name) if name else None
         if declaration is not None:
-            return getattr(declaration, "kind", None) != FUNCTION_DECLARATION_KIND
+            return kind_of(declaration) != FUNCTION_DECLARATION_KIND
         scope = getattr(scope, "parent", None)
     return True
 
@@ -136,26 +137,26 @@ def has_loop_exit_or_timing_control(statement_node: object, allow_break: bool = 
         if _is_exit_or_timing_control(node, breaks_escape):
             return True
         # a `break` inside a nested loop ends that loop only
-        children_break = False if getattr(node, "kind", None) in LOOP_STATEMENT_KINDS else breaks_escape
+        children_break = False if kind_of(node) in LOOP_STATEMENT_KINDS else breaks_escape
         pending.extend((child, children_break) for child in reversed(list(raw_node_children(node))))
     return False
 
 
 def _is_exit_or_timing_control(statement_node: object, allow_break: bool) -> bool:
     """True if this node itself, not what is below it, is an escape, a timing control or a call that may block."""
-    kind = getattr(statement_node, "kind", None)
+    kind = kind_of(statement_node)
 
     if kind in _EXIT_OR_TIMING_KINDS:
         return True
 
     if kind == JUMP_STATEMENT_KIND and allow_break:
         tok = getattr(statement_node, "breakOrContinue", None)
-        if getattr(tok, "kind", None) == BREAK_KEYWORD_TOKEN_KIND:
+        if kind_of(tok) == BREAK_KEYWORD_TOKEN_KIND:
             return True
 
     if kind == EXPRESSION_STATEMENT_KIND:
         expr = getattr(statement_node, "expr", None)
-        expr_kind = getattr(expr, "kind", None)
+        expr_kind = kind_of(expr)
         callee = getattr(expr, "left", None) if expr_kind == INVOCATION_EXPRESSION_KIND else expr
         sys_name = system_task_name(callee)
         if sys_name in {"$finish", "$fatal", "$stop", "$exit"}:

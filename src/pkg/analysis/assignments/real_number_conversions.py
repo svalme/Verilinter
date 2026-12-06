@@ -10,6 +10,7 @@ from ...parser.syntax_kinds import (
     TIME_LITERAL_EXPRESSION_KIND,
 )
 from .assignment_records import assignment_view
+from ...parser.node_access import kind_of
 
 
 def is_fractional_time_literal(text: str, timescale_unit_scale: float = 1e-9) -> bool:
@@ -49,7 +50,7 @@ def declarator_is_implicit_real_conversion(raw: object) -> bool:
     to an integral variable target."""
     parent = getattr(raw, "parent", None)
     type_node = getattr(parent, "type", None)
-    type_kind = getattr(type_node, "kind", None)
+    type_kind = kind_of(type_node)
     if type_kind in REAL_TYPE_KINDS:
         return False
 
@@ -60,7 +61,7 @@ def declarator_is_implicit_real_conversion(raw: object) -> bool:
     if expr is None:
         return False
 
-    expr_kind = getattr(expr, "kind", None)
+    expr_kind = kind_of(expr)
     if expr_kind == REAL_LITERAL_EXPRESSION_KIND:
         text = str(expr).strip()
         try:
@@ -85,7 +86,7 @@ def assignment_is_implicit_real_conversion(raw: object) -> bool:
         return False
     right = view.rhs
 
-    right_kind = getattr(right, "kind", None)
+    right_kind = kind_of(right)
     if right_kind == REAL_LITERAL_EXPRESSION_KIND:
         text = str(right).strip()
         try:
@@ -106,12 +107,12 @@ def assignment_is_implicit_real_conversion(raw: object) -> bool:
             args = getattr(getattr(right, "arguments", None), "parameters", []) or []
             for arg in args:
                 arg_expr = getattr(arg, "expr", arg)
-                if getattr(arg_expr, "kind", None) == REAL_LITERAL_EXPRESSION_KIND:
+                if kind_of(arg_expr) == REAL_LITERAL_EXPRESSION_KIND:
                     return True
 
     if right_kind == CONCATENATION_EXPRESSION_KIND:
         for member in getattr(right, "expressions", []) or []:
-            if getattr(member, "kind", None) == REAL_LITERAL_EXPRESSION_KIND:
+            if kind_of(member) == REAL_LITERAL_EXPRESSION_KIND:
                 return True
 
     return False

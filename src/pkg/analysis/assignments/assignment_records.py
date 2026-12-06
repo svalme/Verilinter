@@ -18,6 +18,7 @@ from ...parser.types import ProceduralBlockNode, SyntaxNode
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ...semantic.models.assignment_target import AssignmentTarget
 from .write_regions import write_region_of_identifier
+from ...parser.node_access import kind_of
 
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
@@ -37,8 +38,8 @@ def _base_reference(raw: object) -> object:
     """The leftmost name of a dotted reference: `t[1]` for `t[1].b[2]`, the node itself otherwise."""
     seen = VisitedOnce()
     while (
-        getattr(raw, "kind", None) == SCOPED_NAME_KIND
-        and getattr(getattr(raw, "separator", None), "kind", None) == DOT_TOKEN_KIND
+        kind_of(raw) == SCOPED_NAME_KIND
+        and kind_of(getattr(raw, "separator", None)) == DOT_TOKEN_KIND
         and seen.first_time(raw)
     ):
         raw = getattr(raw, "left", None)
@@ -53,7 +54,7 @@ def assignment_kind_of(raw: object, continuous: bool = False):
         return None
     if is_read_write_assignment_expression(raw):
         return AssignmentKind.COMPOUND
-    if getattr(raw, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND:
+    if kind_of(raw) == NONBLOCKING_ASSIGNMENT_KIND:
         return AssignmentKind.NONBLOCKING
     return AssignmentKind.CONTINUOUS if continuous else AssignmentKind.BLOCKING
 
@@ -67,7 +68,7 @@ def target_leaves(left: object) -> tuple:
     seen = VisitedOnce()
     while pending:
         node = unwrap_parentheses(pending.pop())
-        if getattr(node, "kind", None) != CONCATENATION_EXPRESSION_KIND:
+        if kind_of(node) != CONCATENATION_EXPRESSION_KIND:
             found.append(node)
         elif seen.first_time(node):
             members = [member for member in getattr(node, "expressions", None) or () if isinstance(member, SyntaxNode)]
@@ -224,7 +225,7 @@ def compound_assignment_target_and_rhs(ctx: object, vnode: object):
     record = assignment_record(ctx, vnode)
     if record is None or record.kind != AssignmentKind.COMPOUND or record.rhs is None:
         return None, None
-    if getattr(record.node, "kind", None) in SHIFT_ASSIGNMENT_KINDS:
+    if kind_of(record.node) in SHIFT_ASSIGNMENT_KINDS:
         return None, None
     target = record.combined_target()
     return (target, record.rhs) if target is not None else (None, None)
@@ -243,7 +244,7 @@ def is_tristate_continuous_assign(raw: object) -> bool:
 
     for assignment in assignments:
         rhs = getattr(assignment, "right", None)
-        if getattr(rhs, "kind", None) != CONDITIONAL_EXPRESSION_KIND:
+        if kind_of(rhs) != CONDITIONAL_EXPRESSION_KIND:
             continue
         left = getattr(rhs, "left", None)
         right = getattr(rhs, "right", None)
@@ -256,7 +257,7 @@ def statement_assigns_register(raw: object, register_name: str) -> bool:
     if raw is None:
         return False
     return any(
-        getattr(node, "kind", None) == NONBLOCKING_ASSIGNMENT_KIND and register_name in assignment_target_names(node)
+        kind_of(node) == NONBLOCKING_ASSIGNMENT_KIND and register_name in assignment_target_names(node)
         for node in preorder(raw, _same_block_children)
     )
 

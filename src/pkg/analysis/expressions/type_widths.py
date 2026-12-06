@@ -11,6 +11,7 @@ from ...parser.traversal.iterative_recursion import iterative
 from ...parser.types import SyntaxNode
 from .constant_evaluation import evaluate_constant_expression
 from .symbol_resolution import resolve_package_member_in_scope, resolve_symbol_in_scope
+from ...parser.node_access import kind_of
 
 _ATOM_WIDTHS = {"int": 32, "integer": 32, "shortint": 16, "longint": 64, "byte": 8, "time": 64}
 _UNSIGNED_BY_DEFAULT = {"time"}
@@ -46,7 +47,7 @@ def dimensions_width(dimensions: object, scope: object) -> int | None:
 def named_type_dimensions_width(name: object, scope: object) -> int | None:
     """The bits that the packed dimensions written after a type name give (`s_t [1:0] x`, where the name
     node is `s_t[1:0]`); 1 when there are none, None when one is unknown."""
-    if getattr(name, "kind", None) != IDENTIFIER_SELECT_NAME_KIND:
+    if kind_of(name) != IDENTIFIER_SELECT_NAME_KIND:
         return 1
     total = 1
     for select in getattr(name, "selectors", ()) or ():
@@ -66,7 +67,7 @@ def named_type_dimensions_width(name: object, scope: object) -> int | None:
 
 def _named_type_symbol(data_type: object, scope: object) -> object | None:
     name = getattr(data_type, "name", None)
-    if getattr(name, "kind", None) == SCOPED_NAME_KIND:
+    if kind_of(name) == SCOPED_NAME_KIND:
         package = identifier_name(getattr(name, "left", None))
         member = identifier_name(getattr(name, "right", None))
         symbol = resolve_package_member_in_scope(scope, package, member) if package and member else None
@@ -107,7 +108,7 @@ def packed_type_width_and_signed(data_type: object, scope: object) -> tuple[int 
     """`(width, signed)` of a data type, with None for each part that is not known."""
     if data_type is None:
         return None, None
-    kind = getattr(data_type, "kind", None)
+    kind = kind_of(data_type)
     keyword = _keyword(data_type)
     signing = _signing(data_type)
     dimensions = getattr(data_type, "dimensions", None)

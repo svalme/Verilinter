@@ -33,6 +33,7 @@ from .member_selects import member_select_width_and_signed
 from .symbol_resolution import resolve_symbol_in_scope, is_constant_symbol_operand
 from .constant_evaluation import evaluate_constant_expression
 from .select_widths import compute_sliced_width
+from ...parser.node_access import kind_of
 
 
 @iterative(node_arg="expr", default=(None, None))
@@ -61,7 +62,7 @@ def simple_expression_width_and_signed(
         return None, None
 
     expr = unwrap_parentheses(expr)
-    kind = getattr(expr, "kind", None)
+    kind = kind_of(expr)
 
     if kind == IDENTIFIER_NAME_KIND:
         name = identifier_name(expr)
@@ -87,7 +88,7 @@ def simple_expression_width_and_signed(
         branches = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
+        while kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             branches.append(getattr(curr, "left", None))
             curr = unwrap_parentheses(getattr(curr, "right", None))
         branches.append(curr)
@@ -126,7 +127,7 @@ def simple_expression_width_and_signed(
         nested_selectors: list[SyntaxNode] = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
+        while kind_of(curr) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr):
             sel = getattr(curr, "select", None)
             if isinstance(sel, SyntaxNode):
                 nested_selectors.append(sel)
@@ -187,11 +188,11 @@ def expression_width_and_signed(scope: object, expr: SyntaxNode, tree: SyntaxTre
     """
     expr = unwrap_parentheses(expr)
     target_kinds = (*ADD_SUBTRACT_EXPRESSION_KINDS, MULTIPLY_EXPRESSION_KIND)
-    if getattr(expr, "kind", None) in target_kinds:
+    if kind_of(expr) in target_kinds:
         operands = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) in target_kinds and seen.first_time(curr):
+        while kind_of(curr) in target_kinds and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -249,13 +250,13 @@ def natural_expression_width_and_signed(
         return None, None
 
     expr = unwrap_parentheses(expr)
-    kind = getattr(expr, "kind", None)
+    kind = kind_of(expr)
 
     if kind in ADD_SUBTRACT_EXPRESSION_KINDS:
         operands = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) in ADD_SUBTRACT_EXPRESSION_KINDS and seen.first_time(curr):
+        while kind_of(curr) in ADD_SUBTRACT_EXPRESSION_KINDS and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -281,7 +282,7 @@ def natural_expression_width_and_signed(
         operands = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) == MULTIPLY_EXPRESSION_KIND and seen.first_time(curr):
+        while kind_of(curr) == MULTIPLY_EXPRESSION_KIND and seen.first_time(curr):
             operands.append(getattr(curr, "right", None))
             curr = unwrap_parentheses(getattr(curr, "left", None))
         operands.append(curr)
@@ -309,7 +310,7 @@ def natural_expression_width_and_signed(
         branches = []
         curr = expr
         seen = VisitedOnce()
-        while getattr(curr, "kind", None) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
+        while kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr):
             branches.append(getattr(curr, "left", None))
             curr = unwrap_parentheses(getattr(curr, "right", None))
         branches.append(curr)

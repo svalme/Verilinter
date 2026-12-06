@@ -27,6 +27,7 @@ from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import SyntaxNode
 from ...vocabulary.symbols.port_direction import PortDirection
 from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
+from ...parser.node_access import kind_of
 
 if TYPE_CHECKING:
     from ...semantic.symbol_table import SymbolTable
@@ -51,7 +52,7 @@ def function_returns_value(raw: object) -> bool:
     return_type = getattr(getattr(raw, "prototype", None), "returnType", None)
     if return_type is None:
         return True
-    return getattr(return_type, "kind", None) != VOID_TYPE_KIND
+    return kind_of(return_type) != VOID_TYPE_KIND
 
 
 def return_statement_has_value(raw: object) -> bool:
@@ -69,7 +70,7 @@ def extract_formals_from_subroutine_syntax(node: object) -> list[tuple[str, Port
     if ports is not None:
         direction = PortDirection.INPUT
         for p in ports:
-            if getattr(p, "kind", None) == FUNCTION_PORT_KIND:
+            if kind_of(p) == FUNCTION_PORT_KIND:
                 d_token = getattr(p, "direction", None)
                 d_str = port_direction_of_token(d_token)
                 if d_str is not None:
@@ -84,7 +85,7 @@ def extract_formals_from_subroutine_syntax(node: object) -> list[tuple[str, Port
 
     # Non-ANSI task/function declarations specify port directions in body items
     for item in getattr(node, "items", ()) or ():
-        if getattr(item, "kind", None) != PORT_DECLARATION_KIND:
+        if kind_of(item) != PORT_DECLARATION_KIND:
             continue
         header = getattr(item, "header", None)
         d_token = getattr(header, "direction", None)
@@ -98,7 +99,7 @@ def extract_formals_from_subroutine_syntax(node: object) -> list[tuple[str, Port
 
 def _find_subroutine_in_container_syntax(container: object, callee_name: str) -> object | None:
     for m in getattr(container, "members", ()):
-        if getattr(m, "kind", None) in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND):
+        if kind_of(m) in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND):
             proto = getattr(m, "prototype", None)
             name = identifier_name(getattr(proto, "name", None))
             if name == callee_name:
@@ -133,15 +134,15 @@ def subroutine_formal_direction(
         return None
 
     arg_list = getattr(arg_node, "parent", None)
-    if getattr(arg_list, "kind", None) != ARGUMENT_LIST_KIND:
+    if kind_of(arg_list) != ARGUMENT_LIST_KIND:
         return None
 
     invocation = getattr(arg_list, "parent", None)
-    if getattr(invocation, "kind", None) != INVOCATION_EXPRESSION_KIND:
+    if kind_of(invocation) != INVOCATION_EXPRESSION_KIND:
         return None
 
     callee = getattr(invocation, "left", None)
-    if callee is None or getattr(callee, "kind", None) == SYSTEM_NAME_KIND:
+    if callee is None or kind_of(callee) == SYSTEM_NAME_KIND:
         return None
 
     # If raw is inside an index or range selector of the argument, it is an input index read
@@ -149,14 +150,14 @@ def subroutine_formal_direction(
     seen = VisitedOnce()
     while check_node is not None and check_node is not arg_node and seen.first_time(check_node):
         p = getattr(check_node, "parent", None)
-        if p is not None and getattr(p, "kind", None) in _SELECTOR_KINDS:
+        if p is not None and kind_of(p) in _SELECTOR_KINDS:
             return PortDirection.INPUT
         check_node = p
 
     # Determine callee name and optional package qualifier
     package_qualifier: str | None = None
     callee_name: str | None
-    if getattr(callee, "kind", None) == SCOPED_NAME_KIND:
+    if kind_of(callee) == SCOPED_NAME_KIND:
         package_qualifier = scoped_name_package_qualifier(callee) or identifier_name(getattr(callee, "left", None))
         callee_name = identifier_name(getattr(callee, "right", None))
     else:
@@ -178,7 +179,7 @@ def subroutine_formal_direction(
         scope = getattr(ctx, "scope", lambda: None)()
         while scope is not None and formals is None:
             for child in getattr(scope, "children", ()):
-                if getattr(child, "kind", None) in SUBROUTINE_SCOPE_KINDS and getattr(child, "name", None) == callee_name:
+                if kind_of(child) in SUBROUTINE_SCOPE_KINDS and getattr(child, "name", None) == callee_name:
                     formals = [
                         (s.name, s.port_direction or PortDirection.INPUT)
                         for s in getattr(child, "symbols", {}).values()
@@ -206,7 +207,7 @@ def subroutine_formal_direction(
             while getattr(root, "parent", None) is not None and seen.first_time(root):
                 root = root.parent
             for m in getattr(root, "members", ()):
-                if getattr(m, "kind", None) == PACKAGE_DECLARATION_KIND:
+                if kind_of(m) == PACKAGE_DECLARATION_KIND:
                     header = getattr(m, "header", None)
                     pkg_name = identifier_name(getattr(header, "name", None))
                     if pkg_name == package_qualifier:
@@ -217,7 +218,7 @@ def subroutine_formal_direction(
         else:
             # Search in enclosing module/package members
             container = invocation
-            while container is not None and getattr(container, "kind", None) not in (
+            while container is not None and kind_of(container) not in (
                 MODULE_DECLARATION_KIND,
                 PACKAGE_DECLARATION_KIND,
             ):
@@ -239,7 +240,7 @@ def subroutine_formal_direction(
                         while getattr(root, "parent", None) is not None and seen.first_time(root):
                             root = root.parent
                         for m in getattr(root, "members", ()):
-                            if getattr(m, "kind", None) == PACKAGE_DECLARATION_KIND:
+                            if kind_of(m) == PACKAGE_DECLARATION_KIND:
                                 header = getattr(m, "header", None)
                                 p_name = identifier_name(getattr(header, "name", None))
                                 if p_name == pkg_name:
@@ -255,13 +256,13 @@ def subroutine_formal_direction(
         return None
 
     # Match argument position or name to formal direction
-    if getattr(arg_node, "kind", None) == ORDERED_ARGUMENT_KIND:
-        ordered_args = [a for a in getattr(arg_list, "parameters", ()) if getattr(a, "kind", None) == ORDERED_ARGUMENT_KIND]
+    if kind_of(arg_node) == ORDERED_ARGUMENT_KIND:
+        ordered_args = [a for a in getattr(arg_list, "parameters", ()) if kind_of(a) == ORDERED_ARGUMENT_KIND]
         if arg_node in ordered_args:
             idx = ordered_args.index(arg_node)
             if idx < len(formals):
                 return formals[idx][1]
-    elif getattr(arg_node, "kind", None) == NAMED_ARGUMENT_KIND:
+    elif kind_of(arg_node) == NAMED_ARGUMENT_KIND:
         arg_name = identifier_name(getattr(arg_node, "name", None))
         for f_name, f_dir in formals:
             if f_name == arg_name:
