@@ -1,7 +1,7 @@
 """A tree whose instances all differ in a parameter that decides which expressions exist ends at the body cap of the
 production build (the parameter is read in a generate condition, so it stays in the body key).
 
-The small-cap version of this case is in `tests/parser/test_elaborated_widths.py`; this one walks the full cap, so its
+The small-cap version of this case is in `tests/elaboration/test_elaborated_widths.py`; this one walks the full cap, so its
 time follows the speed of the machine running it."""
 from __future__ import annotations
 
