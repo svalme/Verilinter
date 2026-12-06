@@ -46,8 +46,7 @@ When two or more rules need the same facts about a construct (an assignment, an 
 
 ## Design Patterns
 
-**The registry-plus-decorator pattern is how every extensible collection in this codebase works. New
-collections of the same shape should follow it, not invent a new one.** Five things already use it:
+**Existing registries use decorator registration; prefer explicit builders for new wiring.** Five existing collections use a module-level registry populated by decorator side effects on import:
 
 | Registry | Decorator | Lookup / run method |
 |---|---|---|
@@ -57,12 +56,9 @@ collections of the same shape should follow it, not invent a new one.** Five thi
 | `SymbolRuleRunner` (`rules/symbol_rule_runner.py`) | `@symbol_rule_runner.register` | `symbol_rule_runner.run(symbol_table)` |
 | `ModuleRuleRunner` (`rules/module_rule_runner.py`) | `@module_rule_runner.register` | `module_rule_runner.run(symbol_table)` |
 
-The shape: a single module-level instance, a `register` method used as a decorator so registration is a *side
-effect of importing the module* (see `RULE_IMPLEMENTATION.md`'s Wiring Checklist for why every one of these
-modules has to actually get imported somewhere for this to work), and a lookup/run method that the rest of the
-codebase calls without needing to know what's registered. If you're adding something that's naturally a
-collection of interchangeable, independently-registered things — not just these five — reach for this shape
-before inventing a bespoke registration mechanism.
+When adding a new rule, handler, or vnode, follow the existing wiring checklist in `RULE_IMPLEMENTATION.md` so it registers with its runner or dispatch table. Do **not** introduce new import-side-effect singletons or `from ... import *` wiring for new extensible collections—build them through explicit factory functions and pass dependencies through constructors so import order is never load-bearing and tests stay isolated (`tests/meta/test_layering_boundary.py` fails on any new star import).
+
+**Keep one responsibility per class, and separate cross-layer data from behavior.** Do not bolt unrelated registries, cache serialization, or formatting onto an existing core class (`SymbolTable`, `Symbol`, `ElaboratedWidths`, `LintPipeline`) just because callers already pass it around—give each concern its own small collaborator. When a data object is shared across layers, keep plain data separate from layer-specific methods (such as rule-matching predicates or syntax-node constructors) so lower layers do not end up importing higher ones.
 
 **Follow the parser / vnode / handler / rule layering already documented in `RULE_IMPLEMENTATION.md`.** That
 file's "Handler vs Parser Helper vs Rule" section and "Layer Responsibilities" section are the authority on
@@ -96,7 +92,7 @@ mechanism alongside `BaseDiagnostic` for that case.
 
 ## Code Style for Parser Helpers & Syntax Queries
 
-All CST/AST syntax node inspection, shape normalization, and attribute extraction must be implemented as clean, reusable functions in `src/pkg/parser/_syntax_queries/` and re-exported via `src/pkg/parser/syntax_queries.py`. Handlers, rules, and engine components must **never** inspect raw CST node attributes or import `pyslang` or `syntax_kinds` directly.
+All CST/AST syntax node inspection, shape normalization, and attribute extraction must be implemented as clean, reusable functions in `src/pkg/parser/_syntax_queries/` and re-exported via `src/pkg/parser/syntax.py` (or exposed as a typed view in `src/pkg/constructs/`). Handlers, rules, and engine components must **never** inspect raw CST node attributes or import `pyslang` or `syntax_kinds` directly.
 
 When writing or modifying syntax query helpers, adhere to the following coding standards:
 
@@ -129,7 +125,8 @@ def port_connection_list(raw: object) -> list[SyntaxNode]:
 
 ### 2. Defensive Attribute Access (`getattr` Encapsulation)
 
-- Always access attributes using `getattr(raw, "attr_name", None)` inside query helpers. Because `raw` can be an unexpected syntax node kind, a token, or `None`, direct attribute access (`raw.attr_name`) can raise `AttributeError`.
+- Confine raw `getattr(raw, "attr_name", None)` access to the lowest-level syntax extraction helpers inside `parser/_syntax_queries/`. Because `raw` can be an unexpected syntax node kind, a token, or `None`, direct attribute access (`raw.attr_name`) can raise `AttributeError`.
+- Do not scatter raw `getattr` probes into higher layers (or repeat the same attribute probe across multiple modules); wrap repeated lookups in a narrow helper or typed construct view (`constructs/`) so callers read typed properties and attribute typos cannot silently evaluate to `None`.
 - Never let an unhandled `AttributeError` escape from a query helper.
 - Verify child types with `isinstance(child, SyntaxNode)` or `isinstance(value, str)` before returning them.
 
@@ -175,7 +172,7 @@ Follow these prefix and suffix conventions for helper functions:
 ### 7. Dependency & Import Hygiene
 
 - Helpers belong in thematic submodules under `src/pkg/parser/_syntax_queries/` (`instantiation.py`, `package_scoping.py`, `shapes.py`, `expressions.py`, `access.py`, `procedural.py`, etc.).
-- Always re-export public helpers in `src/pkg/parser/syntax.py` and register them in `__all__`.
+- Re-export public parser query helpers in `src/pkg/parser/syntax.py` and register them in `__all__`. Do not introduce new monolithic re-export hubs in other packages (and never re-export from `vocabulary/`): prefer focused public modules or typed views in `constructs/`.
 - When a helper submodule needs a function defined in another submodule, import it from the module that defines it, at the top of the file, from a module beneath it. Do not import `syntax.py` (the facade) from inside the query package, and do not write an import inside a function body to get around a cycle: a cycle means a function sits at the wrong level. Move the function down to the module both need, or pass the value in. The function-body imports that remain are listed in `tests/meta/test_layering_boundary.py` and are being removed; do not add one.
 - Layering: a module imports only from modules beneath it; the guard test also fails a new dependency between two top-level folders, a private package imported from outside its owner, a star import, and `walk` naming a handler module. Put new code in the level it belongs to.
 
