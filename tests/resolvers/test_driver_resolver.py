@@ -1,8 +1,16 @@
 """The driver resolver: how a symbol's write events group into drivers, and what it must not merge."""
 from __future__ import annotations
 
-from src.pkg.resolvers.driver_resolver import DriverResolver, read_events, write_events
+from src.pkg.resolvers.driver_resolver import (
+    DriverResolver,
+    clocking_driver_id,
+    has_sequential_driver,
+    is_persistent_state,
+    read_events,
+    write_events,
+)
 from src.pkg.resolvers.instance_effects import INSTANCE_DRIVER_PREFIX
+from src.pkg.semantic.driver_kind import DriverKind
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
 
@@ -84,3 +92,39 @@ def test_reads_never_make_a_driver() -> None:
     symbol = _symbol()
     symbol.add_use(_loc(1), read=True, driver_id=BLOCK_A, driver_location=_loc(3))
     assert _resolver().drivers(symbol) == []
+
+
+def test_sequential_driver_detects_nonblocking_clocking_and_sequential_blocks() -> None:
+    nb_sym = _symbol()
+    nb_sym.add_use(_loc(1), write=True, is_nonblocking_write=True)
+    assert has_sequential_driver(nb_sym)
+
+    clocking_sym = _symbol()
+    clocking_sym.add_use(_loc(2), write=True, driver_id=clocking_driver_id(_loc(2)))
+    assert has_sequential_driver(clocking_sym)
+
+    table = SymbolTable()
+    table.record_driver_kind(BLOCK_A, DriverKind.SEQUENTIAL)
+    seq_sym = _symbol()
+    seq_sym.add_use(_loc(3), write=True, driver_id=BLOCK_A)
+    assert has_sequential_driver(seq_sym, table)
+
+    comb_sym = _symbol()
+    comb_sym.add_use(_loc(4), write=True, driver_id=BLOCK_B)
+    assert not has_sequential_driver(comb_sym, table)
+
+
+def test_persistent_state_combines_initializer_and_sequential_driver() -> None:
+    init_sym = _symbol()
+    init_sym.has_declaration_initializer = True
+    assert is_persistent_state(init_sym)
+
+    table = SymbolTable()
+    table.record_driver_kind(BLOCK_A, DriverKind.SEQUENTIAL)
+    seq_sym = _symbol()
+    seq_sym.add_use(_loc(3), write=True, driver_id=BLOCK_A)
+    assert is_persistent_state(seq_sym, table)
+
+    temp_sym = _symbol()
+    temp_sym.add_use(_loc(4), write=True, driver_id=BLOCK_B)
+    assert not is_persistent_state(temp_sym, table)

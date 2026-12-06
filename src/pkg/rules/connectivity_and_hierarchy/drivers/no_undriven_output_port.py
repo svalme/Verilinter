@@ -3,6 +3,7 @@ from typing import Any
 from ....vocabulary.findings.claim import Claim
 from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
+from ....resolvers.driver_resolver import driver_evidence
 from ....semantic.driver_evidence import DriverEvidence
 from ...base_symbol_rule import BaseSymbolRule
 from ....vocabulary.symbols.port_direction import PortDirection
@@ -32,7 +33,7 @@ class NoUndrivenOutputPortRule(BaseSymbolRule):
                 if not sym.is_read:
                     continue
                 # A port that something outside this file may drive is left alone.
-                if sym.driver_evidence is not DriverEvidence.NONE:
+                if driver_evidence(sym) is not DriverEvidence.NONE:
                     continue
 
                 loc = sym.declarations[0]

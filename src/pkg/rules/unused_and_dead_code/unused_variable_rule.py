@@ -8,6 +8,7 @@ from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..symbol_rule_runner import symbol_rule_runner
+from .unused_naming import is_intentionally_unused
 
 @symbol_rule_runner.register
 class UnusedVariableRule(BaseSymbolRule):
@@ -27,7 +28,7 @@ class UnusedVariableRule(BaseSymbolRule):
                     sym.kind is SymbolKind.VARIABLE
                     and not sym.uses
                     and not sym.is_function_return
-                    and not sym.is_intentionally_unused
+                    and not is_intentionally_unused(sym)
                 ):
                     loc = sym.declarations[0]
                     diagnostic = self.report_at(loc, f"Unused variable '{sym.name}'")

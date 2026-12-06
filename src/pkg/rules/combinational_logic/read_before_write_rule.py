@@ -5,6 +5,7 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...vocabulary.symbols.port_direction import READING_DIRECTIONS
+from ...resolvers.driver_resolver import driver_evidence, is_persistent_state
 from ...semantic.driver_evidence import DriverEvidence
 from ...semantic.driver_kind import DriverKind
 from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
@@ -40,7 +41,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
                 # A signal an instance drives, or one that something this file cannot see may
                 # drive, is driven outside any locally visible assignment, so a read of it is
                 # not a read before write.
-                if sym.driver_evidence in (DriverEvidence.UNSEEN, DriverEvidence.INSTANCE):
+                if driver_evidence(sym) in (DriverEvidence.UNSEEN, DriverEvidence.INSTANCE):
                     continue
                 if sym.is_event:
                     continue
@@ -52,7 +53,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
         return diagnostics
 
     def _disqualifying_read(self, sym: Symbol, symbol_table: SymbolTable) -> UseEvent | None:
-        if sym.driver_evidence is DriverEvidence.NONE and not sym.has_declaration_initializer:
+        if driver_evidence(sym) is DriverEvidence.NONE and not sym.has_declaration_initializer:
             # Never driven anywhere in this scope and has no declaration initializer --
             # the first read is a real uninitialized-read/undriven-signal bug, order aside.
             return next((event for event in sym.use_events if event["read"]), None)
@@ -61,7 +62,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
         # by a sequential/clocked block, has non-blocking writes, or is initialized in an
         # initial block), it represents persistent state across clock cycles / evaluations
         # rather than an uninitialized combinational temporary.
-        if sym.is_persistent_state(symbol_table):
+        if is_persistent_state(sym, symbol_table):
             return None
 
         # Purely combinational variable or uninitialized temporary from here on.

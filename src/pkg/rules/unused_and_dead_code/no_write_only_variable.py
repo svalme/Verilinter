@@ -9,6 +9,7 @@ from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..base_symbol_rule import BaseSymbolRule
 from ..symbol_rule_runner import symbol_rule_runner
+from .unused_naming import is_intentionally_unused
 
 
 @symbol_rule_runner.register
@@ -28,7 +29,7 @@ class NoWriteOnlyVariableRule(BaseSymbolRule):
             for sym in scope.symbols.values():
                 if not sym.is_explicit_kind(SymbolKind.VARIABLE):
                     continue
-                if sym.is_port or sym.is_intentionally_unused:
+                if sym.is_port or is_intentionally_unused(sym):
                     continue
                 # Only a write made here counts. A variable whose only writer is an instance output port is
                 # UNREAD_INSTANCE_OUTPUT's finding (it names the instance and port), so it is not reported twice.

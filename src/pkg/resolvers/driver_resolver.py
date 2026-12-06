@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from ..vocabulary.symbols.storage_kind import StorageKind
 from ..vocabulary.findings.location import Location
+from ..semantic.driver_evidence import DriverEvidence
 from ..semantic.driver_kind import DriverKind
 from .instance_effects import is_instance_driver_id
 from ..semantic.symbol import Symbol, UseEvent
@@ -59,6 +60,55 @@ def is_declared_default_write(symbol: Symbol, event: UseEvent) -> bool:
 def read_events(symbol: Symbol) -> list[UseEvent]:
     """Every use of the symbol that is not a pure write: a read, or a read and write together."""
     return [event for event in symbol.use_events if event["read"]]
+
+
+def is_unobserved_interface_member(symbol: Symbol) -> bool:
+    """Declared inside an `interface` whose users are not visible in this file. Its drivers and
+    readers are the modules that connect to it, so a missing driver here is not established."""
+    interface = symbol.scope.enclosing_interface() if symbol.scope is not None else None
+    return interface is not None and not interface.has_visible_interface_users
+
+
+def may_have_unseen_driver(symbol: Symbol) -> bool:
+    """A driver may exist that this file cannot see: the symbol is wired into a port connection whose
+    direction is not known, or is a member of an interface whose users are not visible. A rule that
+    needs a driver to report a missing one leaves such a symbol alone."""
+    return symbol.in_unclassified_port_connection or is_unobserved_interface_member(symbol)
+
+
+def driver_evidence(symbol: Symbol) -> DriverEvidence:
+    """The one answer to "who drives this symbol", for a rule to test instead of combining
+    `is_written`, `is_driven_by_instance` and `may_have_unseen_driver` itself."""
+    if may_have_unseen_driver(symbol):
+        return DriverEvidence.UNSEEN
+    if symbol.is_driven_by_instance:
+        return DriverEvidence.INSTANCE
+    if symbol.is_written:
+        return DriverEvidence.WRITTEN
+    return DriverEvidence.NONE
+
+
+def has_sequential_driver(symbol: Symbol, symbol_table: SymbolTable | None = None) -> bool:
+    """True if the symbol has any non-blocking write or write within a sequential/clocked block."""
+    for event in symbol.use_events:
+        if not event.get("write"):
+            continue
+        if event.get("is_nonblocking_write"):
+            return True
+        driver_id = event.get("driver_id")
+        if driver_id is not None:
+            if is_clocking_driver_id(driver_id):
+                return True
+            if symbol_table is not None and symbol_table.driver_kind(driver_id) is DriverKind.SEQUENTIAL:
+                return True
+    return False
+
+
+def is_persistent_state(symbol: Symbol, symbol_table: SymbolTable | None = None) -> bool:
+    """True if the symbol holds persistent state across evaluation steps/clock cycles."""
+    if symbol.has_declaration_initializer:
+        return True
+    return has_sequential_driver(symbol, symbol_table)
 
 
 class DriverResolver:

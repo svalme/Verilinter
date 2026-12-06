@@ -3,6 +3,7 @@ from typing import Any
 from ....vocabulary.findings.claim import Claim
 from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
+from ....resolvers.driver_resolver import driver_evidence
 from ....semantic.driver_evidence import DriverEvidence
 from ....resolvers.partial_drive import format_bit_runs, undriven_bits
 from ...base_symbol_rule import BaseSymbolRule
@@ -32,7 +33,7 @@ class NoUndrivenSignalRule(BaseSymbolRule):
                 # module is declared in no input file, or the signal is declared in a nested
                 # scope), or a member of an interface with no visible user, may be driven by
                 # something this file cannot see, so it is left alone.
-                evidence = sym.driver_evidence
+                evidence = driver_evidence(sym)
                 if evidence is DriverEvidence.UNSEEN:
                     continue
                 message = None

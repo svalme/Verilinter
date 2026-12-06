@@ -3,8 +3,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
-from .driver_evidence import DriverEvidence
-from .driver_kind import DriverKind
 from ..vocabulary.symbols.symbol_kind import SymbolKind
 from .write_region import WriteRegion
 
@@ -13,7 +11,6 @@ if TYPE_CHECKING:
     from ..vocabulary.symbols.storage_kind import StorageKind
     from ..vocabulary.symbols.port_direction import PortDirection
     from .scope import Scope
-    from .symbol_table import SymbolTable
 
 
 class UseEvent(TypedDict):
@@ -138,32 +135,6 @@ class Symbol:
         return total
 
     @property
-    def may_have_unseen_driver(self) -> bool:
-        """A driver may exist that this file cannot see: the symbol is wired into a port connection whose
-        direction is not known, or is a member of an interface whose users are not visible. A rule that
-        needs a driver to report a missing one leaves such a symbol alone."""
-        return self.in_unclassified_port_connection or self.is_unobserved_interface_member
-
-    @property
-    def driver_evidence(self) -> DriverEvidence:
-        """The one answer to "who drives this symbol", for a rule to test instead of combining
-        `is_written`, `is_driven_by_instance` and `may_have_unseen_driver` itself."""
-        if self.may_have_unseen_driver:
-            return DriverEvidence.UNSEEN
-        if self.is_driven_by_instance:
-            return DriverEvidence.INSTANCE
-        if self.is_written:
-            return DriverEvidence.WRITTEN
-        return DriverEvidence.NONE
-
-    @property
-    def is_unobserved_interface_member(self) -> bool:
-        """Declared inside an `interface` whose users are not visible in this file. Its drivers and
-        readers are the modules that connect to it, so a missing driver here is not established."""
-        interface = self.scope.enclosing_interface() if self.scope is not None else None
-        return interface is not None and not interface.has_visible_interface_users
-
-    @property
     def is_compile_time_constant(self) -> bool:
         """True for a parameter, localparam or enum member: a value fixed at elaboration, so its declared
         width and range do not bound how it is used."""
@@ -172,12 +143,6 @@ class Symbol:
     @property
     def is_declared(self) -> bool:
         return bool(self.declarations)
-
-    @property
-    def is_intentionally_unused(self) -> bool:
-        """True when the name carries the `unused` marker (`unused_sig`, `data_unused`) that
-        designers use for signals kept on purpose without a reader."""
-        return "unused" in self.name.lower()
 
     def is_explicit_kind(self, kind: SymbolKind) -> bool:
         """True when this is a genuine, explicitly-declared symbol of `kind`.
@@ -189,27 +154,6 @@ class Symbol:
         `sym.is_explicit_kind(SymbolKind.PARAMETER)` for `NO_UNUSED_PARAMETER`).
         """
         return self.kind == kind and self.is_declared
-
-    def has_sequential_driver(self, symbol_table: "SymbolTable | None" = None) -> bool:
-        """True if the symbol has any non-blocking write or write within a sequential/clocked block."""
-        for event in self.use_events:
-            if not event.get("write"):
-                continue
-            if event.get("is_nonblocking_write"):
-                return True
-            driver_id = event.get("driver_id")
-            if driver_id is not None:
-                if str(driver_id).startswith("clocking:"):
-                    return True
-                if symbol_table is not None and symbol_table.driver_kind(driver_id) is DriverKind.SEQUENTIAL:
-                    return True
-        return False
-
-    def is_persistent_state(self, symbol_table: "SymbolTable | None" = None) -> bool:
-        """True if the symbol holds persistent state across evaluation steps/clock cycles."""
-        if self.has_declaration_initializer:
-            return True
-        return self.has_sequential_driver(symbol_table)
 
     @property
     def is_array(self) -> bool:
