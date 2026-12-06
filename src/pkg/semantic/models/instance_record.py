@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ...vocabulary.symbols.binding_style import InstanceConnectionStyle, InstanceOverrideStyle
+from .fields_mapping import FieldsMapping
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
 
@@ -38,7 +39,7 @@ def _as_tuples(item: Any) -> Any:
 
 
 @dataclass
-class InstanceRecord(Mapping[str, Any]):
+class InstanceRecord(FieldsMapping):
     """Represents a hierarchical module instance record registered during AST walk.
 
     Maintains connections, parameter overrides, location, and branch exclusivity
@@ -130,23 +131,3 @@ class InstanceRecord(Mapping[str, Any]):
             generate_branch_signature=sig,
             in_inactive_generate_branch=bool(data.get("in_inactive_generate_branch", False)),
         )
-
-    def __getitem__(self, key: str) -> Any:
-        if key in self._FIELDS:
-            return getattr(self, key)
-        raise KeyError(key)
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._FIELDS)
-
-    def __len__(self) -> int:
-        return len(self._FIELDS)
-
-    def get(self, key: str, default: Any = None) -> Any:
-        if key in self._FIELDS:
-            val = getattr(self, key)
-            return default if val is None and default is not None else val
-        return default
-
-    def __contains__(self, key: object) -> bool:
-        return key in self._FIELDS

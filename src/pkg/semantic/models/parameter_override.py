@@ -1,14 +1,15 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from ...vocabulary.symbols.binding_style import BindingStyle
+from .fields_mapping import FieldsMapping
 
 
 @dataclass
-class ParameterOverride(Mapping[str, Any]):
+class ParameterOverride(FieldsMapping):
     """Represents a parameter override (named or ordered) on an instantiation.
 
     Supports both strongly-typed attribute access (`override.param_name`, `override.kind`)
@@ -46,23 +47,3 @@ class ParameterOverride(Mapping[str, Any]):
             expr_text=data.get("expr_text"),
             expr_value=data.get("expr_value") if isinstance(data.get("expr_value"), int) else None,
         )
-
-    def __getitem__(self, key: str) -> Any:
-        if key in self._FIELDS:
-            return getattr(self, key)
-        raise KeyError(key)
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._FIELDS)
-
-    def __len__(self) -> int:
-        return len(self._FIELDS)
-
-    def get(self, key: str, default: Any = None) -> Any:
-        if key in self._FIELDS:
-            val = getattr(self, key)
-            return default if val is None and default is not None else val
-        return default
-
-    def __contains__(self, key: object) -> bool:
-        return key in self._FIELDS

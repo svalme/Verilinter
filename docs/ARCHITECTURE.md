@@ -331,6 +331,8 @@ A rule that takes a construct apart for itself reads whatever it needs and drops
 
 Add one when two or more rules need the same facts about a construct and each currently derives them, or when a family of false findings traces to rules deriving them differently. Do not add one for a fact a single rule uses.
 
+The instance records (`InstanceRecord`, `PortConnection`, `ParameterOverride`) also read like a read-only mapping over their stored fields, through the base class `FieldsMapping` (`semantic/models/fields_mapping.py`). A subclass lists its stored fields in `_FIELDS`; an attribute that is not listed (the syntax node or the scope kept while a file is walked) is not part of the mapping. `get` returns the default for an unknown key and for a stored `None` when a default is passed.
+
 ### E. Adding or changing a record
 
 1. Put the dataclass in `semantic/models/` and the builder next to the syntax queries it uses (or after the merge in `semantic/` if it needs several files).

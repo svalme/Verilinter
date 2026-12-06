@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from ..expr_type import ExprType, WidthDetermination
 from ...vocabulary.symbols.binding_style import BindingStyle
+from .fields_mapping import FieldsMapping
 
 
 @dataclass
-class PortConnection(Mapping[str, Any]):
+class PortConnection(FieldsMapping):
     """Represents a single port connection within a hierarchical module instantiation.
 
     Supports both strongly-typed attribute access (`conn.port_name`, `conn.kind`)
@@ -76,23 +77,3 @@ class PortConnection(Mapping[str, Any]):
     @property
     def expr_type(self) -> ExprType:
         return ExprType(self.expr_width, self.expr_signed, self.expr_determination)
-
-    def __getitem__(self, key: str) -> Any:
-        if key in self._FIELDS:
-            return getattr(self, key)
-        raise KeyError(key)
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._FIELDS)
-
-    def __len__(self) -> int:
-        return len(self._FIELDS)
-
-    def get(self, key: str, default: Any = None) -> Any:
-        if key in self._FIELDS:
-            val = getattr(self, key)
-            return default if val is None and default is not None else val
-        return default
-
-    def __contains__(self, key: object) -> bool:
-        return key in self._FIELDS
