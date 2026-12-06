@@ -4,9 +4,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.parser.elaboration.file_width_record import WidthInputs, file_width_record
+from src.pkg.elaboration.file_width_record import WidthInputs, file_width_record
 from src.pkg.parser.parse import parse_file
-from src.pkg.parser.elaboration.type_origin import TypeOrigin
+from src.pkg.elaboration.type_origin import TypeOrigin
 from src.pkg.semantic.expr_type import WidthDetermination
 from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver, TypedExpression, expression_type_resolver_of
 from src.pkg.semantic.symbol_table import SymbolTable

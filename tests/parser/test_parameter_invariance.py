@@ -4,7 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
-from src.pkg.parser.elaboration.parameter_invariance import find_width_affecting_parameters
+from src.pkg.elaboration.parameter_invariance import find_width_affecting_parameters
 
 
 def _compile_first_instance_body(source: str) -> object:

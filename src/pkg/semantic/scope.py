@@ -41,7 +41,7 @@ class Scope:
         self.is_stand_in: bool = False
         # Set once a use of one of its members through a port or instance has been recorded in this file.
         self.has_visible_interface_users: bool = False
-        # On the global scope: the width record slang computed for this file (`parser/elaboration/file_width_record.py`), or
+        # On the global scope: the width record slang computed for this file (`elaboration/file_width_record.py`), or
         # None when the run builds none. A rule reads it through `width_record_of`.
         self.width_record: object | None = None
 

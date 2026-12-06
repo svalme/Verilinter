@@ -11,7 +11,7 @@ import pyslang as sl
 import pytest
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.parser.elaboration.parameter_invariance import _declared_parameters
+from src.pkg.elaboration.parameter_invariance import _declared_parameters
 from src.pkg.parser.parse import parse_text
 from src.pkg.resolvers.instance_ports import instance_parameter_scope
 from src.pkg.resolvers.module_resolver import ModuleResolver

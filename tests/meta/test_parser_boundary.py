@@ -18,8 +18,10 @@ pytestmark = pytest.mark.meta
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 PKG_ROOT = SRC_ROOT / "pkg"
 PARSER_ROOT = PKG_ROOT / "parser"
+ELABORATION_ROOT = PKG_ROOT / "elaboration"
 CLASSIFIERS_ROOT = PKG_ROOT / "classifiers"
 SYNTAX_READING_ROOTS = (PARSER_ROOT, CLASSIFIERS_ROOT)
+PYSLANG_READING_ROOTS = (PARSER_ROOT, ELABORATION_ROOT, CLASSIFIERS_ROOT)
 
 # Attributes other code may read directly off a vnode's `.raw` node.
 ALLOWED_RAW_ATTRIBUTES = {"kind"}
@@ -33,13 +35,18 @@ def _modules_outside_parser() -> list[Path]:
     return sorted(p for p in SRC_ROOT.rglob("*.py") if not any(root in p.parents for root in SYNTAX_READING_ROOTS))
 
 
+def _modules_outside_pyslang() -> list[Path]:
+    """The modules that may not import pyslang directly: everything outside parser, elaboration and classifiers."""
+    return sorted(p for p in SRC_ROOT.rglob("*.py") if not any(root in p.parents for root in PYSLANG_READING_ROOTS))
+
+
 def _rel(path: Path) -> str:
     return path.relative_to(SRC_ROOT).as_posix()
 
 
 def test_pyslang_is_imported_only_inside_parser_package() -> None:
     violations: list[str] = []
-    for path in _modules_outside_parser():
+    for path in _modules_outside_pyslang():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
                 names = [alias.name for alias in node.names]
@@ -49,7 +56,10 @@ def test_pyslang_is_imported_only_inside_parser_package() -> None:
                 continue
             if any(name == "pyslang" or name.startswith("pyslang.") for name in names):
                 violations.append(f"{_rel(path)}:{node.lineno}")
-    assert not violations, "pyslang imported outside src/pkg/parser/ and src/pkg/classifiers/:\n" + "\n".join(violations)
+    assert not violations, (
+        "pyslang imported outside src/pkg/parser/, src/pkg/elaboration/ and src/pkg/classifiers/:\n"
+        + "\n".join(violations)
+    )
 
 
 def test_syntax_kinds_is_imported_only_inside_parser_package() -> None:

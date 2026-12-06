@@ -21,7 +21,7 @@ from ...parser.syntax import (
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...parser.elaboration.type_origin import TypeOrigin
+from ...elaboration.type_origin import TypeOrigin
 from ...resolvers.expression_type_resolver import FixedEstimate, TypedExpression, expression_type_resolver_of
 from ..name_lookup import named_symbol
 

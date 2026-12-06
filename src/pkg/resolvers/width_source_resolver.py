@@ -11,9 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ..parser.elaboration.elaborated_widths import ElaboratedWidths
+from ..elaboration.elaborated_widths import ElaboratedWidths
 from ..parser.syntax import natural_expression_width_and_signed, unwrap_parentheses
-from ..parser.elaboration.type_origin import TypeOrigin
+from ..elaboration.type_origin import TypeOrigin
 
 Estimator = Callable[[object, object, object], tuple[int | None, bool | None]]
 

@@ -24,15 +24,15 @@ LEAF_FOLDERS = frozenset({"caching", "vocabulary"})
 # appears here; no folder cycle remains. A new pair is new debt.
 FOLDER_DEPENDENCIES = frozenset(
     {
-        ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
+        ("(root)", "elaboration"), ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
         ("(root)", "store"), ("(root)", "vnodes"), ("(root)", "walk"),
         ("classifiers", "parser"), ("classifiers", "semantic"),
         ("constructs", "parser"),  # the views of language constructs (decided): above `parser`, beneath what reads them
-        ("handlers", "classifiers"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
+        ("handlers", "classifiers"), ("handlers", "elaboration"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
         ("handlers", "vnodes"), ("handlers", "walk"),
         ("parser", "semantic"),
-        ("resolvers", "parser"), ("resolvers", "semantic"),
-        ("rules", "classifiers"), ("rules", "constructs"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
+        ("resolvers", "elaboration"), ("resolvers", "parser"), ("resolvers", "semantic"),
+        ("rules", "classifiers"), ("rules", "constructs"), ("rules", "elaboration"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
         ("rules", "walk"),
         ("store", "rules"), ("store", "semantic"),
         ("vnodes", "parser"),

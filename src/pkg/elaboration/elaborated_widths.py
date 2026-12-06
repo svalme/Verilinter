@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pyslang as sl
 
-from ...vocabulary.findings.category import RuleCategory
-from ...vocabulary.findings.severity import Severity
+from ..vocabulary.findings.category import RuleCategory
+from ..vocabulary.findings.severity import Severity
 from .parameter_invariance import ParameterFlow
 from .type_origin import TypeOrigin
 

@@ -6,8 +6,8 @@ from pathlib import Path
 import pyslang as sl
 import pytest
 
-from src.pkg.parser.elaboration import elaborated_widths
-from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration import elaborated_widths
+from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
 
 
 def _build(tmp_path: Path, text: str, with_connections: bool = True, with_expressions: bool = True) -> ElaboratedWidths:

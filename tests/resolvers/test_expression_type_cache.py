@@ -6,7 +6,7 @@ import weakref
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.parser.elaboration.file_width_record import WidthInputs, file_width_record
+from src.pkg.elaboration.file_width_record import WidthInputs, file_width_record
 from src.pkg.parser.parse import parse_file
 from src.pkg.parser.syntax import natural_expression_width_and_signed, simple_expression_width_and_signed
 from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver, expression_type_resolver_of

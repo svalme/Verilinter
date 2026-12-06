@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
 from tests.support.termination import terminates_within
 
 

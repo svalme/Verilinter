@@ -118,7 +118,7 @@ def test_a_binary_tree_of_one_module_costs_one_body_per_level_not_one_per_leaf(t
 
 def test_the_whole_set_build_of_the_analysis_records_no_expression(tmp_path: Path) -> None:
     # the walk rules read the expressions from the record of their own file; nothing reads them from the whole-set record
-    from src.pkg.parser.elaboration.elaborated_widths import ElaboratedWidths
+    from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
 
     paths = _write(tmp_path, leaf_instances=2, tops=2)
     names = ["elaborated_widths.py:_add"]

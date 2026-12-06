@@ -9,9 +9,9 @@ from typing import Any, Sequence
 from .analysis_store import AnalysisStore, FileHashCache, file_sha256
 from .store.keys import elaboration_keys, pyslang_version
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
-from .parser.elaboration.elaborated_widths import ElaboratedWidths
-from .parser.elaboration.recursion_check import make_path_recursion_check, make_recursion_check
-from .parser.elaboration.file_width_record import WidthInputs
+from .elaboration.elaborated_widths import ElaboratedWidths
+from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
+from .elaboration.file_width_record import WidthInputs
 from .parser.parse import extract_parse_diagnostics
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from .rules.records_needed import records_needed

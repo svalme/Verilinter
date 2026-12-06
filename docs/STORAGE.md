@@ -49,7 +49,7 @@ Within a single analysis run, source files and included headers are hashed at mo
 
 ### File width record
 
-Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/parser/elaboration/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
+Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/elaboration/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
 
 A run builds the file width record only when an enabled rule declares that it reads it (`needs_file_widths`), and the
 elaborated width record only when an enabled rule declares `needs_connection_widths`, or the connection report is asked
