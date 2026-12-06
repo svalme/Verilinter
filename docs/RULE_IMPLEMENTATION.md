@@ -52,7 +52,7 @@ tests" usually means:
 
 - unit coverage in `tests/rules/<category>/...`
 - at least one lint-path test in `tests/cli/run_lint/test_run_lint.py`
-- an overlap/regression test in `tests/rules/overlap/test_rule_overlap_harness.py` when the rule
+- an overlap/regression test in `tests/rules/overlap/test_rule_overlap_*.py` when the rule
   could plausibly collide with another rule
 
 For symbol or module rules (subclassing `BaseSymbolRule`, registered with
@@ -60,7 +60,7 @@ For symbol or module rules (subclassing `BaseSymbolRule`, registered with
 
 - a dedicated rule test under `tests/rules/<category>/...`
 - a lint-path or multi-file test when file attribution or cross-file behavior matters
-- an overlap/regression test in `tests/rules/overlap/test_rule_overlap_harness.py` when the rule
+- an overlap/regression test in `tests/rules/overlap/test_rule_overlap_*.py` when the rule
   could plausibly co-fire (or should suppress/be suppressed) alongside another rule
   on the same symbol or construct
 
@@ -71,7 +71,7 @@ already covers this" behavior lives entirely in each rule's own conditions, so i
 is only ever verified by a test that actually runs both rules together. When
 adding a symbol/module rule, check whether an existing rule could match the same
 symbol under some condition, and if so add a case to
-`tests/rules/overlap/test_rule_overlap_harness.py` pinning which rule should fire (see e.g.
+`tests/rules/overlap/test_rule_overlap_*.py` pinning which rule should fire (see e.g.
 `test_read_but_undriven_output_port_uses_output_specific_rule_not_unused_variable`
 for the expected pattern).
 
@@ -79,43 +79,50 @@ When you add such a case, also record the relationship on both rule classes via
 the `overlaps_with: tuple[str, ...]` class attribute (`BaseDiagnostic`, purely
 declarative -- no runtime effect). `tests/rules/overlap/test_rule_overlap_metadata.py` checks
 every declared pair against a real registered code and against
-`tests/rules/overlap/test_rule_overlap_harness.py`, so a declared overlap can't silently lose
+`tests/rules/overlap/test_rule_overlap_*.py`, so a declared overlap can't silently lose
 its regression test later. See `UnusedVariableRule`/`NoUndrivenOutputPortRule`/
 `ReadBeforeWriteRule`/`NoWriteOnlyVariableRule`/`NoWriteOnlyInputPortRule`/
 `NoInputPortWriteRule` for the existing worked example.
 
 ### Parser helper file organization
 
-`src/pkg/parser/syntax.py` is the one public import surface for every parser
-helper: rules, handlers and classifiers import from it. It defines nothing; it
-re-exports the helpers from `src/pkg/parser/_syntax_queries/` (and the node-kind
-constants from `syntax_kinds.py`), one import line and one `__all__` line per
-name. The submodules, by theme:
+Syntax queries live in `src/pkg/parser/`, and `src/pkg/parser/syntax.py` is the one public import surface for them:
+rules, handlers and classifiers import from it. It defines nothing; it re-exports the helpers from
+`src/pkg/parser/_syntax_queries/` (and the node-kind constants from `syntax_kinds.py`), one import line and one
+`__all__` line per name. The submodules, by theme:
 
 - `shared.py`, `node_chain.py`, `call_context.py`: token, location and source-text plumbing; a fact kept per node; the call a node sits in
 - `node_kind_checks.py`: predicates that ask only the kind of a node (declarations, types, statements, expressions)
 - `keywords_and_tokens.py`: predicates that ask only the kind of a token (loop, case, net-type and assignment keywords)
 - `enclosing_constructs.py`: the nearest enclosing construct of the walk context (`enclosing_X(ctx)`)
 - `access.py`: how an identifier is used (read, write, both) and the parts of an assignment
-- `assignment_records.py`, `assignment_expression_position.py`, `shapes.py`, `write_regions.py`: assignment views and records, where an assignment sits, resolution of its target and right-hand side, and the regions a write covers
-- `case_shapes.py`, `case_patterns.py`, `case_coverage.py`, `statement_qualifiers.py`, `unique_priority_chain.py`: case statements (items, patterns, coverage) and the `unique`/`priority`/`unique0` qualifiers
+- `shapes.py`, `assignment_expression_position.py`: resolving the target and right-hand side of an assignment, and where an assignment written as an expression sits
+- `case_shapes.py`, `statement_qualifiers.py`, `unique_priority_chain.py`: case statements (items, pragmas) and the `unique`/`priority`/`unique0` qualifiers
 - `conditional_shapes.py`: `if`/`else` and block shape predicates (wrapping, constant conditions, the `full_case`/`parallel_case` pragma)
-- `procedural/`: `blocks.py` and `syntax_walks.py` (walking a block and its nodes), `branches.py`, `latch.py`, `sensitivity_and_reset.py`, `temporaries.py`
-- `generate/`: generate-block shapes (`blocks.py`) and the loop values that reach a node (`loops.py`)
-- `expressions/`: `operand_shapes.py`, `comparisons.py`, `constant_evaluation.py`, `symbol_resolution.py`, `select_widths.py`, `member_selects.py`, `type_widths.py`, `width_estimators.py`
+- `procedural/`: `blocks.py` and `syntax_walks.py` (walking a block and its nodes), `branches.py`, `sensitivity_and_reset.py`
+- `generate/`: generate-block shapes (`blocks.py`)
+- `expressions/`: `operand_shapes.py`, `comparisons.py`
 - `literals.py`: literal and value facts (unsized, X/Z, overflow)
-- `declarators.py`, `body_port_declarations.py`, `module_ports.py`, `storage_kind.py`, `implicit_net_positions.py`: declarations, ports and what kind of signal a name is
+- `declarators.py`, `body_port_declarations.py`, `module_ports.py`, `port_direction.py`, `storage_kind.py`, `implicit_net_positions.py`: declarations, ports and what kind of signal a name is
 - `instantiation.py`, `module_file.py`, `package_scoping.py`: instances and port connections, file-scoped module identity, packages and scoped names
-- `loops.py`, `loop_variables.py`, `subroutines.py`, `system_tasks.py`, `real_number_conversions.py`: loop classification, subroutines, system-task name sets, implicit real conversions
+- `system_tasks.py`: system-task name sets
 - `structural_name_predicates.py`: identifier-exclusion predicates (a module, type, callee or label name rather than a variable read)
-- `fsm.py`: the structural state-machine model
 
-Adding a new helper: put it in the submodule matching its theme (or a new one
-in the folder of its theme), import what it needs from the modules that define
-it, at the top of the file and from a level beneath it, then import the helper
-into `syntax.py` and add it to `syntax.py`'s `__all__`. A submodule never
-imports `syntax.py`, and an import is never written inside a function body to
-get around a cycle: a cycle means a function sits at the wrong level, and
+A question that needs a scope, a symbol or a constant value does not live in `parser/`. Semantic, expression-width and
+control-flow analysis lives in `src/pkg/analysis/`, and callers import each module directly (the package has no
+re-export facade):
+
+- `analysis/assignments/`: `assignment_records.py` (the assignment record and its target and right-hand side), `write_regions.py` (the regions a write covers), `latch.py`, `temporaries.py`, `real_number_conversions.py`
+- `analysis/expressions/`: `constant_evaluation.py`, `symbol_resolution.py`, `select_widths.py`, `member_selects.py`, `type_widths.py`, `width_estimators.py`, `declarator_widths.py`
+- `analysis/structures/`: `case_patterns.py`, `case_coverage.py`, `generate_branches.py`, `generate_loops.py`, `loops.py`, `loop_variables.py`, `subroutines.py`, `fsm.py` (the structural state-machine model)
+
+Slang compilation (elaborated widths, recursion checks, the file width record) lives in `src/pkg/elaboration/`.
+
+Adding a new helper: put it in the folder of its theme (syntax alone in `parser/`, a scope or a value in
+`analysis/`), in the submodule matching its theme or a new one, import what it needs from the modules that define
+it, at the top of the file and from a level beneath it. For a syntax query, import the helper into `syntax.py` and
+add it to `syntax.py`'s `__all__`. A submodule never imports `syntax.py`, and an import is never written inside a
+function body to get around a cycle: a cycle means a function sits at the wrong level, and
 `tests/meta/test_layering_boundary.py` fails a new one.
 
 ### Parser helper coding standards & style guidelines
@@ -130,7 +137,7 @@ All parser query helpers in `src/pkg/parser/_syntax_queries/` must adhere to the
    - Collections return `list[...]` or `set[...]` and **must return `[]` or `set()` (never `None`)** when missing or empty.
 
 2. **Attribute Access via `getattr`**:
-   - Inside `_syntax_queries/`, always use `getattr(raw, "field", None)` rather than raw dot-attribute access (`raw.field`) to guard against missing attributes on tokens or mismatched node kinds.
+   - Read the kind of a node or token with `kind_of(node)` (`parser/node_access.py`). Inside `_syntax_queries/`, use `getattr(raw, "field", None)` for any other attribute rather than raw dot-attribute access (`raw.field`) to guard against missing attributes on tokens or mismatched node kinds.
    - Never let an unhandled `AttributeError` escape from a query helper.
 
 3. **Strict Isolation of `syntax_kinds`**:
@@ -145,9 +152,9 @@ All parser query helpers in `src/pkg/parser/_syntax_queries/` must adhere to the
    - `iter_*`: Generators yielding nodes/pairs (`iter_identifier_reads`, `iter_assignment_nodes`).
    - `enclosing_*`: Ancestor-climbing context queries (`enclosing_procedural_block`, `enclosing_case_statement`).
 
-5. **Cycle & Recursion Bounding (`traversal_guard`)**:
-   - Recursive descents or walks must be wrapped with `@guarded_traversal(max_depth=..., default=...)` or `@guarded_generator(max_depth=...)` from `src.pkg.traversal_guard`.
-   - Never use a flat, persistent visited set across calls due to PyBind11 C++ address recycling hazards.
+5. **Cycles & Recursion (`src/pkg/parser/traversal/`)**:
+   - A recursive query is a generator marked `@iterative` that asks for each inner call with `yield query.descend(...)`, a search down a tree is `preorder`, and a walk up a chain keeps a `VisitedOnce` record. Each ends because its structure ends, so depth never changes an answer. See [ARCHITECTURE.md](ARCHITECTURE.md#9-recursion-cycles-and-termination).
+   - A record of visited nodes holds the nodes themselves. A record of bare `id()` values is wrong because PyBind11 reuses the addresses of wrappers that were freed.
 
 ### Layering standard
 
@@ -251,7 +258,7 @@ runtime effect: `symbol_rule_runner`/`module_rule_runner`/`rule_runner` still
 just concatenate every rule's diagnostics, so any actual suppression or
 co-firing behavior still lives in each rule's own `run()`/`applies()` logic.
 Its only job is to be checked by `tests/rules/overlap/test_rule_overlap_metadata.py` against
-`tests/rules/overlap/test_rule_overlap_harness.py`, so a known overlap can't silently lose its
+`tests/rules/overlap/test_rule_overlap_*.py`, so a known overlap can't silently lose its
 regression test. See `UnusedVariableRule`/`NoUndrivenOutputPortRule`/
 `ReadBeforeWriteRule`/`NoWriteOnlyVariableRule`/`NoWriteOnlyInputPortRule`/
 `NoInputPortWriteRule` for the worked example, and the Testing standard section
@@ -372,13 +379,13 @@ rule runs later over those facts.
 | `INSTANCE_OUTPUT_DRIVER_CONFLICT` | Symbol rule over write events | No new handler | Instance-owned write events on `Symbol.use_events` (driver id `instance:...`) | `apply_instance_port_effects` in `src/pkg/resolvers/instance_effects.py` adds the event after the file is walked; the rule compares it with the signal other write events | A port-connection expression is never walked by the identifier handler, so the connection leaves no write on the signal by itself; the instance effect adds one, found from the scope the instance sits in. Branch exclusivity and generate-loop slices decide whether two writes can be live together. |
 | `MULTIPLE_INSTANCE_DRIVER_CONFLICT` | Symbol rule over write events | No new handler | Instance-owned write events, as for `INSTANCE_OUTPUT_DRIVER_CONFLICT` | Reads the same events from `src/pkg/resolvers/instance_effects.py` | Two instances driving one net each leave an event on that signal; the rule reports each additional driving instance against the earliest. One instance binding two of its own output ports to the same net is deliberately not flagged: that is a different bug shape than two instances colliding. |
 | `MISSING_GENERATE_BLOCK_LABEL` | Simple syntax | No | No | `is_unlabeled_generate_block` in `src/pkg/parser/syntax.py`, matching `SyntaxKind.GenerateBlock` plus `beginName is None` | No context-gating is needed: `GenerateBlockSyntax` is a distinct node kind pyslang uses only for a generate branch's `begin...end` body, so a direct kind check is unambiguous with no ancestor-stack walk (same shape as `NO_UNSIZED_LITERAL`'s one-level-up check). `default_profiles` excludes `rtl_strict`/`sv_rtl_subset`, since `NO_IF_GENERATE`/`NO_GENERATE_FOR`/`NO_CASE_GENERATE` already ban generate constructs entirely there; only `legacy_verilog` permits generate blocks, so only there is a labeling-style rule meaningful. The `beginName` field holds the `NamedBlockClauseSyntax`; `label` is always `None` at the syntax layer and is not the field to check. |
-| `ONE_MODULE_PER_FILE` | Simple syntax (file-scoped) | No | No | `is_extra_module_declaration_in_file` in `src/pkg/parser/_syntax_queries/shapes.py`, reusing `is_module_declaration_node` and the same `CompilationUnitSyntax`-or-bare-root shape `is_first_module_declaration_in_file`/`MISSING_TIMESCALE_DIRECTIVE` already established | Built as the mirror image of `is_first_module_declaration_in_file`: walks `root.members` once, skips the first `ModuleDeclaration`-kind member, then flags every later one by identity (`member is raw`). A bare (unwrapped) `SyntaxTree.root` means the file has exactly one top-level construct, so it can never contain a second module and short-circuits to `False` (the same pyslang quirk documented on the `MISSING_TIMESCALE_DIRECTIVE` row). Counts `ModuleDeclaration`-kind members only, so a `package`/`interface`/etc. sharing a file with exactly one module does not trigger a false positive. |
+| `ONE_MODULE_PER_FILE` | Simple syntax (file-scoped) | No | No | `is_extra_module_declaration_in_file` in `src/pkg/parser/_syntax_queries/module_file.py`, reusing `is_module_declaration_node` and the same `CompilationUnitSyntax`-or-bare-root shape `is_first_module_declaration_in_file`/`MISSING_TIMESCALE_DIRECTIVE` already established | Built as the mirror image of `is_first_module_declaration_in_file`: walks `root.members` once, skips the first `ModuleDeclaration`-kind member, then flags every later one by identity (`member is raw`). A bare (unwrapped) `SyntaxTree.root` means the file has exactly one top-level construct, so it can never contain a second module and short-circuits to `False` (the same pyslang quirk documented on the `MISSING_TIMESCALE_DIRECTIVE` row). Counts `ModuleDeclaration`-kind members only, so a `package`/`interface`/etc. sharing a file with exactly one module does not trigger a false positive. |
 | `EXPLICIT_XZ_LITERAL` | Simple syntax | No | No | Kind check on `UnbasedUnsizedLiteralExpression`/`IntegerVectorExpression`, reading `.literal`/`.value` directly | Reads the same two `SyntaxKind`s as `LITERAL_WIDTH_OVERFLOW`; the two rules never double-fire since `sized_literal_overflow` already excludes any value containing `x`/`z`/`?`. The attribute name differs by kind: `.literal` on the unbased-unsized form, `.value` on the sized form. |
 | `XZ_EQUALITY_COMPARISON` | Simple syntax | No | No | Kind check on `EqualityExpression`/`InequalityExpression`, reusing `is_explicit_xz_literal` | Lives in the `operators_and_expressions` folder. `===`/`!==`/`==?`/`!=?` are separate `SyntaxKind`s (`CaseEqualityExpression`/`CaseInequalityExpression`/`WildcardEqualityExpression`/`WildcardInequalityExpression`) from plain `==`/`!=`, so no operator-token text matching is needed, just the node kind. |
 | `CASEX_CASEZ_WILDCARD_CASE_ITEM` | Syntax with helper logic | No | No | `case_statement_items`/`case_item_expressions` (existing), `CaseStatementSyntax.caseKeyword` | Anchors at the `CaseStatement` node itself, the same shape as `NO_DUPLICATE_CASE_ITEM` in the same folder, rather than at individual case-item nodes. `x` is a wildcard character in `casex` but not in `casez` (only `z`/`?` are), so an all-`x` `casez` item (which does not match everything) is deliberately not classified like an all-`x` `casex` item (which does). `default_profiles` is `("legacy_verilog",)` only, since `NO_CASEX_CASEZ` already excludes both keywords under `rtl_strict`/`sv_rtl_subset` (the same reasoning as `MISSING_GENERATE_BLOCK_LABEL`). |
-| `ASYNC_RESET_XZ_VALUE` | Syntax with helper logic | No new handler | No new semantic model | `async_reset_signal_names` (new, `_syntax_queries/procedural/blocks.py`), `is_within_async_reset_conditional` (new, `_syntax_queries/access.py`), `enclosing_procedural_block`, `is_conditional_statement`, `is_explicit_xz_literal` | Async-reset only: a sync-reset block's reset signal never appears in the sensitivity list, so it has no structural marker distinguishing it from any other identifier, and guessing would risk false positives and negatives on ordinary data-path `if`s. It does not disambiguate the reset-asserted branch from the other one (avoiding assumptions about `if(rst)` vs `if(!rst_n)` vs `if(rst_n==0)` polarity); one visible consequence is that an `else if` chain's inner conditional is still "inside" the outer reset-testing conditional, so a data-path branch reached via `else if` after `if (rst) ...` can still fire -- only a fully separate sibling `if` is guaranteed excluded. Declares `overlaps_with = ("EXPLICIT_XZ_LITERAL",)` since it always co-fires with that rule (the literal is flagged everywhere already), and a regression test pins this per the Testing standard above. |
+| `ASYNC_RESET_XZ_VALUE` | Syntax with helper logic | No new handler | No new semantic model | `is_within_async_reset_conditional` (`classifiers/reset_uses.py`), `enclosing_procedural_block`, `is_conditional_statement`, `is_explicit_xz_literal` | Async-reset only: a sync-reset block's reset signal never appears in the sensitivity list, so it has no structural marker distinguishing it from any other identifier, and guessing would risk false positives and negatives on ordinary data-path `if`s. It does not disambiguate the reset-asserted branch from the other one (avoiding assumptions about `if(rst)` vs `if(!rst_n)` vs `if(rst_n==0)` polarity); one visible consequence is that an `else if` chain's inner conditional is still "inside" the outer reset-testing conditional, so a data-path branch reached via `else if` after `if (rst) ...` can still fire -- only a fully separate sibling `if` is guaranteed excluded. Declares `overlaps_with = ("EXPLICIT_XZ_LITERAL",)` since it always co-fires with that rule (the literal is flagged everywhere already), and a regression test pins this per the Testing standard above. |
 | `UNDRIVEN_TRISTATE_SIGNAL` | Shared-analysis / semantic | Yes | Yes | `is_tristate_continuous_assign` (new, `syntax.py`), `DriverKind.TRISTATE_CONTINUOUS` (recorded when the walk first gives the assign a driver id, read through `DriverResolver.kind_of`), `signal_names_connected_to_instances` (new, `connection_analysis.py`) | `IdentifierNameHandler` already computes `driver_id` for every write to a continuous-assign target, so the kind of the assign is recorded where that id is registered (`register_driver_block`). Because this is the most heavily depended-on handler in the codebase the full suite should be run after changing it (same caution as `COMBINATIONAL_LOOP`). "Purely internal" cannot be derived from `Symbol` state: a signal wired to an instance's port connection carries no `UseEvent` from that connection (`IdentifierNameHandler` never walks `.connections`, as documented on `INSTANCE_OUTPUT_DRIVER_CONFLICT`), so `signal_names_connected_to_instances` reads `symbol_table.instantiations`' `expr_name` fields directly, the same fields `multiple_instance_driver_conflicts` reads for its by-signal-name grouping. Requires exactly one driver (`NO_MULTIPLE_DRIVERS` owns the 2+-driver case regardless of tri-state intent) and a fully-`z` ternary branch (reusing `_is_all_wildcard_text` from `CASEX_CASEZ_WILDCARD_CASE_ITEM`, restricted to `"z"`; an `x`-else branch is `EXPLICIT_XZ_LITERAL`'s concern). No `overlaps_with` is declared: the rule is mutually exclusive by construction with `NO_UNDRIVEN_SIGNAL` (requires `is_written`) and `NO_MULTIPLE_DRIVERS` (requires exactly one driver), so ordinary "does not fire on a nearby case" unit tests in the rule's own file cover it. |
-| `MODULE_FILENAME_MISMATCH` | Simple syntax (file-scoped), reads existing semantic state | No new handler | No new model | `is_module_filename_mismatch` in `src/pkg/parser/_syntax_queries/module_file.py` (composed from `module_declaration_names_in_file` and `module_declaration_file_stem`), fed by `enclosing_module_scope(ctx.scope()).file` in `src/pkg/semantic/scope.py` | Anchored on `is_first_module_declaration_in_file` (fires at most once per file, the same shape as `MISSING_TIMESCALE_DIRECTIVE`) and gathers every module name in the file via a second pass over `root.members` before deciding, since a multi-module file needs only one module to match the filename; this cannot be a single-node check like `ONE_MODULE_PER_FILE`. The file path comes from `enclosing_module_scope(ctx.scope()).file`, not from `tree.sourceManager.getFileName(...)`: pyslang reports the fixed placeholder `"source"` for every `SyntaxTree.fromText(...)` tree regardless of the logical filename the multi-file inline harness assigns via `symbol_table.set_current_file(file_name)`. `ModuleDeclarationHandler.update_context` calls `symbol_table.new_scope(...)`, which stamps `scope.file = symbol_table.current_file`, and the walker pushes that module scope onto `ctx` before `on_node`/`rule_runner.check` fires for the module-declaration vnode (`Walker._walk`: `update_context`, then `on_node`). So `ctx.scope()` inside `applies()` is the module's own scope and returns the correct file in both production and the test harness, with no handler changes. Inline-harness fixtures whose module name does not match their filename (e.g. `module top;` inside `"case_generate.sv"` in `tests/rules/overlap/test_rule_overlap_harness.py`) also report this code and list it in their `expect_codes`. |
+| `MODULE_FILENAME_MISMATCH` | Simple syntax (file-scoped), reads existing semantic state | No new handler | No new model | `is_module_filename_mismatch` in `src/pkg/parser/_syntax_queries/module_file.py` (composed from `module_declaration_names_in_file` and `module_declaration_file_stem`), fed by `enclosing_module_scope(ctx.scope()).file` in `src/pkg/semantic/scope.py` | Anchored on `is_first_module_declaration_in_file` (fires at most once per file, the same shape as `MISSING_TIMESCALE_DIRECTIVE`) and gathers every module name in the file via a second pass over `root.members` before deciding, since a multi-module file needs only one module to match the filename; this cannot be a single-node check like `ONE_MODULE_PER_FILE`. The file path comes from `enclosing_module_scope(ctx.scope()).file`, not from `tree.sourceManager.getFileName(...)`: pyslang reports the fixed placeholder `"source"` for every `SyntaxTree.fromText(...)` tree regardless of the logical filename the multi-file inline harness assigns via `symbol_table.set_current_file(file_name)`. `ModuleDeclarationHandler.update_context` calls `symbol_table.new_scope(...)`, which stamps `scope.file = symbol_table.current_file`, and the walker pushes that module scope onto `ctx` before `on_node`/`rule_runner.check` fires for the module-declaration vnode (`Walker._walk`: `update_context`, then `on_node`). So `ctx.scope()` inside `applies()` is the module's own scope and returns the correct file in both production and the test harness, with no handler changes. Inline-harness fixtures whose module name does not match their filename (e.g. `module top;` inside `"case_generate.sv"` in `tests/rules/overlap/test_rule_overlap_case_and_generate.py`) also report this code and list it in their `expect_codes`. |
 
 ## Where To Change Things
 

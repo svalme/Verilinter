@@ -83,7 +83,7 @@ def render_fixture_usage_doc(usage: dict[str, list[str]]) -> str:
         "This is a textual scan for literal filename references, so it misses tests that "
         "discover fixtures dynamically instead of naming them. Known gaps not reflected "
         "below: `tests/meta/test_fixture_validity.py` parses every file in `tests/data/` "
-        "regardless of name, and `tests/cli/test_run_lint.py`'s "
+        "regardless of name, and `tests/cli/run_lint/test_run_lint.py`'s "
         "`test_collect_paths_deduplicates_overlapping_inputs` / "
         "`test_run_does_not_duplicate_diagnostics_for_overlapping_inputs` pass the whole "
         "`tests/data` directory to the linter, exercising every fixture in it.",

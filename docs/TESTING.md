@@ -13,7 +13,7 @@ what a specific rule's tests should cover, see the Rule Checklist in
 
 **Rule-level tests** (`tests/rules/`) are the bulk of the suite:
 - `tests/rules/<category>/test_*.py`: modular per-rule test files across 18 categories.
-- `tests/rules/overlap/`: rule collision, precedence boundaries, and suppression interaction tests (`test_rule_overlap_harness.py`, `test_rule_overlap_metadata.py`).
+- `tests/rules/overlap/`: rule collision, precedence boundaries, and suppression interaction tests (`test_rule_overlap_case_and_generate.py`, `test_rule_overlap_simulation_constructs.py`, `test_rule_overlap_symbols_and_ports.py`, `test_rule_overlap_metadata.py`).
 - `tests/rules/`: rule runners (`test_rule_runner.py`, `test_symbol_rule_runner.py`, `test_module_rule_runner.py`, `test_profiles.py`).
 
 **Handler tests** (`tests/handlers/`):
@@ -42,7 +42,7 @@ Organized by subsystem domain, with nested `unit/`, `integration/`, and `regress
 - `test_rule_case_harness.py`: integration tests for the shared harness.
 
 **CLI & execution mode tests** (`tests/cli/`):
-- `test_run_lint.py`: end-to-end `run()`/`main()` entry point, diagnostics content, exit codes, stdout/stderr formatting.
+- `run_lint/test_run_lint.py` and the other files in `run_lint/`: end-to-end `run()`/`main()` entry point, diagnostics content, exit codes, stdout/stderr formatting.
 - `test_cli_features.py`: CLI flags, file discovery, excludes, summary tables.
 - `test_cli_execution_modes.py`: sequential vs. multiprocessing equivalence.
 
@@ -58,8 +58,9 @@ Organized by subsystem domain, with nested `unit/`, `integration/`, and `regress
 - `test_fixture_validity.py`: every file in `tests/data/` must parse with pyslang without error-level diagnostics. A fixture that intentionally exercises parser recovery belongs in that file's `INTENTIONAL_PARSE_ERROR_FIXTURES` allowlist with an explanatory comment.
 - `test_fixture_usage_doc.py`: keeps `FIXTURE_USAGE.md` in sync with actual fixture references.
 - `test_rule_registration.py` & `test_registration_files.py`: rule and handler manifest registration consistency.
+- `test_registration_tables.py`: every concrete rule, handler and vnode class is listed in its table (`SYNTAX_RULE_CLASSES`, `SYMBOL_RULE_CLASSES`, `MODULE_RULE_CLASSES`, `HANDLER_MAPPINGS`, `VNODE_MAPPINGS`), and no class registers itself with a decorator.
 - `test_mock_traversal_safety.py`: verifies exported query functions and context stack terminate on synthetic cyclic mocks.
-- `test_recursion_and_depth_hygiene.py`: static AST analysis verifying that every recursive function across `src/pkg/` is guarded by `@guarded_traversal`/`@guarded_generator` or an explicit bounded depth check, and that all AST traversal `while` loops enforce bounded iteration or depth ceilings.
+- `test_recursion_and_depth_hygiene.py`: static AST analysis verifying that every recursive function across `src/pkg/` is guarded (a guard decorator or an explicit depth check; a recursive query is a generator run by `@iterative`, which does not call itself), and that all AST traversal `while` loops have a bound.
 - `test_recursion_source_boundary.py`: lists every `while` loop (per file, with its count) and every file that walks slang's elaborated instance hierarchy; fails when a new one appears without being listed, so each new recursion source gets a stated bound and a test that reaches it; also checks that the connection walk stops at slang's instance depth limit.
 - `test_width_need_declarations.py`: the rules that read a width record declare it (`needs_file_widths` for the 9 rules that read the widths of their own file, `needs_connection_widths` for the 2 that read the widths of the connections; the lists are pinned), `records_needed` gives the records a selection needs (every rule: both; a naming rule: none; a width rule of the file: the file record; the `legacy_verilog` profile: the file record only; the elaboration limit and the connection report ask for theirs), a read through a skipped record stops the analysis, and a rule that reads widths without declaring it is found when it runs alone. A slow test (`-m slow`) runs every rule alone on all its breadth cases and compares its findings with the run of every rule.
 - `test_ancestor_walk_boundary.py`: lists, per file with its count, every walk up from a node (a call of `iter_ancestors` or `Context.enclosing`, a loop that climbs a parent) and gives each file a status (`owner`, `memoized`, `to fix`, `unclassified`). A new walk, or a changed count, fails until the list is edited on purpose. A question asked once per use belongs to `Context.nearest`, `collect` or `collect_above`, which keep their answer per context, because a use that walks up from itself costs its depth and an else-if chain makes that quadratic.

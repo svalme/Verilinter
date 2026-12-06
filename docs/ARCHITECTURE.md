@@ -28,10 +28,10 @@ flowchart TD
         ScopeBuild --> Symbols["Define Symbols with MSB/LSB Ranges"]
     end
 
-    subgraph QueryEngine ["4. Decoupled Query Engine (_syntax_queries/)"]
+    subgraph QueryEngine ["4. Decoupled Query Engine (parser/ queries, analysis/)"]
         Symbols --> RuleDispatch["Rule Walker Dispatch"]
-        RuleDispatch --> Shapes["assignment_records.py<br/>assignment_target_and_rhs()"]
-        RuleDispatch --> ExprEngine["width_estimators.py<br/>simple_expression_width_and_signed()<br/>natural_expression_width_and_signed()"]
+        RuleDispatch --> Shapes["analysis/assignments/assignment_records.py<br/>assignment_target_and_rhs()"]
+        RuleDispatch --> ExprEngine["analysis/expressions/width_estimators.py<br/>simple_expression_width_and_signed()<br/>natural_expression_width_and_signed()"]
         RuleDispatch --> ScopeQuery["scope.py<br/>lookup_hierarchical()"]
     end
 
@@ -93,7 +93,7 @@ graph TD
         EXPR["Expression Nodes (Binary, Concat, Select, Literal)"]
     end
 
-    subgraph ShapeResolution ["shapes.py"]
+    subgraph ShapeResolution ["analysis/assignments/assignment_records.py"]
         CA --> R_ASSIGN["assignment_target_and_rhs()"]
         PA --> R_ASSIGN
         VD --> R_ASSIGN
@@ -110,7 +110,7 @@ graph TD
         LOOKUP["Scope.lookup_hierarchical(name)"] --> SYM_OBJ
     end
 
-    subgraph ExpressionEngine ["width_estimators.py"]
+    subgraph ExpressionEngine ["analysis/expressions/width_estimators.py"]
         OUT_RHS --> EXPR_ENGINE{"AST Dispatch Evaluator"}
         EXPR --> EXPR_ENGINE
         
@@ -211,7 +211,7 @@ In Verilog and SystemVerilog (IEEE 1800-2023), expressions and assignments are n
 - For shifts (`<<`, `>>`, `<<<`, `>>>`), the shift amount is self-determined; the result width follows the left operand after applicable context sizing. The query reports the independently recoverable left-operand width, not a fully elaborated assignment-context type.
 - Conversely, binary arithmetic operations (`+`, `-`, `*`) are **context-determined**: when assigned to an LHS target or used in larger expressions, their bit width expands to match the largest operand or the target width.
 - When an individual rule attempts to evaluate an expression width on its own, it easily conflates self-determined width with natural/contextual width, causing either false positives (e.g. flagging a valid sign-extension) or false negatives (e.g. missing product overflow).
-- **Architecture Solution**: A single query layer (`width_estimators.py`) explicitly distinguishes `simple_expression_width_and_signed` (which only resolves self-determined, invariant widths) from `natural_expression_width_and_signed` (which models operation-specific bit-growth).
+- **Architecture Solution**: A single analysis layer (`analysis/expressions/width_estimators.py`) explicitly distinguishes `simple_expression_width_and_signed` (which only resolves self-determined, invariant widths) from `natural_expression_width_and_signed` (which models operation-specific bit-growth).
 
 ### B. Multiple Value-Transfer Shapes (LHS & RHS)
 Value transfer occurs across three fundamentally different syntax nodes:
@@ -227,7 +227,7 @@ Furthermore, the target (LHS) can take multiple structural shapes:
 - Struct / interface member select: `bundle.valid = ...`
 
 When each lint rule parses these syntax patterns independently, coverage gaps inevitably occur (e.g. a width rule that checks continuous and procedural assignments but misses declarator initializers).
-- **Architecture Solution**: `assignment_records.assignment_target_and_rhs` standardizes the extraction of target and RHS across all syntactic constructs from the assignment record, providing a single point of enforcement.
+- **Architecture Solution**: `assignment_target_and_rhs` (`analysis/assignments/assignment_records.py`) standardizes the extraction of target and RHS across all syntactic constructs from the assignment record, providing a single point of enforcement.
 - **Assignment record**: one `AssignmentRecord` per assignment holds the kind, the written references with their write regions, the right-hand side, the driver and the statement; see section 7.
 
 ### C. Non-Zero and Descending Vector Bounds
@@ -341,7 +341,7 @@ Add one when two or more rules need the same facts about a construct and each cu
 
 ### F. The assignment record
 
-`assignment_record(ctx, vnode)` (`assignment_records.py`) builds one `AssignmentRecord` per assignment expression or declarator initializer. It holds the kind (blocking, non-blocking, continuous, initializer, compound), one `AssignmentTarget` per written reference (a concatenation gives several, each with its `write_region`, the part of the symbol written), the right-hand side node, the enclosing driver and the statement id. `assignment_view(raw)` gives the same kind, sides and written references from the syntax alone; the record is built from the view. A meta test keeps `assignment_left`, `assignment_right` and `assignment_target_identifier_name` inside `access.py` and `assignment_records.py`.
+`assignment_record(ctx, vnode)` (`analysis/assignments/assignment_records.py`) builds one `AssignmentRecord` per assignment expression or declarator initializer. It holds the kind (blocking, non-blocking, continuous, initializer, compound), one `AssignmentTarget` per written reference (a concatenation gives several, each with its `write_region`, the part of the symbol written), the right-hand side node, the enclosing driver and the statement id. `assignment_view(raw)` gives the same kind, sides and written references from the syntax alone; the record is built from the view. A meta test keeps `assignment_left`, `assignment_right` and `assignment_target_identifier_name` inside `access.py` and `assignment_records.py`.
 
 ---
 
@@ -387,7 +387,7 @@ A resolver is to a lookup what a record is to a construct (section 7): the one p
 
 - **One question per resolver.** A resolver answers one kind of lookup: a name visible from a scope, a hierarchical name (`g.x`, `u.sig`), a module and its ports, a package member, the drivers and readers of a symbol. It returns a typed result, including the cases "not found" and "cannot be known from this file", and never changes the symbol table.
 - **Injected, not reached for.** It takes the scope, the symbol table or a qualifier function through its constructor, and is created at the entry point of its area and passed down. Rules and helpers do not build their own, and do not call the scope's lookup methods directly where a resolver exists for the question.
-- **Local to its area.** The resolver sits in the folder of the area that owns the question (`handlers/identifier_name/` for identifier occurrences, `parser/_syntax_queries/expressions/` for the width and constant code). Code in another area uses the resolver through its public method, not the helpers behind it.
+- **Local to its area.** The resolver sits in the folder of the area that owns the question (`handlers/identifier_name/` for identifier occurrences, `analysis/expressions/` for the width and constant code). Code in another area uses the resolver through its public method, not the helpers behind it.
 - **Pinned by a meta test.** `tests/meta/test_name_lookup_boundary.py` lists which files may call a lookup and, per area, which resolver they must use.
 
 `SymbolResolver` is the resolver for identifier occurrences. The lookups that are still free functions or `Scope` and `SymbolTable` methods called from several places become resolvers area by area, each in its own change with the boundary and breadth tests first.
@@ -415,7 +415,7 @@ Before writing a new climb, scan, lookup, or pass, check whether the underlying 
 | Upward climb during the AST walk (`Context` available) | `Context.nearest`, `collect`, `collect_above`, `fold`, or an existing frame (`ModuleFrame`, `ProceduralBlockFrame`, `CaseStatementFrame`) | Writing a raw `.parent` loop or `ctx.iter_ancestors()` per identifier or statement use |
 | Upward climb over raw syntax nodes (pure syntax fact) | `chain_value` (`parser/_syntax_queries/node_chain.py`) backed by the module/file cache (e.g. `call_context`, `branch_exclusivity_signature`, `_generate_chain`, `_chain_info`) | Independent `while` loops that climb to the root for each sibling query |
 | Downward subtree or container scan (`preorder`, module/block/table iteration) | Build a per-container index once in the module cache (e.g. `SubtreeAssignmentTargets`, `_module_identifier_index`, port/instantiation maps) and pass `cache`/`ctx` to callers | `for item in container: scan(container)` rescans or rebuilding the same subtree index per rule |
-| Scope and name resolution | `Scope.lookup_hierarchical` / the area's resolver (`SymbolResolver`, `HierarchicalNameResolver`, `symbol_resolution.py`) | Hand-rolled `scope.parent` / `scope.imports` loops or per-rule duck-typed lookup wrappers |
+| Scope and name resolution | `Scope.lookup_hierarchical` / the area's resolver (`SymbolResolver`, `HierarchicalNameResolver`, `analysis/expressions/symbol_resolution.py`) | Hand-rolled `scope.parent` / `scope.imports` loops or per-rule duck-typed lookup wrappers |
 | Multi-rule construct facts and properties | Records (`AssignmentRecord`, `InstanceRecord`, `ConnectionRecord`), classifiers (`classify_*`), or cached resolvers (`ExpressionTypeResolver`) | Re-extracting LHS/RHS, dimensions, reset/clock style, or types in each rule |
 | Pipeline and elaboration passes | Attach a recorder to an existing pass with one shared visited set; gate costly passes on rule declarations | A second walk over the same trees or hierarchy with a fresh `seen` set |
 | Repeated text parsing or buffer encoding | Bounded in-process memo keyed on the immutable input text/buffer | Calling `parse_text` or re-encoding whole source buffers inside per-node loops |
@@ -470,13 +470,13 @@ Code that needs something from a higher level moves the thing down to a level bo
 
 ---
 
-## 9. AST Traversal Guard & Active-Path Cycle Immunity Subsystem
+## 9. Recursion, Cycles and Termination
 
-To guarantee complete loop immunity, bound recursion depths, and eliminate manual boilerplate across AST query functions, Verilinter introduces the `TraversalGuard` subsystem (`traversal_guard.py`).
+Verilinter runs on any legal input without reaching a bound: the same logic gives the same findings at any nesting depth. A walk over a structure ends because the structure ends or because each item is visited once, not because of a counter. A counter that changes a result would show up as "nothing there", which a rule reads as a fact about the design, so such a bound is a defect. Only a walk fed by a design that can have no end stops at a limit (section C), and it says so.
 
-### A. The Challenge: PyBind11 Wrapper Address Recycling vs. Cycle Detection
+### A. The Hazard: Wrapper Address Recycling
 
-When analyzing syntax trees with `pyslang`, the Python wrapper `pyslang.SyntaxNode` and token objects are created dynamically on the fly across PyBind11 C++/Python boundaries.
+The Python wrappers around `pyslang` syntax nodes and tokens are created on the fly at the C++/Python boundary.
 
 ```
        [Parent Node]
@@ -485,261 +485,69 @@ When analyzing syntax trees with `pyslang`, the Python wrapper `pyslang.SyntaxNo
 (enters, exits, garbage collected) -> (allocated at recycled address 0x1000!)
 ```
 
-1. **Address Recycling Hazard**:
-   - If a traversal keeps a flat set of visited integer IDs (`visited: set[int] = set()`) and leaves IDs in the set across sibling iterations, a critical failure occurs.
-   - Child 1 is processed; when it goes out of scope, Python frees its memory address (e.g. `0x1000`).
-   - CPython's `pymalloc` memory pool immediately allocates the exact same address `0x1000` to Child 2's Python wrapper.
-   - If Child 1's ID was retained in a flat set, Child 2 is spuriously identified as a "cycle" and skipped, leading to false negatives and broken lint analyses.
-2. **Active-Path Invariance**:
-   - Instead of a flat persistent visited set, the traversal must track only the **active path** (nodes currently living on the active call stack frames).
-   - An active parent or ancestor node wrapper is guaranteed alive and anchored on the stack, meaning its memory address can *never* be recycled for any of its children or descendants during its descent.
-   - When a stack frame unwinds, its ID is discarded immediately. Subsequent siblings may reuse that address safely without false-positive collision.
+A walk that remembers nodes by `id(node)` and does not keep the node itself can mistake a new wrapper for one it has met:
 
-### B. Core Architecture: `ActivePath`, `@guarded_traversal`, and `@guarded_generator`
+- Child 1 is processed and goes out of scope, so Python frees its address.
+- The allocator hands the same address to Child 2's wrapper.
+- The walk finds the address in its record, reports a cycle that does not exist, and skips Child 2. The result is a finding that is missing for no visible reason.
 
-The `traversal_guard.py` module encapsulates active-path tracking into reusable primitives:
+Every record of visited nodes therefore holds the nodes themselves, so an address cannot be reused while the record lives (`VisitedOnce`, the active map of `run_descent`, the `seen` map of `ast_descendants_iter`). A record that holds only ids is wrong.
 
-```mermaid
-flowchart TD
-    Call["Function Call: @guarded_traversal / @guarded_generator"] --> ExtractNode["Extract AST Node (positional or keyword)"]
-    ExtractNode --> CheckNull{"Node is None?"}
-    CheckNull -- Yes --> RetDef["Return default / empty"]
-    CheckNull -- No --> CheckPath{"Active Path initialized in ContextVar?"}
-    CheckPath -- No --> InitPath["Initialize active set & set ContextVar token"]
-    CheckPath -- Yes --> CheckDepth{"len(path) >= max_depth?"}
-    InitPath --> CheckDepth
-    CheckDepth -- Yes --> RetDef
-    CheckDepth -- No --> CheckCycle{"id(node) in active path?"}
-    CheckCycle -- Yes --> RetDef
-    CheckCycle -- No --> EnterPath["path.add(id(node))"]
-    EnterPath --> Exec["Execute Wrapped Function"]
-    Exec --> ExitPath["finally: path.discard(id(node))"]
-    ExitPath --> RootCheck{"Is Root Frame?"}
-    RootCheck -- Yes --> ResetCV["Reset ContextVar token"]
-    RootCheck -- No --> ReturnResult["Return Function Result"]
-    ResetCV --> ReturnResult
-```
+### B. The Mechanisms
 
-1. **`ActivePath` & `ActivePathScope`**:
-   - RAII context manager for explicit scoping:
-     ```python
-     path = ActivePath(max_depth=64)
-     with path.enter(node) as scope:
-         if not scope:
-             return None
-         # Traverse children with path.next_level()
-     ```
-2. **`@guarded_traversal(max_depth=64, default=None, node_arg=0)`**:
-   - Decorator for recursive AST value functions.
-   - Uses `ContextVar` to keep independent active paths per traversal entry point.
-   - Pre-computes parameter extraction at decoration time for near-zero runtime overhead.
-   - Supports custom `node_arg` names (`node_arg="expr"`) or parameter indices (`node_arg=1`).
-3. **`@guarded_generator(max_depth=128, node_arg=0)`**:
-   - Decorator for recursive generator traversals (`yield` and `yield from`).
-   - Guarantees unwinding via `try...finally: path.discard(nid)` even on early generator termination (e.g. `break` in consumer loop).
-4. **`ast_descendants_iter(root, stop_at=None, max_depth=128)`**:
-   - Iterative DFS walker using an explicit stack, eliminating call-stack recursion entirely while enforcing active-path cycle protection and depth bounds.
+All of them live in `src/pkg/parser/traversal/`. Each costs heap memory and not call stack, so nesting depth never needs a larger Python stack.
 
-### C. Standardized Integration Across Query Modules
+| Need | Mechanism | How it ends |
+|---|---|---|
+| A recursive query that returns a value (a width, a constant, a type) | A generator function marked `@iterative(node_arg, default)`. Where it would call itself it writes `result = yield query.descend(arguments)`. `run_descent` keeps the pending calls on a list. | Each call ends when its generator returns. A node that the same query is already working on higher in the same descent answers the query's default and records a `cycle_detected` event. |
+| A search down a tree | `preorder(root, children)`: parents before children, children in source order. `children(node)` is also where a walk is told not to enter a subtree. | The tree ends. A node reached twice is yielded once. |
+| All descendants of a node | `ast_descendants_iter(root, stop_at, max_depth)`: an explicit stack. | The tree ends. A depth limit applies only when a caller passes `max_depth`, and the walk then records a `max_depth` event where it cuts. |
+| A walk up parents or along a chain (a qualified name, an import chain, a scope chain) | A loop with a `VisitedOnce` record, or `chain_value` for a pure-syntax fact kept per node. | The root, or the first node seen twice. |
+| A graph of modules or signals | Visited and in-progress marks per node (`CIRCULAR_MODULE_INSTANTIATION`, `COMBINATIONAL_LOOP`). | Every node is visited once. A cycle is a result of the rule, not a truncation. |
 
-All syntax query modules in `src/pkg/parser/_syntax_queries/` use the `TraversalGuard` subsystem:
+`traversal_guard.py` also defines `ActivePath`, `@guarded_traversal` and `@guarded_generator`: decorators that track the path of nodes being worked on, answer a default past a depth limit, and answer a default on a cycle. No query in `src/pkg/` uses the decorators. They are a safety net for code that cannot use a mechanism above, and new code does not rely on `max_depth` to be correct.
 
-| Query Function | Subsystem Primitive | Max Depth | Default Return |
-| :--- | :--- | :--- | :--- |
-| `contains_descendant` (`access.py`) | `@guarded_traversal` | 64 | `False` |
-| `_selectors_containing_identifier` (`access.py`) | `@guarded_traversal` | 32 | `[]` |
-| `statement_assigns_register` (`access.py`) | `@guarded_traversal` | 64 | `False` |
-| `is_state_register_reset_covered` (`classifiers/reset_uses.py`) | `@guarded_traversal` | 64 | `False` |
-| `_iter_ansi_ports` (`declarators.py`) | `@guarded_generator` | 32 | `Iterator[object]` |
-| `iter_identifier_reads` (`procedural.py`) | `@guarded_generator` | 128 | `Iterator[tuple[str, SyntaxNode]]` |
-| `_iter_identifier_nodes` (`procedural.py`) | `@guarded_generator` | 128 | `Iterator[tuple[str, SyntaxNode]]` |
-| `iter_assignment_nodes` (`procedural.py`) | `@guarded_generator` | 128 | `Iterator[SyntaxNode]` |
-| `_collect_sensitivity_events` (`procedural.py`) | `@guarded_traversal` | 64 | `None` |
-| `_inspect_edge_events` (`procedural.py`) | `@guarded_traversal` | 32 | `None` |
-| `extract_assignment_target_and_selectors` (`shapes.py`) | `@guarded_traversal` | 64 | `(None, [])` |
-| `target_leaves` (`assignment_records.py`) | `@guarded_traversal` | 64 | `()` |
-| `write_region_of_identifier` (`write_regions.py`) | `@guarded_traversal` | 64 | `()` |
-| `evaluate_constant_expression` (`constant_evaluation.py`) | `@guarded_traversal` | 16 | `None` |
-| `simple_expression_width_and_signed` (`width_estimators.py`) | `@guarded_traversal` (`node_arg="expr"`) | 32 | `(None, None)` |
-| `_unconditional_assignment_targets` (`parser/_syntax_queries/procedural/latch.py`) | `@guarded_traversal` | 64 | `set()` |
-| `_analyze_statement_latch` (`parser/_syntax_queries/procedural/latch.py`) | `@guarded_traversal` | 64 | `(False, set())` |
-| `_check_selects` (`no_assignment_width_mismatch.py`) | `@guarded_traversal` | 64 | `None` |
+### C. Sources Fed by the Design
 
-### D. System-Wide Depth Bounding & Cycle Detection
+A design can be written so that a walk over it never ends. Each of these stops at a limit that comes from the source of the problem and shows the user a result.
 
-Beyond CST/AST query functions, all graph algorithms and context traversals across the codebase enforce strict depth ceilings and cycle immunity:
+| Source | Where | How it stops |
+|---|---|---|
+| The instance hierarchy under a real top, as slang elaborates it | `elaboration/width_walker.py`, `elaboration/recursion_check.py` | One instance body is visited at a time (a single `visit` of the whole root overflows the native stack on an endless design, which no `try` catches). The walk stops at slang's own instance depth limit. One body is walked per module and distinct set of parameter values, and parameters that cannot change a width are left out of that key (`parameter_invariance.py`). A module with more than 10,000 distinct bodies is reported with an `ELABORATION_LIMIT` warning, never dropped silently. |
+| Elaboration that slang runs to answer a question | `elaboration/recursion_check.py` | slang's own limits (instance depth, generate steps, constant-evaluation steps and depth). Verilinter reads slang's error. |
+| Generate loops and parameter expressions that never converge | `analysis/structures/generate_loops.py`, `analysis/expressions/constant_evaluation.py` | A loop that runs past 256 iterations, or more than 1,024 combined genvar bindings, gives `None`, which callers read as "cannot be known" and not as a value. |
+| Import and package chains that loop | `semantic/scope.py`, the package resolver | A visited set per lookup. The name is unresolved. |
+| Include and macro expansion that never ends | slang's preprocessor | slang's include and macro depth limits. The error is shown as a `PARSER_ERROR`. |
 
-1. **Context Stack & Ancestor Traversal (`walk/context.py`)**:
-   - `Context.iter_ancestors` and `Context.stack` traverse parent pointers on demand, track `seen: set[int]` to break on cyclic parent references, and bound depth to `depth < 256` (matching the `Walker` depth ceiling).
-2. **Combinational Feedback Loop Graph DFS (`rules/combinational_logic/combinational_loop.py`)**:
-   - Tarjan DFS cycle search traverses signal dependencies with `depth: int = 0`, enforcing an explicit ceiling `if depth >= 256: return` to prevent call-stack overflows on deep pipeline chains.
-3. **Circular Module Instantiation DFS (`rules/connectivity_and_hierarchy/circular_module_instantiation.py`)**:
-   - DFS cycle detector on the module instantiation graph bounds recursion to `depth < 256`.
-4. **Branch Exclusivity Collapse (`rules/combinational_logic/read_before_write_rule.py`)**:
-   - `_collapse_exhaustive_branches` while loop includes an explicit iteration cap `while changed and iteration < 64:` to prevent runaway iteration on malformed signatures.
-5. **Instance Record Deserialization (`semantic/models/instance_record.py`)**:
-   - `_to_tuple` recursive list-to-tuple converter enforces `depth < 32` against self-referential or deeply nested signature structures.
+### D. Sources Fed by the Structure
 
-### E. Analysis Truncation Telemetry & Observability Subsystem
+Nested expressions, blocks, generate blocks, scopes and ternary or arithmetic chains of any length are legal input. A query over them gives the same answer at 10 levels and at 900 levels, and records no truncation event. Wide chains that real designs contain (a 64-way priority ternary, a 17-term address sum, a 66-input parity XOR, 20 levels of nested protocol `if` blocks) are ordinary cases of this, not limit cases.
 
-When internal depth bounds (`max_depth`) or cycle detection ceilings fire during expression evaluation, constant folding, or tree walks, execution must abort early to prevent call-stack overflows (`RecursionError`) and infinite loops. Historically, silently returning defaults (`None`, `False`, `(None, None)`) protected the runtime but created a risk of silent false negatives—where an infraction was missed not because the RTL was correct, but because analysis halted early.
+### E. Truncation Telemetry
 
-To ensure total transparency, Verilinter provides an integrated **Analysis Truncation Telemetry & Logging Subsystem** in `src/pkg/parser/traversal/traversal_guard.py`:
+An event is recorded when a walk stops on something other than the end of its structure. `TruncationEvent` (`traversal_guard.py`) holds `query_name`, `file`, `line`, `col`, `depth`, `limit` and `reason` (`max_depth` or `cycle_detected`), and serializes with `.to_dict()`.
 
-1. **Structured Telemetry Events (`TruncationEvent`)**:
-   - Encapsulates every aborted descent: `query_name`, `file`, `line`, `col`, `depth`, `limit`, and `reason` (`"max_depth"` or `"cycle_detected"`).
-   - Provides JSON-safe serialization via `.to_dict()`.
+1. **Collection.** `collect_truncations` stores events in context-local variables, so there is no lock and no cost when no collector is active. A collector keeps at most 1,000 events.
+2. **Location.** The location of an event comes from the node's own location, or from the source manager of the tree being analyzed.
+3. **Pipeline.** `lint_single_tree` collects the events of one file in its worker. They travel in `WorkerResult.truncations` and the merge step concatenates them in input order into `AnalysisResult.truncations`.
+4. **Output.** Events go to `stderr`, so JSON and SARIF on `stdout` stay machine-readable. Without `-v` a run prints one line:
+   ```text
+   warning: analysis depth limit reached for N AST traversal(s); rerun with -v/--verbose for details
+   ```
+   With `-v` it prints one line per event:
+   ```text
+   warning: [TRUNCATION] cycle_detected reached during query 'natural_expression_width_and_signed' at top.sv:45:12 (depth=3, limit=0)
+   ```
 
-2. **Zero-Overhead Context-Local Collection (`collect_truncations`)**:
-   - Uses Python's `contextvars.ContextVar` (`_truncation_sink`, `_active_file`, `_active_tree`) to collect events with zero lock contention across threads and async tasks.
-   - When no collector is active, overhead is virtually zero (a single dictionary lookup returning `None`).
-   - Hard cap of 1,000 events per session prevents runaway memory growth on pathological inputs.
+A truncation event on a legal design is a defect to fix, not a limit to raise. An event with reason `cycle_detected` comes from a structure that loops back, which a parsed design does not produce.
 
-3. **Defensive Source Location Recovery**:
-   - Recursively resolves coordinates without creating circular module dependencies:
-     - Directly queries `.location` on `BaseVNode` and `SyntaxVNode`.
-     - Defensively queries `tree.sourceManager` on raw `pyslang.syntax.SyntaxNode` using the active file context.
+### F. How This Is Enforced
 
-4. **Multi-Process Pipeline Integration**:
-   - `lint_single_tree` collects truncation records during worker analysis.
-   - Records are serialized across worker process boundaries in `WorkerResult.truncations` and aggregated into `AnalysisResult.truncations`.
-   - SQLite cache stores and retrieves truncation records seamlessly alongside file diagnostics.
-
-5. **CLI Observability & Stderr Routing**:
-   - **Concise Stderr Notice**: When any traversals hit depth limits, Verilinter writes a summary notice to `stderr`:
-     ```text
-     warning: analysis depth limit reached for N AST traversal(s); rerun with -v/--verbose for details
-     ```
-   - **Verbose Detail (`-v` / `--verbose`)**: Emits granular diagnostic records per truncation event to `stderr`:
-     ```text
-     warning: [TRUNCATION] max_depth reached during query 'infer_expression_width' at top.sv:45:12 (depth=32, limit=32)
-     ```
-   - Writing telemetry to `stderr` preserves standard stdout formatting, ensuring machine-readable JSON (`--format json`) and SARIF outputs remain compliant with automated consumers and tooling.
-
-### F. Practical RTL Patterns Where Depth Limits Are Exceeded
-
-In commercial and open-source SystemVerilog codebases, recursion limits are not abstract safeguards; they interact directly with real-world synthesis patterns. When an AST traversal hits a depth bound, the analysis truncates, returning default fallback values. Below are concrete RTL designs where depth limits can be exceeded, the specific query functions affected, and why telemetry is indispensable to prevent silent false negatives:
-
-#### 1. Cascaded Ternary Multiplexers & Priority Encoders (`infer_expression_width`, `limit=64`)
-- **RTL Pattern**:
-  A common design style for 32-to-1 or 64-to-1 priority selectors, barrel shifters, and interrupt arbitration trees is a chained ternary expression:
-  ```systemverilog
-  assign data_out = (req[0])  ? din[0]  :
-                    (req[1])  ? din[1]  :
-                    (req[2])  ? din[2]  :
-                    // ...
-                    (req[31]) ? din[31] :
-                    (req[32]) ? din[32] : 32'd0;
-  ```
-- **AST Shape & Depth Impact**:
-  In SystemVerilog syntax trees, each `cond ? expr_true : expr_false` is a `ConditionalExpressionSyntax` node. Chaining 32 conditional branches places each subsequent branch inside the `expr_false` subtree, forming a right-heavy AST of depth 32. At branch 33, AST descent reaches depth 33.
-- **Architectural Resolution & Truncation Safeguard**:
-  `infer_expression_width` (with ceiling recalibrated to `max_depth=64`), `simple_expression_width_and_signed`, and `evaluate_constant_expression` iteratively unroll the right-associative false branches of ternary expressions. Rather than consuming $O(N)$ stack frames for an $N$-stage multiplexer, the chain evaluates in $O(1)$ recursion depth. If an unresolvable or non-associative sub-tree exceeds `max_depth=64`, telemetry records the exact truncated expression to alert engineers without silent failure.
-
-#### 2. Multi-Operand Arithmetic & DSP Pipelines (`eval_constant_int`, `limit=64`)
-- **RTL Pattern**:
-  In digital signal processing (DSP), filter taps, address stride calculations, and memory mapping offsets frequently accumulate wide parameter expressions:
-  ```systemverilog
-  localparam MEM_OFFSET = OFFSET_BASE + STRIDE_0 + STRIDE_1 + STRIDE_2 +
-                          STRIDE_3    + STRIDE_4 + STRIDE_5 + STRIDE_6 +
-                          STRIDE_7    + STRIDE_8 + STRIDE_9 + STRIDE_10 +
-                          STRIDE_11   + STRIDE_12 + STRIDE_13 + STRIDE_14 + STRIDE_15;
-  ```
-- **AST Shape & Depth Impact**:
-  Arithmetic expressions associate as nested binary trees (`BinaryExpressionSyntax`). Summing 17 terms builds a binary tree 16 levels deep.
-- **Architectural Resolution & Truncation Safeguard**:
-  `evaluate_constant_expression` (recalibrated from 16 to `max_depth=64`), `expression_width_and_signed` (`max_depth=64`), and `natural_expression_width_and_signed` (`max_depth=128`) iteratively flatten left-associative binary arithmetic (`+`, `-`, `*`) and bitwise spines. Multi-tap DSP filters evaluate in $O(1)$ recursion frames, allowing 32-tap or 64-tap unrolled arithmetic to compute completely without truncation. If an expression surpasses the expanded ceiling, telemetry logs the boundary event with precise file:line:col coordinates.
-
-#### 3. Wide Bitwise Reduction & Parity Trees (`_involves_symbol`, `_expr_reads_symbol`, `limit=64`)
-- **RTL Pattern**:
-  Error-correcting code (ECC) generators, CRC checksums, and wide parity calculations across 64-bit or 128-bit data buses:
-  ```systemverilog
-  assign parity_bit = payload[0]  ^ payload[1]  ^ payload[2]  ^ // ...
-                      payload[63] ^ payload[64] ^ payload[65];
-  ```
-- **AST Shape & Depth Impact**:
-  Chaining 66 XOR operands creates a binary syntax tree 65 levels deep.
-- **Truncation Consequence**:
-  Syntax queries that check whether an expression involves or reads a particular signal (such as `_involves_symbol` or `_expr_reads_symbol`, `max_depth=64`) will abort when inspecting operands beyond the 64th level, returning `False`. If this check drives combinational sensitivity list verification (`NO_INCOMPLETE_SENSITIVITY_LIST`) or read-before-write analysis, missing signals can lead to missing warnings. Telemetry informs the engineer that signals beyond the depth boundary could not be inspected.
-
-#### 4. Deeply Nested Protocol Decoders & Hierarchical Conditionals (`_collect_body`, `limit=128`)
-- **RTL Pattern**:
-  Complex packet framing decoders (e.g. PCIe, Ethernet, AXI bus arbiters) or auto-generated RTL with nested `if-else` blocks and state-dependent field extractions:
-  ```systemverilog
-  always_comb begin
-    if (state == HDR) begin
-      if (pkt_valid) begin
-        if (protocol == ETH) begin
-          if (vlan_tagged) begin
-            // 20+ levels of nested protocol encapsulation...
-          end
-        end
-      end
-    end
-  end
-  ```
-- **AST Shape & Depth Impact**:
-  Each conditional statement introduces new AST statement nodes, blocks, and child bodies.
-- **Truncation Consequence**:
-  Iterating procedural events (`_walk_procedural_events`, `max_depth=128`) or gathering statement bodies (`_collect_body`) can hit bounds in heavily generated RTL, resulting in incomplete statement lists for latch checks (`NO_LATCH_IN_ALWAYS_COMB`) or assignment tracking (`NO_MULTIPLE_NONBLOCKING_WRITES`). Telemetry ensures that when statement bodies are truncated, the linter does not silently claim the block is latch-free without notifying the user.
-
-#### 5. Cyclic References in Faulty Code & Self-Referential Graph Dependencies (`ActivePath`, reason=`cycle_detected`)
-- **RTL Pattern**:
-  Circular hierarchy definitions, mutual module instantiations (`modA` instantiating `modB`, which instantiates `modA`), or cyclic symbol dependencies:
-  ```systemverilog
-  module modA (input a, output b);
-    modB instB (.x(b), .y(a));
-  endmodule
-
-  module modB (input x, output y);
-    modA instA (.a(y), .b(x));
-  endmodule
-  ```
-- **AST Shape & Depth Impact**:
-  Graph traversals tracing structural hierarchy or driver chains encounter previously visited nodes along the active descent path.
-- **Truncation Consequence**:
-  Rather than hanging indefinitely or overflowing the Python call stack with a `RecursionError`, `ActivePath.enter` intercepts the cycle and records a `reason="cycle_detected"` telemetry event. The linter safely aborts the infinite loop while accurately reporting the cyclic dependency.
-
-### G. Comprehensive System-Wide Depth Bound Audit
-
-Below is the complete audit of every recursion limit, traversal depth ceiling, and iteration bound across all subsystems of Verilinter:
-
-| Subsystem Layer | Target Operation / Function | Source Location | Ceiling Limit | Boundary Mechanism | Fallback / Abort Behavior | Telemetry Recorded |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Expression Evaluation** | `eval_constant_int` / `evaluate_constant_expression` | `_syntax_queries/expressions/constant_evaluation.py` | `max_depth = 64` | `@guarded_traversal` + Iterative spine flattening | Returns `None` | `max_depth` event with source line/col |
-| **Expression Evaluation** | `simple_expression_width_and_signed` | `_syntax_queries/expressions/width_estimators.py` | `max_depth = 64` | `@guarded_traversal` + Iterative ternary unrolling | Returns `(None, None)` | `max_depth` event with source line/col |
-| **Expression Evaluation** | `expression_width_and_signed` | `_syntax_queries/expressions/width_estimators.py` | `max_depth = 64` | `@guarded_traversal` + Iterative binary flattening | Returns `(None, None)` | `max_depth` event with source line/col |
-| **Expression Evaluation** | `natural_expression_width_and_signed` | `_syntax_queries/expressions/width_estimators.py` | `max_depth = 128` | `@guarded_traversal` + Iterative arithmetic/ternary flattening | Returns `(None, None)` | `max_depth` event with source line/col |
-| **Identifier Access** | `contains_descendant` / `_involves_symbol` | `_syntax_queries/access.py` | `max_depth = 64` | `@guarded_traversal` | Returns `False` | `max_depth` / `cycle_detected` |
-| **Identifier Access** | `_expr_reads_symbol` | `_syntax_queries/access.py` | `max_depth = 64` | `@guarded_traversal` | Returns `False` | `max_depth` / `cycle_detected` |
-| **Identifier Access** | `_is_loop_index_var` | `_syntax_queries/access.py` | `max_depth = 64` | `@guarded_traversal` | Returns `False` | `max_depth` / `cycle_detected` |
-| **Identifier Access** | `_is_descendant_of` | `_syntax_queries/access.py` | `max_depth = 64` | `@guarded_traversal` | Returns `False` | `max_depth` / `cycle_detected` |
-| **Declarations** | `_walk_declarations` | `_syntax_queries/declarators.py` | `max_depth = 64` | `@guarded_generator` | Halts yield iteration | `max_depth` / `cycle_detected` |
-| **Shapes & Structure** | `extract_memory_dimensions` | `_syntax_queries/shapes.py` | `max_depth = 64` | `@guarded_traversal` | Returns `(None, [])` | `max_depth` / `cycle_detected` |
-| **Shapes & Structure** | `find_parent_of_type` | `_syntax_queries/shapes.py` | `max_depth = 32` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
-| **Loop Analysis** | `contains_loop` | `_syntax_queries/loops.py` | `max_depth = 64` | `@guarded_traversal` | Returns `False` | `max_depth` / `cycle_detected` |
-| **Procedural Logic** | `_collect_body` | `_syntax_queries/procedural/blocks.py` | `max_depth = 128` | `@guarded_generator` | Halts yield iteration | `max_depth` / `cycle_detected` |
-| **Procedural Logic** | `_walk_procedural_events` | `_syntax_queries/procedural/blocks.py` | `max_depth = 128` | `@guarded_generator` | Halts yield iteration | `max_depth` / `cycle_detected` |
-| **Procedural Logic** | `_walk_procedural_blocks` | `_syntax_queries/procedural/blocks.py` | `max_depth = 128` | `@guarded_generator` | Halts yield iteration | `max_depth` / `cycle_detected` |
-| **Procedural Logic** | `_first_blocking_assignment_before` | `_syntax_queries/procedural/blocks.py` | `max_depth = 64` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
-| **Procedural Logic** | `_find_enclosing_loop` | `_syntax_queries/procedural/blocks.py` | `max_depth = 32` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
-| **Rule Checker** | `_find_blocking_assigned_vars` | `parser/_syntax_queries/procedural/latch.py` | `max_depth = 64` | `@guarded_traversal` | Returns `set()` | `max_depth` / `cycle_detected` |
-| **Rule Checker** | `_check_case_branches` | `parser/_syntax_queries/procedural/latch.py` | `max_depth = 64` | `@guarded_traversal` | Returns `(False, set())` | `max_depth` / `cycle_detected` |
-| **Rule Checker** | `_infer_expr_width` | `rules/width_and_signedness/no_assignment_width_mismatch.py` | `max_depth = 64` | `@guarded_traversal` | Returns `None` | `max_depth` / `cycle_detected` |
-| **Rule Checker** | `_check_target_selectors` | `rules/width_and_signedness/no_assignment_width_mismatch.py` | `depth >= 64` | Explicit parameter recursion | Returns `None` | N/A |
-| **AST Walker** | `Walker._walk` | `walk/walker.py` | `depth >= 256` | Top-level recursion ceiling | Returns immediately | N/A |
-| **AST Context** | `Context.iter_ancestors` | `walk/context.py` | `depth < 256` | Bounded while loop + cycle set | Terminates generator | N/A |
-| **Iterative DFS** | `ast_descendants_iter` | `parser/traversal/traversal_guard.py` | `max_depth = 128` | DFS stack depth check | Skips child nodes | `max_depth` event |
-| **Descent Guard** | `ActivePath.enter` | `parser/traversal/traversal_guard.py` | `max_depth = 64` | RAII active path tracker | Returns `_INACTIVE_SCOPE` | `max_depth` / `cycle_detected` |
-| **Scope Resolution** | `Scope.lookup_hierarchical` | `semantic/scope.py` | `depth < 64` | Bounded parent pointer loop | Returns `None` | N/A |
-| **Scope Resolution** | `Scope.enclosing_package` | `semantic/scope.py` | `depth < 64` | Bounded parent pointer loop | Returns `None` | N/A |
-| **Symbol Table** | Module / Interface lookup | `semantic/symbol_table.py` | `depth < 64` | Bounded parent pointer loop | Returns `None` | N/A |
-| **Symbol Table** | `_search` hierarchy DFS | `semantic/symbol_table.py` | `depth >= 64` | Explicit parameter recursion | Returns `None` | N/A |
-| **Graph Analysis** | Combinational loop Tarjan DFS | `rules/combinational_logic/combinational_loop.py` | `depth >= 256` | Explicit parameter recursion | Aborts branch search | N/A |
-| **Graph Analysis** | Circular instantiation DFS | `rules/connectivity_and_hierarchy/circular_module_instantiation.py` | `depth >= 256` | Explicit parameter recursion | Aborts branch search | N/A |
-| **Branch Analysis** | `_collapse_exhaustive_branches` | `rules/combinational_logic/read_before_write_rule.py` | `iteration < 64` | Bounded fixed-point while loop | Halts reduction | N/A |
-| **Serialization** | `_to_tuple` | `semantic/models/instance_record.py` | `depth < 32` | Explicit parameter recursion | Returns item unchanged | N/A |
-| **Default Copy** | `_copy_default` | `parser/traversal/traversal_guard.py` | `depth >= 32` | Explicit parameter recursion | Returns item unchanged | N/A |
+- `tests/meta/test_recursion_and_depth_hygiene.py`: every direct self-recursive function is guarded, and every `while` loop over syntax in `src/pkg` has a bound.
+- `tests/meta/test_recursion_source_boundary.py`: lists every `while` loop (per file, with its count) and every file that walks slang's elaborated hierarchy. A new one fails until it is listed, so each new source gets a stated way to end and a test that reaches it. It also checks that the connection walk stops at slang's instance depth limit.
+- `tests/meta/test_ancestor_walk_boundary.py`: lists every walk up from a node.
+- `tests/stress/test_*_depth_findings.py`: the same logic at 10 to 900 levels gives the same findings, with no truncation event.
+- `tests/stress/test_endless_inputs.py`, `test_endless_parameter_trees.py` and `test_ast_cyclical_stress.py`: a design that never ends finishes within a time budget with a result the user can see.
 
 ---
 

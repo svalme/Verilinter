@@ -125,7 +125,7 @@ def port_connection_list(raw: object) -> list[SyntaxNode]:
 
 ### 2. Defensive Attribute Access (`getattr` Encapsulation)
 
-- Confine raw `getattr(raw, "attr_name", None)` access to the lowest-level syntax extraction helpers inside `parser/_syntax_queries/`. Because `raw` can be an unexpected syntax node kind, a token, or `None`, direct attribute access (`raw.attr_name`) can raise `AttributeError`.
+- Read the kind of a node or token with `kind_of(node)` (`parser/node_access.py`), not `getattr(node, "kind", None)`. Confine raw `getattr(raw, "attr_name", None)` access to the lowest-level syntax extraction helpers inside `parser/_syntax_queries/`. Because `raw` can be an unexpected syntax node kind, a token, or `None`, direct attribute access (`raw.attr_name`) can raise `AttributeError`.
 - Do not scatter raw `getattr` probes into higher layers (or repeat the same attribute probe across multiple modules); wrap repeated lookups in a narrow helper or typed construct view (`constructs/`) so callers read typed properties and attribute typos cannot silently evaluate to `None`.
 - Never let an unhandled `AttributeError` escape from a query helper.
 - Verify child types with `isinstance(child, SyntaxNode)` or `isinstance(value, str)` before returning them.
@@ -171,7 +171,7 @@ Follow these prefix and suffix conventions for helper functions:
 
 ### 7. Dependency & Import Hygiene
 
-- Helpers belong in thematic submodules under `src/pkg/parser/_syntax_queries/` (`instantiation.py`, `package_scoping.py`, `shapes.py`, `expressions.py`, `access.py`, `procedural.py`, etc.).
+- Helpers belong in thematic submodules under `src/pkg/parser/_syntax_queries/` (`instantiation.py`, `package_scoping.py`, `shapes.py`, `access.py`, `procedural/`, etc.).
 - Re-export public parser query helpers in `src/pkg/parser/syntax.py` and register them in `__all__`. Do not introduce new monolithic re-export hubs in other packages (and never re-export from `vocabulary/`): prefer focused public modules or typed views in `constructs/`.
 - When a helper submodule needs a function defined in another submodule, import it from the module that defines it, at the top of the file, from a module beneath it. Do not import `syntax.py` (the facade) from inside the query package, and do not write an import inside a function body to get around a cycle: a cycle means a function sits at the wrong level. Move the function down to the module both need, or pass the value in. The function-body imports that remain are listed in `tests/meta/test_layering_boundary.py` and are being removed; do not add one.
 - Layering: a module imports only from modules beneath it; the guard test also fails a new dependency between two top-level folders, a private package imported from outside its owner, a star import, and `walk` naming a handler module. Put new code in the level it belongs to.
