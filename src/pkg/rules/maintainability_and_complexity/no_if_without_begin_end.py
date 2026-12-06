@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_unwrapped_else_body, is_unwrapped_if_body
 from ...parser.types import ConditionalStatementNode, ElseClauseNode, IfGenerateNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoIfWithoutBeginEndRule(Rule):
     code = "NO_IF_WITHOUT_BEGIN_END"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "`if` branch is a single statement not wrapped in begin/end"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
@@ -26,7 +27,7 @@ class NoIfWithoutBeginEndRule(Rule):
 @rule_runner.register
 class NoElseWithoutBeginEndRule(Rule):
     code = "NO_ELSE_WITHOUT_BEGIN_END"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "`else` branch is a single statement not wrapped in begin/end"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

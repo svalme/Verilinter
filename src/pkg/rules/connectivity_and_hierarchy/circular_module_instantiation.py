@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..module_rule_runner import module_rule_runner
@@ -11,7 +12,7 @@ _WHITE, _GRAY, _BLACK = 0, 1, 2
 @module_rule_runner.register
 class CircularModuleInstantiationRule(BaseSymbolRule):
     code = "CIRCULAR_MODULE_INSTANTIATION"
-    claim = "defect"
+    claim = Claim.DEFECT
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

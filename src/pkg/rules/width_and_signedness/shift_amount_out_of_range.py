@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     binary_operands,
     evaluate_constant_expression,
@@ -46,7 +47,7 @@ def _shift_amount_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
 class ShiftAmountOutOfRangeRule(Rule):
     code = "SHIFT_AMOUNT_OUT_OF_RANGE"
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Constant shift amount is negative or exceeds the shifted operand's declared width"
     category = "rtl_correctness"

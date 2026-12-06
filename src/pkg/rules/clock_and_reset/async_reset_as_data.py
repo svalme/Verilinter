@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...classifiers.reset_uses import is_async_reset_read_as_data
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class AsyncResetAsDataRule(Rule):
     code = "ASYNC_RESET_AS_DATA"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Asynchronous reset signal read as a data operand"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

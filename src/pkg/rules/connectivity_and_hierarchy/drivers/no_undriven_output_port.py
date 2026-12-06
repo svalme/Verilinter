@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ....semantic.driver_evidence import DriverEvidence
 from ...base_symbol_rule import BaseSymbolRule
 from ....semantic.models import PortDirection
@@ -11,7 +12,7 @@ from ...symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class NoUndrivenOutputPortRule(BaseSymbolRule):
     code = "NO_UNDRIVEN_OUTPUT_PORT"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

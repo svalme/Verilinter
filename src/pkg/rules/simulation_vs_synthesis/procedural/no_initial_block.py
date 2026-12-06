@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_initial_block
 from ....parser.types import ProceduralBlockNode
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoInitialBlockRule(Rule):
     code = "NO_INITIAL_BLOCK"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of initial blocks can be unsafe in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

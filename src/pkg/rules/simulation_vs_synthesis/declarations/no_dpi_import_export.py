@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_dpi_import_export_node
 from ....parser.types import DPI_IMPORT_EXPORT_NODE_TYPES
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDpiImportExportRule(Rule):
     code = "NO_DPI_IMPORT_EXPORT"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of DPI import/export declarations is discouraged in synthesizable RTL; DPI is a simulation/foreign-code bridge"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

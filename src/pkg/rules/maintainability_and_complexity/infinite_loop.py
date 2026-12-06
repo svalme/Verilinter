@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import is_infinite_loop
 from ...parser.types import (
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class InfiniteLoopRule(Rule):
     code = "INFINITELOOP"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Infinite loop condition is always true and lacks exit or timing control"
     category = "rtl_correctness"
     confidence = Confidence.HEURISTIC

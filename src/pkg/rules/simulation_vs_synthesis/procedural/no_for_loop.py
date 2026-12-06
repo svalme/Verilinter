@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_plain_for_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoForLoopRule(Rule):
     code = "NO_FOR_LOOP"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of for loops is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

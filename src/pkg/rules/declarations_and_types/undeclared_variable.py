@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.resolution import ResolutionStatus
 from ...semantic.symbol_table import SymbolTable
@@ -8,7 +9,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class UndeclaredVariableRule(BaseSymbolRule):
     code = "UNDECLARED_VARIABLE"
-    claim = "defect"
+    claim = Claim.DEFECT
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

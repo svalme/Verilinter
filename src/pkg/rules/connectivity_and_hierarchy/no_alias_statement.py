@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_alias_statement_node
 from ...parser.types import NetAliasNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAliasStatementRule(Rule):
     code = "NO_ALIAS_STATEMENT"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of alias statements is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_task_declaration_node
 from ....parser.types import FunctionDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoTaskDeclarationRule(Rule):
     code = "NO_TASK_DECLARATION"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of task declarations is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

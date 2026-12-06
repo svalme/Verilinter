@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_randsequence_statement_node
 from ...parser.types import RandSequenceStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoRandsequenceRule(Rule):
     code = "NO_RANDSEQUENCE"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of randsequence blocks is discouraged in synthesizable RTL; randsequence is a verification-oriented control construct"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

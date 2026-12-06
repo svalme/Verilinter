@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import ALL_SYSTEM_TASK_NAMES, declarator_name, subroutine_name
 from ...parser.types import DeclaratorNode, FunctionDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
@@ -18,7 +19,7 @@ class SystemTaskNameShadowingRule(Rule):
     names), so the finding makes no claim about behavior."""
 
     code = "SYSTEM_TASK_NAME_SHADOWING"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Name matches a built-in system task or function name without its '$', which is easy to confuse with it"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

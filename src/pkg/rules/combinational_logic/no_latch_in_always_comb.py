@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     block_local_conditional_targets,
     has_latch_pattern,
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoLatchInAlwaysCombRule(Rule):
     code = "NO_LATCH_IN_ALWAYS_COMB"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "always_comb block contains a conditional-only assignment that can infer latch-like storage"
     category = "rtl_correctness"

@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ...base_symbol_rule import BaseSymbolRule
 from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.models import PortDirection
@@ -12,7 +13,7 @@ SUBROUTINE_SCOPE_KINDS = ("task", "function")
 @symbol_rule_runner.register
 class UndrivenSubroutineOutputRule(BaseSymbolRule):
     code = "UNDRIVEN_SUBROUTINE_OUTPUT"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

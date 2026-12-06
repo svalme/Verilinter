@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...semantic.symbol_table import SymbolTable
 from ..base_symbol_rule import BaseSymbolRule
@@ -15,7 +16,7 @@ from ..module_rule_runner import module_rule_runner
 class PortConnectionWidthMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_MISMATCH"
     needs_connection_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
@@ -38,7 +39,7 @@ class PortConnectionWidthMismatchRule(BaseSymbolRule):
 class PortConnectionWidthUnknownRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_UNKNOWN"
     needs_connection_widths = True
-    claim = "analysis_limit"
+    claim = Claim.ANALYSIS_LIMIT
     category = "analysis_limits"
     confidence = Confidence.ANALYSIS_LIMIT
     default_profiles = ("rtl_strict", "sv_rtl_subset")
@@ -62,7 +63,7 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
 @module_rule_runner.register
 class PortConnectionSignednessMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
-    claim = "risk"
+    claim = Claim.RISK
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 

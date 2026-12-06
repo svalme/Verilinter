@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import ExpressionAssignmentUse, assignment_expression_use
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -18,7 +19,7 @@ class ParenthesizedAssignmentExpressionRule(Rule):
     outside procedural code, is rejected and is `ASSIGNEQEXPR`."""
 
     code = "PARENTHESIZED_ASSIGNMENT_EXPRESSION"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Assignment '=' inside a parenthesized expression; was '==' intended, or use a separate statement"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import declarator_is_parameter, declarator_name
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ParameterNameCasingRule(Rule):
     code = "PARAMETER_NAME_CASING"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Parameter name is not ALL_CAPS_WITH_UNDERSCORES"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

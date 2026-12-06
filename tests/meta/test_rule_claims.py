@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
+from src.pkg.vocabulary.claim import Claim
 
 pytestmark = pytest.mark.meta
 
-CLAIMS = {"defect", "risk", "convention", "analysis_limit"}
 MECHANISMS = {"omission"}
 UNCLAIMED_FILE = Path(__file__).parent / "unclaimed_rules.txt"
 SCRIPT_CLAIMS_FILE = Path(__file__).resolve().parents[3] / "Docs" / "External_RTL_Runs" / "scripts" / "rule_claims.json"
@@ -21,9 +21,9 @@ def _unclaimed_codes() -> set[str]:
     return {line.strip() for line in UNCLAIMED_FILE.read_text(encoding="utf-8").splitlines() if line.strip()}
 
 
-def test_claim_and_mechanism_hold_only_defined_values() -> None:
+def test_claim_is_a_member_and_mechanism_holds_only_defined_values() -> None:
     for code, rule in _all_rules().items():
-        assert rule.claim is None or rule.claim in CLAIMS, f"{code}: claim {rule.claim!r}"
+        assert rule.claim is None or isinstance(rule.claim, Claim), f"{code}: claim {rule.claim!r} is not a Claim member"
         assert rule.mechanism is None or rule.mechanism in MECHANISMS, f"{code}: mechanism {rule.mechanism!r}"
 
 

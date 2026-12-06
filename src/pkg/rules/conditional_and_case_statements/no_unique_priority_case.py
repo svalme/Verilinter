@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_unique_priority_case_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoUniquePriorityCaseRule(Rule):
     code = "NO_UNIQUE_PRIORITY_CASE"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of unique/priority case can overstate case completeness or exclusivity"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

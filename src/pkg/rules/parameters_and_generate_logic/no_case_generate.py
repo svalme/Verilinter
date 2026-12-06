@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_case_generate_node
 from ...parser.types import CaseGenerateNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoCaseGenerateRule(Rule):
     code = "NO_CASE_GENERATE"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of case generate can make structural intent harder to follow"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

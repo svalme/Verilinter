@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import enclosing_case_statement, has_default_case_item, is_endcase_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoDefaultCaseStatementRule(Rule):
     code = "NO_DEFAULT_CASE_STATEMENT"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "Case statement missing default case"
     category = "rtl_correctness"

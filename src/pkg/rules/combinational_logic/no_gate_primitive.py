@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_gate_primitive_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoGatePrimitiveRule(Rule):
     code = "NO_GATE_PRIMITIVE"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of gate-level primitives is discouraged in RTL; prefer behavioral or operator-level modeling"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

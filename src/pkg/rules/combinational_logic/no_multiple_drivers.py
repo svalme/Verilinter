@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..symbol_rule_runner import symbol_rule_runner
@@ -16,7 +17,7 @@ class NoMultipleDriversRule(BaseSymbolRule):
     reported by `MULTIPLE_NET_DRIVERS`."""
 
     code = "NO_MULTIPLE_DRIVERS"
-    claim = "defect"
+    claim = Claim.DEFECT
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

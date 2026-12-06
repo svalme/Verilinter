@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import signal_names_connected_to_instances
 from ....semantic.driver_kind import DriverKind
@@ -13,7 +14,7 @@ from ....semantic.scope_kinds import ScopeKind
 @symbol_rule_runner.register
 class UndrivenTristateSignalRule(BaseSymbolRule):
     code = "UNDRIVEN_TRISTATE_SIGNAL"
-    claim = "risk"
+    claim = Claim.RISK
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

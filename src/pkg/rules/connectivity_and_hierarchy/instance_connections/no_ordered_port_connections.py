@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import has_ordered_port_connections
@@ -9,7 +10,7 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoOrderedPortConnectionsRule(BaseSymbolRule):
     code = "NO_ORDERED_PORT_CONNECTIONS"
-    claim = "convention"
+    claim = Claim.CONVENTION
     category = "module_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

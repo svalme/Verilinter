@@ -1,3 +1,4 @@
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_assignment_expression
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -8,7 +9,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class NoMultipleNonblockingWritesRule(Rule):
     code = "NO_MULTIPLE_NONBLOCKING_WRITES"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Multiple non-blocking writes to the same target in one procedural block"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

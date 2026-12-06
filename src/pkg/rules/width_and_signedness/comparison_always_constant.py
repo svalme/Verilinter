@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands
 from ...parser.types import BinaryExpressionNode
@@ -61,7 +62,7 @@ def _comparison_always_constant(vnode: BaseVNode, ctx: "Context") -> bool:
 class ComparisonAlwaysConstantRule(Rule):
     code = "COMPARISON_ALWAYS_CONSTANT"
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Comparison of an unsigned operand against the limit of its range always has the same result"
     category = "rtl_correctness"

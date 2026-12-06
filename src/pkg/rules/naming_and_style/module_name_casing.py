@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_module_declaration_node, module_declaration_name
 from ...parser.types import ModuleDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ModuleNameCasingRule(Rule):
     code = "MODULE_NAME_CASING"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Module name is not lower_snake_case"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

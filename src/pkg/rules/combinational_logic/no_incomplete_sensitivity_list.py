@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING, Any
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import identifier_name, is_identifier_name_node
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoIncompleteSensitivityListRule(Rule):
     code = "NO_INCOMPLETE_SENSITIVITY_LIST"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "Signal is read in this block but missing from its explicit sensitivity list"
     category = "rtl_correctness"

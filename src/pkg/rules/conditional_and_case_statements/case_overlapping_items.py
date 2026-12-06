@@ -1,3 +1,4 @@
+from ...vocabulary.claim import Claim
 from ...constructs.case_statement import case_statement_view
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -8,7 +9,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class CaseOverlappingItemsRule(Rule):
     code = "CASE_OVERLAPPING_ITEMS"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Case statement contains duplicate or overlapping case items"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_property_declaration_node
 from ...parser.types import PropertyDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoPropertyDeclarationRule(Rule):
     code = "NO_PROPERTY_DECLARATION"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of property declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

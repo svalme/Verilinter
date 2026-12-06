@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_inout_port_declaration_in_body, port_declaration_names_a_port
 from ....parser.types import PortDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -17,7 +18,7 @@ class NoNonAnsiInoutPortRule(Rule):
     about behavior. A body declaration of a name that is not a port is `NO_INOUT_INTERNAL`."""
 
     code = "NO_NON_ANSI_INOUT_PORT"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "inout port is declared in the module body; declare it in the port list"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

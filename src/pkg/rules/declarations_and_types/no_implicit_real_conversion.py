@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     assignment_is_implicit_real_conversion,
     declarator_is_implicit_real_conversion,
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoImplicitRealConversionRule(Rule):
     code = "NO_IMPLICIT_REAL_CONVERSION"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Implicit conversion of real or fractional value to integral target loses fractional precision"
     category = "declarations_and_types"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

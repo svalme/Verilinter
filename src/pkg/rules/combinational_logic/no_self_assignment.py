@@ -1,3 +1,4 @@
+from ...vocabulary.claim import Claim
 from ...parser.syntax import assignment_record, same_expression, unwrap_parentheses
 from ...parser.types import BinaryExpressionNode
 from ...semantic.models.assignment_record import AssignmentKind
@@ -9,7 +10,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class NoSelfAssignmentRule(Rule):
     code = "NO_SELF_ASSIGNMENT"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Self-assignment detected"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

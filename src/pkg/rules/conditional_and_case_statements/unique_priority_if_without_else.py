@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import unique_priority_if_without_else
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -19,7 +20,7 @@ class UniquePriorityIfWithoutElseRule(Rule):
     itself is `NO_UNIQUE_IF` and `NO_PRIORITY_IF`; reported once per chain, at its first `if`."""
 
     code = "UNIQUE_PRIORITY_IF_WITHOUT_ELSE"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "unique/priority if chain has no final else: a violation is reported when no condition matches"
     category = "rtl_correctness"

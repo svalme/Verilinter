@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_empty_conditional_or_case_branch
 from ...parser.types import BlockStatementNode, EmptyStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -17,7 +18,7 @@ class EmptyConditionalBranchRule(Rule):
     omission, and nothing in the code shows that a statement was not forgotten."""
 
     code = "EMPTY_CONDITIONAL_BRANCH"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "if/else branch or case item body is empty"
     category = "rtl_correctness"

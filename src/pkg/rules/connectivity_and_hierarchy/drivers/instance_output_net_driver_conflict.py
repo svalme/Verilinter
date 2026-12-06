@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...symbol_rule_runner import symbol_rule_runner
@@ -14,7 +15,7 @@ class InstanceOutputNetDriverConflictRule(BaseSymbolRule):
     `INSTANCE_OUTPUT_DRIVER_CONFLICT`."""
 
     code = "INSTANCE_OUTPUT_NET_DRIVER_CONFLICT"
-    claim = "risk"
+    claim = Claim.RISK
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

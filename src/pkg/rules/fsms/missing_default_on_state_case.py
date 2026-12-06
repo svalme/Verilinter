@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     enclosing_case_statement,
     has_default_case_item,
@@ -26,7 +27,7 @@ class MissingDefaultOnStateCaseRule(Rule):
     """
 
     code = "MISSING_DEFAULT_ON_STATE_CASE"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "State case statement missing default case"
     category = "rtl_correctness"

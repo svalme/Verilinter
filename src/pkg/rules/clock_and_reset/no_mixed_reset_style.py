@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.models import ResetStyle, ResetStyleEvent
@@ -10,7 +11,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class NoMixedResetStyleRule(BaseSymbolRule):
     code = "NO_MIXED_RESET_STYLE"
-    claim = "risk"
+    claim = Claim.RISK
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

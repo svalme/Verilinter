@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_assign_deassign_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAssignDeassignRule(Rule):
     code = "NO_ASSIGN_DEASSIGN"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of assign/deassign is discouraged in RTL; prefer explicit continuous or procedural intent"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

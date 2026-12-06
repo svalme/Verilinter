@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import duplicate_named_port_names
@@ -9,7 +10,7 @@ from ...module_rule_runner import module_rule_runner
 @module_rule_runner.register
 class NoDuplicateNamedPortConnectionRule(BaseSymbolRule):
     code = "NO_DUPLICATE_NAMED_PORT_CONNECTION"
-    claim = "defect"
+    claim = Claim.DEFECT
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

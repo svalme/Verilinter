@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands, is_non_negative_loop_variable
 from ...parser.types import BinaryExpressionNode
@@ -52,7 +53,7 @@ def _comparison_signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
 class ComparisonSignednessMismatchRule(Rule):
     code = "COMPARISON_SIGNEDNESS_MISMATCH"
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     message = "Comparison mixes signed and unsigned operands"
     category = "rtl_correctness"
     confidence = Confidence.HEURISTIC

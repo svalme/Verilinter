@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands, identifier_name, same_expression, unwrap_parentheses
 from ...parser.types import BinaryExpressionNode
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class SelfComparisonRule(Rule):
     code = "SELF_COMPARISON"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Signal is compared with itself"
     category = "rtl_correctness"
     confidence = Confidence.DEFINITE

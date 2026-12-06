@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import enclosing_primitive_instantiation, hierarchical_instance_name
 from ...parser.types import HierarchicalInstanceNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class InstanceNamePrefixRule(Rule):
     code = "INSTANCE_NAME_PREFIX"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Instance name missing expected prefix (u_/i_)"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_vcd_dump_task
 from ....parser.types import SystemNameNode
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoVcdDumpTaskRule(Rule):
     code = "NO_VCD_DUMP_TASK"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of $dumpfile/$dumpvars-family VCD dump system tasks is discouraged in synthesizable RTL; these are simulation-only waveform tracing tasks"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

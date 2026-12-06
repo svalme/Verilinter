@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...classifiers.reset import block_reset
 from ...parser.syntax import is_procedural_block
 from ...parser.types import ProceduralBlockNode
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class MultiClockProceduralBlockRule(Rule):
     code = "MULTI_CLOCK_PROCEDURAL_BLOCK"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Procedural block has multiple clock signals or unhandled edge triggers"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_missing_timescale_directive
 from ...parser.types import ModuleDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
@@ -18,7 +19,7 @@ class MissingTimescaleDirectiveRule(Rule):
     directive was not forgotten."""
 
     code = "MISSING_TIMESCALE_DIRECTIVE"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "File has no `timescale directive before its first module declaration"
     category = "rtl_subset"

@@ -1,5 +1,6 @@
 from typing import Any
 
+from ....vocabulary.claim import Claim
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...symbol_rule_runner import symbol_rule_runner
@@ -13,7 +14,7 @@ class MultipleInstanceNetDriversRule(BaseSymbolRule):
     instance drives. A variable makes the pair `MULTIPLE_INSTANCE_DRIVER_CONFLICT`."""
 
     code = "MULTIPLE_INSTANCE_NET_DRIVERS"
-    claim = "risk"
+    claim = Claim.RISK
     category = "module_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

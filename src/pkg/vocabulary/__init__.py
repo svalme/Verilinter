@@ -19,4 +19,6 @@ The types, each with who produces it and who stores or reads it:
   configuration overrides; stored in every diagnostic and in the store's history table.
 - `confidence.Confidence`: how sure the tool is that a finding is right. Produced by the rule metadata; stored in every
   diagnostic.
+- `claim.Claim`: what a rule says about the code it reports (a defect, a risk, a convention, or that the tool could
+  not decide). Set once on every rule; read by the rule register, `docs/RULES.md` and the run scripts.
 """

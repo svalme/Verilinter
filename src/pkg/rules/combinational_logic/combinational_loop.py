@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from collections.abc import Iterator
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
 from ...resolvers.driver_resolver import DriverResolver
@@ -33,7 +34,7 @@ class _Edge:
 @symbol_rule_runner.register
 class CombinationalLoopRule(BaseSymbolRule):
     code = "COMBINATIONAL_LOOP"
-    claim = "risk"
+    claim = Claim.RISK
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

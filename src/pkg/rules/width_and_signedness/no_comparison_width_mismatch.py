@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import comparison_operands
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -85,7 +86,7 @@ def _comparison_width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, i
 class ComparisonWidthMismatchRule(Rule):
     code = "COMPARISON_WIDTH_MISMATCH"
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Comparison operands have mismatched bit widths"
     category = "rtl_correctness"

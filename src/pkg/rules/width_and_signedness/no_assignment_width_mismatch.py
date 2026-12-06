@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     SelectShape,
     has_only_non_negative_constant_values,
@@ -197,7 +198,7 @@ def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] 
 class NoAssignmentWidthMismatchRule(Rule):
     code = "ASSIGNMENT_WIDTH_MISMATCH"
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Assignment right-hand side width does not match its target's declared width"
     category = "rtl_correctness"
@@ -212,7 +213,7 @@ class NoAssignmentWidthMismatchRule(Rule):
 class NoAssignmentSignednessMismatchRule(Rule):
     code = "ASSIGNMENT_SIGNEDNESS_MISMATCH"
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Assignment right-hand side signedness does not match its target's declared signedness"
     category = "rtl_correctness"
@@ -236,7 +237,7 @@ class NoAssignmentTruncationRule(Rule):
     code = "ASSIGNMENT_TRUNCATION"
 
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Assignment right-hand side is wider than its target, causing implicit truncation"
     category = "rtl_correctness"

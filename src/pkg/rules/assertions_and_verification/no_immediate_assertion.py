@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_immediate_assertion_node
 from ...parser.types import ImmediateAssertionStatementNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoImmediateAssertionRule(Rule):
     code = "NO_IMMEDIATE_ASSERTION"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of immediate assertions (assert/assume/cover) is discouraged in synthesizable RTL; assertions belong in verification, not design"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

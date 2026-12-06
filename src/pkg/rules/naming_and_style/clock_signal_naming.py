@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...classifiers.clock import classify_clock
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class ClockSignalNamingRule(Rule):
     code = "CLOCK_SIGNAL_NAMING"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Clock signal is not named 'clk' or suffixed '_clk'"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

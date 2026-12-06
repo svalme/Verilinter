@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     SelectShape,
     element_select_index_or_range,
@@ -85,7 +86,7 @@ def _is_constant_index_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
 @rule_runner.register
 class ConstantIndexOutOfRangeRule(Rule):
     code = "CONSTANT_INDEX_OUT_OF_RANGE"
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Constant bit-select or part-select index is out of the signal's declared range"
     category = "rtl_correctness"

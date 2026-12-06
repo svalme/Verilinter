@@ -2,6 +2,7 @@ from abc import ABC
 from typing import Any
 
 from ..vnodes.base_vnode import BaseVNode
+from ..vocabulary.claim import Claim
 from ..vocabulary.confidence import Confidence
 
 
@@ -16,7 +17,7 @@ class BaseDiagnostic(ABC):
     # claims no behavior), or "analysis_limit" (the finding reports that the tool could not decide and asserts
     # nothing about the code). None until the rule has been assigned one; tests/meta/test_rule_claims.py keeps
     # the unassigned list from growing.
-    claim: str | None = None
+    claim: Claim | None = None
     # How the problem arises, when it is known: only "omission" (a piece the construct normally has is absent)
     # is defined; a further value is added when a rule needs one.
     mechanism: str | None = None

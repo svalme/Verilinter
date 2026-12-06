@@ -1,3 +1,4 @@
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_endcase_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -8,7 +9,7 @@ from ..rule_runner import rule_runner
 @rule_runner.register
 class DefaultCaseRule(Rule):
     code = "DEFAULT_CASE"
-    claim = "risk"
+    claim = Claim.RISK
     mechanism = "omission"
     message = "Case statement missing default case"
     category = "rtl_correctness"

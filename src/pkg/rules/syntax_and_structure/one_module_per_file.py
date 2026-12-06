@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_extra_module_declaration_in_file
 from ...parser.types import ModuleDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class OneModulePerFileRule(Rule):
     code = "ONE_MODULE_PER_FILE"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "File declares more than one module; keep one module per file"
     category = "module_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

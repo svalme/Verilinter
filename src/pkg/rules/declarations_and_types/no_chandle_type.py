@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_chandle_type_node
 from ...parser.types import KeywordTypeNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoChandleTypeRule(Rule):
     code = "NO_CHANDLE_TYPE"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of chandle type is discouraged in synthesizable RTL; chandle is a DPI-only handle type"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

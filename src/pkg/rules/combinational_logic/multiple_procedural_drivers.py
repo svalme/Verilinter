@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..symbol_rule_runner import symbol_rule_runner
@@ -15,7 +16,7 @@ class MultipleProceduralDriversRule(BaseSymbolRule):
     `NO_MULTIPLE_DRIVERS`."""
 
     code = "MULTIPLE_PROCEDURAL_DRIVERS"
-    claim = "risk"
+    claim = Claim.RISK
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 

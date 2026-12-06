@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_always_latch_block
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoAlwaysLatchRule(Rule):
     code = "NO_ALWAYS_LATCH"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of always_latch can hide unintended latch-oriented design choices"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

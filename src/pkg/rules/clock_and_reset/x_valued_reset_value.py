@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...classifiers.reset_uses import is_within_async_reset_conditional
 from ...parser.syntax import is_explicit_xz_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class AsyncResetXZValueRule(Rule):
     code = "ASYNC_RESET_XZ_VALUE"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Explicit X/Z literal assigned inside an async-reset conditional, defeating reset determinism"
     category = "rtl_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

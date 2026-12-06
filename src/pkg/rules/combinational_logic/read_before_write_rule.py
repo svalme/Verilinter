@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.claim import Claim
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.models import READING_DIRECTIONS
 from ...semantic.driver_evidence import DriverEvidence
@@ -14,7 +15,7 @@ from ..symbol_rule_runner import symbol_rule_runner
 @symbol_rule_runner.register
 class ReadBeforeWriteRule(BaseSymbolRule):
     code = "READ_BEFORE_WRITE"
-    claim = "risk"
+    claim = Claim.RISK
     message = "Variable read before write"
     category = "semantic_correctness"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_repeat_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoRepeatLoopRule(Rule):
     code = "NO_REPEAT_LOOP"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of repeat loops is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

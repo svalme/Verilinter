@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...parser.syntax import is_unsized_literal_in_flagged_value_context
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoUnsizedLiteralRule(Rule):
     code = "NO_UNSIZED_LITERAL"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Unsized decimal literal used as an assigned value; its width will be inferred and may mismatch the target"
     category = "rtl_style"
     confidence = Confidence.DEFINITE

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...classifiers.reset import block_reset
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
@@ -27,7 +28,7 @@ def _has_polarity_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
 @rule_runner.register
 class ResetSignalNamingRule(Rule):
     code = "RESET_SIGNAL_NAMING"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Sensitivity-list signal's edge polarity does not match its _n/_b suffix convention"
     category = "rtl_style"
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")

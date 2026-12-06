@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import is_tranif_rtranif_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoTranifRtranifRule(Rule):
     code = "NO_TRANIF_RTRANIF"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of tranif/rtranif is discouraged in RTL; prefer explicit connectivity modeling instead"
     category = "classic_rtl_exclusion"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

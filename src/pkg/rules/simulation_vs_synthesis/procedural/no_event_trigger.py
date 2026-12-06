@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_event_trigger_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoEventTriggerRule(Rule):
     code = "NO_EVENT_TRIGGER"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of event trigger statements is discouraged in synthesizable RTL"
     category = "rtl_subset"
     default_profiles = ("rtl_strict", "sv_rtl_subset")

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ....vocabulary.claim import Claim
 from ....parser.syntax import is_modport_declaration_node
 from ....parser.types import ModportDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 @rule_runner.register
 class NoModportDeclarationRule(Rule):
     code = "NO_MODPORT_DECLARATION"
-    claim = "convention"
+    claim = Claim.CONVENTION
     message = "Use of modport declarations is discouraged in synthesizable RTL"
     category = "sv_subset"
     default_profiles = ("sv_rtl_subset",)

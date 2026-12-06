@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.claim import Claim
 from ...parser.syntax import (
     simple_expression_width_and_signed,
     natural_expression_width_and_signed,
@@ -60,7 +61,7 @@ class ArithmeticResultTruncationRule(Rule):
     code = "ARITHMETIC_RESULT_TRUNCATION"
 
     needs_file_widths = True
-    claim = "risk"
+    claim = Claim.RISK
     skip_in_inactive_generate_branch = True
     message = "Arithmetic result is wider than its assignment target, causing implicit truncation"
     category = "rtl_correctness"
