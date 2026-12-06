@@ -27,12 +27,12 @@ def test_port_connection_work_grows_linearly_with_ports_of_one_instance(tmp_path
     # one instance stays one instance-level call regardless of port count; per-port recording and matching grow linearly
     # with the number of ports (no quadratic port-to-connection rescan)
     per_instance = [
-        "elaborated_widths.py:_add_instance",
+        "width_walker.py:_add_instance",
         "connection_records.py:build_connection_records",
         "connection_records.py:_with_elaborated_widths",
     ]
     exact_per_port = [
-        "elaborated_widths.py:_connected_width",
+        "width_walker.py:_connected_width",
         "elaborated_widths.py:connection_widths",
         "connection_records.py:_record",
         "connection_records.py:_on_pair",

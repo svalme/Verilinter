@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.parser.parse import parse_file
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.resolvers.width_source_resolver import ResolvedWidth, WidthSourceResolver, WidthSource
@@ -17,7 +17,7 @@ def _resolve(tmp_path: Path, text: str, snippet: str, with_record: bool = True, 
     path = tmp_path / "top.sv"
     path.write_bytes(text.encode("utf-8"))
     tree = parse_file(path)
-    record = ElaboratedWidths.build([path]) if with_record else None
+    record = build_elaborated_widths([path]) if with_record else None
     found: list[tuple[object, object]] = []
 
     def on_node(vnode: object, ctx: object) -> None:

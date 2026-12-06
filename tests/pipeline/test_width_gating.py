@@ -9,7 +9,7 @@ from src.pkg.rules.rule_selection import RuleSelection
 from tests.pipeline.test_pass_counts import _write
 from tests.support.pass_counting import count_calls
 
-RECORD_COUNTS = ["file_width_record.py:file_width_record", "elaborated_widths.py:build_from_trees"]
+RECORD_COUNTS = ["file_width_record.py:file_width_record", "width_walker.py:build_from_trees"]
 FILE_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
 CONNECTION_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))
 NAMING_RULE = RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"}))
@@ -23,44 +23,44 @@ def _counts(root: Path, **options) -> dict[str, int]:
 def test_a_selection_without_a_width_rule_builds_neither_record(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=NAMING_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 0, "elaborated_widths.py:build_from_trees": 0}
+    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 0}
 
 
 def test_a_rule_that_reads_the_widths_of_its_file_builds_one_record_per_file_and_no_whole_set_record(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=FILE_WIDTH_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "elaborated_widths.py:build_from_trees": 5}
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 5}
 
 
 def test_a_rule_that_reads_the_widths_of_the_connections_builds_the_whole_set_record_only(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=CONNECTION_WIDTH_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 0, "elaborated_widths.py:build_from_trees": 1}
+    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 1}
 
 
 def test_every_rule_builds_both_records(tmp_path: Path) -> None:
     counts = _counts(tmp_path)
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "elaborated_widths.py:build_from_trees": 6}
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
 
 
 def test_the_profile_without_a_connection_width_rule_leaves_the_whole_set_record_out(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_profile="legacy_verilog")
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "elaborated_widths.py:build_from_trees": 5}
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 5}
 
 
 def test_the_connection_report_builds_the_whole_set_record_whatever_rules_are_on(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=NAMING_RULE, report_kind="connections")
 
-    assert counts == {"file_width_record.py:file_width_record": 0, "elaborated_widths.py:build_from_trees": 1}
+    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 1}
 
 
 def test_the_work_does_not_grow_with_the_files_when_no_rule_reads_a_width(tmp_path: Path) -> None:
     few = count_calls(lambda: analyze(_write(tmp_path / "few", 1, 1), jobs=1, use_cache=False, rule_selection=NAMING_RULE), RECORD_COUNTS)
     many = count_calls(lambda: analyze(_write(tmp_path / "many", 6, 6), jobs=1, use_cache=False, rule_selection=NAMING_RULE), RECORD_COUNTS)
 
-    assert few == many == {"file_width_record.py:file_width_record": 0, "elaborated_widths.py:build_from_trees": 0}
+    assert few == many == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 0}
 
 
 WIDTH_DESIGN = """

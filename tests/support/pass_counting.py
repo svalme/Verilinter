@@ -2,7 +2,7 @@
 
 A count does not depend on the speed of the machine, so a pass that starts to run twice, or a walk that is repeated,
 shows as a changed number in the same way on every machine. A function is named `"<file>:<function>"` for a function
-of this package (`"elaborated_widths.py:_walk"`) or `"slang:<method>"` for a method of the parser library
+of this package (`"width_walker.py:_walk"`) or `"slang:<method>"` for a method of the parser library
 (`"slang:fromFile"`).
 """
 from __future__ import annotations

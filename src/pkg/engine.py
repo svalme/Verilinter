@@ -10,6 +10,8 @@ from .analysis_store import AnalysisStore, FileHashCache, file_sha256
 from .store.keys import elaboration_keys, pyslang_version
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
 from .elaboration.elaborated_widths import ElaboratedWidths
+from .elaboration.width_payload import from_payload, to_payload
+from .elaboration.width_walker import build_elaborated_widths
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .elaboration.file_width_record import WidthInputs
 from .parser.parse import extract_parse_diagnostics
@@ -152,7 +154,7 @@ def _elaborated_widths(
     """The elaborated widths of the file set: the stored record when no input changed, else built now and stored.
     The record holds the port connections only: the walk rules read the expressions from the record of their own file."""
     if store is None or len(file_records) != len(paths):
-        return ElaboratedWidths.build(paths, include_dirs, defines, with_expressions=False)
+        return build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
     set_id, input_key = elaboration_keys(
         {record["file_path"]: record["file_hash"] for record in file_records},
         [dependency for result in results for dependency in result.header_dependencies],
@@ -164,14 +166,14 @@ def _elaborated_widths(
         payload = store.load_cached_elaboration(set_id=set_id, input_key=input_key) if use_cache else None
         if payload is not None:
             try:
-                return ElaboratedWidths.from_payload(payload)
+                return from_payload(payload)
             except ValueError:
                 pass
-        widths = ElaboratedWidths.build(paths, include_dirs, defines, with_expressions=False)
-        store.store_cached_elaboration(set_id=set_id, input_key=input_key, payload=widths.to_payload())
+        widths = build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
+        store.store_cached_elaboration(set_id=set_id, input_key=input_key, payload=to_payload(widths))
     except sqlite3.Error as exc:
         warn_store_unavailable(store.path, exc)
-    return widths if widths is not None else ElaboratedWidths.build(paths, include_dirs, defines, with_expressions=False)
+    return widths if widths is not None else build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
 
 
 class LintPipeline:

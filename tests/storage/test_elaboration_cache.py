@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg import engine
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.engine import analyze
-from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration.width_payload import from_payload, to_payload
+from src.pkg.elaboration.width_walker import build_elaborated_widths
 
 HEADER = "`define PORT_WIDTH 8\n"
 
@@ -39,14 +41,14 @@ class Project:
         # `include` in the child needs the header too, so the child includes it explicitly.
         self.write("child.sv", '`include "defs.svh"\n' + CHILD)
         self.write("top.sv", TOP)
-        original = ElaboratedWidths.build.__func__
+        original = engine.build_elaborated_widths
         project = self
 
-        def counting(cls, *args, **kwargs):
+        def counting(*args, **kwargs):
             project.builds += 1
-            return original(cls, *args, **kwargs)
+            return original(*args, **kwargs)
 
-        monkeypatch.setattr(ElaboratedWidths, "build", classmethod(counting))
+        monkeypatch.setattr(engine, "build_elaborated_widths", counting)
 
     def write(self, name: str, text: str) -> Path:
         path = self.root / name
@@ -216,8 +218,8 @@ def test_the_stored_record_answers_as_the_built_one_does(tmp_path: Path) -> None
         b"  child u_c(.a(x), .y(z));\n"
         b"endmodule\n"
     )
-    built = ElaboratedWidths.build([path])
-    restored = ElaboratedWidths.from_payload(json.loads(json.dumps(built.to_payload())))
+    built = build_elaborated_widths([path])
+    restored = from_payload(json.loads(json.dumps(to_payload(built))))
 
     assert len(restored) == len(built) > 0
     assert (restored.file_count, restored.error_count) == (built.file_count, built.error_count)
@@ -232,7 +234,7 @@ def test_the_stored_record_answers_as_the_built_one_does(tmp_path: Path) -> None
 @pytest.mark.parametrize("payload", [{}, {"layout": 99}, {"layout": 1}, {"layout": 1, "files": [], "spans": [[0, 1, 2, 0, [1], [0]]], "port_width_pairs": [], "file_count": 0, "error_count": 0}])
 def test_a_payload_that_does_not_fit_the_layout_is_refused(payload: dict) -> None:
     with pytest.raises(ValueError):
-        ElaboratedWidths.from_payload(payload)
+        from_payload(payload)
 
 
 def test_a_version_3_store_gains_the_record_table(tmp_path: Path) -> None:

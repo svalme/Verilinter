@@ -9,9 +9,9 @@ from pathlib import Path
 import pyslang as sl
 import pytest
 
-from src.pkg.elaboration import elaborated_widths
-from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.parameter_invariance import ParameterFlow, _declared_parameters
+from src.pkg.elaboration.width_walker import build_elaborated_widths
 
 LEAF_VECTOR = "module leaf #(parameter int Q = 1) (); logic [Q-1:0] v; endmodule\n"
 LEAF_PLAIN = "module leaf #(parameter int Q = 1) (); logic v; endmodule\n"
@@ -134,19 +134,19 @@ def test_a_binary_tree_whose_parameter_only_feeds_itself_builds_one_body(tmp_pat
         b"module top; tree #(1) u (); endmodule\n"
     )
 
-    record = ElaboratedWidths.build([path])
+    record = build_elaborated_widths([path])
 
     assert record.limited_modules == set()
 
 
 def test_a_tree_whose_parameter_is_a_generate_condition_still_reaches_the_cap(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 50)
+    monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 50)
     path = tmp_path / "top.sv"
     path.write_bytes(
         b"module t #(parameter int unsigned N = 1) (); if (N != 0) begin : g t #(.N(N * 2)) l (); t #(.N(N * 2 + 1)) r (); end endmodule\n"
         b"module top; t #(.N(1)) u (); endmodule\n"
     )
 
-    record = ElaboratedWidths.build([path])
+    record = build_elaborated_widths([path])
 
     assert {name for name, *_ in record.limited_modules} == {"t"}

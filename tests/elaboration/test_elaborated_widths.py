@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration import elaborated_widths
+from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration.limit_diagnostics import limit_diagnostics
+from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.lint_harness import run_inline_lint_case
 from tests.support.termination import terminates_within
 
@@ -11,7 +13,7 @@ from tests.support.termination import terminates_within
 def _build(tmp_path: Path, text: str) -> tuple[ElaboratedWidths, Path, str]:
     path = tmp_path / "top.sv"
     path.write_bytes(text.encode("utf-8"))
-    return ElaboratedWidths.build([path]), path, text
+    return build_elaborated_widths([path]), path, text
 
 
 def _width_of(record: ElaboratedWidths, path: Path, text: str, snippet: str, occurrence: int = 0) -> int | None:
@@ -275,7 +277,7 @@ def test_tree_whose_parameters_differ_on_every_path_stops_at_the_body_cap(tmp_pa
     # the parameter is read in a generate condition, so it decides which expressions exist and every instance has its
     # own body: only the cap ends the walk; a small cap proves the same mechanism as the production one without
     # walking thousands of bodies
-    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 200)
+    monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 200)
     record, path, _ = _build(
         tmp_path,
         """
@@ -293,12 +295,12 @@ def test_tree_whose_parameters_differ_on_every_path_stops_at_the_body_cap(tmp_pa
 
     assert record.error_count >= 1
     assert {name for name, *_ in record.limited_modules} == {"tree"}
-    assert "more than 200 distinct parameter assignments" in record.limit_diagnostics(path)[0]["message"]
+    assert "more than 200 distinct parameter assignments" in limit_diagnostics(record, path)[0]["message"]
 
 
 def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(monkeypatch) -> None:
     # the same tree as the full-size stress case, with a small cap so the whole run is quick
-    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 200)
+    monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 200)
     code = """
     module top (output logic y);
       t #(.N(1)) u (.y(y));
@@ -320,7 +322,7 @@ def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(monkeypa
 
 
 def test_the_body_cap_of_a_module_is_ten_thousand() -> None:
-    assert elaborated_widths._MAX_BODIES_PER_MODULE == 10_000
+    assert width_walker._MAX_BODIES_PER_MODULE == 10_000
 
 
 def test_instances_of_one_body_each_keep_their_connection_widths(tmp_path: Path) -> None:

@@ -177,6 +177,8 @@ class SkippedWidthRecord:
     through it stops the analysis with `UndeclaredRecordRead`, so a rule that reads widths without declaring it is
     found by the first run that enables it alone, and not by findings that quietly come out different."""
 
+    limited_modules: frozenset[tuple[str, str, int, int]] = frozenset()
+
     def _refuse(self) -> "UndeclaredRecordRead":
         return UndeclaredRecordRead(
             "a rule read the elaborated widths of a file, but no enabled rule declares `needs_file_widths = True`, "
@@ -191,9 +193,6 @@ class SkippedWidthRecord:
 
     def is_macro_expansion(self, node: object, tree: object) -> bool:
         raise self._refuse()
-
-    def limit_diagnostics(self, file_name: object) -> list:
-        return []  # nothing was elaborated, so no elaboration limit was reached
 
 
 WIDTH_RECORD_SKIPPED = SkippedWidthRecord()

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.termination import terminates_within
 
 
@@ -27,7 +27,7 @@ def test_tree_whose_parameters_differ_on_every_path_builds_a_record_in_bounded_t
         """.replace(b"%", b"%")
     )
     with terminates_within(budget_s=40):
-        record = ElaboratedWidths.build([path])
+        record = build_elaborated_widths([path])
 
     assert record.error_count >= 1
     assert {name for name, *_ in record.limited_modules} == {"tree"}

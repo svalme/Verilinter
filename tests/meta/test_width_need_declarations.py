@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg.elaboration.limit_diagnostics import limit_diagnostics
 from src.pkg.engine import analyze
 from src.pkg.rules.records_needed import records_needed
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
@@ -75,7 +76,7 @@ def test_a_width_read_through_a_skipped_record_stops_the_analysis() -> None:
         WIDTH_RECORD_SKIPPED.widths_for(object(), object())
     with pytest.raises(UndeclaredRecordRead, match="needs_file_widths"):
         WIDTH_RECORD_SKIPPED.is_macro_expansion(object(), object())
-    assert WIDTH_RECORD_SKIPPED.limit_diagnostics("a.sv") == []
+    assert limit_diagnostics(WIDTH_RECORD_SKIPPED, "a.sv") == []
 
 
 def test_a_rule_that_reads_widths_without_declaring_it_is_found_when_it_runs_alone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

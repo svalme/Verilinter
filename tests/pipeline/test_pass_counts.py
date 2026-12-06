@@ -48,14 +48,14 @@ EXPECTED_PASS_COUNTS = {
     "slang:fromFile": 27,
     "slang:fromText": 13,
     # the whole-set record plus one record per file (the per-file records leave out the port connections)
-    "elaborated_widths.py:build_from_trees": 6,
-    "elaborated_widths.py:_walk": 6,
+    "width_walker.py:build_from_trees": 6,
+    "width_walker.py:_walk": 6,
     "parameter_invariance.py:from_compilation": 6,
     # one body key per instance body asked about, none computed a second time for the same body
-    "elaborated_widths.py:_body_key": 12,
-    "elaborated_widths.py:_first_of_its_kind": 12,
+    "width_walker.py:_body_key": 12,
+    "width_walker.py:_first_of_its_kind": 12,
     # the instances whose connections are recorded: the two tops' `u_m`, and the four instances of `mid`, once
-    "elaborated_widths.py:_add_instance": 6,
+    "width_walker.py:_add_instance": 6,
     "file_width_record.py:file_width_record": 5,
     "module_ports.py:instantiated_module_names": 5,
 }
@@ -71,15 +71,15 @@ def test_pass_counts_of_a_small_design_are_the_ones_in_the_table(tmp_path: Path)
 
 
 def test_a_module_shared_by_two_top_modules_is_walked_once_for_its_connections(tmp_path: Path) -> None:
-    two = _counts(tmp_path / "two", ["elaborated_widths.py:_add_instance"], tops=2)
-    four = _counts(tmp_path / "four", ["elaborated_widths.py:_add_instance"], tops=4)
+    two = _counts(tmp_path / "two", ["width_walker.py:_add_instance"], tops=2)
+    four = _counts(tmp_path / "four", ["width_walker.py:_add_instance"], tops=4)
 
     # each added top records its own instance of `mid` and nothing else: the instances inside `mid` are recorded once
-    assert four["elaborated_widths.py:_add_instance"] - two["elaborated_widths.py:_add_instance"] == 2
+    assert four["width_walker.py:_add_instance"] - two["width_walker.py:_add_instance"] == 2
 
 
 def test_parsing_does_not_grow_with_the_number_of_instances_in_a_module(tmp_path: Path) -> None:
-    names = ["slang:fromFile", "elaborated_widths.py:build_from_trees", "parameter_invariance.py:from_compilation"]
+    names = ["slang:fromFile", "width_walker.py:build_from_trees", "parameter_invariance.py:from_compilation"]
     few = _counts(tmp_path / "few", names, leaf_instances=2)
     many = _counts(tmp_path / "many", names, leaf_instances=12)
 
@@ -102,7 +102,7 @@ def _tree_counts(root: Path, depth: int) -> dict[str, int]:
     root.mkdir(parents=True, exist_ok=True)
     path = root / "tree.sv"
     path.write_bytes(_binary_tree(depth).encode("utf-8"))
-    names = ["elaborated_widths.py:_body_key", "elaborated_widths.py:_add_instance"]
+    names = ["width_walker.py:_body_key", "width_walker.py:_add_instance"]
     return count_calls(lambda: analyze([path], jobs=1, use_cache=False), names)
 
 
@@ -118,12 +118,12 @@ def test_a_binary_tree_of_one_module_costs_one_body_per_level_not_one_per_leaf(t
 
 def test_the_whole_set_build_of_the_analysis_records_no_expression(tmp_path: Path) -> None:
     # the walk rules read the expressions from the record of their own file; nothing reads them from the whole-set record
-    from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+    from src.pkg.elaboration.width_walker import build_elaborated_widths
 
     paths = _write(tmp_path, leaf_instances=2, tops=2)
-    names = ["elaborated_widths.py:_add"]
-    full = count_calls(lambda: ElaboratedWidths.build(paths), names)
-    connections_only = count_calls(lambda: ElaboratedWidths.build(paths, with_expressions=False), names)
+    names = ["width_walker.py:_add"]
+    full = count_calls(lambda: build_elaborated_widths(paths), names)
+    connections_only = count_calls(lambda: build_elaborated_widths(paths, with_expressions=False), names)
     analysis = count_calls(lambda: analyze(paths, jobs=1, use_cache=False), names)
 
     assert full[names[0]] > 0

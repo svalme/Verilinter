@@ -2,7 +2,7 @@
 
 Each test builds one synthetic design at three sizes (n, 2n, 4n) that differ only in the named quantity, runs one cold
 analysis, and checks the call-count relation across sizes. For body-walk deduplication, the repeated module (`mid`)
-instantiates four leaf modules so the stable method `elaborated_widths.py:_add_instance` directly distinguishes walking
+instantiates four leaf modules so the stable method `width_walker.py:_add_instance` directly distinguishes walking
 `mid` once (+1 outer instance per added unit) from walking it every time (+5 instances per added unit), without relying
 on the nested `callback` closure inside `_walk`.
 """
@@ -41,7 +41,7 @@ def test_parsing_and_width_records_do_not_grow_with_modules_in_one_file(tmp_path
     names = [
         "slang:fromFile",
         "file_width_record.py:file_width_record",
-        "elaborated_widths.py:build_from_trees",
+        "width_walker.py:build_from_trees",
     ]
     four, eight, sixteen = (
         _analyze_counts(tmp_path / f"n{n}", {"design.sv": modules_in_one_file(n)}, names) for n in (4, 8, 16)
@@ -55,7 +55,7 @@ def test_parsing_and_width_records_do_not_grow_with_modules_in_one_file(tmp_path
 def test_index_independent_generate_loop_walks_instantiated_body_once(tmp_path: Path) -> None:
     # each added iteration queues `mid`'s body key and records its outer instance once; `mid`'s four child instances are
     # walked and recorded once regardless of iteration count
-    names = ["elaborated_widths.py:_add_instance", "elaborated_widths.py:_body_key"]
+    names = ["width_walker.py:_add_instance", "width_walker.py:_body_key"]
     four, eight, sixteen = (
         _analyze_counts(tmp_path / f"n{n}", generate_loop_instances(n, leaves_per_mid=4), names) for n in (4, 8, 16)
     )
@@ -68,7 +68,7 @@ def test_index_independent_generate_loop_walks_instantiated_body_once(tmp_path: 
 def test_module_chain_walks_one_body_per_level(tmp_path: Path) -> None:
     # a chain of depth `n` has `n` distinct bodies and `n - 1` links: adding levels adds one recorded instance per level
     # and two body-key checks per level (one in the per-file width record and one in the whole-set record)
-    names = ["elaborated_widths.py:_body_key", "elaborated_widths.py:_add_instance"]
+    names = ["width_walker.py:_body_key", "width_walker.py:_add_instance"]
     four, eight, sixteen = (
         _analyze_counts(tmp_path / f"n{n}", {"chain.sv": module_chain(n)}, names) for n in (4, 8, 16)
     )
@@ -80,17 +80,17 @@ def test_module_chain_walks_one_body_per_level(tmp_path: Path) -> None:
             eight[name],
             sixteen[name],
         )
-    assert eight["elaborated_widths.py:_add_instance"] - four["elaborated_widths.py:_add_instance"] == 4
-    assert sixteen["elaborated_widths.py:_add_instance"] - eight["elaborated_widths.py:_add_instance"] == 8
-    assert eight["elaborated_widths.py:_body_key"] - four["elaborated_widths.py:_body_key"] == 8
-    assert sixteen["elaborated_widths.py:_body_key"] - eight["elaborated_widths.py:_body_key"] == 16
+    assert eight["width_walker.py:_add_instance"] - four["width_walker.py:_add_instance"] == 4
+    assert sixteen["width_walker.py:_add_instance"] - eight["width_walker.py:_add_instance"] == 8
+    assert eight["width_walker.py:_body_key"] - four["width_walker.py:_body_key"] == 8
+    assert sixteen["width_walker.py:_body_key"] - eight["width_walker.py:_body_key"] == 16
 
 
 def test_instances_varying_in_a_non_width_parameter_walk_the_body_once(tmp_path: Path) -> None:
     # instances differing only in a non-width parameter (`ID`) share one body walk (`mid`'s four child instances are
     # recorded once, so each outer instance adds 1), whereas instances differing in a width-affecting parameter (`W`)
     # walk each body separately (each outer instance adds 1 + 4 = 5)
-    names = ["elaborated_widths.py:_add_instance", "elaborated_widths.py:_body_key"]
+    names = ["width_walker.py:_add_instance", "width_walker.py:_body_key"]
     non_width = {
         n: _analyze_counts(tmp_path / f"nw_{n}", non_width_parameter_instances(n, leaves_per_mid=4), names)
         for n in (4, 8, 16)

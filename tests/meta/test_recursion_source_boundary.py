@@ -50,7 +50,7 @@ WHILE_LOOPS_BY_FILE = {
     "parser/_syntax_queries/structural_name_predicates.py": 1,
     "analysis/structures/subroutines.py": 6,
     "analysis/assignments/write_regions.py": 1,
-    "elaboration/elaborated_widths.py": 2,
+    "elaboration/width_walker.py": 2,
     "parser/traversal/iterative_recursion.py": 1,
     "parser/parse.py": 1,
     "parser/traversal/preorder.py": 1,
@@ -73,7 +73,7 @@ WHILE_LOOPS_BY_FILE = {
 # Files that walk the elaborated instance hierarchy, by the slang names that start such a walk.
 ELABORATED_WALK_MARKERS = ("topInstances", "getRoot(", "SymbolKind.InstanceArray", "SymbolKind.GenerateBlock")
 ELABORATED_WALK_FILES = {
-    "elaboration/elaborated_widths.py",
+    "elaboration/width_walker.py",
     "elaboration/recursion_check.py",
 }
 
@@ -124,7 +124,7 @@ def test_walks_of_the_elaborated_hierarchy_are_on_the_list() -> None:
 
 
 def test_the_connection_walk_stops_at_the_instance_depth_limit() -> None:
-    source = (SRC_PKG_DIR / "elaboration" / "elaborated_widths.py").read_text(encoding="utf-8")
+    source = (SRC_PKG_DIR / "elaboration" / "width_walker.py").read_text(encoding="utf-8")
 
     assert "_MAX_INSTANCE_DEPTH = sl.CompilationOptions().maxInstanceDepth" in source
     assert "depth >= _MAX_INSTANCE_DEPTH" in source

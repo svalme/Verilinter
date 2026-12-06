@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 from .elaboration.file_width_record import WidthInputs, file_width_record
+from .elaboration.limit_diagnostics import limit_diagnostics
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal.traversal_guard import collect_truncations
 from .rules.register_rules import rule_runner, symbol_rule_runner
@@ -110,7 +111,7 @@ def lint_single_tree(
         diagnostics = ast_diagnostics + _symbol_rule_runner.run(symbol_table, rule_selection)
         truncations = [e.to_dict() for e in trunc_events]
     if width_record is not None:
-        diagnostics = diagnostics + width_record.limit_diagnostics(file_name)
+        diagnostics = diagnostics + limit_diagnostics(width_record, file_name)
 
     modules: list[dict[str, Any]] = []
     for name, scopes in symbol_table.modules.items():

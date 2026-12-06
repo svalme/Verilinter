@@ -6,8 +6,9 @@ from pathlib import Path
 import pyslang as sl
 import pytest
 
-from src.pkg.elaboration import elaborated_widths
+from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
+from src.pkg.elaboration.width_walker import build_from_trees
 
 
 def _build(tmp_path: Path, text: str, with_connections: bool = True, with_expressions: bool = True) -> ElaboratedWidths:
@@ -15,9 +16,9 @@ def _build(tmp_path: Path, text: str, with_connections: bool = True, with_expres
     path = tmp_path / "top.sv"
     path.write_bytes(text.encode("utf-8"))
     manager = sl.SourceManager()
-    bag = elaborated_widths._options_bag(None)
+    bag = width_walker._options_bag(None)
     tree = sl.SyntaxTree.fromFile(str(path), manager, options=bag)
-    return ElaboratedWidths.build_from_trees([tree], bag, with_connections=with_connections, with_expressions=with_expressions)
+    return build_from_trees([tree], bag, with_connections=with_connections, with_expressions=with_expressions)
 
 
 LEAF = "module leaf(input logic [3:0] a); endmodule\n"
@@ -69,7 +70,7 @@ def test_a_record_built_without_connections_has_none_but_keeps_the_expression_wi
 
 
 def test_instances_below_the_instance_depth_limit_are_not_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(elaborated_widths, "_MAX_INSTANCE_DEPTH", 2)
+    monkeypatch.setattr(width_walker, "_MAX_INSTANCE_DEPTH", 2)
     record = _build(
         tmp_path,
         LEAF
@@ -86,7 +87,7 @@ def test_instances_below_the_instance_depth_limit_are_not_recorded(tmp_path: Pat
 def test_a_module_past_the_body_cap_keeps_the_connections_of_the_assignments_walked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 1)
+    monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 1)
     record = _build(
         tmp_path,
         "module leaf #(parameter int W = 1) (input logic [W-1:0] a); endmodule\n"
@@ -134,7 +135,7 @@ def test_the_connections_do_not_depend_on_recording_the_expressions(tmp_path: Pa
 
 
 def test_the_body_cap_is_reported_without_recording_the_expressions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(elaborated_widths, "_MAX_BODIES_PER_MODULE", 1)
+    monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 1)
     text = DESIGNS_WITH_CONNECTIONS["overrides_differ"]
 
     connections_only = _build(tmp_path, text, with_expressions=False)

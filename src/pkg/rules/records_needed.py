@@ -3,9 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..elaboration.limit_diagnostics import ELABORATION_LIMIT_CODE
 from .rule_selection import RuleSelection
-
-ELABORATION_LIMIT_CODE = "ELABORATION_LIMIT"
 
 
 def records_needed(
