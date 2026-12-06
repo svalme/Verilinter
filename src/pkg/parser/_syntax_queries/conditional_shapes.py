@@ -24,8 +24,6 @@ from ..traversal.visited_once import VisitedOnce
 from .node_chain import chain_value
 from ...caching.tags import cache_tag
 from .node_kind_checks import is_block_statement, is_conditional_statement
-from .procedural.syntax_walks import iter_identifier_nodes
-from .expressions.constant_evaluation import evaluate_constant_expression
 from .expressions.operand_shapes import unwrap_parentheses
 from .literals import constant_integer_value
 
@@ -136,38 +134,6 @@ def conditional_statement_else_body(raw: object) -> SyntaxNode | None:
     if else_clause is None:
         return None
     return else_clause_body(else_clause)
-
-
-def is_conditional_constant_expression(raw: object) -> bool:
-    """True if `raw` is a runtime procedural `if` statement whose condition
-    predicate statically evaluates to a constant boolean value (e.g. 0, 1, 1'b0,
-    1'b1, '0, '1, or a pure constant expression like 1 == 0).
-    Excludes `generate if` statements (`IfGenerateSyntax`)."""
-    if not is_conditional_statement(raw):
-        return False
-
-    predicate = getattr(raw, "predicate", None)
-    conditions = getattr(predicate, "conditions", None) or []
-    if not conditions:
-        return False
-
-    for condition in conditions:
-        expr = getattr(condition, "expr", None)
-        if expr is None:
-            continue
-        unwrapped = unwrap_parentheses(expr)
-        if getattr(unwrapped, "kind", None) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
-            return True
-        val = constant_integer_value(unwrapped)
-        if val is not None:
-            return True
-        idents = list(iter_identifier_nodes(unwrapped))
-        if not idents:
-            eval_val = evaluate_constant_expression(unwrapped)
-            if eval_val is not None:
-                return True
-    return False
-
 
 
 def is_unwrapped_if_body(raw: object) -> bool:

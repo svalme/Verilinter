@@ -9,15 +9,9 @@ from enum import StrEnum
 from functools import cached_property
 from typing import Sequence
 
-from ...parser.syntax import (
-    evaluate_constant_expression,
-    constant_integer_value,
-    evaluate_constant_text_expression,
-    identifier_name,
-    is_width_bounded_operand,
-    natural_expression_width_and_signed,
-    unwrap_parentheses,
-)
+from ...parser.syntax import constant_integer_value, identifier_name, is_width_bounded_operand, unwrap_parentheses
+from ...analysis.expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
+from ...analysis.expressions.width_estimators import natural_expression_width_and_signed
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag

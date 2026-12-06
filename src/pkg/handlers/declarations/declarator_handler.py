@@ -1,32 +1,7 @@
 from ...walk.dispatch import dispatch
 from ...walk.context import Context
-from ...parser.syntax import (
-    declarator_bit_width,
-    declarator_has_initializer,
-    declarator_interface_type_name,
-    declarator_named_type_dimension_count,
-    declarator_named_type_dimensions_width,
-    declarator_named_type_reference,
-    declarator_initializer_expression,
-    declarator_initializer_value,
-    declarator_is_event,
-    declarator_is_enum_member,
-    declarator_storage_kind,
-    declarator_is_localparam,
-    declarator_is_parameter,
-    declarator_is_port,
-    declarator_is_signed,
-    declarator_name,
-    declarator_packed_dimension_texts,
-    declarator_packed_dimension_widths,
-    declarator_packed_range,
-    declarator_port_direction,
-    declarator_unpacked_dimension_texts,
-    declarator_unpacked_dimension_widths,
-    enclosing_continuous_assign,
-    enclosing_procedural_block,
-    source_text_for_node,
-)
+from ...parser.syntax import declarator_has_initializer, declarator_interface_type_name, declarator_named_type_dimension_count, declarator_named_type_reference, declarator_initializer_expression, declarator_is_event, declarator_is_enum_member, declarator_storage_kind, declarator_is_localparam, declarator_is_parameter, declarator_is_port, declarator_is_signed, declarator_name, declarator_packed_dimension_texts, declarator_port_direction, declarator_unpacked_dimension_texts, enclosing_continuous_assign, enclosing_procedural_block, source_text_for_node
+from ...analysis.expressions.declarator_widths import declarator_bit_width, declarator_named_type_dimensions_width, declarator_initializer_value, declarator_packed_dimension_widths, declarator_packed_range, declarator_unpacked_dimension_widths
 from ..identifier_name.driver_registration import register_driver_block
 from ..identifier_name.symbol_resolver import symbol_named
 from ...semantic.symbol import Symbol

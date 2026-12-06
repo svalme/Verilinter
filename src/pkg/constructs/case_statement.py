@@ -4,20 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cached_property
 
-from ..parser.syntax import (
-    CasePragma,
-    StatementQualifier,
-    case_is_provably_not_full,
-    case_item_expressions,
-    case_selector_expression,
-    case_statement_items,
-    case_statement_pragmas,
-    case_statement_unique_or_priority,
-    has_case_overlapping_items,
-    has_casex_casez_wildcard_case_item,
-    has_default_case_item,
-    is_case_statement,
-)
+from ..parser.syntax import CasePragma, StatementQualifier, case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement
+from ..analysis.structures.case_coverage import case_is_provably_not_full, case_selector_expression, case_statement_pragmas
+from ..analysis.structures.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
 from ..parser.types import SyntaxNode, SyntaxTree
 
 

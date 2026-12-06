@@ -28,7 +28,7 @@ ID_ALLOWLIST = {
     "walk/context.py",
     "walk/walker.py",
     "caching/node_cache.py",
-    "parser/_syntax_queries/expressions/symbol_resolution.py",
+    "analysis/expressions/symbol_resolution.py",
     "parser/_syntax_queries/procedural/blocks.py",
     "parser/_syntax_queries/procedural/branches.py",
     "parser/traversal/iterative_recursion.py",

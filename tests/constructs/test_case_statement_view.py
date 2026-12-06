@@ -7,19 +7,9 @@ from src.pkg.parser.syntax import CasePragma
 from src.pkg.parser._syntax_queries.statement_qualifiers import StatementQualifier
 from src.pkg.constructs.case_statement import CaseStatementView, case_statement_view
 from src.pkg.parser.parse import parse_text
-from src.pkg.parser.syntax import (
-    case_is_provably_not_full,
-    case_item_expressions,
-    case_selector_expression,
-    case_statement_items,
-    case_statement_pragmas,
-    case_statement_unique_or_priority,
-    has_case_overlapping_items,
-    has_casex_casez_wildcard_case_item,
-    has_default_case_item,
-    is_case_statement,
-    node_syntax_children,
-)
+from src.pkg.parser.syntax import case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement, node_syntax_children
+from src.pkg.analysis.structures.case_coverage import case_is_provably_not_full, case_selector_expression, case_statement_pragmas
+from src.pkg.analysis.structures.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
 from src.pkg.parser.traversal.preorder import preorder
 
 DESIGN = """

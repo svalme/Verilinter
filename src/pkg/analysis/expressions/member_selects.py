@@ -1,8 +1,8 @@
 """The width of a member select of a struct variable (`bus.addr`, `inputs[0].valid`)."""
 from __future__ import annotations
 
-from ...syntax_kinds import DOT_TOKEN_KIND, IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND, SCOPED_NAME_KIND
-from ..shared import identifier_name
+from ...parser.syntax import identifier_name
+from ...parser.syntax_kinds import DOT_TOKEN_KIND, IDENTIFIER_NAME_KIND, IDENTIFIER_SELECT_NAME_KIND, SCOPED_NAME_KIND
 from .symbol_resolution import resolve_symbol_in_scope
 
 

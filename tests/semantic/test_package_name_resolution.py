@@ -6,7 +6,7 @@ import pytest
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
-from src.pkg.parser.syntax import evaluate_constant_expression
+from src.pkg.analysis.expressions.constant_evaluation import evaluate_constant_expression
 from src.pkg.rules.combinational_logic.no_multiple_drivers import NoMultipleDriversRule
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context

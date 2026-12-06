@@ -1,10 +1,15 @@
 """Folding an expression to an integer: the constant evaluator, its text form, and the bounds of packed dimensions."""
 from __future__ import annotations
 
-from ...traversal.visited_once import VisitedOnce
-from ...parse import parse_text
-from ..procedural.syntax_walks import iter_identifier_nodes
-from ...syntax_kinds import (
+from ...parser.parse import parse_text
+from ...parser.syntax import (
+    constant_integer_value,
+    identifier_name,
+    is_conditional_statement,
+    iter_identifier_nodes,
+    unwrap_parentheses,
+)
+from ...parser.syntax_kinds import (
     ADD_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_LEFT_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_RIGHT_EXPRESSION_KIND,
@@ -45,12 +50,10 @@ from ...syntax_kinds import (
     WILDCARD_EQUALITY_EXPRESSION_KIND,
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
-from ....vocabulary.symbols.symbol_kind import SymbolKind
-from ...traversal.iterative_recursion import iterative
-from ...types import SyntaxNode
-from ..literals import constant_integer_value
-from ..shared import identifier_name
-from .operand_shapes import unwrap_parentheses
+from ...parser.traversal.iterative_recursion import iterative
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from .member_selects import member_select_width_and_signed
 from .symbol_resolution import resolve_package_member_in_scope, resolve_symbol_in_scope
 
@@ -475,3 +478,34 @@ def _only_fixed_constants(expr: object, scope: object) -> bool:
         if isinstance(node, SyntaxNode):
             pending.extend(child for child in node if isinstance(child, SyntaxNode))
     return True
+
+
+def is_conditional_constant_expression(raw: object) -> bool:
+    """True if `raw` is a runtime procedural `if` statement whose condition
+    predicate statically evaluates to a constant boolean value (e.g. 0, 1, 1'b0,
+    1'b1, '0, '1, or a pure constant expression like 1 == 0).
+    Excludes `generate if` statements (`IfGenerateSyntax`)."""
+    if not is_conditional_statement(raw):
+        return False
+
+    predicate = getattr(raw, "predicate", None)
+    conditions = getattr(predicate, "conditions", None) or []
+    if not conditions:
+        return False
+
+    for condition in conditions:
+        expr = getattr(condition, "expr", None)
+        if expr is None:
+            continue
+        unwrapped = unwrap_parentheses(expr)
+        if getattr(unwrapped, "kind", None) == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
+            return True
+        val = constant_integer_value(unwrapped)
+        if val is not None:
+            return True
+        idents = list(iter_identifier_nodes(unwrapped))
+        if not idents:
+            eval_val = evaluate_constant_expression(unwrapped)
+            if eval_val is not None:
+                return True
+    return False

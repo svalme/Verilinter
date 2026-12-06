@@ -12,7 +12,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from ..elaboration.elaborated_widths import ElaboratedWidths
-from ..parser.syntax import natural_expression_width_and_signed, unwrap_parentheses
+from ..parser.syntax import unwrap_parentheses
+from ..analysis.expressions.width_estimators import natural_expression_width_and_signed
 from ..elaboration.type_origin import TypeOrigin
 
 Estimator = Callable[[object, object, object], tuple[int | None, bool | None]]

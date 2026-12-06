@@ -20,16 +20,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..parser.syntax import (
-    conditional_arms,
-    evaluate_constant_expression,
-    is_constant_symbol_operand,
-    has_operand_determined_sign,
-    has_self_determined_type,
-    is_width_adaptive_operand,
-    literal_width_and_signed,
-    natural_expression_width_and_signed,
-)
+from ..parser.syntax import conditional_arms, has_operand_determined_sign, has_self_determined_type, is_width_adaptive_operand, literal_width_and_signed
+from ..analysis.expressions.constant_evaluation import evaluate_constant_expression
+from ..analysis.expressions.symbol_resolution import is_constant_symbol_operand
+from ..analysis.expressions.width_estimators import natural_expression_width_and_signed
 from ..caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ..caching.tags import cache_tag
 from ..parser.traversal.iterative_recursion import iterative

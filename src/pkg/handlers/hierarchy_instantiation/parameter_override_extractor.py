@@ -2,15 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable
 
-from ...parser.syntax import (
-    evaluate_constant_expression,
-    named_parameter_override_name,
-    node_location,
-    parameter_override_expression,
-    parameter_override_list,
-    parameter_override_style,
-    source_text_for_node,
-)
+from ...parser.syntax import named_parameter_override_name, node_location, parameter_override_expression, parameter_override_list, parameter_override_style, source_text_for_node
+from ...analysis.expressions.constant_evaluation import evaluate_constant_expression
 from ...semantic.models import ParameterOverride
 from ...vocabulary.symbols.binding_style import BindingStyle, InstanceOverrideStyle
 

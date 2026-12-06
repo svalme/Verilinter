@@ -133,7 +133,7 @@ def test_literal_overflow_in_initializers_and_port_defaults():
 def test_language_width_is_separate_from_product_capacity(expression, operand, capacity):
     from types import SimpleNamespace
     from src.pkg.parser.parse import parse_text
-    from src.pkg.parser.syntax import expression_width_and_signed, natural_expression_width_and_signed
+    from src.pkg.analysis.expressions.width_estimators import expression_width_and_signed, natural_expression_width_and_signed
 
     scope = {name: SimpleNamespace(bit_width=8, is_signed=False) for name in ("a", "b")}
     tree = parse_text(expression)

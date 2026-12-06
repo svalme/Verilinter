@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import has_casex_casez_wildcard_case_item
+from ...analysis.structures.case_patterns import has_casex_casez_wildcard_case_item
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

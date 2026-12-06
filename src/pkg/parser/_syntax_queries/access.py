@@ -7,7 +7,6 @@ from ..syntax_kinds import (
 from ..traversal.preorder import preorder
 from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode, ProceduralBlockNode
-from .expressions.width_estimators import simple_expression_width_and_signed
 from .shared import identifier_name
 from .node_kind_checks import (
     is_identifier_name_node,
@@ -179,10 +178,6 @@ def assignment_right(raw: object) -> SyntaxNode | None:
         return None
     right = getattr(raw, "right", None)
     return right if isinstance(right, SyntaxNode) else None
-
-
-# Re-exported from .width_estimators for backward compatibility
-__all_expressions = [simple_expression_width_and_signed]
 
 
 def iter_identifier_reads(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:

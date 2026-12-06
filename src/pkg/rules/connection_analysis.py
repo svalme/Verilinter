@@ -3,11 +3,8 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping
 
-from ..parser.syntax import (
-    evaluate_constant_text_expression,
-    evaluate_packed_dimension_bounds,
-    is_mutually_exclusive_branch_pair,
-)
+from ..parser.syntax import is_mutually_exclusive_branch_pair
+from ..analysis.expressions.constant_evaluation import evaluate_constant_text_expression, evaluate_packed_dimension_bounds
 from .name_lookup import named_symbol
 from ..semantic.models import ConnectionRecord, InstanceRecord, ParameterOverride, PortConnection
 from ..vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle

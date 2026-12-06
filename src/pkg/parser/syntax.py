@@ -62,11 +62,6 @@ from ._syntax_queries.assignment_expression_position import (
     is_loop_control_assignment,
 )
 from ._syntax_queries.implicit_net_positions import identifier_may_declare_implicit_net
-from ._syntax_queries.case_coverage import (
-    case_is_provably_not_full,
-    case_selector_expression,
-    case_statement_pragmas,
-)
 from ._syntax_queries.unique_priority_chain import unique_priority_if_without_else
 from ._syntax_queries.storage_kind import declarator_storage_kind
 from ._syntax_queries.access import (
@@ -101,20 +96,6 @@ from ._syntax_queries.expressions.operand_shapes import (
     is_width_bounded_operand,
     is_context_determined_expression,
     unwrap_parentheses,
-)
-from ._syntax_queries.expressions.constant_evaluation import (
-    has_only_non_negative_constant_values,
-    constant_text_identifiers,
-    evaluate_constant_expression,
-    evaluate_constant_text_expression,
-    evaluate_packed_dimension_bounds,
-)
-from ._syntax_queries.expressions.select_widths import compute_sliced_width
-from ._syntax_queries.expressions.type_widths import typedef_layout
-from ._syntax_queries.expressions.width_estimators import (
-    expression_width_and_signed,
-    natural_expression_width_and_signed,
-    simple_expression_width_and_signed,
 )
 from ._syntax_queries.package_scoping import (
     is_scoped_name_qualifier,
@@ -166,18 +147,14 @@ from ._syntax_queries.shapes import (
     indexed_part_select_width_expression,
     is_ascending_range_select,
     is_descending_range_select,
-    is_illegal_indexed_part_select_width,
     is_indexed_part_select,
     is_reversed_indexed_part_select,
 )
-from ._syntax_queries.expressions.symbol_resolution import is_constant_symbol_operand
 from ._syntax_queries.declarators import (
     clocking_declaration_event,
     clocking_declaration_signals,
-    declarator_bit_width,
     declarator_has_initializer,
     declarator_initializer_expression,
-    declarator_initializer_value,
     declarator_is_event,
     declarator_is_localparam,
     declarator_is_enum_member,
@@ -187,15 +164,11 @@ from ._syntax_queries.declarators import (
     declarator_is_signed,
     declarator_name,
     declarator_packed_dimension_texts,
-    declarator_packed_dimension_widths,
-    declarator_packed_range,
     declarator_interface_type_name,
     declarator_named_type_dimension_count,
-    declarator_named_type_dimensions_width,
     declarator_named_type_reference,
     declarator_port_direction,
     declarator_unpacked_dimension_texts,
-    declarator_unpacked_dimension_widths,
     is_empty_non_ansi_port,
     genvar_declaration_names_and_locations,
     type_parameter_names_and_locations,
@@ -210,7 +183,6 @@ from ._syntax_queries.conditional_shapes import (
     else_clause_body,
     expression_statement_expression,
     has_full_parallel_case_pragma,
-    is_conditional_constant_expression,
     is_else_if_continuation,
     chain_head_of_branch_block,
     is_later_branch_block_of_chain,
@@ -280,7 +252,6 @@ from ._syntax_queries.node_kind_checks import (
 )
 from ._syntax_queries.generate.blocks import (
     generate_label_redefined,
-    in_inactive_generate_branch,
     is_unlabeled_generate_block,
     generate_block_label,
     loop_generate_genvar_name,
@@ -309,7 +280,6 @@ from ._syntax_queries.literals import (
     sized_literal_overflow,
 )
 from ._syntax_queries.expressions.comparisons import comparison_operands, is_xz_equality_comparison
-from ._syntax_queries.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
 from ._syntax_queries.structural_name_predicates import (
     is_bind_directive_target,
     is_cover_cross_item,
@@ -403,16 +373,18 @@ from ._syntax_queries.system_tasks import (
 
 from ._syntax_queries.access import syntax_identifier_access_modes
 from ._syntax_queries.call_context import call_context
-from ._syntax_queries.generate.blocks import taken_case_item
 from ._syntax_queries.literals import is_all_wildcard_text
 from ._syntax_queries.module_ports import module_port_directions
 from ._syntax_queries.node_chain import chain_value
 from ._syntax_queries.port_direction import port_direction_of_token
 from ._syntax_queries.procedural.syntax_walks import iter_identifier_nodes, syntax_children
 
+from ._syntax_queries.declarators import declarator_owner_data_type, declarator_owner_packed_dimensions
+from ._syntax_queries.expressions.operand_shapes import signedness_cast
+from ._syntax_queries.literals import UNSIZED_DECIMAL_LITERAL_WIDTH
+
 __all__ = [
     "has_explicit_signedness_cast",
-    "expression_width_and_signed",
     "ALWAYS_BLOCK_KIND",
     "ALWAYS_COMB_BLOCK_KIND",
     "ALWAYS_FF_BLOCK_KIND",
@@ -466,7 +438,6 @@ __all__ = [
     "clocking_declaration_event",
     "clocking_declaration_signals",
     "comparison_operands",
-    "compute_sliced_width",
     "conditional_statement_unique_or_priority",
     "conditional_statement_body",
     "conditional_statement_else_body",
@@ -475,10 +446,8 @@ __all__ = [
     "contains_descendant",
     "declarator_has_initializer",
     "declarator_initializer_expression",
-    "declarator_initializer_value",
     "declarator_is_event",
     "declarator_storage_kind",
-    "declarator_bit_width",
     "declarator_is_localparam",
     "declarator_is_enum_member",
     "declarator_is_struct_or_union_member",
@@ -487,26 +456,16 @@ __all__ = [
     "declarator_is_signed",
     "declarator_name",
     "declarator_packed_dimension_texts",
-    "declarator_packed_dimension_widths",
-    "declarator_packed_range",
     "declarator_interface_type_name",
     "declarator_named_type_dimension_count",
-    "declarator_named_type_dimensions_width",
     "declarator_named_type_reference",
     "declarator_port_direction",
     "declarator_unpacked_dimension_texts",
-    "declarator_unpacked_dimension_widths",
     "generate_label_redefined",
-    "in_inactive_generate_branch",
     "else_clause_body",
     "SelectShape",
     "element_select_index_or_range",
-    "evaluate_constant_expression",
     "is_sign_neutral_expression",
-    "evaluate_constant_text_expression",
-    "evaluate_packed_dimension_bounds",
-    "constant_text_identifiers",
-    "typedef_layout",
     "enclosing_assignment_expression",
     "enclosing_case_statement",
     "enclosing_combinational_style_always_block",
@@ -523,13 +482,9 @@ __all__ = [
     "enclosing_task_declaration",
     "expression_statement_expression",
     "extract_assignment_target_and_selectors",
-    "has_case_overlapping_items",
     "has_default_case_item",
     "has_full_parallel_case_pragma",
     "case_pragma_names",
-    "case_is_provably_not_full",
-    "case_statement_pragmas",
-    "case_selector_expression",
     "unique_priority_if_without_else",
     "has_timescale_directive_before",
     "hierarchical_instance_name",
@@ -575,7 +530,6 @@ __all__ = [
     "chain_head_of_branch_block",
     "is_later_branch_block_of_chain",
     "else_if_chain_position",
-    "is_conditional_constant_expression",
     "is_config_declaration_node",
     "is_continuous_assign",
     "is_covergroup_declaration_node",
@@ -609,7 +563,6 @@ __all__ = [
     "is_force_release_token",
     "is_function_declaration_node",
     "is_gate_primitive_token",
-    "has_casex_casez_wildcard_case_item",
     "is_if_generate_node",
     "is_immediate_assertion_node",
     "is_initial_block",
@@ -708,7 +661,6 @@ __all__ = [
     "named_parameter_override_name",
     "named_port_connection_has_parentheses",
     "named_port_connection_name",
-    "natural_expression_width_and_signed",
     "node_location",
     "package_import_items",
     "parameter_override_expression",
@@ -725,7 +677,6 @@ __all__ = [
     "procedural_nesting_depth",
     "scoped_name_package_qualifier",
     "simple_identifier_text",
-    "simple_expression_width_and_signed",
     "sized_literal_overflow",
     "source_text_for_node",
     "syntax_node_snippet",
@@ -736,7 +687,6 @@ __all__ = [
     "type_parameter_names_and_locations",
     "typedef_declaration_name_and_location",
     "unary_write_operand",
-    "has_only_non_negative_constant_values",
     "has_operand_determined_sign",
     "has_self_determined_type",
     "is_width_bounded_operand",
@@ -749,8 +699,6 @@ __all__ = [
     "is_indexed_part_select",
     "indexed_part_select_width_expression",
     "is_reversed_indexed_part_select",
-    "is_illegal_indexed_part_select_width",
-    "is_constant_symbol_operand",
     "node_syntax_children",
     "system_task_name",
     "is_sequential_style_procedural_block",
@@ -761,11 +709,14 @@ __all__ = [
     "signal_leaf",
     "syntax_identifier_access_modes",
     "call_context",
-    "taken_case_item",
     "is_all_wildcard_text",
     "module_port_directions",
     "chain_value",
     "port_direction_of_token",
     "iter_identifier_nodes",
     "syntax_children",
+    "declarator_owner_data_type",
+    "declarator_owner_packed_dimensions",
+    "signedness_cast",
+    "UNSIZED_DECIMAL_LITERAL_WIDTH",
 ]

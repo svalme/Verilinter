@@ -1,4 +1,5 @@
-from ...parser.syntax import type_parameter_names_and_locations, typedef_declaration_name_and_location, typedef_layout
+from ...parser.syntax import type_parameter_names_and_locations, typedef_declaration_name_and_location
+from ...analysis.expressions.type_widths import typedef_layout
 from ...parser.types import (
     ForwardTypedefDeclarationNode,
     TypedefDeclarationNode,

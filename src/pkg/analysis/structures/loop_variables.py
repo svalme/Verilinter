@@ -5,7 +5,8 @@ the body never holds a negative value, so a signed variable compared with an uns
 way."""
 from __future__ import annotations
 
-from ...parser.syntax import evaluate_constant_expression, identifier_name, unwrap_parentheses
+from ...parser.syntax import identifier_name, unwrap_parentheses
+from ..expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_KINDS,

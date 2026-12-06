@@ -3,17 +3,21 @@
 It needs the digit facts of a literal and the constant value of an item, so it sits above `literals.py`."""
 from __future__ import annotations
 
-from .case_shapes import case_item_expressions, case_statement_items
-from .node_kind_checks import is_case_statement
-from ..syntax_kinds import (
+from ...parser.syntax import (
+    case_item_expressions,
+    case_statement_items,
+    constant_integer_value,
+    is_all_wildcard_text,
+    is_case_statement,
+    unwrap_parentheses,
+)
+from ...parser.syntax_kinds import (
     CASEX_KEYWORD_TOKEN_KIND,
     CASEZ_KEYWORD_TOKEN_KIND,
     INTEGER_VECTOR_EXPRESSION_KIND,
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
-from .literals import constant_integer_value, is_all_wildcard_text
-from .expressions.constant_evaluation import evaluate_constant_expression
-from .expressions.operand_shapes import unwrap_parentheses
+from ..expressions.constant_evaluation import evaluate_constant_expression
 
 
 def has_casex_casez_wildcard_case_item(raw: object) -> bool:

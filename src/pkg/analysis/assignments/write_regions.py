@@ -1,9 +1,5 @@
-from ...parser.syntax import (
-    SelectShape,
-    element_select_index_or_range,
-    evaluate_constant_expression,
-    identifier_name,
-)
+from ...parser.syntax import SelectShape, element_select_index_or_range, identifier_name
+from ..expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.syntax_kinds import DOT_TOKEN_KIND, SCOPED_NAME_KIND
 from ...parser.traversal.visited_once import VisitedOnce
 from ...semantic.write_region import FIELD, INDEX, NEVER, RANGE, span_step

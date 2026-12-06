@@ -2,23 +2,8 @@ from dataclasses import dataclass
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...parser.syntax import (
-    binary_operands,
-    compute_sliced_width,
-    declarator_has_initializer,
-    declarator_initializer_expression,
-    declarator_is_parameter,
-    declarator_name,
-    enclosing_continuous_assign,
-    enclosing_procedural_block,
-    extract_assignment_target_and_selectors,
-    identifier_name,
-    is_all_wildcard_text,
-    is_assignment_expression,
-    is_read_write_assignment_expression,
-    syntax_children,
-    unwrap_parentheses,
-)
+from ...parser.syntax import binary_operands, declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name, enclosing_continuous_assign, enclosing_procedural_block, extract_assignment_target_and_selectors, identifier_name, is_all_wildcard_text, is_assignment_expression, is_read_write_assignment_expression, syntax_children, unwrap_parentheses
+from ..expressions.select_widths import compute_sliced_width
 from ...parser.syntax_kinds import (
     CONCATENATION_EXPRESSION_KIND,
     CONDITIONAL_EXPRESSION_KIND,

@@ -13,11 +13,7 @@ from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
 from ..vocabulary.symbols.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
-from ..parser.syntax import (
-    constant_text_identifiers,
-    evaluate_constant_text_expression,
-    evaluate_packed_dimension_bounds,
-)
+from ..analysis.expressions.constant_evaluation import constant_text_identifiers, evaluate_constant_text_expression, evaluate_packed_dimension_bounds
 
 
 def named_parameter_overrides(instantiation: InstanceRecord | dict[str, object]) -> list[ParameterOverride | dict[str, object]]:

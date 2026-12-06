@@ -35,8 +35,6 @@ from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
 from ...caching.node_cache import memoized_node_query
 from ...caching.tags import cache_tag
-from .expressions.constant_evaluation import evaluate_constant_expression
-from .expressions.type_widths import named_type_dimensions_width
 
 _ANSI_PORT_ITEMS_TAG = cache_tag("ansi_port_items", __name__)
 _PORT_DATA_TYPE_TAG = cache_tag("port_data_type", __name__)
@@ -55,19 +53,6 @@ def declarator_has_initializer(raw: object) -> bool:
 
 def is_empty_non_ansi_port(raw: object) -> bool:
     return getattr(raw, "kind", None) == EMPTY_NON_ANSI_PORT_KIND
-
-
-def declarator_initializer_value(raw: object, scope: object = None) -> int | None:
-    """Return a declarator's initializer expression constant-folded to an
-    `int` (via `evaluate_constant_expression`), else `None` -- used to populate
-    `Symbol.value` for `parameter`/`localparam` declarators whose RHS is a
-    resolvable constant expression."""
-
-    initializer = getattr(raw, "initializer", None)
-    expr = getattr(initializer, "expr", None)
-    if expr is None:
-        return None
-    return evaluate_constant_expression(expr, scope=scope)
 
 
 def declarator_initializer_expression(raw: object) -> SyntaxNode | None:
@@ -330,16 +315,6 @@ def declarator_named_type_reference(ctx: "Context") -> tuple[str | None, str] | 
     return (None, type_name) if type_name else None
 
 
-def declarator_named_type_dimensions_width(ctx: "Context") -> int | None:
-    """The bits that the packed dimensions after a type name give (`s_t [1:0] x` gives 2), 1 when there are
-    none, or None when the declaration has no type name or a dimension is unknown."""
-
-    data_type = _declarator_owner_data_type(ctx)
-    if getattr(data_type, "kind", None) != NAMED_TYPE_KIND:
-        return None
-    return named_type_dimensions_width(getattr(data_type, "name", None), getattr(ctx, "scope", lambda: None)())
-
-
 def declarator_named_type_dimension_count(ctx: "Context") -> int | None:
     """None unless the declaration uses a type name (`sel_t s`, `sel_t [N-1:0] s`, `pkg::t s`); then the
     number of dimensions written after the name. The name's own width is not known from the declaration."""
@@ -398,6 +373,16 @@ def _declarator_owner_packed_dimensions(ctx: "Context") -> list[SyntaxNode]:
     return []
 
 
+def declarator_owner_data_type(ctx: "Context") -> SyntaxNode | None:
+    """The owning declaration's dataType node for the declarator on top of `ctx`."""
+    return _declarator_owner_data_type(ctx)
+
+
+def declarator_owner_packed_dimensions(ctx: "Context") -> list[SyntaxNode]:
+    """The packed dimension syntax nodes of the owning declaration's dataType."""
+    return _declarator_owner_packed_dimensions(ctx)
+
+
 def declarator_packed_dimension_texts(ctx: "Context", tree: SyntaxTree | None) -> list[tuple[str, str]]:
     """Return [(msb_text, lsb_text), ...] raw text representation of packed dimensions
     for the declarator, or [] if scalar or dimensionless."""
@@ -414,30 +399,6 @@ def declarator_packed_dimension_texts(ctx: "Context", tree: SyntaxTree | None) -
                 right_text = source_text_for_node(right, tree)
                 if left_text and right_text:
                     result.append((left_text.strip(), right_text.strip()))
-    return result
-
-
-def declarator_packed_dimension_widths(ctx: "Context") -> list[int | None]:
-    """Return [width, ...] for each packed dimension of the declarator."""
-    dims = _declarator_owner_packed_dimensions(ctx)
-    if not dims:
-        return []
-
-    scope = getattr(ctx, "scope", lambda: None)()
-    result: list[int | None] = []
-    for dim in dims:
-        spec = getattr(dim, "specifier", None)
-        selector = getattr(spec, "selector", None)
-        dim_w = None
-        if selector is not None:
-            left = getattr(selector, "left", None)
-            right = getattr(selector, "right", None)
-            if left is not None and right is not None:
-                msb = evaluate_constant_expression(left, scope=scope)
-                lsb = evaluate_constant_expression(right, scope=scope)
-                if msb is not None and lsb is not None:
-                    dim_w = abs(msb - lsb) + 1
-        result.append(dim_w)
     return result
 
 
@@ -469,79 +430,6 @@ def declarator_unpacked_dimension_texts(raw: object, tree: SyntaxTree | None) ->
     return result
 
 
-def declarator_unpacked_dimension_widths(raw: object, scope: object = None) -> list[int | None]:
-    """Return [size, ...] element count for each unpacked dimension of the declarator."""
-    dims = getattr(raw, "dimensions", None)
-    if not dims:
-        return []
-
-    result: list[int | None] = []
-    for dim in dims:
-        spec = getattr(dim, "specifier", None)
-        selector = getattr(spec, "selector", None)
-        dim_w = None
-        if selector is not None:
-            left = getattr(selector, "left", None)
-            right = getattr(selector, "right", None)
-            if left is not None and right is not None:
-                msb = evaluate_constant_expression(left, scope=scope)
-                lsb = evaluate_constant_expression(right, scope=scope)
-                if msb is not None and lsb is not None:
-                    dim_w = abs(msb - lsb) + 1
-            else:
-                expr = getattr(selector, "expr", None)
-                if expr is not None:
-                    dim_w = evaluate_constant_expression(expr, scope=scope)
-        result.append(dim_w)
-    return result
-
-
-def declarator_bit_width(ctx: "Context") -> int | None:
-    dims = _declarator_owner_packed_dimensions(ctx)
-    if dims:
-
-        scope = getattr(ctx, "scope", lambda: None)()
-        total_width = 1
-        all_folded = True
-        for dim in dims:
-            spec = getattr(dim, "specifier", None)
-            selector = getattr(spec, "selector", None)
-            if selector is not None:
-                left = getattr(selector, "left", None)
-                right = getattr(selector, "right", None)
-                if left is not None and right is not None:
-                    msb = evaluate_constant_expression(left, scope=scope)
-                    lsb = evaluate_constant_expression(right, scope=scope)
-                    if msb is not None and lsb is not None:
-                        total_width *= (abs(msb - lsb) + 1)
-                        continue
-            all_folded = False
-            break
-        if all_folded:
-            return total_width
-        return None
-
-    # When there are no packed dimensions, determine scalar width directly from AST keyword
-    dt = _declarator_owner_data_type(ctx)
-    if dt is not None:
-        kw = getattr(getattr(dt, "keyword", None), "valueText", None)
-        if kw in ("integer", "int"):
-            return 32
-        if kw in ("time", "longint"):
-            return 64
-        if kw in ("shortint",):
-            return 16
-        if kw in ("byte",):
-            return 8
-        if getattr(dt, "kind", None) == IMPLICIT_TYPE_KIND and declarator_is_parameter(ctx):
-            # `parameter N = 4` has the width of its value, not a declared one.
-            return None
-        if kw in ("logic", "bit", "reg", "wire") or getattr(dt, "kind", None) == IMPLICIT_TYPE_KIND:
-            return 1
-
-    return None
-
-
 def declarator_is_signed(ctx: "Context") -> bool | None:
     dt = _declarator_owner_data_type(ctx)
     if dt is not None:
@@ -561,31 +449,6 @@ def declarator_is_signed(ctx: "Context") -> bool | None:
             return False
 
     return None
-
-
-def declarator_packed_range(ctx: "Context") -> tuple[int | None, int | None]:
-    dims = _declarator_owner_packed_dimensions(ctx)
-    if dims:
-
-        dim = dims[0]
-        spec = getattr(dim, "specifier", None)
-        selector = getattr(spec, "selector", None)
-        if selector is not None:
-            left = getattr(selector, "left", None)
-            right = getattr(selector, "right", None)
-            if left is not None and right is not None:
-                scope = getattr(ctx, "scope", lambda: None)()
-                msb = evaluate_constant_expression(left, scope=scope)
-                lsb = evaluate_constant_expression(right, scope=scope)
-                if msb is not None and lsb is not None:
-                    return msb, lsb
-        return None, None
-
-    # When there are no packed dimensions, a declared scalar signal has implicit range (0, 0)
-    width = declarator_bit_width(ctx)
-    if width == 1:
-        return 0, 0
-    return None, None
 
 
 def clocking_declaration_signals(

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import is_illegal_indexed_part_select_width
+from ...analysis.expressions.select_widths import is_illegal_indexed_part_select_width
 from ...parser.types import RangeSelectNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

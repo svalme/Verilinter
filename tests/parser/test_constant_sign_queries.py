@@ -4,7 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
-from src.pkg.parser.syntax import has_only_non_negative_constant_values
+from src.pkg.analysis.expressions.constant_evaluation import has_only_non_negative_constant_values
 from src.pkg.analysis.structures.loop_variables import is_non_negative_loop_variable
 
 

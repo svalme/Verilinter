@@ -2,20 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable
 
-from ...parser.syntax import (
-    is_sign_neutral_expression,
-    named_port_connection_has_parentheses,
-    named_port_connection_name,
-    node_location,
-    port_connection_expression,
-    port_connection_list,
-    port_connection_style,
-    is_context_determined_expression,
-    is_width_adaptive_operand,
-    natural_expression_width_and_signed,
-    simple_identifier_text,
-    source_text_for_node,
-)
+from ...parser.syntax import is_sign_neutral_expression, named_port_connection_has_parentheses, named_port_connection_name, node_location, port_connection_expression, port_connection_list, port_connection_style, is_context_determined_expression, is_width_adaptive_operand, simple_identifier_text, source_text_for_node
+from ...analysis.expressions.width_estimators import natural_expression_width_and_signed
 from ...semantic.expr_type import WidthDetermination
 from ..identifier_name.symbol_resolver import symbol_named
 from ...semantic.models import PortConnection

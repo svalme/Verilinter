@@ -4,7 +4,8 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...constructs.case_statement import case_statement_view
-from ...parser.syntax import CasePragma, simple_expression_width_and_signed
+from ...parser.syntax import CasePragma
+from ...analysis.expressions.width_estimators import simple_expression_width_and_signed
 from ...parser.types import CaseStatementNode
 from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode

@@ -1,14 +1,8 @@
 """Loop statement classification, termination analysis, and infinite-loop queries."""
 from __future__ import annotations
 
-from ...parser.syntax import (
-    constant_integer_value,
-    evaluate_constant_expression,
-    identifier_name,
-    raw_node_children,
-    system_task_name,
-    unwrap_parentheses,
-)
+from ...parser.syntax import constant_integer_value, identifier_name, raw_node_children, system_task_name, unwrap_parentheses
+from ..expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.syntax_kinds import (
     BREAK_KEYWORD_TOKEN_KIND,
     DELAY_CONTROL_KINDS,

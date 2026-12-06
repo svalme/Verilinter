@@ -3,7 +3,9 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import SelectShape, has_only_non_negative_constant_values, has_explicit_signedness_cast, element_select_index_or_range, evaluate_constant_text_expression, extract_assignment_target_and_selectors, is_context_determined_expression, is_sign_neutral_expression, simple_expression_width_and_signed
+from ...parser.syntax import SelectShape, has_explicit_signedness_cast, element_select_index_or_range, extract_assignment_target_and_selectors, is_context_determined_expression, is_sign_neutral_expression
+from ...analysis.expressions.constant_evaluation import has_only_non_negative_constant_values, evaluate_constant_text_expression
+from ...analysis.expressions.width_estimators import simple_expression_width_and_signed
 from ...analysis.assignments.assignment_records import assignment_target_and_rhs, compound_assignment_target_and_rhs
 from ...parser.traversal.visited_once import VisitedOnce
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put

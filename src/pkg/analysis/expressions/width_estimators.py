@@ -3,8 +3,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ...traversal.visited_once import VisitedOnce
-from ...syntax_kinds import (
+from ...parser.syntax import (
+    UNSIZED_DECIMAL_LITERAL_WIDTH,
+    identifier_name,
+    is_unsized_literal,
+    literal_width_and_signed,
+    signedness_cast,
+    unwrap_parentheses,
+)
+from ...parser.syntax_kinds import (
     ADD_SUBTRACT_EXPRESSION_KINDS,
     BITWISE_BINARY_EXPRESSION_KINDS,
     CONCATENATION_EXPRESSION_KIND,
@@ -19,12 +26,9 @@ from ...syntax_kinds import (
     SHIFT_EXPRESSION_KINDS,
     UNARY_BITWISE_NOT_EXPRESSION_KIND,
 )
-from ...traversal.iterative_recursion import iterative
-from ...types import SyntaxNode, SyntaxTree
-from ..literals import UNSIZED_DECIMAL_LITERAL_WIDTH, literal_width_and_signed
-from ..node_kind_checks import is_unsized_literal
-from ..shared import identifier_name
-from .operand_shapes import unwrap_parentheses, signedness_cast
+from ...parser.traversal.iterative_recursion import iterative
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode, SyntaxTree
 from .member_selects import member_select_width_and_signed
 from .symbol_resolution import resolve_symbol_in_scope, is_constant_symbol_operand
 from .constant_evaluation import evaluate_constant_expression

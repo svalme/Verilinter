@@ -3,12 +3,9 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import (
-    binary_operands,
-    evaluate_constant_expression,
-    is_shift_expression,
-    simple_expression_width_and_signed,
-)
+from ...parser.syntax import binary_operands, is_shift_expression
+from ...analysis.expressions.constant_evaluation import evaluate_constant_expression
+from ...analysis.expressions.width_estimators import simple_expression_width_and_signed
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

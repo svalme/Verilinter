@@ -1,12 +1,9 @@
 import pytest
 
 from src.pkg.parser.parse import parse_text
-from src.pkg.parser.syntax import (
-    evaluate_constant_expression,
-    natural_expression_width_and_signed,
-    simple_expression_width_and_signed,
-    unwrap_parentheses,
-)
+from src.pkg.parser.syntax import unwrap_parentheses
+from src.pkg.analysis.expressions.constant_evaluation import evaluate_constant_expression
+from src.pkg.analysis.expressions.width_estimators import natural_expression_width_and_signed, simple_expression_width_and_signed
 from src.pkg.parser.syntax_kinds import IDENTIFIER_NAME_KIND
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable

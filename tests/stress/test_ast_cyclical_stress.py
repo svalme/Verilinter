@@ -225,7 +225,9 @@ def test_evaluate_constant_expression_binary_cycles() -> None:
         node.right = node
 
         with terminates_within():
-            val = sq.evaluate_constant_expression(node)
+            from src.pkg.analysis.expressions.constant_evaluation import evaluate_constant_expression
+
+            val = evaluate_constant_expression(node)
             assert val is None
 
 
@@ -237,7 +239,9 @@ def test_evaluate_constant_expression_unary_cycles() -> None:
         node.operand = node
 
         with terminates_within():
-            val = sq.evaluate_constant_expression(node)
+            from src.pkg.analysis.expressions.constant_evaluation import evaluate_constant_expression
+
+            val = evaluate_constant_expression(node)
             assert val is None
 
 

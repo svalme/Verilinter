@@ -27,8 +27,6 @@ from .declarators import (
 )
 from .shared import identifier_name
 from ...caching.node_cache import MISSING, node_cache_get, node_cache_put
-from .expressions.constant_evaluation import evaluate_constant_expression
-from .procedural.syntax_walks import iter_identifier_nodes
 
 
 def identifier_select_base_and_selectors(raw: object) -> tuple[str, list[SyntaxNode]] | None:
@@ -125,40 +123,6 @@ def is_reversed_indexed_part_select(raw: object) -> bool:
     if colon_range is None or op_range is None:
         return False
     return getattr(colon_range, "end", None) == getattr(op_range, "start", None)
-
-
-def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> bool:
-    """True if `raw` is an indexed part-select (`+:` or `-:`) whose width
-    expression violates IEEE 1800-2023:
-    - Width expression must evaluate to a positive constant integer expression (> 0).
-    - Width expression cannot be non-constant (variable, wire, reg, logic, etc.)."""
-    if not is_indexed_part_select(raw):
-        return False
-    width_node = getattr(raw, "right", None)
-    if width_node is None:
-        return True
-
-    val = evaluate_constant_expression(width_node, scope=scope)
-    if val is not None:
-        return val <= 0
-
-    idents = list(iter_identifier_nodes(width_node))
-    if not idents:
-        return True
-
-    if scope is not None:
-        for name, _ident_node in idents:
-            if not name:
-                continue
-            sym = scope.lookup_hierarchical(name)
-            if sym is not None:
-                if not getattr(sym, "is_compile_time_constant", False):
-                    return True
-            else:
-                return True
-    else:
-        return True
-    return False
 
 
 def extract_assignment_target_and_selectors(

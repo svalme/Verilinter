@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from ..shared import identifier_name
-from .operand_shapes import unwrap_parentheses
+from ...parser.syntax import identifier_name, unwrap_parentheses
 
 
 def resolve_symbol_in_scope(scope: object, name: str) -> object:

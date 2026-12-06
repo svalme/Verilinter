@@ -7,9 +7,8 @@ a sum smaller than the number of selector values proves a value is unmatched. An
 non-constant item, an item wider than the selector, an unknown selector width) is not claimed."""
 from __future__ import annotations
 
-from ..syntax_kinds import CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND, DEFAULT_CASE_ITEM_KIND
-from .case_shapes import case_item_expressions, case_statement_items
-from .conditional_shapes import CasePragma, case_pragma_names
+from ...parser.syntax import CasePragma, case_item_expressions, case_pragma_names, case_statement_items
+from ...parser.syntax_kinds import CASEX_KEYWORD_TOKEN_KIND, CASEZ_KEYWORD_TOKEN_KIND, DEFAULT_CASE_ITEM_KIND
 from .case_patterns import extract_case_pattern
 
 

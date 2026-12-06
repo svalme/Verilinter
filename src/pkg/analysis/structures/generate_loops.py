@@ -9,16 +9,9 @@ from types import SimpleNamespace
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...parser.syntax import (
-    chain_value,
-    evaluate_constant_expression,
-    evaluate_constant_text_expression,
-    identifier_name,
-    is_case_generate_node,
-    is_if_generate_node,
-    loop_generate_genvar_name,
-    taken_case_item,
-)
+from ...parser.syntax import chain_value, identifier_name, is_case_generate_node, is_if_generate_node, loop_generate_genvar_name
+from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
+from .generate_branches import taken_case_item
 from ...parser.syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_EXPRESSION_KIND,

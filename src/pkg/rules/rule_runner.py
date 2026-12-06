@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from typing import Any
 
-from ..parser.syntax import in_inactive_generate_branch
+from ..analysis.structures.generate_branches import in_inactive_generate_branch
 from ..vnodes.base_vnode import BaseVNode
 from ..walk.context import Context
 from .base_rule import Rule

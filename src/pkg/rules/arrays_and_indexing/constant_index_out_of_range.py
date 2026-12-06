@@ -3,12 +3,8 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import (
-    SelectShape,
-    element_select_index_or_range,
-    evaluate_constant_expression,
-    identifier_select_base_and_selectors,
-)
+from ...parser.syntax import SelectShape, element_select_index_or_range, identifier_select_base_and_selectors
+from ...analysis.expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.types import SELECT_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

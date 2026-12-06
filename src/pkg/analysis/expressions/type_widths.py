@@ -5,10 +5,10 @@ named type that resolves to a typedef whose width is known.
 """
 from __future__ import annotations
 
-from ...syntax_kinds import ENUM_TYPE_KIND, IDENTIFIER_SELECT_NAME_KIND, NAMED_TYPE_KIND, SCOPED_NAME_KIND
-from ...traversal.iterative_recursion import iterative
-from ...types import SyntaxNode
-from ..shared import identifier_name
+from ...parser.syntax import identifier_name
+from ...parser.syntax_kinds import ENUM_TYPE_KIND, IDENTIFIER_SELECT_NAME_KIND, NAMED_TYPE_KIND, SCOPED_NAME_KIND
+from ...parser.traversal.iterative_recursion import iterative
+from ...parser.types import SyntaxNode
 from .constant_evaluation import evaluate_constant_expression
 from .symbol_resolution import resolve_package_member_in_scope, resolve_symbol_in_scope
 
