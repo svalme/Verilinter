@@ -9,7 +9,7 @@ from .symbol_kind import SymbolKind
 from .write_region import WriteRegion
 
 if TYPE_CHECKING:
-    from ..vnodes.base_vnode import Location
+    from ..vocabulary.location import Location
     from .models.port_direction import PortDirection
     from .scope import Scope
     from .symbol_table import SymbolTable

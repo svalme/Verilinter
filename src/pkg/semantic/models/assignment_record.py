@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .assignment_target import AssignmentTarget
 
 if TYPE_CHECKING:
-    from ...vnodes.base_vnode import Location
+    from ...vocabulary.location import Location
     from .assignment_target import AssignmentTarget
 
 

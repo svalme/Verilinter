@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 if TYPE_CHECKING:
-    from ..vnodes.base_vnode import Expansion
+    from ..vocabulary.location import Expansion
 
 T = TypeVar("T")
 

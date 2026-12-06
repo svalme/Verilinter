@@ -4,7 +4,7 @@ import pytest
 from unittest.mock import Mock
 from src.pkg.semantic.scope import Scope
 from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.vnodes.base_vnode import Location
+from src.pkg.vocabulary.location import Location
 
 
 @pytest.fixture

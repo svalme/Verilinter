@@ -13,7 +13,7 @@ from ....semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
 from ....semantic.symbol import UseEvent
 from ....semantic.symbol_kind import SymbolKind
 from ....semantic.symbol_table import SymbolTable
-from ....vnodes.base_vnode import Location
+from ....vocabulary.location import Location
 
 
 @dataclass(frozen=True)

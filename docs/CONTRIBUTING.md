@@ -83,6 +83,8 @@ A function that gives one of several exclusive answers returns the enum, and two
 compare against two members of it, so they cannot overlap or leave a gap. Text that is not a closed set (a name, a
 message, a path) stays a string.
 
+When two or more folders name the enum (or any plain value type: a frozen record, a `TypedDict`, a constant), put it in `vocabulary/`, the lowest level, which imports nothing of the package; a type that one folder alone uses stays in that folder.
+
 **`BaseDiagnostic` is the shared base for both rule kinds (`Rule` and `BaseSymbolRule`).** It provides
 `report(vnode) -> dict` using `self.code`/`self.message`, and `report_at(location, message)` for a finding at a
 stored location (a symbol's declaration, an instance, an event). Both copy the file and the macro `expansion` of the

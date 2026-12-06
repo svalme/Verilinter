@@ -1,23 +1,7 @@
 from abc import ABC, abstractmethod
-from typing import TypedDict, NotRequired
 
 from ..parser.types import RawNode, SyntaxTree
-
-
-class Expansion(TypedDict):
-    """Where a macro body holds the code a finding is about: the macro, and the place in its body."""
-
-    macro: str
-    file: str
-    line: int
-    col: int
-
-
-class Location(TypedDict, total=False):
-    line: int
-    col: int
-    file: str
-    expansion: NotRequired[Expansion]  # present only when the code was written in a macro body, not at the place reported
+from ..vocabulary.location import Location
 
 
 class BaseVNode(ABC):

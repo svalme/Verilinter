@@ -1,6 +1,7 @@
 # src/pkg/vnode/token_vnode.py
 
-from .base_vnode import BaseVNode, Location
+from .base_vnode import BaseVNode
+from ..vocabulary.location import Location
 from ..parser.syntax import token_location, token_raw_text
 from ..parser.types import SyntaxTree, Token
 

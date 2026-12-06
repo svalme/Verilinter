@@ -1,0 +1,18 @@
+"""The value types that several levels of the package name.
+
+This is the lowest level: it imports nothing else of the package, so any module may import from it and no import can
+point the wrong way. It holds only enums, frozen records, named tuples, `TypedDict`s and constants. A module here has no
+function (a property or a dunder method of a type is allowed) and no import from the package, at runtime or under
+`TYPE_CHECKING` (`tests/meta/test_vocabulary_admission.py` checks both).
+
+A type is admitted when two or more top-level folders name it, or when a folder beneath the one that produces it needs it.
+A type that one folder alone uses stays in that folder with its logic, and a type with `@classmethod` constructors or other
+behavior stays with the behavior. Import a type from the module that defines it; this package re-exports nothing, so a name
+has one import path.
+
+The types, each with who produces it and who stores or reads it:
+
+- `location.Location`, `location.Expansion`: where a finding or a record points (a file, a line, a column, and the macro
+  body that held the code). Produced by the vnodes and the syntax queries; stored by the records and the symbol table and
+  written to every diagnostic.
+"""

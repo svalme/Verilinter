@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .reset_style import ResetStyle
 
 if TYPE_CHECKING:
-    from ...vnodes.base_vnode import Location
+    from ...vocabulary.location import Location
 
 
 @dataclass(frozen=True)

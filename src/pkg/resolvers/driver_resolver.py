@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..vnodes.base_vnode import Location
+from ..vocabulary.location import Location
 from ..semantic.driver_kind import DriverKind
 from .instance_effects import is_instance_driver_id
 from ..semantic.symbol import Symbol, UseEvent

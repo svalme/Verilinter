@@ -14,7 +14,7 @@ from .scope import Scope
 from .scope_kinds import ScopeKind
 
 if TYPE_CHECKING:
-    from ..vnodes.base_vnode import Location
+    from ..vocabulary.location import Location
 
 
 class SymbolTable:

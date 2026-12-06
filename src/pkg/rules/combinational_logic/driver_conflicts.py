@@ -11,7 +11,7 @@ from ...semantic.symbol import Symbol, UseEvent
 from ...semantic.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.write_region import regions_may_overlap
-from ...vnodes.base_vnode import Location
+from ...vocabulary.location import Location
 
 _PLAIN_PROCEDURAL_KINDS = (DriverKind.INITIAL, DriverKind.SEQUENTIAL, DriverKind.COMBINATIONAL, DriverKind.ALWAYS)
 

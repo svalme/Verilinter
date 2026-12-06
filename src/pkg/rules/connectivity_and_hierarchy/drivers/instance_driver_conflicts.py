@@ -13,7 +13,7 @@ from ....semantic.symbol import UseEvent
 from ....semantic.symbol_kind import SymbolKind
 from ....semantic.symbol_table import SymbolTable
 from ....semantic.write_region import regions_may_overlap
-from ....vnodes.base_vnode import Location
+from ....vocabulary.location import Location
 
 
 @dataclass(frozen=True)
