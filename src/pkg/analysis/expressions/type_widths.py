@@ -9,7 +9,7 @@ from ...parser.syntax import identifier_name
 from ...parser.syntax_kinds import ENUM_TYPE_KIND, IDENTIFIER_SELECT_NAME_KIND, NAMED_TYPE_KIND, SCOPED_NAME_KIND
 from ...parser.traversal.iterative_recursion import iterative
 from ...parser.types import SyntaxNode
-from .constant_evaluation import evaluate_constant_expression
+from .constant_evaluation import product_of_range_widths
 from .symbol_resolution import resolve_package_member_in_scope, resolve_symbol_in_scope
 from ...parser.node_access import kind_of
 
@@ -28,20 +28,12 @@ def _signing(data_type: object) -> str | None:
 
 def dimensions_width(dimensions: object, scope: object) -> int | None:
     """The number of bits the packed dimensions `[a:b][c:d]` give together, or None when one is unknown."""
-    total = 1
-    for dimension in dimensions or ():
-        if not isinstance(dimension, SyntaxNode):
-            continue
-        selector = getattr(getattr(dimension, "specifier", None), "selector", None)
-        left, right = getattr(selector, "left", None), getattr(selector, "right", None)
-        if left is None or right is None:
-            return None
-        msb = evaluate_constant_expression(left, scope=scope)
-        lsb = evaluate_constant_expression(right, scope=scope)
-        if msb is None or lsb is None:
-            return None
-        total *= abs(msb - lsb) + 1
-    return total
+    selectors = (
+        getattr(getattr(dimension, "specifier", None), "selector", None)
+        for dimension in dimensions or ()
+        if isinstance(dimension, SyntaxNode)
+    )
+    return product_of_range_widths(selectors, scope)
 
 
 def named_type_dimensions_width(name: object, scope: object) -> int | None:
@@ -49,20 +41,12 @@ def named_type_dimensions_width(name: object, scope: object) -> int | None:
     node is `s_t[1:0]`); 1 when there are none, None when one is unknown."""
     if kind_of(name) != IDENTIFIER_SELECT_NAME_KIND:
         return 1
-    total = 1
-    for select in getattr(name, "selectors", ()) or ():
-        if not isinstance(select, SyntaxNode):
-            continue
-        selector = getattr(select, "selector", None)
-        left, right = getattr(selector, "left", None), getattr(selector, "right", None)
-        if left is None or right is None:
-            return None
-        msb = evaluate_constant_expression(left, scope=scope)
-        lsb = evaluate_constant_expression(right, scope=scope)
-        if msb is None or lsb is None:
-            return None
-        total *= abs(msb - lsb) + 1
-    return total
+    selectors = (
+        getattr(select, "selector", None)
+        for select in getattr(name, "selectors", ()) or ()
+        if isinstance(select, SyntaxNode)
+    )
+    return product_of_range_widths(selectors, scope)
 
 
 def _named_type_symbol(data_type: object, scope: object) -> object | None:

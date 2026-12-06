@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import operator
+from collections.abc import Iterable
 
 from ...parser.parse import parse_text
 from ...parser.syntax import (
@@ -337,6 +338,36 @@ def evaluate_constant_expression(
                     return int(bool(l_val) or bool(r_val))
 
     return None
+
+
+def dimension_range_bounds(selector: object, scope: object = None) -> tuple[int, int] | None:
+    """`(msb, lsb)` of a dimension's `[msb:lsb]` selector, or None when the selector is not a range or a bound is unknown."""
+    left = getattr(selector, "left", None)
+    right = getattr(selector, "right", None)
+    if left is None or right is None:
+        return None
+    msb = evaluate_constant_expression(left, scope=scope)
+    lsb = evaluate_constant_expression(right, scope=scope)
+    if msb is None or lsb is None:
+        return None
+    return msb, lsb
+
+
+def dimension_range_width(selector: object, scope: object = None) -> int | None:
+    """The number of elements `[msb:lsb]` spans (`abs(msb - lsb) + 1`), or None as `dimension_range_bounds` does."""
+    bounds = dimension_range_bounds(selector, scope)
+    return None if bounds is None else abs(bounds[0] - bounds[1]) + 1
+
+
+def product_of_range_widths(selectors: Iterable[object], scope: object = None) -> int | None:
+    """The product of the widths of `selectors` (1 for none), or None as soon as one of them is unknown."""
+    total = 1
+    for selector in selectors:
+        width = dimension_range_width(selector, scope)
+        if width is None:
+            return None
+        total *= width
+    return total
 
 
 def evaluate_constant_text_expression(expr_text: str | None, scope: object = None) -> int | None:

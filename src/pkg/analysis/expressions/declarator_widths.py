@@ -9,12 +9,22 @@ from ...parser.syntax import (
     declarator_owner_packed_dimensions,
 )
 from ...parser.syntax_kinds import IMPLICIT_TYPE_KIND, NAMED_TYPE_KIND
-from .constant_evaluation import evaluate_constant_expression
+from .constant_evaluation import (
+    dimension_range_bounds,
+    dimension_range_width,
+    evaluate_constant_expression,
+    product_of_range_widths,
+)
 from .type_widths import named_type_dimensions_width
 from ...parser.node_access import kind_of
 
 if TYPE_CHECKING:
     from ...walk.context import Context
+
+
+def _dimension_selector(dimension: object) -> object | None:
+    """The selector of a dimension, `[msb:lsb]` or a single size, or None when it has none."""
+    return getattr(getattr(dimension, "specifier", None), "selector", None)
 
 
 def declarator_initializer_value(raw: object, scope: object = None) -> int | None:
@@ -47,21 +57,7 @@ def declarator_packed_dimension_widths(ctx: "Context") -> list[int | None]:
         return []
 
     scope = getattr(ctx, "scope", lambda: None)()
-    result: list[int | None] = []
-    for dim in dims:
-        spec = getattr(dim, "specifier", None)
-        selector = getattr(spec, "selector", None)
-        dim_w = None
-        if selector is not None:
-            left = getattr(selector, "left", None)
-            right = getattr(selector, "right", None)
-            if left is not None and right is not None:
-                msb = evaluate_constant_expression(left, scope=scope)
-                lsb = evaluate_constant_expression(right, scope=scope)
-                if msb is not None and lsb is not None:
-                    dim_w = abs(msb - lsb) + 1
-        result.append(dim_w)
-    return result
+    return [dimension_range_width(_dimension_selector(dim), scope) for dim in dims]
 
 
 def declarator_unpacked_dimension_widths(raw: object, scope: object = None) -> list[int | None]:
@@ -72,22 +68,14 @@ def declarator_unpacked_dimension_widths(raw: object, scope: object = None) -> l
 
     result: list[int | None] = []
     for dim in dims:
-        spec = getattr(dim, "specifier", None)
-        selector = getattr(spec, "selector", None)
-        dim_w = None
-        if selector is not None:
-            left = getattr(selector, "left", None)
-            right = getattr(selector, "right", None)
-            if left is not None and right is not None:
-                msb = evaluate_constant_expression(left, scope=scope)
-                lsb = evaluate_constant_expression(right, scope=scope)
-                if msb is not None and lsb is not None:
-                    dim_w = abs(msb - lsb) + 1
-            else:
-                expr = getattr(selector, "expr", None)
-                if expr is not None:
-                    dim_w = evaluate_constant_expression(expr, scope=scope)
-        result.append(dim_w)
+        selector = _dimension_selector(dim)
+        if selector is None:
+            result.append(None)
+        elif getattr(selector, "left", None) is not None and getattr(selector, "right", None) is not None:
+            # A range that is present but unknown stays unknown; it is not read as a size.
+            result.append(dimension_range_width(selector, scope))
+        else:
+            result.append(evaluate_constant_expression(getattr(selector, "expr", None), scope=scope))
     return result
 
 
@@ -95,25 +83,7 @@ def declarator_bit_width(ctx: "Context") -> int | None:
     dims = declarator_owner_packed_dimensions(ctx)
     if dims:
         scope = getattr(ctx, "scope", lambda: None)()
-        total_width = 1
-        all_folded = True
-        for dim in dims:
-            spec = getattr(dim, "specifier", None)
-            selector = getattr(spec, "selector", None)
-            if selector is not None:
-                left = getattr(selector, "left", None)
-                right = getattr(selector, "right", None)
-                if left is not None and right is not None:
-                    msb = evaluate_constant_expression(left, scope=scope)
-                    lsb = evaluate_constant_expression(right, scope=scope)
-                    if msb is not None and lsb is not None:
-                        total_width *= abs(msb - lsb) + 1
-                        continue
-            all_folded = False
-            break
-        if all_folded:
-            return total_width
-        return None
+        return product_of_range_widths((_dimension_selector(dim) for dim in dims), scope)
 
     # When there are no packed dimensions, determine scalar width directly from AST keyword
     dt = declarator_owner_data_type(ctx)
@@ -139,19 +109,8 @@ def declarator_bit_width(ctx: "Context") -> int | None:
 def declarator_packed_range(ctx: "Context") -> tuple[int | None, int | None]:
     dims = declarator_owner_packed_dimensions(ctx)
     if dims:
-        dim = dims[0]
-        spec = getattr(dim, "specifier", None)
-        selector = getattr(spec, "selector", None)
-        if selector is not None:
-            left = getattr(selector, "left", None)
-            right = getattr(selector, "right", None)
-            if left is not None and right is not None:
-                scope = getattr(ctx, "scope", lambda: None)()
-                msb = evaluate_constant_expression(left, scope=scope)
-                lsb = evaluate_constant_expression(right, scope=scope)
-                if msb is not None and lsb is not None:
-                    return msb, lsb
-        return None, None
+        scope = getattr(ctx, "scope", lambda: None)()
+        return dimension_range_bounds(_dimension_selector(dims[0]), scope) or (None, None)
 
     # When there are no packed dimensions, a declared scalar signal has implicit range (0, 0)
     width = declarator_bit_width(ctx)
