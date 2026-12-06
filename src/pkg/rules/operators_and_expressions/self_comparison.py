@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.confidence import Confidence
 from ...parser.syntax import comparison_operands, identifier_name, same_expression, unwrap_parentheses
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class SelfComparisonRule(Rule):
     claim = "risk"
     message = "Signal is compared with itself"
     category = "rtl_correctness"
-    confidence = "definite"
+    confidence = Confidence.DEFINITE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (BinaryExpressionNode,)
 

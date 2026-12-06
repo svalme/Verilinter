@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.diagnostics import VALID_CONFIDENCES, enrich_diagnostics, metadata_by_code
+from src.pkg.diagnostics import enrich_diagnostics, metadata_by_code
+from src.pkg.vocabulary.confidence import Confidence
 from src.pkg.output import format_sarif, format_summary
 from src.pkg.version import tool_version
 from src.run_lint import main
@@ -20,7 +21,7 @@ def _diag(code: str, severity: str, file: str = "a.v") -> dict:
 class TestConfidence:
     def test_every_rule_declares_a_valid_confidence(self) -> None:
         for code, item in metadata_by_code().items():
-            assert item.confidence in VALID_CONFIDENCES, code
+            assert isinstance(item.confidence, Confidence), code
 
     @pytest.mark.parametrize(
         ("code", "expected"),
@@ -41,7 +42,7 @@ class TestConfidence:
     def test_json_and_sarif_carry_confidence(self, capsys: pytest.CaptureFixture[str]) -> None:
         assert main(["--format", "json", str(DATA)]) == 0
         findings = json.loads(capsys.readouterr().out)
-        assert findings and all(item["confidence"] in VALID_CONFIDENCES for item in findings)
+        assert findings and all(item["confidence"] in set(Confidence) for item in findings)
 
         assert main(["--format", "sarif", str(DATA)]) == 0
         run = json.loads(capsys.readouterr().out)["runs"][0]

@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.confidence import Confidence
 from ...resolvers.driver_resolver import DriverResolver
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol_kind import SymbolKind
@@ -12,7 +13,7 @@ class NoWriteOnlyVariableRule(BaseSymbolRule):
     code = "NO_WRITE_ONLY_VARIABLE"
     claim = "risk"
     category = "semantic_correctness"
-    confidence = "heuristic"
+    confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     overlaps_with = ("UNUSED_VARIABLE", "UNREAD_INSTANCE_OUTPUT")
 

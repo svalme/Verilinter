@@ -2,16 +2,15 @@ from abc import ABC
 from typing import Any
 
 from ..vnodes.base_vnode import BaseVNode
+from ..vocabulary.confidence import Confidence
 
 
 class BaseDiagnostic(ABC):
     code: str = "UNSPEC"
     message: str = "No message"
     category: str = "uncategorized"
-    # How much the tool trusts a finding: "definite" (exact pattern match), "heuristic" (depends on
-    # an estimate that can be wrong), "analysis_limit" (the tool could not decide), or "unreviewed"
-    # (not yet classified). See VALID_CONFIDENCES in diagnostics.py.
-    confidence: str = "unreviewed"
+    # How much the tool trusts a finding; the members of `Confidence` say what each level means.
+    confidence: Confidence = Confidence.UNREVIEWED
     # What a finding asserts: "defect" (the language rules the code out or it cannot work), "risk" (legal code
     # that can go wrong and that the code does not show to be safe), "convention" (a project choice that
     # claims no behavior), or "analysis_limit" (the finding reports that the tool could not decide and asserts

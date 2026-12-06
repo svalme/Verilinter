@@ -7,11 +7,10 @@ from typing import Any
 
 from .parser.elaboration.elaborated_widths import ELABORATION_LIMIT_CODE
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
+from .vocabulary.confidence import Confidence
+from .vocabulary.severity import Severity
 
 Diagnostic = dict[str, Any]
-Severity = str
-VALID_SEVERITIES = frozenset({"error", "warning", "info"})
-VALID_CONFIDENCES = frozenset({"definite", "heuristic", "analysis_limit", "unreviewed"})
 
 
 @dataclass(frozen=True)
@@ -20,7 +19,7 @@ class RuleMetadata:
     category: str
     default_severity: Severity
     message: str
-    confidence: str = "unreviewed"
+    confidence: Confidence = Confidence.UNREVIEWED
 
 
 def metadata_by_code() -> dict[str, RuleMetadata]:
@@ -28,16 +27,16 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
         "PARSER_ERROR": RuleMetadata(
             code="PARSER_ERROR",
             category="syntax_and_structure",
-            default_severity="error",
+            default_severity=Severity.ERROR,
             message="Syntax error or parser failure reported by the parser.",
-            confidence="definite",
+            confidence=Confidence.DEFINITE,
         ),
         ELABORATION_LIMIT_CODE: RuleMetadata(
             code=ELABORATION_LIMIT_CODE,
             category="syntax_and_structure",
-            default_severity="warning",
+            default_severity=Severity.WARNING,
             message="A module has more distinct parameter assignments than the width walk covers.",
-            confidence="definite",
+            confidence=Confidence.DEFINITE,
         ),
     }
 
@@ -46,9 +45,9 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
             metadata[rule.code] = RuleMetadata(
                 code=rule.code,
                 category=rule.category,
-                default_severity=getattr(rule, "severity", "warning"),
+                default_severity=getattr(rule, "severity", Severity.WARNING),
                 message=rule.message,
-                confidence=getattr(rule, "confidence", "unreviewed"),
+                confidence=getattr(rule, "confidence", Confidence.UNREVIEWED),
             )
 
     return metadata
@@ -74,8 +73,10 @@ def enrich_diagnostics(
             )
         else:
             copy.setdefault("category", "uncategorized")
-            copy.setdefault("confidence", "unreviewed")
-            copy.setdefault("severity", severity_overrides.get(copy["code"], "warning"))
+            copy.setdefault("confidence", Confidence.UNREVIEWED)
+            copy.setdefault("severity", severity_overrides.get(copy["code"], Severity.WARNING))
+        copy["severity"] = Severity(copy["severity"])  # a finding read back from the cache holds the text
+        copy["confidence"] = Confidence(copy["confidence"])
         enriched.append(copy)
 
     return enriched

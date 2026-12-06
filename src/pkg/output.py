@@ -18,6 +18,7 @@ from .rules.connection_analysis import (
 from .resolvers.module_resolver import ModuleResolver
 from .semantic.models import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
 from .semantic.symbol_table import SymbolTable
+from .vocabulary.severity import Severity
 
 
 def format_text(diagnostics: list[Diagnostic]) -> str:
@@ -53,10 +54,10 @@ def format_summary(
     files_noun = "file" if file_count == 1 else "files"
     parts = [f"Verilinter {version}:"]
     if diagnostics:
-        counts = {level: sum(1 for d in diagnostics if d.get("severity") == level) for level in ("error", "warning", "info")}
+        counts = {level: sum(1 for d in diagnostics if d.get("severity") == level) for level in Severity}
         files_with_findings = len({d.get("file") for d in diagnostics if d.get("file")})
         noun = "finding" if len(diagnostics) == 1 else "findings"
-        by_severity = ", ".join(f"{counts[level]} {level}" for level in ("error", "warning", "info"))
+        by_severity = ", ".join(f"{counts[level]} {level}" for level in Severity)
         parts.append(f"{len(diagnostics)} {noun} in {files_with_findings} of {file_count} {files_noun} ({by_severity})")
     else:
         parts.append(f"no findings in {file_count} {files_noun}")
@@ -74,9 +75,9 @@ def format_json(diagnostics: list[Diagnostic]) -> str:
 
 def _sarif_level(severity: str) -> str:
     return {
-        "error": "error",
-        "warning": "warning",
-        "info": "note",
+        Severity.ERROR: "error",
+        Severity.WARNING: "warning",
+        Severity.INFO: "note",
     }.get(severity, "warning")
 
 

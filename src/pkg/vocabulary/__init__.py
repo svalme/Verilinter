@@ -15,4 +15,8 @@ The types, each with who produces it and who stores or reads it:
 - `location.Location`, `location.Expansion`: where a finding or a record points (a file, a line, a column, and the macro
   body that held the code). Produced by the vnodes and the syntax queries; stored by the records and the symbol table and
   written to every diagnostic.
+- `severity.Severity`: how serious a finding is reported to be. Produced by the rule metadata, the parser and the
+  configuration overrides; stored in every diagnostic and in the store's history table.
+- `confidence.Confidence`: how sure the tool is that a finding is right. Produced by the rule metadata; stored in every
+  diagnostic.
 """

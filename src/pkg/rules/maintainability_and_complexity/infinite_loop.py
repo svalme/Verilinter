@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.confidence import Confidence
 from ...parser.syntax import is_infinite_loop
 from ...parser.types import (
     DoWhileStatementNode,
@@ -21,7 +22,7 @@ class InfiniteLoopRule(Rule):
     claim = "risk"
     message = "Infinite loop condition is always true and lacks exit or timing control"
     category = "rtl_correctness"
-    confidence = "heuristic"
+    confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = (
         ForeverStatementNode,

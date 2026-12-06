@@ -9,7 +9,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - exercised only on Python < 3.11
     import tomli as tomllib
 
-from .diagnostics import VALID_SEVERITIES
+from .vocabulary.severity import Severity
 from .rules.profiles import available_rule_profiles
 from .rules.rule_selection import RuleSelection
 
@@ -22,7 +22,7 @@ class LintConfig:
     defines: tuple[str, ...] = ()
     fmt: str = "text"
     jobs: int = 1
-    severity_overrides: dict[str, str] = field(default_factory=dict)
+    severity_overrides: dict[str, Severity] = field(default_factory=dict)
     baseline_path: Path | None = None
     store_path: Path | None = None
     use_cache: bool = True
@@ -76,21 +76,32 @@ def _parse_string_list(value: Any, field_name: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def _parse_severity_map(value: Any) -> dict[str, str]:
+def _severity_named(text: str) -> Severity | None:
+    """The severity `text` names, whatever its case, or None when it names none."""
+    try:
+        return Severity(text.lower())
+    except ValueError:
+        return None
+
+
+def _valid_severities() -> str:
+    return ", ".join(sorted(severity.value for severity in Severity))
+
+
+def _parse_severity_map(value: Any) -> dict[str, Severity]:
     if value is None:
         return {}
     if not isinstance(value, dict):
         raise ValueError("config field 'severity' must be a table of RULE_CODE = severity")
 
-    parsed: dict[str, str] = {}
+    parsed: dict[str, Severity] = {}
     for code, severity in value.items():
         if not isinstance(code, str) or not isinstance(severity, str):
             raise ValueError("severity overrides must map string rule codes to string severities")
-        normalized = severity.lower()
-        if normalized not in VALID_SEVERITIES:
-            valid = ", ".join(sorted(VALID_SEVERITIES))
-            raise ValueError(f"invalid severity '{severity}' for '{code}'; expected one of: {valid}")
-        parsed[code] = normalized
+        named = _severity_named(severity)
+        if named is None:
+            raise ValueError(f"invalid severity '{severity}' for '{code}'; expected one of: {_valid_severities()}")
+        parsed[code] = named
     return parsed
 
 
@@ -222,16 +233,15 @@ def config_from_cli(
     exit_zero: bool = False,
     verbose: bool = False,
 ) -> LintConfig:
-    overrides: dict[str, str] = {}
+    overrides: dict[str, Severity] = {}
     for entry in severity or []:
         if "=" not in entry:
             raise ValueError(f"invalid --severity value '{entry}'; expected RULE_CODE=severity")
         code, level = entry.split("=", 1)
-        normalized = level.lower()
-        if normalized not in VALID_SEVERITIES:
-            valid = ", ".join(sorted(VALID_SEVERITIES))
-            raise ValueError(f"invalid severity '{level}' for '{code}'; expected one of: {valid}")
-        overrides[code] = normalized
+        named = _severity_named(level)
+        if named is None:
+            raise ValueError(f"invalid severity '{level}' for '{code}'; expected one of: {_valid_severities()}")
+        overrides[code] = named
 
     return LintConfig(
         profile=profile,

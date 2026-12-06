@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.confidence import Confidence
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol_kind import SymbolKind
 from ...semantic.scope_kinds import ScopeKind
@@ -12,7 +13,7 @@ class NoUnusedParameterRule(BaseSymbolRule):
     code = "NO_UNUSED_PARAMETER"
     claim = "risk"
     category = "semantic_correctness"
-    confidence = "heuristic"
+    confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

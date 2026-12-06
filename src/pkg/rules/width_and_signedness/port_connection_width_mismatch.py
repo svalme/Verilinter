@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.confidence import Confidence
 from ...semantic.symbol_table import SymbolTable
 from ..base_symbol_rule import BaseSymbolRule
 from ..connection_analysis import (
@@ -39,7 +40,7 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
     needs_connection_widths = True
     claim = "analysis_limit"
     category = "analysis_limits"
-    confidence = "analysis_limit"
+    confidence = Confidence.ANALYSIS_LIMIT
     default_profiles = ("rtl_strict", "sv_rtl_subset")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

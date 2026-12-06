@@ -1,5 +1,6 @@
 from typing import Any
 
+from ...vocabulary.confidence import Confidence
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol_kind import SymbolKind
@@ -10,7 +11,7 @@ class UnusedVariableRule(BaseSymbolRule):
     code = "UNUSED_VARIABLE"
     claim = "risk"
     category = "semantic_correctness"
-    confidence = "heuristic"
+    confidence = Confidence.HEURISTIC
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     overlaps_with = ("NO_UNDRIVEN_OUTPUT_PORT", "NO_WRITE_ONLY_VARIABLE", "NO_WRITE_ONLY_INPUT_PORT")
 

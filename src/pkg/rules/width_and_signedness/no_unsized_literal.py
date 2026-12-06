@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.confidence import Confidence
 from ...parser.syntax import is_unsized_literal_in_flagged_value_context
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class NoUnsizedLiteralRule(Rule):
     claim = "convention"
     message = "Unsized decimal literal used as an assigned value; its width will be inferred and may mismatch the target"
     category = "rtl_style"
-    confidence = "definite"
+    confidence = Confidence.DEFINITE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = LITERAL_EXPRESSION_NODE_TYPES
 

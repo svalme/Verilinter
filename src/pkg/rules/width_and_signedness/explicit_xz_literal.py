@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from ...vocabulary.confidence import Confidence
 from ...parser.syntax import is_explicit_xz_value_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
@@ -16,7 +17,7 @@ class ExplicitXZLiteralRule(Rule):
     claim = "risk"
     message = "Explicit X/Z literal used as a value; unsynthesizable and defeats reset/comparison determinism"
     category = "rtl_correctness"
-    confidence = "definite"
+    confidence = Confidence.DEFINITE
     default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
     target_node_types = LITERAL_EXPRESSION_NODE_TYPES
 
