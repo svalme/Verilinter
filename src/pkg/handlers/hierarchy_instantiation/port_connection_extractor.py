@@ -18,7 +18,8 @@ from ...parser.syntax import (
 )
 from ...semantic.expr_type import WidthDetermination
 from ..identifier_name.symbol_resolver import symbol_named
-from ...semantic.models import BindingStyle, InstanceConnectionStyle, PortConnection
+from ...semantic.models import PortConnection
+from ...vocabulary.symbols.binding_style import BindingStyle, InstanceConnectionStyle
 
 if TYPE_CHECKING:
     from ...semantic.scope import Scope

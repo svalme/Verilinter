@@ -16,7 +16,7 @@ from .rules.connection_analysis import (
     width_unknown_details,
 )
 from .resolvers.module_resolver import ModuleResolver
-from .semantic.models import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
+from .vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
 from .semantic.symbol_table import SymbolTable
 from .vocabulary.findings.severity import Severity
 

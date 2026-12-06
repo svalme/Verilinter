@@ -1,4 +1,4 @@
-from src.pkg.semantic.models import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.vocabulary.symbols.storage_kind import StorageKind
 from src.pkg.parser.parse import parse_text
 import pytest

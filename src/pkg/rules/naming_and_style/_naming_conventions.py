@@ -1,6 +1,6 @@
 import re
 
-from ...semantic.models import PortDirection
+from ...vocabulary.symbols.port_direction import PortDirection
 
 _LOWER_SNAKE_CASE_RE = re.compile(r"[a-z][a-z0-9_]*$")
 _UPPER_SNAKE_CASE_RE = re.compile(r"[A-Z][A-Z0-9_]*$")

@@ -4,7 +4,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from .binding_style import InstanceConnectionStyle, InstanceOverrideStyle
+from ...vocabulary.symbols.binding_style import InstanceConnectionStyle, InstanceOverrideStyle
 from .parameter_override import ParameterOverride
 from .port_connection import PortConnection
 

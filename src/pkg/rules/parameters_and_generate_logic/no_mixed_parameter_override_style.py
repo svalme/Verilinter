@@ -3,7 +3,7 @@ from typing import Any
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...semantic.models import InstanceOverrideStyle
+from ...vocabulary.symbols.binding_style import InstanceOverrideStyle
 from ...semantic.symbol_table import SymbolTable
 from ..base_symbol_rule import BaseSymbolRule
 from ..module_rule_runner import module_rule_runner

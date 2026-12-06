@@ -8,7 +8,8 @@ import pytest
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import node_syntax_children, parameter_override_style, port_connection_style
 from src.pkg.parser.traversal.preorder import preorder
-from src.pkg.semantic.models import POSITIONAL_STYLES, BindingStyle, ParameterOverride, PortConnection
+from src.pkg.semantic.models import ParameterOverride, PortConnection
+from src.pkg.vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle
 
 DESIGN = """
 module sub #(parameter W = 4, parameter D = 2) (input logic a, input logic b, input logic c);

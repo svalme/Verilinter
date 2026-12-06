@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from src.pkg.semantic.models.port_direction import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.run_lint import analyze, main
 from tests.support.scratch import make_scratch
 

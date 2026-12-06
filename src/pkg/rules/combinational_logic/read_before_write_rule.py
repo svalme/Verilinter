@@ -4,7 +4,7 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
-from ...semantic.models import READING_DIRECTIONS
+from ...vocabulary.symbols.port_direction import READING_DIRECTIONS
 from ...semantic.driver_evidence import DriverEvidence
 from ...semantic.driver_kind import DriverKind
 from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS

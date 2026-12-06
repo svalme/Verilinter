@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pyslang as sl
 
-from ...semantic.models.port_direction import PortDirection
+from ...vocabulary.symbols.port_direction import PortDirection
 
 PORT_DIRECTION_BY_TOKEN_KIND = {
     sl.TokenKind.InputKeyword: PortDirection.INPUT,

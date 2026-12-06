@@ -1,6 +1,6 @@
 import pytest
 
-from src.pkg.semantic.models.port_direction import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.parser.parse import parse_text
 from src.pkg.handlers.register_handlers import *
 from src.pkg.semantic.symbol_table import SymbolTable

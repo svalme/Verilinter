@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from ..semantic.models import BindingStyle, InstanceRecord, ParameterOverride
+from ..semantic.models import InstanceRecord, ParameterOverride
+from ..vocabulary.symbols.binding_style import BindingStyle
 from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
 from ..vocabulary.symbols.symbol_kind import SymbolKind

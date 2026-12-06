@@ -11,7 +11,7 @@ from .write_region import WriteRegion
 if TYPE_CHECKING:
     from ..vocabulary.findings.location import Location
     from ..vocabulary.symbols.storage_kind import StorageKind
-    from .models.port_direction import PortDirection
+    from ..vocabulary.symbols.port_direction import PortDirection
     from .scope import Scope
     from .symbol_table import SymbolTable
 

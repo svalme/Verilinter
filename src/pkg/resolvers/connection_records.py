@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 
 from ..semantic.expr_type import ExprType, WidthDetermination
 from .instance_ports import instance_parameter_scope, specialized_port_symbol
-from ..semantic.models import POSITIONAL_STYLES, BindingStyle, ConnectionRecord, InstanceConnectionStyle, InstanceRecord, PortConnection
+from ..semantic.models import ConnectionRecord, InstanceRecord, PortConnection
+from ..vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
 from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_table import SymbolTable

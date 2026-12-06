@@ -30,7 +30,7 @@ Each type below is listed with who produces it and who stores or reads it.
 - `profile.RuleProfile`: the built-in rule profiles (`all`, `rtl_strict`, `sv_rtl_subset`, `legacy_verilog`). Listed by each rule in
   `default_profiles`; selected by `--profile`, the `profile` configuration field and the engine's `rule_profile` argument.
 
-`symbols/`: what the analysis records about a declared name.
+`symbols/`: what the analysis records about declared names, scopes and instances.
 
 - `storage_kind.StorageKind`: whether a declared signal is a net or a variable. Produced by the declaration queries of
   the parser; stored on `Symbol` and read by the driver resolver and the rules about drivers.
@@ -41,4 +41,12 @@ Each type below is listed with who produces it and who stores or reads it.
   symbol table opens and the sets of them the rules ask about. Produced by the scope handlers; stored on `Scope`; read by
   the parser queries, the resolvers and the rules. Which construct opens which scope is the policy table of
   `semantic/scope_kinds.py`.
+- `port_direction.PortDirection`, `port_direction.DRIVING_DIRECTIONS`, `port_direction.READING_DIRECTIONS`: the direction
+  of a port or of a task or function argument. Produced by the declaration and subroutine queries of the parser; stored on
+  `Symbol`, `ConnectionRecord` and the module-port registry; read by the resolvers and the rules about ports and drivers.
+  Parsing stored text back to `PortDirection | None` stays in `semantic/models/port_direction.py`.
+- `binding_style.BindingStyle`, `binding_style.InstanceConnectionStyle`, `binding_style.InstanceOverrideStyle`,
+  `binding_style.POSITIONAL_STYLES`: how an instance binds a port or parameter and the summary style of its binding list.
+  Produced by the instantiation queries of the parser and the instantiation handlers; stored on `PortConnection`,
+  `ParameterOverride` and `InstanceRecord`; read by the resolvers, the connection rules and the output formatter.
 """

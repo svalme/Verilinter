@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..expr_type import ExprType, WidthDetermination
-from .binding_style import BindingStyle
+from ...vocabulary.symbols.binding_style import BindingStyle
 
 
 @dataclass

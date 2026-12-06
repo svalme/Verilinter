@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ..semantic.models import DRIVING_DIRECTIONS, BindingStyle, InstanceRecord, PortConnection, PortDirection
+from ..semantic.models import InstanceRecord, PortConnection
+from ..vocabulary.symbols.binding_style import BindingStyle
+from ..vocabulary.symbols.port_direction import DRIVING_DIRECTIONS, PortDirection
 from .module_resolver import ModuleResolver, PortList
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol

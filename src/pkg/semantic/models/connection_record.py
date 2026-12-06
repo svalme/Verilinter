@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .port_direction import PortDirection
+from ...vocabulary.symbols.port_direction import PortDirection
 from ..expr_type import ExprType
 
 if TYPE_CHECKING:

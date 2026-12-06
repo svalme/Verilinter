@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.semantic.models import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.rules.connectivity_and_hierarchy.drivers.input_net_port_write import InputNetPortWriteRule

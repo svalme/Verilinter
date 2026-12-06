@@ -1,4 +1,4 @@
-from src.pkg.semantic.models.port_direction import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 import pytest
 
 from tests.support.lint_harness import run_inline_lint_case as _run

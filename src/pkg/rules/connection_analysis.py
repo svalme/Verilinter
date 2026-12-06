@@ -9,16 +9,9 @@ from ..parser.syntax import (
     is_mutually_exclusive_branch_pair,
 )
 from .name_lookup import named_symbol
-from ..semantic.models import (
-    DRIVING_DIRECTIONS,
-    PortDirection,
-    POSITIONAL_STYLES,
-    BindingStyle,
-    ConnectionRecord,
-    InstanceRecord,
-    ParameterOverride,
-    PortConnection,
-)
+from ..semantic.models import ConnectionRecord, InstanceRecord, ParameterOverride, PortConnection
+from ..vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle
+from ..vocabulary.symbols.port_direction import DRIVING_DIRECTIONS, PortDirection
 from ..resolvers.instance_ports import (
     named_parameter_overrides,
     ordered_parameter_overrides,

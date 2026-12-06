@@ -1,6 +1,6 @@
-from src.pkg.semantic.models.binding_style import BindingStyle
-from src.pkg.semantic.models.binding_style import InstanceConnectionStyle
-from src.pkg.semantic.models.binding_style import InstanceOverrideStyle
+from src.pkg.vocabulary.symbols.binding_style import BindingStyle
+from src.pkg.vocabulary.symbols.binding_style import InstanceConnectionStyle
+from src.pkg.vocabulary.symbols.binding_style import InstanceOverrideStyle
 from src.pkg.parser.parse import parse_text
 import pytest
 

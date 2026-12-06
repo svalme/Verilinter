@@ -11,7 +11,8 @@ from ...parser.syntax import (
     parameter_override_style,
     source_text_for_node,
 )
-from ...semantic.models import BindingStyle, InstanceOverrideStyle, ParameterOverride
+from ...semantic.models import ParameterOverride
+from ...vocabulary.symbols.binding_style import BindingStyle, InstanceOverrideStyle
 
 if TYPE_CHECKING:
     from ...semantic.scope import Scope

@@ -5,7 +5,7 @@ from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_empty_non_ansi_port, port_connection_style
 from ....parser.types import EmptyNonAnsiPortNode, EmptyPortConnectionNode
-from ....semantic.models import BindingStyle
+from ....vocabulary.symbols.binding_style import BindingStyle
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
 from ...rule_runner import rule_runner

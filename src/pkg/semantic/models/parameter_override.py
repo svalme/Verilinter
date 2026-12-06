@@ -4,7 +4,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .binding_style import BindingStyle
+from ...vocabulary.symbols.binding_style import BindingStyle
 
 
 @dataclass

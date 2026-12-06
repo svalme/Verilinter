@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..semantic.models.port_direction import PortDirection, stored_port_direction
+from ..semantic.models.port_direction import stored_port_direction
+from ..vocabulary.symbols.port_direction import PortDirection
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
 from ..vocabulary.symbols.symbol_kind import SymbolKind

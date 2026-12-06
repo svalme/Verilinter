@@ -19,7 +19,7 @@ from ...parser.syntax import (
     write_region_of_identifier,
 )
 
-from ...semantic.models import PortDirection
+from ...vocabulary.symbols.port_direction import PortDirection
 from .driver_registration import register_driver_block
 
 if TYPE_CHECKING:

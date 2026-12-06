@@ -6,7 +6,8 @@ import pytest
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.resolvers.module_resolver import ModuleResolver
-from src.pkg.semantic.models import DRIVING_DIRECTIONS, READING_DIRECTIONS, PortDirection, stored_port_direction
+from src.pkg.semantic.models import stored_port_direction
+from src.pkg.vocabulary.symbols.port_direction import DRIVING_DIRECTIONS, READING_DIRECTIONS, PortDirection
 from src.pkg.semantic.module_registry import record_module_ports
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context

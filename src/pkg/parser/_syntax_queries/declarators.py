@@ -28,7 +28,7 @@ from ..syntax_kinds import (
     PARAMETER_DECLARATION_STATEMENT_KIND,
     PORT_DECLARATION_KIND,
 )
-from ...semantic.models.port_direction import PortDirection
+from ...vocabulary.symbols.port_direction import PortDirection
 from .port_direction import port_direction_of_token
 from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree

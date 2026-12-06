@@ -1,7 +1,7 @@
 """The module resolver: what it says about a module an instance names, and what it must not guess."""
 from __future__ import annotations
 
-from src.pkg.semantic.models.port_direction import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.resolvers.module_resolver import ModuleResolver

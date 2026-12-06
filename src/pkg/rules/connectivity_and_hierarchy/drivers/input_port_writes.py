@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ....resolvers.driver_resolver import DriverResolver, is_declared_default_write, write_events
-from ....semantic.models import PortDirection
+from ....vocabulary.symbols.port_direction import PortDirection
 from ....vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ....semantic.symbol import UseEvent
 from ....vocabulary.symbols.symbol_kind import SymbolKind

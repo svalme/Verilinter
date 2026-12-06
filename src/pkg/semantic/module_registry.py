@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .models.port_direction import PortDirection
+from ..vocabulary.symbols.port_direction import PortDirection
 from .symbol_table import SymbolTable
 
 

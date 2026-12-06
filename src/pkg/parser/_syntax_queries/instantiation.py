@@ -1,7 +1,7 @@
 """Module-instantiation shape queries: instance/type names, port connections,
 and parameter overrides (named and ordered)."""
 
-from ...semantic.models.binding_style import BindingStyle
+from ...vocabulary.symbols.binding_style import BindingStyle
 from ..syntax_kinds import (
     EMPTY_PORT_CONNECTION_KIND,
     NAMED_PARAM_ASSIGNMENT_KIND,

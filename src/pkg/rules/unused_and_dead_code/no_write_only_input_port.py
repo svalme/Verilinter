@@ -5,7 +5,7 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...resolvers.driver_resolver import DriverResolver, is_declared_default_write
-from ...semantic.models import PortDirection
+from ...vocabulary.symbols.port_direction import PortDirection
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..symbol_rule_runner import symbol_rule_runner

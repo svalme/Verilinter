@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from src.pkg.semantic.models import PortDirection
+from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_serialization import symbol_from_dict, symbol_to_dict
 from src.pkg.vocabulary.symbols.storage_kind import StorageKind
