@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .analysis_store import FileHashCache
+from .config import OutputFormat
 from .diagnostics import sort_diagnostics
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.parse import extract_parse_diagnostics
@@ -193,7 +194,7 @@ class LintPipeline:
         baseline_path: Path | None = None,
         store_path: Path | None = None,
         use_cache: bool = True,
-        fmt: str = "text",
+        fmt: OutputFormat | str = OutputFormat.TEXT,
         report_kind: str | None = None,
         include_dirs: list[str] | None = None,
         defines: Sequence[str] | None = None,
@@ -320,7 +321,7 @@ def analyze(
     baseline_path: Path | None = None,
     store_path: Path | None = None,
     use_cache: bool = True,
-    fmt: str = "text",
+    fmt: OutputFormat | str = OutputFormat.TEXT,
     report_kind: str | None = None,
     include_dirs: list[str] | None = None,
     defines: Sequence[str] | None = None,

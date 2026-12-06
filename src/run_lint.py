@@ -8,7 +8,7 @@ from typing import Any
 
 try:
     from src.pkg.analysis_store import AnalysisStore
-    from src.pkg.config import LintConfig, config_from_cli, find_default_config, load_config, merge_config
+    from src.pkg.config import LintConfig, OutputFormat, config_from_cli, find_default_config, load_config, merge_config
     from src.pkg.diagnostics import write_baseline
     from src.pkg.engine import (
         AnalysisResult,
@@ -25,7 +25,7 @@ try:
     from src.pkg.walk.walker import Walker
 except ImportError:
     from pkg.analysis_store import AnalysisStore
-    from pkg.config import LintConfig, config_from_cli, find_default_config, load_config, merge_config
+    from pkg.config import LintConfig, OutputFormat, config_from_cli, find_default_config, load_config, merge_config
     from pkg.diagnostics import write_baseline
     from pkg.engine import (
         AnalysisResult,
@@ -120,7 +120,7 @@ def _build_lint_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "json", "sarif"),
+        choices=[str(output_format) for output_format in OutputFormat],
         dest="fmt",
         default=None,
         help="render diagnostics as plain text, json, or sarif",
@@ -429,7 +429,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         sys.stdout.write(rendered)
 
-    if config.fmt == "text" and args.report != "connections":
+    if config.fmt is OutputFormat.TEXT and args.report != "connections":
         sys.stderr.write(
             format_summary(
                 analysis.diagnostics,

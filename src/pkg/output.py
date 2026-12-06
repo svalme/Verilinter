@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .config import OutputFormat
 from .diagnostics import Diagnostic, metadata_by_code
 from .rules.connection_analysis import (
     duplicate_named_port_names,
@@ -154,14 +155,16 @@ def format_sarif(diagnostics: list[Diagnostic]) -> str:
     return json.dumps(payload, indent=2) + "\n"
 
 
-def render_diagnostics(diagnostics: list[Diagnostic], fmt: str) -> str:
-    if fmt == "text":
+def render_diagnostics(diagnostics: list[Diagnostic], fmt: OutputFormat | str) -> str:
+    try:
+        output_format = OutputFormat(fmt)
+    except ValueError:
+        raise ValueError(f"unknown output format '{fmt}'") from None
+    if output_format is OutputFormat.TEXT:
         return format_text(diagnostics)
-    if fmt == "json":
+    if output_format is OutputFormat.JSON:
         return format_json(diagnostics)
-    if fmt == "sarif":
-        return format_sarif(diagnostics)
-    raise ValueError(f"unknown output format '{fmt}'")
+    return format_sarif(diagnostics)
 
 
 def render_connection_report(symbol_table: SymbolTable) -> str:

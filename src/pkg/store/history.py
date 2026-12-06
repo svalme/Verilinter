@@ -121,7 +121,7 @@ class RunHistory:
                 (
                     utc_now_iso(),
                     cwd,
-                    fmt,
+                    str(fmt),
                     report_kind,
                     jobs,
                     selection_key(rule_selection),

@@ -8,6 +8,7 @@ import pytest
 
 import src.pkg.analysis_store as analysis_store_module
 import src.pkg.store.connection as connection_module
+from src.pkg.config import OutputFormat
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 import src.run_lint as run_lint_module
 from src.run_lint import analyze
@@ -25,7 +26,7 @@ def test_analyze_persists_run_and_connection_rows() -> None:
     tmp = _scratch_dir("persist")
     store_path = tmp / "verilinter.sqlite"
 
-    result = analyze([PORT_DATA], store_path=store_path, fmt="text", report_kind="connections")
+    result = analyze([PORT_DATA], store_path=store_path, fmt=OutputFormat.TEXT, report_kind="connections")
 
     assert result.cache_stats == {"hits": 0, "misses": 1}
     assert store_path.exists()
@@ -216,7 +217,7 @@ def test_migrate_schema_1_to_2_preserves_rows_and_adds_cascade() -> None:
     tmp = _scratch_dir("schema_migrate_cascade")
     store_path = tmp / "verilinter.sqlite"
 
-    analyze([PORT_DATA], store_path=store_path, fmt="text", report_kind="connections")
+    analyze([PORT_DATA], store_path=store_path, fmt=OutputFormat.TEXT, report_kind="connections")
 
     conn = sqlite3.connect(store_path)
     try:
@@ -315,7 +316,7 @@ def test_prune_runs_keeps_last_n_and_removes_child_rows() -> None:
     store_path = tmp / "verilinter.sqlite"
 
     for _ in range(3):
-        analyze([PORT_DATA], store_path=store_path, fmt="text", report_kind="connections")
+        analyze([PORT_DATA], store_path=store_path, fmt=OutputFormat.TEXT, report_kind="connections")
 
     store = analysis_store_module.AnalysisStore(store_path)
     removed = store.prune_runs(keep_last=1)

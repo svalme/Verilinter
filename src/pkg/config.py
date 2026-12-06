@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -16,13 +17,21 @@ from .rules.profiles import parse_rule_profile
 from .vocabulary.findings.rule_selection import RuleSelection
 
 
+class OutputFormat(StrEnum):
+    """How the diagnostics are rendered: the names `--format` and the configuration field `format` accept."""
+
+    TEXT = "text"
+    JSON = "json"
+    SARIF = "sarif"
+
+
 @dataclass(frozen=True)
 class LintConfig:
     profile: RuleProfile | None = None
     rules: tuple[str, ...] = ()
     categories: tuple[RuleCategory, ...] = ()
     defines: tuple[str, ...] = ()
-    fmt: str = "text"
+    fmt: OutputFormat = OutputFormat.TEXT
     jobs: int = 1
     severity_overrides: dict[str, Severity] = field(default_factory=dict)
     baseline_path: Path | None = None
@@ -136,9 +145,10 @@ def load_config(path: Path) -> LintConfig:
     if not isinstance(jobs, int) or jobs < 1:
         raise ValueError("config field 'jobs' must be an integer >= 1")
 
-    fmt = data.get("format", "text")
-    if fmt not in {"text", "json", "sarif"}:
-        raise ValueError("config field 'format' must be one of: text, json, sarif")
+    try:
+        fmt = OutputFormat(data.get("format", OutputFormat.TEXT))
+    except ValueError:
+        raise ValueError(f"config field 'format' must be one of: {', '.join(OutputFormat)}") from None
 
     baseline_path = data.get("baseline")
     if baseline_path is not None and not isinstance(baseline_path, str):
@@ -260,7 +270,7 @@ def config_from_cli(
         rules=tuple(rules or ()),
         categories=_parse_categories(categories or (), "--category"),
         defines=tuple(defines or ()),
-        fmt=fmt or "text",
+        fmt=OutputFormat(fmt) if fmt else OutputFormat.TEXT,
         jobs=jobs or 1,
         severity_overrides=overrides,
         baseline_path=Path(baseline).resolve() if baseline else None,
