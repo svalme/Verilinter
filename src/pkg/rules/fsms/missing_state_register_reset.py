@@ -10,7 +10,6 @@ from ...analysis.structures.fsm import state_machine_model
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -30,7 +29,6 @@ def _is_missing_state_register_reset(vnode: BaseVNode, ctx: "Context") -> bool:
     return not reset_covers_register(reset, model.state_name)
 
 
-@rule_runner.register
 class MissingStateRegisterResetRule(Rule):
     """Flags a state-register case statement in an async-reset-classified
     procedural block where the state register is never assigned inside the

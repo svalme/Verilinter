@@ -387,7 +387,7 @@ When adding a rule, the common touchpoints are:
 - `src/pkg/rules/...`
   Add the rule itself.
 - `src/pkg/rules/register_rules.py`
-  Register the rule so it actually runs.
+  Add the rule class to the matching table (`SYNTAX_RULE_CLASSES`, `SYMBOL_RULE_CLASSES`, or `MODULE_RULE_CLASSES`) so it actually runs.
 - `RULES.md`
   Add the catalog entry in the same change.
 - `tests/...`

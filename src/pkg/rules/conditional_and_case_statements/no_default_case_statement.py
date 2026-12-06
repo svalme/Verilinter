@@ -7,13 +7,11 @@ from ...parser.syntax import enclosing_case_statement, has_default_case_item, is
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoDefaultCaseStatementRule(Rule):
     code = "NO_DEFAULT_CASE_STATEMENT"
     claim = Claim.RISK

@@ -8,13 +8,11 @@ from ...parser.syntax import is_unsized_literal_in_flagged_value_context
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoUnsizedLiteralRule(Rule):
     code = "NO_UNSIZED_LITERAL"
     claim = Claim.CONVENTION

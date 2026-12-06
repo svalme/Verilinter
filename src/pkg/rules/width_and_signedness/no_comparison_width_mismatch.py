@@ -7,7 +7,6 @@ from ...parser.syntax import comparison_operands
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 from .operand import classify_operand
 
 if TYPE_CHECKING:
@@ -84,7 +83,6 @@ def _comparison_width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, i
     return None
 
 
-@rule_runner.register
 class ComparisonWidthMismatchRule(Rule):
     code = "COMPARISON_WIDTH_MISMATCH"
     needs_file_widths = True

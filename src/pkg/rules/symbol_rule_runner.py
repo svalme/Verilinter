@@ -44,5 +44,3 @@ class SymbolRuleRunner:
             diagnostics.extend(rule.run(symbol_table))
         return diagnostics
 
-
-symbol_rule_runner = SymbolRuleRunner()

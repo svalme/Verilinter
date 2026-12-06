@@ -6,10 +6,8 @@ from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.resolution import ResolutionStatus
 from ...semantic.symbol_table import SymbolTable
-from ..symbol_rule_runner import symbol_rule_runner
 
 
-@symbol_rule_runner.register
 class NoImplicitNetRule(BaseSymbolRule):
     code = "NO_IMPLICIT_NET"
     claim = Claim.RISK

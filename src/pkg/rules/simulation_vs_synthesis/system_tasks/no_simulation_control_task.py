@@ -7,13 +7,11 @@ from ....parser.syntax import is_simulation_control_task
 from ....parser.types import SystemNameNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoSimulationControlTaskRule(Rule):
     code = "NO_SIMULATION_CONTROL_TASK"
     claim = Claim.CONVENTION

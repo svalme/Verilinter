@@ -6,10 +6,8 @@ from ....vocabulary.findings.category import RuleCategory
 from ....vocabulary.symbols.binding_style import InstanceConnectionStyle
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
-from ...module_rule_runner import module_rule_runner
 
 
-@module_rule_runner.register
 class NoMixedPortConnectionStyleRule(BaseSymbolRule):
     code = "NO_MIXED_PORT_CONNECTION_STYLE"
     claim = Claim.DEFECT

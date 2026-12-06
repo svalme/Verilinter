@@ -12,14 +12,12 @@ from ...parser.syntax import (
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 from ._naming_conventions import is_lower_snake_case
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class SignalNameCasingRule(Rule):
     code = "SIGNAL_NAME_CASING"
     claim = Claim.CONVENTION

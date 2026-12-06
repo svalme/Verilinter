@@ -8,13 +8,11 @@ from ...parser.syntax import comparison_operands, identifier_name, same_expressi
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class SelfComparisonRule(Rule):
     code = "SELF_COMPARISON"
     claim = Claim.RISK

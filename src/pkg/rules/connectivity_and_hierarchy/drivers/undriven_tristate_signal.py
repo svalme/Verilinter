@@ -9,11 +9,9 @@ from ....semantic.driver_kind import DriverKind
 from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.symbol_table import SymbolTable
 from ....vocabulary.symbols.symbol_kind import SymbolKind
-from ...symbol_rule_runner import symbol_rule_runner
 from ....vocabulary.symbols.scope_kind import ScopeKind
 
 
-@symbol_rule_runner.register
 class UndrivenTristateSignalRule(BaseSymbolRule):
     code = "UNDRIVEN_TRISTATE_SIGNAL"
     claim = Claim.RISK

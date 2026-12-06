@@ -5,10 +5,8 @@ from ...constructs.case_statement import case_statement_view
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 
-@rule_runner.register
 class CaseOverlappingItemsRule(Rule):
     code = "CASE_OVERLAPPING_ITEMS"
     claim = Claim.RISK

@@ -8,10 +8,8 @@ from ...resolvers.driver_resolver import DriverResolver, is_declared_default_wri
 from ...vocabulary.symbols.port_direction import PortDirection
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
-from ..symbol_rule_runner import symbol_rule_runner
 
 
-@symbol_rule_runner.register
 class NoWriteOnlyInputPortRule(BaseSymbolRule):
     code = "NO_WRITE_ONLY_INPUT_PORT"
     claim = Claim.RISK

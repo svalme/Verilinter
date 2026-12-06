@@ -6,10 +6,8 @@ from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import child_port_count, extra_ordered_connections
-from ...module_rule_runner import module_rule_runner
 
 
-@module_rule_runner.register
 class ExtraOrderedPortConnectionRule(BaseSymbolRule):
     code = "EXTRA_ORDERED_PORT_CONNECTION"
     claim = Claim.DEFECT

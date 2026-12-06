@@ -5,11 +5,9 @@ from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
-from ...symbol_rule_runner import symbol_rule_runner
 from .input_port_writes import input_port_writes
 
 
-@symbol_rule_runner.register
 class NoInputPortWriteRule(BaseSymbolRule):
     """Flags a write to an input port that the language rejects: any write to an input port declared as a variable
     (`input var p`), and a procedural write to an input port that is a net (a net cannot be procedurally assigned). A

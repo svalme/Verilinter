@@ -7,7 +7,6 @@ from ...parser.syntax import binary_operands, constant_integer_value, is_divide_
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -23,7 +22,6 @@ def _is_division_by_zero_constant(raw: object) -> bool:
     return constant_integer_value(right) == 0
 
 
-@rule_runner.register
 class DivisionByZeroConstantRule(Rule):
     code = "DIVISION_BY_ZERO_CONSTANT"
     claim = Claim.RISK

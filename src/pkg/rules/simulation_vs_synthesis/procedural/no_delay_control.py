@@ -7,13 +7,11 @@ from ....parser.syntax import is_delay_control_node
 from ....parser.types import DELAY_CONTROL_NODE_TYPES
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoDelayControlRule(Rule):
     code = "NO_DELAY_CONTROL"
     claim = Claim.CONVENTION

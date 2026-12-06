@@ -7,13 +7,11 @@ from ....parser.syntax import is_final_block
 from ....parser.types import ProceduralBlockNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoFinalBlockRule(Rule):
     code = "NO_FINAL_BLOCK"
     claim = Claim.CONVENTION

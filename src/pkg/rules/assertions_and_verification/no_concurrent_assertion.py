@@ -7,13 +7,11 @@ from ...parser.syntax import is_concurrent_assertion_node
 from ...parser.types import ConcurrentAssertionStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoConcurrentAssertionRule(Rule):
     code = "NO_CONCURRENT_ASSERTION"
     claim = Claim.CONVENTION

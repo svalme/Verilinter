@@ -5,11 +5,9 @@ from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
-from ...symbol_rule_runner import symbol_rule_runner
 from .instance_driver_conflicts import instance_output_conflicts
 
 
-@symbol_rule_runner.register
 class InstanceOutputNetDriverConflictRule(BaseSymbolRule):
     """An instance's output or inout port drives a signal that is not known to be a variable, and a continuous
     assign or another instance port also drives it. A net resolves its continuous drivers, so the code is legal,

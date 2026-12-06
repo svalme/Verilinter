@@ -7,13 +7,11 @@ from ...parser.syntax import is_unique0_case_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoUnique0CaseRule(Rule):
     code = "NO_UNIQUE0_CASE"
     claim = Claim.CONVENTION

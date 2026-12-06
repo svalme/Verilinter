@@ -6,7 +6,6 @@ from ...parser.syntax import source_text_for_node
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 
 def _has_duplicate_case_item(vnode: BaseVNode) -> bool:
@@ -27,7 +26,6 @@ def _has_duplicate_case_item(vnode: BaseVNode) -> bool:
     return False
 
 
-@rule_runner.register
 class NoDuplicateCaseItemRule(Rule):
     code = "NO_DUPLICATE_CASE_ITEM"
     claim = Claim.RISK

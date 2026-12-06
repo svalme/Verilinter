@@ -7,13 +7,11 @@ from ....parser.syntax import is_time_system_function
 from ....parser.types import SystemNameNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoTimeSystemFunctionRule(Rule):
     code = "NO_TIME_SYSTEM_FUNCTION"
     claim = Claim.CONVENTION

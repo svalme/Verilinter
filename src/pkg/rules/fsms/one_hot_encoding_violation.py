@@ -9,7 +9,6 @@ from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -53,7 +52,6 @@ def _is_one_hot_encoding_violation(vnode: BaseVNode, ctx: "Context") -> bool:
     return any(bin(value).count("1") != 1 for value in values)
 
 
-@rule_runner.register
 class OneHotEncodingViolationRule(Rule):
     code = "ONE_HOT_ENCODING_VIOLATION"
     claim = Claim.RISK

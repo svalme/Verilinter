@@ -8,13 +8,11 @@ from ...parser.syntax import is_explicit_xz_value_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class ExplicitXZLiteralRule(Rule):
     code = "EXPLICIT_XZ_LITERAL"
     claim = Claim.RISK

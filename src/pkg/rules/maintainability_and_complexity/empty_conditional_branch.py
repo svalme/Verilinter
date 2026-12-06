@@ -7,13 +7,11 @@ from ...parser.syntax import is_empty_conditional_or_case_branch
 from ...parser.types import BlockStatementNode, EmptyStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class EmptyConditionalBranchRule(Rule):
     """Flags an `if`, `else` or case-item branch that holds no statement: an empty `begin ... end` block or a null
     statement (a lone `;`). The language allows both, so this is a risk and not an error: the branch is an

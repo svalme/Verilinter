@@ -8,13 +8,11 @@ from ...analysis.structures.fsm import is_state_register_case
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class MissingDefaultOnStateCaseRule(Rule):
     """State-register-aware sibling of `NO_DEFAULT_CASE_STATEMENT`: a missing
     default in an ordinary mux is a style nit, but in a state machine it can

@@ -5,9 +5,7 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
-from ..module_rule_runner import module_rule_runner
 
-@module_rule_runner.register
 class DuplicateModuleDefinitionRule(BaseSymbolRule):
     code = "DUPLICATE_MODULE"
     claim = Claim.DEFECT

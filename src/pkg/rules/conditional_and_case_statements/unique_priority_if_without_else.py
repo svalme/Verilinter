@@ -7,13 +7,11 @@ from ...parser.syntax import unique_priority_if_without_else
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class UniquePriorityIfWithoutElseRule(Rule):
     """Flags an `if` chain marked `unique` or `priority` that has no final `else`. The standard says a violation
     report is issued when no condition matches unless there is an explicit `else`, so the chain can report a

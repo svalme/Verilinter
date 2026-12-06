@@ -7,13 +7,11 @@ from ...parser.syntax import is_reversed_indexed_part_select
 from ...parser.types import RangeSelectNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class ReversedIndexedPartSelectRule(Rule):
     code = "REVERSED_INDEXED_PART_SELECT"
     claim = Claim.RISK

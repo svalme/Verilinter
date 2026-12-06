@@ -7,13 +7,11 @@ from ...parser.syntax import is_associative_array_dimension_node
 from ...parser.types import ASSOCIATIVE_ARRAY_DIMENSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoAssociativeArrayRule(Rule):
     code = "NO_ASSOCIATIVE_ARRAY"
     claim = Claim.CONVENTION

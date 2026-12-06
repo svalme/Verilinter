@@ -6,12 +6,10 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
-from ..module_rule_runner import module_rule_runner
 
 _WHITE, _GRAY, _BLACK = 0, 1, 2
 
 
-@module_rule_runner.register
 class CircularModuleInstantiationRule(BaseSymbolRule):
     code = "CIRCULAR_MODULE_INSTANTIATION"
     claim = Claim.DEFECT

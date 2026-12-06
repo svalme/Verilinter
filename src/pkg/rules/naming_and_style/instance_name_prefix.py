@@ -7,13 +7,11 @@ from ...parser.syntax import enclosing_primitive_instantiation, hierarchical_ins
 from ...parser.types import HierarchicalInstanceNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class InstanceNamePrefixRule(Rule):
     code = "INSTANCE_NAME_PREFIX"
     claim = Claim.CONVENTION

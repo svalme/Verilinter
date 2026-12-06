@@ -203,7 +203,7 @@ class TestIndexedRuleDispatch:
         assert len(custom_runner._rules) == 1
 
         # Global rule_runner should not have IsolatedRule
-        from src.pkg.rules.rule_runner import rule_runner
+        from src.pkg.rules.register_rules import rule_runner
 
         assert not any(r.code == "ISOLATED" for r in rule_runner._rules)
 
@@ -237,7 +237,7 @@ class TestIndexedRuleDispatch:
 
     def test_all_registered_syntax_rules_declare_target_node_types(self) -> None:
         import src.pkg.rules.register_rules  # noqa: F401
-        from src.pkg.rules.rule_runner import rule_runner
+        from src.pkg.rules.register_rules import rule_runner
 
         untargeted_codes = [r.code for r in rule_runner._untargeted_rules]
         assert untargeted_codes == [], (

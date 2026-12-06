@@ -8,13 +8,11 @@ from ...analysis.assignments.latch import has_latch_pattern
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoLatchInAlwaysLatchRule(Rule):
     code = "NO_LATCH_IN_ALWAYS_LATCH"
     claim = Claim.RISK

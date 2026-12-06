@@ -9,7 +9,6 @@ from ...analysis.structures.loop_variables import is_non_negative_loop_variable
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 from .operand import classify_operand
 
 if TYPE_CHECKING:
@@ -52,7 +51,6 @@ def _comparison_signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
     return isinstance(width_l, int) and isinstance(width_r, int) and width_l != width_r
 
 
-@rule_runner.register
 class ComparisonSignednessMismatchRule(Rule):
     code = "COMPARISON_SIGNEDNESS_MISMATCH"
     needs_file_widths = True

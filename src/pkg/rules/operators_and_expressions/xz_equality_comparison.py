@@ -7,13 +7,11 @@ from ...parser.syntax import is_xz_equality_comparison
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class XZEqualityComparisonRule(Rule):
     code = "XZ_EQUALITY_COMPARISON"
     claim = Claim.RISK

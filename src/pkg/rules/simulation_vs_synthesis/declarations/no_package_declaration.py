@@ -7,13 +7,11 @@ from ....parser.syntax import is_package_declaration_node
 from ....parser.types import ModuleDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoPackageDeclarationRule(Rule):
     code = "NO_PACKAGE_DECLARATION"
     claim = Claim.CONVENTION

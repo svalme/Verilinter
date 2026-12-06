@@ -7,13 +7,11 @@ from ...analysis.expressions.select_widths import is_illegal_indexed_part_select
 from ...parser.types import RangeSelectNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class IndexedPartSelectWidthRule(Rule):
     code = "INDEXED_PART_SELECT_WIDTH"
     claim = Claim.DEFECT

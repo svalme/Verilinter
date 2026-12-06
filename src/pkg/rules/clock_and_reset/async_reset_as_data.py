@@ -7,13 +7,11 @@ from ...classifiers.reset_uses import is_async_reset_read_as_data
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class AsyncResetAsDataRule(Rule):
     code = "ASYNC_RESET_AS_DATA"
     claim = Claim.RISK

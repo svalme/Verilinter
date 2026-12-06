@@ -10,7 +10,6 @@ from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ...resolvers.expression_type_resolver import expression_type_resolver_of
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -42,7 +41,6 @@ def _shift_amount_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
     return amount < 0 or amount >= left_width
 
 
-@rule_runner.register
 class ShiftAmountOutOfRangeRule(Rule):
     code = "SHIFT_AMOUNT_OUT_OF_RANGE"
     needs_file_widths = True

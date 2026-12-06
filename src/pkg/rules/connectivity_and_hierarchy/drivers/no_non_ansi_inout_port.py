@@ -7,13 +7,11 @@ from ....parser.syntax import is_inout_port_declaration_in_body, port_declaratio
 from ....parser.types import PortDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoNonAnsiInoutPortRule(Rule):
     """Flags an `inout` port that is declared in the module body (`module m(bus); inout bus;`) and not in the port
     list. The language allows this older, non-ANSI style, so the finding is a project convention and makes no claim

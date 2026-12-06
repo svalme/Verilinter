@@ -5,11 +5,9 @@ from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
-from ...symbol_rule_runner import symbol_rule_runner
 from .instance_driver_conflicts import instance_output_conflicts
 
 
-@symbol_rule_runner.register
 class InstanceOutputDriverConflictRule(BaseSymbolRule):
     """An instance's output or inout port drives a variable that something else in the module also writes, or
     drives a net that a procedural block also writes. A variable accepts one continuous driver and no other

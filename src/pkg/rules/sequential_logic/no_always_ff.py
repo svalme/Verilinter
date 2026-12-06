@@ -7,13 +7,11 @@ from ...parser.syntax import is_always_ff_block
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoAlwaysFFRule(Rule):
     code = "NO_ALWAYS_FF"
     claim = Claim.CONVENTION

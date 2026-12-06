@@ -7,7 +7,6 @@ from ...parser.syntax import else_if_chain_position
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -15,7 +14,6 @@ if TYPE_CHECKING:
 _MAX_CHAIN_LENGTH = 10
 
 
-@rule_runner.register
 class LongElseIfChainRule(Rule):
     """Flags the first branch past `_MAX_CHAIN_LENGTH` of an `if ... else if ... else if ...` chain.
 

@@ -13,7 +13,6 @@ from ...parser.syntax import (
 from ...parser.types import BlockStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -21,7 +20,6 @@ if TYPE_CHECKING:
 _MAX_NESTING_DEPTH = 4
 
 
-@rule_runner.register
 class DeeplyNestedBlockRule(Rule):
     """Flags a `begin...end` block whose nesting (via begin/end, `if`, and
     `case` ancestors within one procedural block) first crosses

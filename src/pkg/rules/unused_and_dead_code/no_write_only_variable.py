@@ -8,11 +8,9 @@ from ...resolvers.driver_resolver import DriverResolver
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..base_symbol_rule import BaseSymbolRule
-from ..symbol_rule_runner import symbol_rule_runner
 from .unused_naming import is_intentionally_unused
 
 
-@symbol_rule_runner.register
 class NoWriteOnlyVariableRule(BaseSymbolRule):
     code = "NO_WRITE_ONLY_VARIABLE"
     claim = Claim.RISK

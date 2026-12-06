@@ -8,13 +8,11 @@ from ...parser.syntax import is_explicit_xz_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class AsyncResetXZValueRule(Rule):
     code = "ASYNC_RESET_XZ_VALUE"
     claim = Claim.RISK

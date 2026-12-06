@@ -7,13 +7,11 @@ from ...parser.syntax import has_full_parallel_case_pragma, is_case_keyword_toke
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoFullParallelCaseRule(Rule):
     code = "NO_FULL_PARALLEL_CASE"
     claim = Claim.CONVENTION

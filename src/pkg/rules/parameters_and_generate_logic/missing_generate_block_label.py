@@ -7,13 +7,11 @@ from ...parser.syntax import is_unlabeled_generate_block
 from ...parser.types import GenerateBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class MissingGenerateBlockLabelRule(Rule):
     code = "MISSING_GENERATE_BLOCK_LABEL"
     claim = Claim.CONVENTION

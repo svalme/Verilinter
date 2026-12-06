@@ -8,11 +8,9 @@ from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...vocabulary.symbols.scope_kind import ScopeKind
 from ..base_symbol_rule import BaseSymbolRule
-from ..symbol_rule_runner import symbol_rule_runner
 from .unused_naming import is_intentionally_unused
 
 
-@symbol_rule_runner.register
 class NoUnusedParameterRule(BaseSymbolRule):
     code = "NO_UNUSED_PARAMETER"
     claim = Claim.RISK

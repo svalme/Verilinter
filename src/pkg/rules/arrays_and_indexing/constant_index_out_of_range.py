@@ -9,7 +9,6 @@ from ...parser.types import SELECT_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
-from ..rule_runner import rule_runner
 from ..width_and_signedness.operand import packed_dimension_bounds, selectors_into_element_bits
 
 if TYPE_CHECKING:
@@ -81,7 +80,6 @@ def _is_constant_index_out_of_range(vnode: BaseVNode, ctx: "Context") -> bool:
     return False
 
 
-@rule_runner.register
 class ConstantIndexOutOfRangeRule(Rule):
     code = "CONSTANT_INDEX_OUT_OF_RANGE"
     claim = Claim.RISK

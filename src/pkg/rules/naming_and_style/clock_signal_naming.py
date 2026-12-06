@@ -8,14 +8,12 @@ from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
-from ..rule_runner import rule_runner
 from ._naming_conventions import without_port_direction_suffix
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class ClockSignalNamingRule(Rule):
     code = "CLOCK_SIGNAL_NAMING"
     claim = Claim.CONVENTION

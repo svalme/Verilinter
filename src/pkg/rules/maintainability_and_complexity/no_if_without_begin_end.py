@@ -7,13 +7,11 @@ from ...parser.syntax import is_unwrapped_else_body, is_unwrapped_if_body
 from ...parser.types import ConditionalStatementNode, ElseClauseNode, IfGenerateNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoIfWithoutBeginEndRule(Rule):
     code = "NO_IF_WITHOUT_BEGIN_END"
     claim = Claim.CONVENTION
@@ -26,7 +24,6 @@ class NoIfWithoutBeginEndRule(Rule):
         return is_unwrapped_if_body(vnode.raw)
 
 
-@rule_runner.register
 class NoElseWithoutBeginEndRule(Rule):
     code = "NO_ELSE_WITHOUT_BEGIN_END"
     claim = Claim.CONVENTION

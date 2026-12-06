@@ -7,13 +7,11 @@ from ....parser.syntax import is_inout_port_declaration_in_body, port_declaratio
 from ....parser.types import PortDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoInternalInoutRule(Rule):
     """Flags an `inout` declaration in a module body that names something that is not a port of the module: the
     module declares its ports in the header, has no port list, or the name is not in the port list. The language

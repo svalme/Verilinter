@@ -7,13 +7,11 @@ from ...parser.syntax import ExpressionAssignmentUse, assignment_expression_use
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class ParenthesizedAssignmentExpressionRule(Rule):
     """Flags an assignment written in parentheses inside an expression in procedural code (`if ((a = b))`,
     `x = (a = b) ? y : z`). The language accepts it, and it reads like a comparison typed with one `=`, so the

@@ -7,13 +7,11 @@ from ....parser.syntax import is_dpi_import_export_node
 from ....parser.types import DPI_IMPORT_EXPORT_NODE_TYPES
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoDpiImportExportRule(Rule):
     code = "NO_DPI_IMPORT_EXPORT"
     claim = Claim.CONVENTION

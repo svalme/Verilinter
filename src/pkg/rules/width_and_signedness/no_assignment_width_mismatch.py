@@ -20,7 +20,6 @@ from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
-from ..rule_runner import rule_runner
 from .operand import target_width
 from ...caching.tags import cache_tag
 
@@ -187,7 +186,6 @@ def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] 
     return None
 
 
-@rule_runner.register
 class NoAssignmentWidthMismatchRule(Rule):
     code = "ASSIGNMENT_WIDTH_MISMATCH"
     needs_file_widths = True
@@ -202,7 +200,6 @@ class NoAssignmentWidthMismatchRule(Rule):
         return _width_mismatch(vnode, ctx) is not None
 
 
-@rule_runner.register
 class NoAssignmentSignednessMismatchRule(Rule):
     code = "ASSIGNMENT_SIGNEDNESS_MISMATCH"
     needs_file_widths = True
@@ -217,7 +214,6 @@ class NoAssignmentSignednessMismatchRule(Rule):
         return _signedness_mismatch(vnode, ctx) is not None
 
 
-@rule_runner.register
 class NoAssignmentTruncationRule(Rule):
     """Narrower, direction-specific sibling of `ASSIGNMENT_WIDTH_MISMATCH`:
     fires only when the right-hand side is wider than the target, the lossy

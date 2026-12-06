@@ -9,13 +9,11 @@ from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoIncompleteSensitivityListRule(Rule):
     code = "NO_INCOMPLETE_SENSITIVITY_LIST"
     claim = Claim.RISK

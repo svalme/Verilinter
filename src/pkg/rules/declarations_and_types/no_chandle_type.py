@@ -7,13 +7,11 @@ from ...parser.syntax import is_chandle_type_node
 from ...parser.types import KeywordTypeNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoChandleTypeRule(Rule):
     code = "NO_CHANDLE_TYPE"
     claim = Claim.CONVENTION

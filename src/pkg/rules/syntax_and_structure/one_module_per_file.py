@@ -7,13 +7,11 @@ from ...parser.syntax import is_extra_module_declaration_in_file
 from ...parser.types import ModuleDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class OneModulePerFileRule(Rule):
     code = "ONE_MODULE_PER_FILE"
     claim = Claim.CONVENTION

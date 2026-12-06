@@ -7,13 +7,11 @@ from ....parser.syntax import is_vcd_dump_task
 from ....parser.types import SystemNameNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoVcdDumpTaskRule(Rule):
     code = "NO_VCD_DUMP_TASK"
     claim = Claim.CONVENTION

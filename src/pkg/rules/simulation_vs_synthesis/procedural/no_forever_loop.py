@@ -7,13 +7,11 @@ from ....parser.syntax import is_forever_token
 from ....parser.types import Token
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoForeverLoopRule(Rule):
     code = "NO_FOREVER_LOOP"
     claim = Claim.CONVENTION

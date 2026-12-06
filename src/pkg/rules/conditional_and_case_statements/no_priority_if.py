@@ -7,13 +7,11 @@ from ...parser.syntax import is_priority_if_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoPriorityIfRule(Rule):
     code = "NO_PRIORITY_IF"
     claim = Claim.CONVENTION

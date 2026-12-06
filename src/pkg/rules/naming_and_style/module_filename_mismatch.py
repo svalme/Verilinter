@@ -8,13 +8,11 @@ from ...parser.types import ModuleDeclarationNode
 from ...semantic.scope import enclosing_module_scope
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class ModuleFilenameMismatchRule(Rule):
     code = "MODULE_FILENAME_MISMATCH"
     claim = Claim.CONVENTION

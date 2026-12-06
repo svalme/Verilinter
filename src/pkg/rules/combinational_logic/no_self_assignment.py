@@ -7,10 +7,8 @@ from ...parser.types import BinaryExpressionNode
 from ...semantic.models.assignment_record import AssignmentKind
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 
-@rule_runner.register
 class NoSelfAssignmentRule(Rule):
     code = "NO_SELF_ASSIGNMENT"
     claim = Claim.RISK

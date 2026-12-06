@@ -5,11 +5,9 @@ from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
-from ...symbol_rule_runner import symbol_rule_runner
 from .instance_driver_conflicts import multiple_instance_conflicts
 
 
-@symbol_rule_runner.register
 class MultipleInstanceDriverConflictRule(BaseSymbolRule):
     """Two or more instances bind their output or inout ports to the same variable. A variable accepts one
     continuous driver, so the language rules the pair out. The same connection to a net is legal and is

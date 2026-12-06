@@ -7,13 +7,11 @@ from ...parser.syntax import is_missing_timescale_directive
 from ...parser.types import ModuleDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class MissingTimescaleDirectiveRule(Rule):
     """Flags a file with no `timescale directive before its first module declaration. The language accepts the
     file, but without a timescale the unit of every delay is the simulator's default, and a file set that mixes

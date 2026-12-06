@@ -6,11 +6,9 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
-from ..symbol_rule_runner import symbol_rule_runner
 from .driver_conflicts import ConflictKind, driver_conflicts
 
 
-@symbol_rule_runner.register
 class MultipleNetDriversRule(BaseSymbolRule):
     """Flags a signal with more than one continuous driver (two continuous assigns) when it is not known to be a
     variable. A net resolves its drivers, so the code is legal, and the value depends on what each driver

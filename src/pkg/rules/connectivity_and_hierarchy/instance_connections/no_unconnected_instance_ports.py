@@ -6,10 +6,8 @@ from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import unconnected_port_names
-from ...module_rule_runner import module_rule_runner
 
 
-@module_rule_runner.register
 class NoUnconnectedInstancePortsRule(BaseSymbolRule):
     code = "NO_UNCONNECTED_INSTANCE_PORTS"
     claim = Claim.RISK

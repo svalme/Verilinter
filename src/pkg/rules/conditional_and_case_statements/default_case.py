@@ -6,9 +6,7 @@ from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ...walk.context import Context, ContextFlag
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
-@rule_runner.register
 class DefaultCaseRule(Rule):
     code = "DEFAULT_CASE"
     claim = Claim.RISK

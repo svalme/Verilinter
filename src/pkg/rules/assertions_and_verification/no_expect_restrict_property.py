@@ -7,13 +7,11 @@ from ...parser.syntax import is_expect_restrict_property_node
 from ...parser.types import ConcurrentAssertionStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoExpectRestrictPropertyRule(Rule):
     code = "NO_EXPECT_RESTRICT_PROPERTY"
     claim = Claim.CONVENTION

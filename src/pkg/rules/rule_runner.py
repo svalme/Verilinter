@@ -131,5 +131,3 @@ class RuleRunner:
 
         return diagnostics
 
-
-rule_runner = RuleRunner()

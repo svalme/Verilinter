@@ -8,13 +8,11 @@ from ...analysis.structures.subroutines import subroutine_name
 from ...parser.types import DeclaratorNode, FunctionDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class SystemTaskNameShadowingRule(Rule):
     """A naming convention: a declared name (a variable, net, function or task) that equals a system task or
     function name without its `$` (`display`, `finish`, `random`) is easy to confuse with that system task at a

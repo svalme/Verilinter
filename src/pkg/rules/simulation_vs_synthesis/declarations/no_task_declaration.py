@@ -7,13 +7,11 @@ from ....parser.syntax import is_task_declaration_node
 from ....parser.types import FunctionDeclarationNode
 from ....vnodes.base_vnode import BaseVNode
 from ...base_rule import Rule
-from ...rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ....walk.context import Context
 
 
-@rule_runner.register
 class NoTaskDeclarationRule(Rule):
     code = "NO_TASK_DECLARATION"
     claim = Claim.CONVENTION

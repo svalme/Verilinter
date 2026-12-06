@@ -5,9 +5,7 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
-from ..symbol_rule_runner import symbol_rule_runner
 
-@symbol_rule_runner.register
 class RedeclaredVariableRule(BaseSymbolRule):
     code = "REDECLARED_VARIABLE"
     claim = Claim.DEFECT

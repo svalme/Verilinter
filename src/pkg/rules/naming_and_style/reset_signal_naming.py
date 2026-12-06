@@ -8,7 +8,6 @@ from ...parser.syntax import EdgeKind
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -28,7 +27,6 @@ def _has_polarity_mismatch(vnode: BaseVNode, ctx: "Context") -> bool:
     return False
 
 
-@rule_runner.register
 class ResetSignalNamingRule(Rule):
     code = "RESET_SIGNAL_NAMING"
     claim = Claim.CONVENTION

@@ -5,11 +5,9 @@ from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
-from ...symbol_rule_runner import symbol_rule_runner
 from .input_port_writes import input_port_writes
 
 
-@symbol_rule_runner.register
 class InputNetPortWriteRule(BaseSymbolRule):
     """Flags a continuous write (a continuous assign, an instance output) to an input port that is a net
     (`input wire p`, `input logic p`, `input p`). The language accepts it and coerces the port to an inout port, with

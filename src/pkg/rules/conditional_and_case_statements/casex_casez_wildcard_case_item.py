@@ -7,13 +7,11 @@ from ...analysis.structures.case_patterns import has_casex_casez_wildcard_case_i
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class CasexCasezWildcardCaseItemRule(Rule):
     code = "CASEX_CASEZ_WILDCARD_CASE_ITEM"
     claim = Claim.RISK

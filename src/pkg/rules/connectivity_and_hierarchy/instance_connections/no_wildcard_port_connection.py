@@ -6,10 +6,8 @@ from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import has_wildcard_port_connections
-from ...module_rule_runner import module_rule_runner
 
 
-@module_rule_runner.register
 class NoWildcardPortConnectionRule(BaseSymbolRule):
     code = "NO_WILDCARD_PORT_CONNECTION"
     claim = Claim.CONVENTION

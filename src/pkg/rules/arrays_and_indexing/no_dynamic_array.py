@@ -7,13 +7,11 @@ from ...parser.syntax import is_dynamic_array_dimension_node
 from ...parser.types import VariableDimensionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoDynamicArrayRule(Rule):
     code = "NO_DYNAMIC_ARRAY"
     claim = Claim.CONVENTION

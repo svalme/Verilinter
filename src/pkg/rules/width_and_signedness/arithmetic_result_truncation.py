@@ -9,7 +9,6 @@ from ...parser.types import BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPo
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ...resolvers.expression_type_resolver import expression_type_resolver_of
-from ..rule_runner import rule_runner
 from .operand import target_width
 
 if TYPE_CHECKING:
@@ -48,7 +47,6 @@ def _arithmetic_result_truncation(vnode: BaseVNode, ctx: "Context") -> bool:
     return result_width > target
 
 
-@rule_runner.register
 class ArithmeticResultTruncationRule(Rule):
     """Flag recoverable arithmetic capacity exceeding the effective target.
 

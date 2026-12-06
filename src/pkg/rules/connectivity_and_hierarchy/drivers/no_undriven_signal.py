@@ -9,10 +9,8 @@ from ....resolvers.partial_drive import format_bit_runs, undriven_bits
 from ...base_symbol_rule import BaseSymbolRule
 from ....semantic.symbol_table import SymbolTable
 from ....vocabulary.symbols.symbol_kind import SymbolKind
-from ...symbol_rule_runner import symbol_rule_runner
 
 
-@symbol_rule_runner.register
 class NoUndrivenSignalRule(BaseSymbolRule):
     code = "NO_UNDRIVEN_SIGNAL"
     claim = Claim.RISK

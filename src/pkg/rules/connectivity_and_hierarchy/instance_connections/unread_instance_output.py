@@ -6,10 +6,8 @@ from ....vocabulary.findings.category import RuleCategory
 from ....semantic.symbol_table import SymbolTable
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import unread_instance_output_details
-from ...module_rule_runner import module_rule_runner
 
 
-@module_rule_runner.register
 class UnreadInstanceOutputRule(BaseSymbolRule):
     code = "UNREAD_INSTANCE_OUTPUT"
     claim = Claim.RISK

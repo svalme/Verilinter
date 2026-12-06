@@ -7,13 +7,11 @@ from ...parser.syntax import is_bind_directive_node
 from ...parser.types import BindDirectiveNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoBindDirectiveRule(Rule):
     code = "NO_BIND_DIRECTIVE"
     claim = Claim.CONVENTION

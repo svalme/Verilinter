@@ -5,10 +5,8 @@ from ...parser.syntax import is_assignment_expression
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 
-@rule_runner.register
 class NoMultipleNonblockingWritesRule(Rule):
     code = "NO_MULTIPLE_NONBLOCKING_WRITES"
     claim = Claim.RISK

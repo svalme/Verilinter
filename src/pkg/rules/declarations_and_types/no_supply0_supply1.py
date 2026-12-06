@@ -7,13 +7,11 @@ from ...parser.syntax import is_supply0_supply1_token
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoSupply0Supply1Rule(Rule):
     code = "NO_SUPPLY0_SUPPLY1"
     claim = Claim.CONVENTION

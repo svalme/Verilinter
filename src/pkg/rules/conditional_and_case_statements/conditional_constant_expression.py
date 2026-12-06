@@ -5,10 +5,8 @@ from ...analysis.expressions.constant_evaluation import is_conditional_constant_
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 
-@rule_runner.register
 class ConditionalConstantExpressionRule(Rule):
     code = "CONDITIONAL_CONSTANT_EXPRESSION"
     claim = Claim.RISK

@@ -7,13 +7,11 @@ from ...parser.syntax import is_queue_dimension_node
 from ...parser.types import QueueDimensionSpecifierNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class NoQueueRule(Rule):
     code = "NO_QUEUE"
     claim = Claim.CONVENTION

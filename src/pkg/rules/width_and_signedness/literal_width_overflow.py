@@ -7,7 +7,6 @@ from ...parser.syntax import sized_literal_overflow
 from ...parser.types import IntegerVectorExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from typing import Any
@@ -15,7 +14,6 @@ if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class LiteralWidthOverflowRule(Rule):
     code = "LITERAL_WIDTH_OVERFLOW"
     claim = Claim.RISK

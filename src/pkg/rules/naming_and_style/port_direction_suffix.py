@@ -7,14 +7,12 @@ from ...parser.syntax import declarator_is_port, declarator_name, declarator_por
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ._naming_conventions import PORT_DIRECTION_SUFFIX_BY_DIRECTION
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
-@rule_runner.register
 class PortDirectionSuffixRule(Rule):
     code = "PORT_DIRECTION_SUFFIX"
     claim = Claim.CONVENTION

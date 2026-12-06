@@ -10,7 +10,6 @@ from ...parser.types import CaseStatementNode
 from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -32,7 +31,6 @@ def _pragma_claim_fails(vnode: BaseVNode, ctx: "Context") -> bool:
     return case.is_provably_not_full(width)
 
 
-@rule_runner.register
 class FullParallelCaseNotHeldRule(Rule):
     """Flags a `full_case` or `parallel_case` pragma on a case statement that is provably not full or not parallel.
     The pragma is a tool directive (the standard has no such pragma): it tells a synthesis tool to treat the case as

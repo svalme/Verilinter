@@ -8,7 +8,6 @@ from ...parser.syntax import comparison_operands
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 from .operand import classify_operand
 
 if TYPE_CHECKING:
@@ -60,7 +59,6 @@ def _comparison_always_constant(vnode: BaseVNode, ctx: "Context") -> bool:
     return False
 
 
-@rule_runner.register
 class ComparisonAlwaysConstantRule(Rule):
     code = "COMPARISON_ALWAYS_CONSTANT"
     needs_file_widths = True

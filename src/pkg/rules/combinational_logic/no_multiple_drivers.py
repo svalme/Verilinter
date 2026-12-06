@@ -5,11 +5,9 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
-from ..symbol_rule_runner import symbol_rule_runner
 from .driver_conflicts import ConflictKind, driver_conflicts
 
 
-@symbol_rule_runner.register
 class NoMultipleDriversRule(BaseSymbolRule):
     """Flags a signal whose drivers the language rules out together: a continuous assign beside any other driver of
     a variable, an `always_comb`, `always_ff` or `always_latch` block beside any other process, a procedural write

@@ -46,17 +46,17 @@ When two or more rules need the same facts about a construct (an assignment, an 
 
 ## Design Patterns
 
-**Existing registries use decorator registration; prefer explicit builders for new wiring.** Five existing collections use a module-level registry populated by decorator side effects on import:
+**Registries are built from explicit tables; do not register on import.** Each default registry is constructed by a `build_*` function from a table in its `register_*.py` file. A rule, handler, or vnode module has no import side effects and does not import a registry.
 
-| Registry | Decorator | Lookup / run method |
-|---|---|---|
-| `Dispatch` (`walk/dispatch.py`) | `@dispatch.register(NodeType)` | `Dispatch.get(vnode)` |
-| `VNodeFactory` (`vnodes/vnode_factory.py`) | `@vnode_factory.register(...)` | `vnode_factory.create(...)` |
-| `RuleRunner` (`rules/rule_runner.py`) | `@rule_runner.register` | `rule_runner.check(vnode, ctx)` / `.run(walk_results)` |
-| `SymbolRuleRunner` (`rules/symbol_rule_runner.py`) | `@symbol_rule_runner.register` | `symbol_rule_runner.run(symbol_table)` |
-| `ModuleRuleRunner` (`rules/module_rule_runner.py`) | `@module_rule_runner.register` | `module_rule_runner.run(symbol_table)` |
+| Registry | Table | Builder | Default instance |
+|---|---|---|---|
+| `Dispatch` | `HANDLER_MAPPINGS` in `handlers/register_handlers.py` | `build_dispatch()` | `dispatch` |
+| `VNodeFactory` | `VNODE_MAPPINGS` in `vnodes/register_vnodes.py` | `build_vnode_factory()` | `vnode_factory` |
+| `RuleRunner` | `SYNTAX_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `rule_runner` |
+| `SymbolRuleRunner` | `SYMBOL_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `symbol_rule_runner` |
+| `ModuleRuleRunner` | `MODULE_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `module_rule_runner` |
 
-When adding a new rule, handler, or vnode, follow the existing wiring checklist in `RULE_IMPLEMENTATION.md` so it registers with its runner or dispatch table. Do **not** introduce new import-side-effect singletons or `from ... import *` wiring for new extensible collections—build them through explicit factory functions and pass dependencies through constructors so import order is never load-bearing and tests stay isolated (`tests/meta/test_layering_boundary.py` fails on any new star import).
+To add a rule, handler, or vnode, add its class to the table in the matching `register_*.py` file. The order of a table is the evaluation order. `tests/meta/test_registration_tables.py` fails when a concrete class is missing from its table or when a class registers itself with a decorator. Import a default instance from the `register_*.py` file, or call the builder for an isolated one. For new extensible collections, build them through explicit factory functions and pass dependencies through constructors, so import order is never load-bearing (`tests/meta/test_layering_boundary.py` fails on any new star import).
 
 **Keep one responsibility per class, and separate cross-layer data from behavior.** Do not bolt unrelated registries, cache serialization, or formatting onto an existing core class (`SymbolTable`, `Symbol`, `ElaboratedWidths`, `LintPipeline`) just because callers already pass it around—give each concern its own small collaborator. When a data object is shared across layers, keep plain data separate from layer-specific methods (such as rule-matching predicates or syntax-node constructors) so lower layers do not end up importing higher ones.
 

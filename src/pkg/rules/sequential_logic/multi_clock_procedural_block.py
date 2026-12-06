@@ -8,13 +8,11 @@ from ...parser.syntax import is_procedural_block
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class MultiClockProceduralBlockRule(Rule):
     code = "MULTI_CLOCK_PROCEDURAL_BLOCK"
     claim = Claim.RISK

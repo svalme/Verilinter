@@ -5,11 +5,9 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
-from ..symbol_rule_runner import symbol_rule_runner
 from .driver_conflicts import ConflictKind, driver_conflicts
 
 
-@symbol_rule_runner.register
 class MultipleProceduralDriversRule(BaseSymbolRule):
     """Flags a variable written by more than one plain procedural block: two `always` blocks, an `initial` block
     beside an `always` block, or two `initial` blocks. The language allows this and gives the writes no order, so

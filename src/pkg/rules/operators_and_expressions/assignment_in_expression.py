@@ -7,13 +7,11 @@ from ...parser.syntax import ExpressionAssignmentUse, assignment_expression_use
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
-from ..rule_runner import rule_runner
 
 if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-@rule_runner.register
 class AssignmentInExpressionRule(Rule):
     """Flags an assignment used as an expression where the language rejects it: not in parentheses (`if (a = b)`,
     `x = a = b`), or outside procedural code (a continuous assign, a parameter value, a generate condition). The

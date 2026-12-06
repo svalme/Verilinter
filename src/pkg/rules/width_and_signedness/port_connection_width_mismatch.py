@@ -11,10 +11,8 @@ from ..connection_analysis import (
     width_mismatch_details,
     width_unknown_details,
 )
-from ..module_rule_runner import module_rule_runner
 
 
-@module_rule_runner.register
 class PortConnectionWidthMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_MISMATCH"
     needs_connection_widths = True
@@ -37,7 +35,6 @@ class PortConnectionWidthMismatchRule(BaseSymbolRule):
         return diagnostics
 
 
-@module_rule_runner.register
 class PortConnectionWidthUnknownRule(BaseSymbolRule):
     code = "PORT_CONNECTION_WIDTH_UNKNOWN"
     needs_connection_widths = True
@@ -62,7 +59,6 @@ class PortConnectionWidthUnknownRule(BaseSymbolRule):
         return diagnostics
 
 
-@module_rule_runner.register
 class PortConnectionSignednessMismatchRule(BaseSymbolRule):
     code = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
     claim = Claim.RISK

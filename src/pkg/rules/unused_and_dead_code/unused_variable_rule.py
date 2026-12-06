@@ -7,10 +7,8 @@ from ...vocabulary.findings.confidence import Confidence
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.symbols.symbol_kind import SymbolKind
-from ..symbol_rule_runner import symbol_rule_runner
 from .unused_naming import is_intentionally_unused
 
-@symbol_rule_runner.register
 class UnusedVariableRule(BaseSymbolRule):
     code = "UNUSED_VARIABLE"
     claim = Claim.RISK
