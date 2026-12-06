@@ -1,6 +1,8 @@
 """Folding an expression to an integer: the constant evaluator, its text form, and the bounds of packed dimensions."""
 from __future__ import annotations
 
+import operator
+
 from ...parser.parse import parse_text
 from ...parser.syntax import (
     constant_integer_value,
@@ -86,6 +88,17 @@ _EVALUATABLE_BINARY_KINDS = (
     LOGICAL_AND_EXPRESSION_KIND,
     LOGICAL_OR_EXPRESSION_KIND,
 )
+
+
+# The operators whose chains are folded from the left in one loop (section 6 of `evaluate_constant_expression`).
+_CHAINED_OPERATORS = {
+    ADD_EXPRESSION_KIND: operator.add,
+    SUBTRACT_EXPRESSION_KIND: operator.sub,
+    MULTIPLY_EXPRESSION_KIND: operator.mul,
+    BINARY_AND_EXPRESSION_KIND: operator.and_,
+    BINARY_OR_EXPRESSION_KIND: operator.or_,
+    BINARY_XOR_EXPRESSION_KIND: operator.xor,
+}
 
 
 def _extract_predicate_expression(predicate: object) -> object:
@@ -255,14 +268,7 @@ def evaluate_constant_expression(
         return (yield evaluate_constant_expression.descend(curr, scope=scope, _visited=_visited))
 
     # 6. Associative binary expressions: iteratively unwind left spines in O(1) recursion depth
-    if kind in (
-        ADD_EXPRESSION_KIND,
-        SUBTRACT_EXPRESSION_KIND,
-        MULTIPLY_EXPRESSION_KIND,
-        BINARY_AND_EXPRESSION_KIND,
-        BINARY_OR_EXPRESSION_KIND,
-        BINARY_XOR_EXPRESSION_KIND,
-    ):
+    if kind in _CHAINED_OPERATORS:
         operands = []
         curr = expr
         seen = VisitedOnce()
@@ -272,69 +278,15 @@ def evaluate_constant_expression(
         operands.append(curr)
         operands.reverse()
 
-        if kind == ADD_EXPRESSION_KIND:
-            total = 0
-            for op in operands:
-                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
-                if val is None:
-                    return None
-                total += val
-            return total
-
-        if kind == SUBTRACT_EXPRESSION_KIND:
-            first = True
-            total = 0
-            for op in operands:
-                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
-                if val is None:
-                    return None
-                if first:
-                    total = val
-                    first = False
-                else:
-                    total -= val
-            return total
-
-        if kind == MULTIPLY_EXPRESSION_KIND:
-            total = 1
-            for op in operands:
-                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
-                if val is None:
-                    return None
-                total *= val
-            return total
-
-        if kind == BINARY_AND_EXPRESSION_KIND:
-            first = True
-            total = 0
-            for op in operands:
-                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
-                if val is None:
-                    return None
-                if first:
-                    total = val
-                    first = False
-                else:
-                    total &= val
-            return total
-
-        if kind == BINARY_OR_EXPRESSION_KIND:
-            total = 0
-            for op in operands:
-                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
-                if val is None:
-                    return None
-                total |= val
-            return total
-
-        if kind == BINARY_XOR_EXPRESSION_KIND:
-            total = 0
-            for op in operands:
-                val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
-                if val is None:
-                    return None
-                total ^= val
-            return total
+        # The chain has at least two operands, so folding from the first one is the same for every operator.
+        fold = _CHAINED_OPERATORS[kind]
+        total = None
+        for position, op in enumerate(operands):
+            val = (yield evaluate_constant_expression.descend(op, scope=scope, _visited=_visited))
+            if val is None:
+                return None
+            total = val if position == 0 else fold(total, val)
+        return total
 
     # 7. Non-associative binary expressions (divide, mod, power, shifts, comparisons, logical)
     if kind in _EVALUATABLE_BINARY_KINDS:
