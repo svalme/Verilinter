@@ -309,16 +309,6 @@ def _make_node_extractor(func: Callable[..., Any], node_arg: int | str) -> Calla
 
         return extract_by_name
 
-    if node_arg == 0:
-        def extract_first(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
-            if args:
-                return args[0]
-            if param_name is not None and param_name in kwargs:
-                return kwargs[param_name]
-            return None
-
-        return extract_first
-
     target_idx = node_arg
     param_name = param_names[target_idx] if target_idx < len(param_names) else None
 

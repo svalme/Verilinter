@@ -54,3 +54,49 @@ def test_exception_in_a_nested_call_reaches_the_caller() -> None:
 
     with pytest.raises(ValueError):
         fail(_chain(50))
+
+
+@iterative(default=-1)
+def height_first(node: Node | None = None):
+    if node.child is None:
+        return 1
+    below = yield height_first.descend(node.child)
+    return below + 1
+
+
+@iterative(node_arg=1, default=-1)
+def height_second(scope: object, node: Node):
+    if node.child is None:
+        return 1
+    below = yield height_second.descend(scope, node.child)
+    return below + 1
+
+
+@iterative(node_arg="expr", default=-1)
+def height_named(scope: object, expr: Node):
+    if expr.child is None:
+        return 1
+    below = yield height_named.descend(scope, expr=expr.child)
+    return below + 1
+
+
+def test_node_given_by_keyword_at_the_default_position_is_the_node_of_the_query() -> None:
+    assert height_first(node=_chain(30)) == 30
+
+
+def test_node_given_by_position_is_still_the_node_of_the_query() -> None:
+    assert height_first(_chain(30)) == 30
+
+
+def test_node_left_out_at_the_default_position_answers_the_default() -> None:
+    assert height_first() == -1
+
+
+def test_node_given_by_keyword_at_another_position_is_the_node_of_the_query() -> None:
+    assert height_second(None, node=_chain(30)) == 30
+    assert height_second(None, _chain(30)) == 30
+
+
+def test_node_named_by_the_decorator_is_found_by_keyword_and_by_position() -> None:
+    assert height_named(None, expr=_chain(30)) == 30
+    assert height_named(None, _chain(30)) == 30
