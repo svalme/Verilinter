@@ -1,3 +1,4 @@
+from src.pkg.semantic.models.port_direction import PortDirection
 import pytest
 
 from tests.support.lint_harness import run_inline_lint_case as _run
@@ -152,8 +153,8 @@ def test_grouped_ansi_types_preserve_width_sign_and_direction_boundaries():
     """)
     result = LintPipeline().analyze_trees([("types.sv", tree)])
     symbols = result.symbol_table.modules["m"][0].symbols
-    assert (symbols["b"].bit_width, symbols["b"].is_signed, symbols["b"].port_direction) == (8, True, "input")
-    assert (symbols["q"].bit_width, symbols["q"].is_signed, symbols["q"].port_direction) == (4, False, "output")
+    assert (symbols["b"].bit_width, symbols["b"].is_signed, symbols["b"].port_direction) == (8, True, PortDirection.INPUT)
+    assert (symbols["q"].bit_width, symbols["q"].is_signed, symbols["q"].port_direction) == (4, False, PortDirection.OUTPUT)
     assert symbols["scalar"].bit_width == 1
     assert (symbols["limit"].bit_width, symbols["limit"].is_signed) == (32, True)
     assert symbols["b"].packed_dimension_widths == [8]

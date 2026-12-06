@@ -4,6 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
+from src.pkg.semantic.driver_kind import DriverKind
 from src.pkg.classifiers.assignment_style import classify_assignment_style
 from src.pkg.classifiers.block_kind import classify_block_kind
 from src.pkg.parser.syntax_kinds import ASSIGNMENT_KINDS
@@ -139,13 +140,13 @@ def test_assignment_style_continuous_assign_and_non_assignments_are_silent() -> 
 @pytest.mark.parametrize(
     ("snippet", "expected_kind"),
     [
-        ("assign a = b;", "continuous"),
-        ("assign a = en ? d : 1'bz;", "tristate_continuous"),
-        ("assign a = en ? 1'bz : d;", "tristate_continuous"),
-        ("initial begin a = b; end", "initial"),
-        ("always_ff @(posedge clk) q <= d;", "sequential"),
-        ("always_comb begin a = b; end", "combinational"),
-        ("always_latch if (en) q <= d;", "always"),
+        ("assign a = b;", DriverKind.CONTINUOUS),
+        ("assign a = en ? d : 1'bz;", DriverKind.TRISTATE_CONTINUOUS),
+        ("assign a = en ? 1'bz : d;", DriverKind.TRISTATE_CONTINUOUS),
+        ("initial begin a = b; end", DriverKind.INITIAL),
+        ("always_ff @(posedge clk) q <= d;", DriverKind.SEQUENTIAL),
+        ("always_comb begin a = b; end", DriverKind.COMBINATIONAL),
+        ("always_latch if (en) q <= d;", DriverKind.ALWAYS),
     ],
     ids=[
         "continuous_assign",
@@ -170,11 +171,11 @@ def test_block_kind_keyword_stated(snippet: str, expected_kind: str) -> None:
 @pytest.mark.parametrize(
     ("snippet", "expected_kind"),
     [
-        ("always @(posedge clk) q <= d;", "sequential"),
-        ("always @(negedge clk) q <= d;", "sequential"),
-        ("always @(edge clk) q <= d;", "sequential"),
-        ("always @(a or b) q = a & b;", "combinational"),
-        ("always @* q = a & b;", "combinational"),
+        ("always @(posedge clk) q <= d;", DriverKind.SEQUENTIAL),
+        ("always @(negedge clk) q <= d;", DriverKind.SEQUENTIAL),
+        ("always @(edge clk) q <= d;", DriverKind.SEQUENTIAL),
+        ("always @(a or b) q = a & b;", DriverKind.COMBINATIONAL),
+        ("always @* q = a & b;", DriverKind.COMBINATIONAL),
     ],
     ids=[
         "always_posedge_edge",

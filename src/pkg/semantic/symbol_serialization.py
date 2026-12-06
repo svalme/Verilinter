@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .models.port_direction import stored_port_direction
 from .symbol import Symbol, UseEvent
 from .write_region import normalize_region
 from .symbol_kind import SymbolKind
@@ -17,6 +18,9 @@ _PROTOTYPE = Symbol(name="", kind=SymbolKind.VARIABLE)
 _CONSTRUCTOR_ATTRIBUTES = ("name", "kind")
 # `scope` is the owning scope, rebuilt when the symbol is defined in one; it is not data about the symbol.
 _NOT_SERIALIZED = frozenset({"scope"})
+# An attribute that holds an enum member is stored as its text; the text is parsed back into the member when the symbol is read,
+# so a comparison with `is` against a member holds for a symbol that crossed a process boundary or came out of the store.
+_PARSED_ATTRIBUTES: dict[str, Any] = {"port_direction": stored_port_direction}
 _ATTRIBUTES: tuple[str, ...] = tuple(
     attribute
     for attribute in vars(_PROTOTYPE)
@@ -104,6 +108,8 @@ def symbol_from_dict(data: dict[str, Any]) -> Symbol:
             symbol.use_events = [use_event_from_dict(event) for event in value or [] if isinstance(event, dict)]
         elif isinstance(getattr(symbol, attribute), list):
             setattr(symbol, attribute, [_load_item(item) for item in value or []])
+        elif attribute in _PARSED_ATTRIBUTES:
+            setattr(symbol, attribute, _PARSED_ATTRIBUTES[attribute](value))
         else:
             setattr(symbol, attribute, value)
     return symbol

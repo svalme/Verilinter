@@ -1,5 +1,6 @@
 import pytest
 
+from src.pkg.semantic.models.port_direction import PortDirection
 from src.pkg.parser.parse import parse_text
 from src.pkg.handlers.register_handlers import *
 from src.pkg.semantic.symbol_table import SymbolTable
@@ -135,7 +136,7 @@ def test_formal_direction_inheritance_and_output_read_control(kind):
     """
     table = walk(source)
     scope = next(s for s in table.scopes if s.kind in ("function", "task"))
-    assert [scope.symbols[n].port_direction for n in ("a", "b", "c", "d")] == ["input", "input", "output", "output"]
+    assert [scope.symbols[n].port_direction for n in ("a", "b", "c", "d")] == [PortDirection.INPUT, PortDirection.INPUT, PortDirection.OUTPUT, PortDirection.OUTPUT]
     result = run_inline_lint_case({"top.sv": source})
     assert len(result.for_code("READ_BEFORE_WRITE")) == 2
 

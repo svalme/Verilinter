@@ -4,6 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
+from src.pkg.semantic.driver_kind import DriverKind
 from src.pkg.classifiers.block_kind import classify_block_kind
 from src.pkg.classifiers.classification import Classification, Statedness
 
@@ -28,12 +29,12 @@ def _classify(body: str) -> Classification[str]:
 @pytest.mark.parametrize(
     ("body", "kind"),
     [
-        ("always_ff @(posedge clk) q <= d;", "sequential"),
-        ("always_comb q = d;", "combinational"),
-        ("always_latch if (a) q = d;", "always"),
-        ("initial q = 0;", "initial"),
-        ("assign r = d;", "continuous"),
-        ("assign r = a ? d : 1'bz;", "tristate_continuous"),
+        ("always_ff @(posedge clk) q <= d;", DriverKind.SEQUENTIAL),
+        ("always_comb q = d;", DriverKind.COMBINATIONAL),
+        ("always_latch if (a) q = d;", DriverKind.ALWAYS),
+        ("initial q = 0;", DriverKind.INITIAL),
+        ("assign r = d;", DriverKind.CONTINUOUS),
+        ("assign r = a ? d : 1'bz;", DriverKind.TRISTATE_CONTINUOUS),
     ],
 )
 def test_a_keyword_states_the_kind(body: str, kind: str) -> None:
@@ -46,11 +47,11 @@ def test_a_keyword_states_the_kind(body: str, kind: str) -> None:
 @pytest.mark.parametrize(
     ("body", "kind"),
     [
-        ("always @(posedge clk) q <= d;", "sequential"),
-        ("always @(posedge clk or negedge a) q <= d;", "sequential"),
-        ("always @(a or d) q = d;", "combinational"),
-        ("always @* q = d;", "combinational"),
-        ("always @(*) q = d;", "combinational"),
+        ("always @(posedge clk) q <= d;", DriverKind.SEQUENTIAL),
+        ("always @(posedge clk or negedge a) q <= d;", DriverKind.SEQUENTIAL),
+        ("always @(a or d) q = d;", DriverKind.COMBINATIONAL),
+        ("always @* q = d;", DriverKind.COMBINATIONAL),
+        ("always @(*) q = d;", DriverKind.COMBINATIONAL),
     ],
 )
 def test_a_plain_always_implies_a_kind_from_its_sensitivity_list(body: str, kind: str) -> None:

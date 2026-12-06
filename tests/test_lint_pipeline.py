@@ -6,6 +6,9 @@ from pathlib import Path
 from typing import Any
 import pytest
 
+from src.pkg.semantic.models.binding_style import BindingStyle
+from src.pkg.semantic.models.binding_style import InstanceConnectionStyle
+from src.pkg.semantic.models.binding_style import InstanceOverrideStyle
 from src.pkg.semantic.models import PortDirection
 from src.pkg.parser.parse import parse_text
 
@@ -92,10 +95,10 @@ class TestLintPipeline:
             child_module="child",
             instance_name="u_child",
             location={"file": "top.sv", "line": 10, "col": 5},
-            connection_style="named",
+            connection_style=InstanceConnectionStyle.NAMED,
             connections=[
                 PortConnection(
-                    kind="named",
+                    kind=BindingStyle.NAMED,
                     location={"file": "top.sv", "line": 11, "col": 7},
                     port_name="clk",
                     expr_text="sys_clk",
@@ -104,10 +107,10 @@ class TestLintPipeline:
                     expr_signed=False,
                 )
             ],
-            parameter_override_style="named",
+            parameter_override_style=InstanceOverrideStyle.NAMED,
             parameter_overrides=[
                 ParameterOverride(
-                    kind="named",
+                    kind=BindingStyle.NAMED,
                     location={"file": "top.sv", "line": 10, "col": 15},
                     param_name="WIDTH",
                 )

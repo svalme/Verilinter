@@ -4,6 +4,9 @@ from dataclasses import asdict
 
 import pytest
 
+from src.pkg.semantic.models.binding_style import BindingStyle
+from src.pkg.semantic.models.binding_style import InstanceConnectionStyle
+from src.pkg.semantic.models.binding_style import InstanceOverrideStyle
 from src.pkg.semantic.models import PortDirection
 from src.pkg.workers import (
     WorkerResult,
@@ -19,7 +22,7 @@ from src.pkg.semantic.symbol_table import SymbolTable
 class TestPortConnection:
     def test_construction_and_typed_attributes(self) -> None:
         conn = PortConnection(
-            kind="named",
+            kind=BindingStyle.NAMED,
             location={"line": 10, "col": 5, "file": "top.sv"},
             port_name="clk",
             expr_text="sys_clk",
@@ -36,7 +39,7 @@ class TestPortConnection:
         assert conn.expr_signed is False
 
     def test_default_values(self) -> None:
-        conn = PortConnection(kind="empty")
+        conn = PortConnection(kind=BindingStyle.EMPTY)
         assert conn.kind == "empty"
         assert conn.location is None
         assert conn.port_name is None
@@ -47,7 +50,7 @@ class TestPortConnection:
 
     def test_mapping_interface(self) -> None:
         conn = PortConnection(
-            kind="named",
+            kind=BindingStyle.NAMED,
             port_name="data_in",
             expr_text="data[7:0]",
             expr_width=8,
@@ -69,7 +72,7 @@ class TestPortConnection:
 
     def test_to_dict_and_from_dict_roundtrip(self) -> None:
         original = PortConnection(
-            kind="named",
+            kind=BindingStyle.NAMED,
             location={"line": 15, "col": 2, "file": "test.sv"},
             port_name="rst_n",
             expr_text="reset_n",
@@ -90,7 +93,7 @@ class TestPortConnection:
 class TestParameterOverride:
     def test_construction_and_mapping(self) -> None:
         override = ParameterOverride(
-            kind="named",
+            kind=BindingStyle.NAMED,
             location={"line": 8, "col": 3},
             param_name="WIDTH",
             expr_text="8",
@@ -121,7 +124,7 @@ class TestParameterOverride:
         assert ParameterOverride.from_dict(reconstructed) is reconstructed
 
     def test_default_values(self) -> None:
-        override = ParameterOverride(kind="empty")
+        override = ParameterOverride(kind=BindingStyle.EMPTY)
         assert override.kind == "empty"
         assert override.location is None
         assert override.param_name is None
@@ -135,7 +138,7 @@ class TestInstanceRecord:
             parent_module="top",
             child_module="sub",
             instance_name="u_sub",
-            connection_style="empty",
+            connection_style=InstanceConnectionStyle.EMPTY,
         )
         assert inst.location is None
         assert inst.connections == []
@@ -144,16 +147,16 @@ class TestInstanceRecord:
         assert inst.generate_branch_signature == ()
 
     def test_construction_and_typed_attributes(self) -> None:
-        conn = PortConnection(kind="named", port_name="a", expr_text="x")
-        param = ParameterOverride(kind="named", param_name="P")
+        conn = PortConnection(kind=BindingStyle.NAMED, port_name="a", expr_text="x")
+        param = ParameterOverride(kind=BindingStyle.NAMED, param_name="P")
         inst = InstanceRecord(
             parent_module="top",
             child_module="sub",
             instance_name="u_sub",
             location={"line": 20, "col": 4, "file": "top.sv"},
-            connection_style="named",
+            connection_style=InstanceConnectionStyle.NAMED,
             connections=[conn],
-            parameter_override_style="named",
+            parameter_override_style=InstanceOverrideStyle.NAMED,
             parameter_overrides=[param],
             generate_branch_signature=((("gen_block", 1, 1), 0),),
         )
@@ -170,7 +173,7 @@ class TestInstanceRecord:
             parent_module="top",
             child_module="child",
             instance_name="u_child",
-            connection_style="empty",
+            connection_style=InstanceConnectionStyle.EMPTY,
         )
         assert inst["parent_module"] == "top"
         assert inst["child_module"] == "child"
@@ -185,16 +188,16 @@ class TestInstanceRecord:
             _ = inst["unknown_key"]
 
     def test_to_dict_and_from_dict_roundtrip(self) -> None:
-        conn = PortConnection(kind="named", port_name="clk", expr_text="clk")
-        param = ParameterOverride(kind="named", param_name="DATA_W")
+        conn = PortConnection(kind=BindingStyle.NAMED, port_name="clk", expr_text="clk")
+        param = ParameterOverride(kind=BindingStyle.NAMED, param_name="DATA_W")
         original = InstanceRecord(
             parent_module="mod_a",
             child_module="mod_b",
             instance_name="u_b",
             location={"line": 40, "col": 8, "file": "mod.sv"},
-            connection_style="named",
+            connection_style=InstanceConnectionStyle.NAMED,
             connections=[conn],
-            parameter_override_style="named",
+            parameter_override_style=InstanceOverrideStyle.NAMED,
             parameter_overrides=[param],
             generate_branch_signature=((("gen_item", 10, 2), 1),),
         )
@@ -264,8 +267,8 @@ class TestSymbolTableAndWorkerResultIntegration:
             parent_module="top",
             child_module="sub",
             instance_name="u_sub",
-            connection_style="named",
-            connections=[PortConnection(kind="named", port_name="clk", expr_text="clk")],
+            connection_style=InstanceConnectionStyle.NAMED,
+            connections=[PortConnection(kind=BindingStyle.NAMED, port_name="clk", expr_text="clk")],
         )
         wr = WorkerResult(
             diagnostics=[],

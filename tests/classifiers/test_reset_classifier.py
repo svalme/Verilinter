@@ -4,6 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
+from src.pkg.semantic.models.reset_style import ResetStyle
 from src.pkg.classifiers.reset import classify_reset
 from src.pkg.classifiers.classification import Classification, Statedness
 
@@ -29,7 +30,7 @@ def test_edge_signal_tested_in_the_top_level_condition_states_an_async_reset() -
     result = _classify("always_ff @(posedge clk or negedge rst_n) if (!rst_n) q <= 0; else q <= d;")
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -49,7 +50,7 @@ def test_single_edge_block_testing_a_signal_states_a_sync_candidate_with_its_sig
     result = _classify("always_ff @(posedge clk) if (!rst_n) q <= 0; else q <= d;")
 
     assert result.status is Statedness.STATED
-    assert result.value == "sync"
+    assert result.value is ResetStyle.SYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -83,7 +84,7 @@ def test_a_reset_that_is_an_interface_member_is_stated_with_its_whole_path() -> 
     result = classify_reset(found[0])
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"bus.rst_n"}
 
 
@@ -91,8 +92,8 @@ def test_conditional_expression_that_is_the_whole_first_assignment_states_the_re
     sync = _classify("always @(posedge clk) q <= (rst_n) ? d : 1'b0;")
     async_ = _classify("always @(posedge clk or negedge rst_n) q <= ~rst_n ? 1'b0 : d;")
 
-    assert (sync.value, sync.evidence) == ("sync", {"rst_n"})
-    assert (async_.value, async_.evidence) == ("async", {"rst_n"})
+    assert (sync.value, sync.evidence) == (ResetStyle.SYNC, {"rst_n"})
+    assert (async_.value, async_.evidence) == (ResetStyle.ASYNC, {"rst_n"})
 
 
 def test_conditional_expression_that_is_not_the_whole_first_assignment_states_no_reset() -> None:

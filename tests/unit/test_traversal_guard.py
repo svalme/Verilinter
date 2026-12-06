@@ -6,6 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from src.pkg.parser.traversal.traversal_guard import TruncationReason
 from src.pkg.parser.traversal.traversal_guard import (
     ActivePath,
     TruncationEvent,
@@ -254,7 +255,7 @@ class TestTruncationTelemetry:
             col=5,
             depth=16,
             limit=16,
-            reason="max_depth",
+            reason=TruncationReason.MAX_DEPTH,
         )
         assert event.query_name == "test_query"
         assert event.file == "top.sv"
@@ -383,7 +384,7 @@ class TestTruncationTelemetry:
 
         vnode = MockVNodeWithLocation({"file": "module.sv", "line": 42, "col": 7})
         with collect_truncations() as events:
-            record_truncation("custom_query", vnode, depth=10, limit=10, reason="max_depth")
+            record_truncation("custom_query", vnode, depth=10, limit=10, reason=TruncationReason.MAX_DEPTH)
 
         assert len(events) == 1
         assert events[0].file == "module.sv"
@@ -399,7 +400,7 @@ class TestTruncationTelemetry:
         tree = parse_text(code)
         node = tree.root.members[0]
         with collect_truncations(file_name="test_loc.sv", tree=tree) as tree_events:
-            record_truncation("pyslang_query", node, depth=5, limit=5, reason="max_depth")
+            record_truncation("pyslang_query", node, depth=5, limit=5, reason=TruncationReason.MAX_DEPTH)
 
         assert len(tree_events) == 1
         assert tree_events[0].file == "test_loc.sv"

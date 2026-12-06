@@ -1,3 +1,6 @@
+from src.pkg.semantic.models.binding_style import BindingStyle
+from src.pkg.semantic.models.binding_style import InstanceConnectionStyle
+from src.pkg.semantic.models.binding_style import InstanceOverrideStyle
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -146,12 +149,12 @@ class TestHierarchyInstantiationHandlerInjection:
         from src.pkg.vnodes.syntax_vnode import SyntaxVNode
 
         mock_param_extractor = Mock(spec=ParameterOverrideExtractor)
-        dummy_override = ParameterOverride(kind="named", param_name="DUMMY_PARAM")
-        mock_param_extractor.extract.return_value = ([dummy_override], "named")
+        dummy_override = ParameterOverride(kind=BindingStyle.NAMED, param_name="DUMMY_PARAM")
+        mock_param_extractor.extract.return_value = ([dummy_override], InstanceOverrideStyle.NAMED)
 
         mock_conn_extractor = Mock(spec=PortConnectionExtractor)
-        dummy_conn = PortConnection(kind="named", port_name="dummy_port")
-        mock_conn_extractor.extract.return_value = ([dummy_conn], "named")
+        dummy_conn = PortConnection(kind=BindingStyle.NAMED, port_name="dummy_port")
+        mock_conn_extractor.extract.return_value = ([dummy_conn], InstanceConnectionStyle.NAMED)
 
         handler = HierarchyInstantiationHandler(
             parameter_extractor=mock_param_extractor,

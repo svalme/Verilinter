@@ -1,3 +1,4 @@
+from src.pkg.semantic.models.port_direction import PortDirection
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -29,11 +30,11 @@ def test_grouped_ansi_port_direction_inheritance_with_types():
     module = table.lookup_module("m")
     for name in ("a_i", "b_i", "c_i"):
         assert module.symbols[name].is_port
-        assert module.symbols[name].port_direction == "input"
+        assert module.symbols[name].port_direction is PortDirection.INPUT
 
     for name in ("x_o", "y_o"):
         assert module.symbols[name].is_port
-        assert module.symbols[name].port_direction == "output"
+        assert module.symbols[name].port_direction is PortDirection.OUTPUT
 
 
 def test_consecutive_direction_changes_across_commas():
@@ -46,12 +47,12 @@ def test_consecutive_direction_changes_across_commas():
         endmodule
     """)
     module = table.lookup_module("m")
-    assert module.symbols["a"].port_direction == "input"
-    assert module.symbols["b"].port_direction == "input"
-    assert module.symbols["c"].port_direction == "inout"
-    assert module.symbols["d"].port_direction == "inout"
-    assert module.symbols["e"].port_direction == "output"
-    assert module.symbols["f"].port_direction == "output"
+    assert module.symbols["a"].port_direction is PortDirection.INPUT
+    assert module.symbols["b"].port_direction is PortDirection.INPUT
+    assert module.symbols["c"].port_direction is PortDirection.INOUT
+    assert module.symbols["d"].port_direction is PortDirection.INOUT
+    assert module.symbols["e"].port_direction is PortDirection.OUTPUT
+    assert module.symbols["f"].port_direction is PortDirection.OUTPUT
 
 
 def test_port_direction_suffix_evaluates_all_grouped_ports():
@@ -85,9 +86,9 @@ def test_non_ansi_style_port_declarations():
         endmodule
     """)
     module = table.lookup_module("m")
-    assert module.symbols["a"].is_port and module.symbols["a"].port_direction == "input"
-    assert module.symbols["b"].is_port and module.symbols["b"].port_direction == "input"
-    assert module.symbols["c"].is_port and module.symbols["c"].port_direction == "output"
+    assert module.symbols["a"].is_port and module.symbols["a"].port_direction is PortDirection.INPUT
+    assert module.symbols["b"].is_port and module.symbols["b"].port_direction is PortDirection.INPUT
+    assert module.symbols["c"].is_port and module.symbols["c"].port_direction is PortDirection.OUTPUT
 
 
 def test_function_and_task_formal_direction_inheritance():
@@ -104,25 +105,25 @@ def test_function_and_task_formal_direction_inheritance():
         endmodule
     """)
     func_scope = next(s for s in table.scopes if s.kind == "function")
-    assert func_scope.symbols["x"].port_direction == "input"
+    assert func_scope.symbols["x"].port_direction is PortDirection.INPUT
     assert func_scope.symbols["x"].bit_width == 32
     assert func_scope.symbols["x"].is_signed is True
-    assert func_scope.symbols["y"].port_direction == "input"
+    assert func_scope.symbols["y"].port_direction is PortDirection.INPUT
     assert func_scope.symbols["y"].bit_width == 32
     assert func_scope.symbols["y"].is_signed is True
-    assert func_scope.symbols["z"].port_direction == "output"
+    assert func_scope.symbols["z"].port_direction is PortDirection.OUTPUT
     assert func_scope.symbols["z"].bit_width == 8
     assert func_scope.symbols["z"].is_signed is False
-    assert func_scope.symbols["w"].port_direction == "output"
+    assert func_scope.symbols["w"].port_direction is PortDirection.OUTPUT
     assert func_scope.symbols["w"].bit_width == 8
     assert func_scope.symbols["w"].is_signed is False
     assert func_scope.symbols["calc"].is_function_return is True
 
     task_scope = next(s for s in table.scopes if s.kind == "task")
-    assert task_scope.symbols["tag"].port_direction == "input"
-    assert task_scope.symbols["id"].port_direction == "input"
+    assert task_scope.symbols["tag"].port_direction is PortDirection.INPUT
+    assert task_scope.symbols["id"].port_direction is PortDirection.INPUT
     assert task_scope.symbols["id"].bit_width == 32
-    assert task_scope.symbols["err"].port_direction == "output"
+    assert task_scope.symbols["err"].port_direction is PortDirection.OUTPUT
     assert task_scope.symbols["err"].bit_width == 1
 
 

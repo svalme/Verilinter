@@ -4,6 +4,7 @@ from __future__ import annotations
 import pyslang as sl
 import pytest
 
+from src.pkg.semantic.models.reset_style import ResetStyle
 from src.pkg.classifiers.reset import classify_reset
 from src.pkg.classifiers.classification import Classification, Statedness
 
@@ -49,7 +50,7 @@ def test_asynchronous_reset_condition_predicate_forms(pred: str, expected_signal
     result = _classify(code)
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {expected_signal}
 
 
@@ -57,7 +58,7 @@ def test_unique_if_statement_states_asynchronous_reset() -> None:
     result = _classify("always_ff @(posedge clk or negedge rst_n) unique if (!rst_n) q <= 0; else q <= d;")
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -81,7 +82,7 @@ def test_items_preceding_top_level_reset_test_do_not_hide_reset(prefix: str) -> 
     result = _classify(code)
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -96,7 +97,7 @@ def test_else_if_chain_identifies_tested_edge_signal() -> None:
     result = _classify(code)
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -115,7 +116,7 @@ def test_edge_list_syntax_variations_state_async_reset(event_list: str) -> None:
     result = _classify(code)
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -123,7 +124,7 @@ def test_plain_always_block_with_edges_states_async_reset() -> None:
     result = _classify("always @(posedge clk or negedge rst_n) if (!rst_n) q <= 0; else q <= d;")
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -159,7 +160,7 @@ def test_reset_condition_inside_macro_body_is_stated() -> None:
     result = _classify(code)
 
     assert result.is_stated
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -175,7 +176,7 @@ def test_edge_list_inside_macro_body_is_stated() -> None:
     result = _classify(code)
 
     assert result.is_stated
-    assert result.value == "sync"
+    assert result.value is ResetStyle.SYNC
     assert result.evidence == {"rst_n"}
 
 
@@ -195,7 +196,7 @@ def test_single_edge_block_states_sync_candidate_with_tested_signals(
     result = _classify(code)
 
     assert result.status is Statedness.STATED
-    assert result.value == "sync"
+    assert result.value is ResetStyle.SYNC
     assert result.evidence == expected_evidence
 
 
@@ -231,7 +232,7 @@ def test_qualified_reset_signals_state_async_reset(code: str, expected_evidence:
     result = _classify(code)
 
     assert result.status is Statedness.STATED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == expected_evidence
 
 
@@ -271,7 +272,7 @@ def test_reset_tested_after_the_first_statement_is_implied(body: str, asserted: 
     result = _classify(f"always_ff @(posedge clk or negedge rst_n) {body}")
 
     assert result.status is Statedness.IMPLIED
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
     assert not result.is_stated
     assert result.has_value
@@ -362,7 +363,7 @@ def test_reset_stated_in_a_macro_body_is_expanded_with_the_macro() -> None:
 
     assert result.status is Statedness.EXPANDED
     assert result.is_stated
-    assert result.value == "async"
+    assert result.value is ResetStyle.ASYNC
     assert result.evidence == {"rst_n"}
     assert result.expansion is not None
     assert result.expansion["macro"] == "RESET_IF"

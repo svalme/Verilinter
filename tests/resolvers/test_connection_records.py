@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.pkg.semantic.models.port_direction import PortDirection
 from src.run_lint import analyze
 from tests.support.scratch import make_scratch
 
@@ -40,9 +41,9 @@ module parent(input logic [3:0] a_i, input logic e_i, output logic [3:0] y_o);
 endmodule
 """))
         assert set(records) == {"d_i", "en_i", "q_o"}
-        assert records["q_o"].direction == "output"
+        assert records["q_o"].direction is PortDirection.OUTPUT
         assert records["q_o"].signal is not None and records["q_o"].signal.name == "w"
-        assert records["d_i"].direction == "input"
+        assert records["d_i"].direction is PortDirection.INPUT
         assert records["d_i"].port_width == 4 and records["d_i"].expr_width == 4
 
     def test_ordered_connections_follow_the_port_order(self) -> None:

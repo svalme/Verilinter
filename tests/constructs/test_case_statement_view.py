@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from src.pkg.parser._syntax_queries.statement_qualifiers import StatementQualifier
 from src.pkg.constructs.case_statement import CaseStatementView, case_statement_view
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import (
@@ -104,7 +105,7 @@ def test_the_design_reaches_each_value_of_every_fact(tree) -> None:
     views = [case_statement_view(node) for node in _nodes(tree) if is_case_statement(node)]
 
     assert {view.has_default for view in views} == {True, False}
-    assert {view.qualifier for view in views} == {None, "unique", "priority"}
+    assert {view.qualifier for view in views} == {None, StatementQualifier.UNIQUE, StatementQualifier.PRIORITY}
     assert {view.has_overlapping_items for view in views} == {True, False}
     assert {view.has_wildcard_only_item for view in views} == {True, False}
     assert {view.pragmas(tree) for view in views} == {frozenset(), frozenset({"full_case", "parallel_case"})}

@@ -1,6 +1,7 @@
 """The module resolver: what it says about a module an instance names, and what it must not guess."""
 from __future__ import annotations
 
+from src.pkg.semantic.models.port_direction import PortDirection
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.resolvers.module_resolver import ModuleResolver
@@ -37,14 +38,14 @@ def _registered(table: SymbolTable) -> None:
 def test_a_walked_module_has_a_scope_and_ports_in_declaration_order() -> None:
     resolver = ModuleResolver(_table())
     assert resolver.scope("child") is not None
-    assert resolver.ports("child") == [("clk", "input"), ("q", "output"), ("io", "inout")]
+    assert resolver.ports("child") == [("clk", PortDirection.INPUT), ("q", PortDirection.OUTPUT), ("io", PortDirection.INOUT)]
 
 
 def test_a_registered_module_has_ports_but_no_scope_symbols_or_parameters() -> None:
     table = _table()
     _registered(table)
     resolver = ModuleResolver(table)
-    assert resolver.ports("remote") == [("a", "input"), ("y", None)]
+    assert resolver.ports("remote") == [("a", PortDirection.INPUT), ("y", None)]
     assert resolver.scope("remote") is None
     assert resolver.port_symbols("remote") is None
     assert resolver.parameters("remote") == []
@@ -53,7 +54,7 @@ def test_a_registered_module_has_ports_but_no_scope_symbols_or_parameters() -> N
 def test_a_walked_module_wins_over_a_registry_entry_of_the_same_name() -> None:
     table = _table()
     table.module_ports["child"] = [{"file": "other.sv", "ports": [{"name": "z", "direction": "input"}]}]
-    assert ModuleResolver(table).ports("child") == [("clk", "input"), ("q", "output"), ("io", "inout")]
+    assert ModuleResolver(table).ports("child") == [("clk", PortDirection.INPUT), ("q", PortDirection.OUTPUT), ("io", PortDirection.INOUT)]
 
 
 def test_an_unknown_name_has_no_scope_ports_or_definition() -> None:

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from src.pkg.semantic.models.port_direction import PortDirection
 from src.run_lint import analyze, main
 from tests.support.scratch import make_scratch
 
@@ -459,8 +460,8 @@ endmodule
 
     ref_snap = snapshot_symbol_table(seq.symbol_table)
     child_syms = ref_snap["child"]
-    assert child_syms["din_a_i"]["port_direction"] == "input"
-    assert child_syms["din_b_i"]["port_direction"] == "input"
+    assert child_syms["din_a_i"]["port_direction"] is PortDirection.INPUT
+    assert child_syms["din_b_i"]["port_direction"] is PortDirection.INPUT
     assert child_syms["din_b_i"]["bit_width"] == 8
     assert child_syms["din_b_i"]["is_signed"] is True
     assert child_syms["dout_o"]["is_declared"] is True

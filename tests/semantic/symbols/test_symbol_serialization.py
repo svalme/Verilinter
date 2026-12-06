@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.pkg.semantic.models.port_direction import PortDirection
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_serialization import serialized_attributes, symbol_from_dict, symbol_to_dict
 
@@ -14,7 +15,7 @@ _SAMPLE_VALUES: dict[str, object] = {
     "use_events": [{"location": {"line": 3, "col": 4}, "read": True, "write": False}],
     "is_port": True,
     "is_function_return": True,
-    "port_direction": "output",
+    "port_direction": PortDirection.OUTPUT,
     "bit_width": 12,
     "msb": 11,
     "lsb": 0,

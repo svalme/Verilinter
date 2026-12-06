@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..semantic.models.port_direction import stored_port_direction
+from ..semantic.models.port_direction import PortDirection, stored_port_direction
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_kind import SymbolKind
@@ -11,7 +11,7 @@ from ..semantic.symbol_kind import SymbolKind
 if TYPE_CHECKING:
     from ..semantic.symbol_table import SymbolTable
 
-PortList = list[tuple[str, str | None]]
+PortList = list[tuple[str, PortDirection | None]]
 
 
 class ModuleResolver:
