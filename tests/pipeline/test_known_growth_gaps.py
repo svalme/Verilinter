@@ -38,7 +38,7 @@ def _cold_counts(root: Path, files: dict[str, str], names: list[str]) -> dict[st
 )
 def test_instantiations_are_not_scanned_for_each_module_in_one_file(tmp_path: Path) -> None:
     # reading instantiations must grow linearly with module and instance count, not as modules times instantiations
-    names = ["instance_record.py:get"]
+    names = ["fields_mapping.py:get"]
     four, eight, sixteen = (
         _cold_counts(tmp_path / f"n{n}", {"design.sv": modules_in_one_file(n)}, names) for n in (4, 8, 16)
     )
@@ -53,7 +53,7 @@ def test_instantiations_are_not_scanned_for_each_module_in_one_file(tmp_path: Pa
 )
 def test_instantiations_are_not_scanned_for_each_module_in_a_chain(tmp_path: Path) -> None:
     # in a chain of `n` modules and `n - 1` instantiations, instantiation reads must grow linearly with chain depth
-    names = ["instance_record.py:get"]
+    names = ["fields_mapping.py:get"]
     four, eight, sixteen = (
         _cold_counts(tmp_path / f"n{n}", {"chain.sv": module_chain(n)}, names) for n in (4, 8, 16)
     )

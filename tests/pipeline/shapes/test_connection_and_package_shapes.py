@@ -37,7 +37,7 @@ def test_port_connection_work_grows_linearly_with_ports_of_one_instance(tmp_path
         "connection_records.py:_record",
         "connection_records.py:_on_pair",
     ]
-    linear_per_port = ["port_connection.py:get"]
+    linear_per_port = ["fields_mapping.py:get"]
     names = [*per_instance, *exact_per_port, *linear_per_port]
 
     four, eight, sixteen = (
