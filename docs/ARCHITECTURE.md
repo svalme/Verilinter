@@ -76,6 +76,7 @@ What follows from the order:
 - A **node rule** sees only the part of the file's table built so far, and no other file's modules.
 - A **symbol rule** sees its own file's complete table. Other files contribute only packages and the ports of modules the file instantiates, through the registries, so it cannot see another file's signals or a module's body.
 - A **module rule** sees every file's module-level symbols and every instance, and cannot see nested scopes.
+- Symbol rules and module rules are the same kind of object (a `BaseSymbolRule` run by a `SymbolRuleRunner`). They sit in two runner instances built from `SYMBOL_RULE_CLASSES` and `MODULE_RULE_CLASSES`: the per-file instance runs inside each worker on that file's table, and the cross-file instance runs once after the merge on the merged table. A rule belongs to the cross-file instance when it needs another file's modules or ports (instance connections, parameter overrides, duplicate, undefined and circular modules).
 - Workers do not wait for each other, because everything they need from other files is in the registries that passes 1 and 2 finish first. Pass 4 is the only point that waits for all of them.
 - A fact about another file has to be added to a pre-scan (and to its cache-key part) to be usable in pass 3, or computed in pass 5 from the merged table. Adding it to the merge does not help a symbol rule, which has already run.
 - The in-memory path (`analyze_trees`, used by tests) runs the same passes in the same order, sequentially, without the store, severity overrides or baseline. It raises on a tree with parse errors unless told to allow them, walks every tree in the package pre-scan, and round-trips each worker result through its stored form before the merge.
@@ -353,7 +354,7 @@ Verilinter employs dependency injection (DI) across its analysis pipeline, walke
 `LintPipeline` accepts optional dependency injection in its constructor:
 - `rule_runner`: Custom or filtered `RuleRunner` instance for syntax AST rules.
 - `symbol_rule_runner`: Custom `SymbolRuleRunner` instance for per-file symbol table rules.
-- `module_rule_runner`: Custom `ModuleRuleRunner` instance for cross-file module rules.
+- `module_rule_runner`: Custom `SymbolRuleRunner` instance for cross-file module rules.
 - `store`: Custom `AnalysisStore` or mock storage backend, decoupling analysis runs from physical SQLite database creation during unit tests.
 
 Injected runners are executed identically across in-memory syntax trees (`analyze_trees`) and on-disk files (`analyze_paths`).

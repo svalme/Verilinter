@@ -81,7 +81,7 @@ class LintPipeline:
     2. Execute isolated per-file workers (each with its own SymbolTable).
     3. Validate serialization / deserialization boundary of WorkerResult payloads.
     4. Aggregate cross-file SymbolTable from WorkerResult records.
-    5. Execute cross-file module rules (ModuleRuleRunner) on the aggregated SymbolTable.
+    5. Execute cross-file module rules (the cross-file `SymbolRuleRunner` instance) on the aggregated SymbolTable.
     6. Aggregate, enrich, and sort diagnostics.
     """
 

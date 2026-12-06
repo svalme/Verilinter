@@ -14,7 +14,7 @@ what a specific rule's tests should cover, see the Rule Checklist in
 **Rule-level tests** (`tests/rules/`) are the bulk of the suite:
 - `tests/rules/<category>/test_*.py`: modular per-rule test files across 18 categories.
 - `tests/rules/overlap/`: rule collision, precedence boundaries, and suppression interaction tests (`test_rule_overlap_case_and_generate.py`, `test_rule_overlap_simulation_constructs.py`, `test_rule_overlap_symbols_and_ports.py`, `test_rule_overlap_metadata.py`).
-- `tests/rules/`: rule runners (`test_rule_runner.py`, `test_symbol_rule_runner.py`, `test_module_rule_runner.py`, `test_profiles.py`).
+- `tests/rules/`: rule runners (`test_rule_runner.py`, `test_symbol_rule_runner.py`, `test_profiles.py`).
 
 **Handler tests** (`tests/handlers/`):
 Organized by subsystem domain, with nested `unit/`, `integration/`, and `regressions/` subdirectories:

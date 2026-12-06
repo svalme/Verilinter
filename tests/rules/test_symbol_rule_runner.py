@@ -32,3 +32,32 @@ class TestSymbolRuleRunnerSelection:
         )
 
         assert diagnostics == [{"code": "SEM"}]
+
+    def test_run_filters_by_profile(self) -> None:
+        runner = SymbolRuleRunner()
+
+        class TaggedRule(BaseSymbolRule):
+            code = "TAGGED"
+            category = "module_correctness"
+            default_profiles = ("rtl_strict",)
+
+            def run(self, symbol_table: Any) -> list[dict[str, Any]]:
+                return [{"code": self.code}]
+
+        class OtherRule(BaseSymbolRule):
+            code = "OTHER"
+            category = "module_correctness"
+            default_profiles = ("legacy_verilog",)
+
+            def run(self, symbol_table: Any) -> list[dict[str, Any]]:
+                return [{"code": self.code}]
+
+        runner.register(TaggedRule)
+        runner.register(OtherRule)
+
+        diagnostics = runner.run(
+            object(),  # type: ignore[arg-type]
+            RuleSelection(enabled_profiles=frozenset({"rtl_strict"})),
+        )
+
+        assert diagnostics == [{"code": "TAGGED"}]

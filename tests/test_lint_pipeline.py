@@ -22,7 +22,6 @@ from src.pkg.semantic.symbol_serialization import symbol_from_dict, symbol_to_di
 from src.pkg.rules.rule_runner import RuleRunner
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.rules.symbol_rule_runner import SymbolRuleRunner
-from src.pkg.rules.module_rule_runner import ModuleRuleRunner
 from src.pkg.rules.base_rule import Rule
 from src.pkg.rules.base_symbol_rule import BaseSymbolRule
 from src.pkg.semantic.models import InstanceRecord, PortConnection, ParameterOverride
@@ -235,7 +234,7 @@ class TestLintPipeline:
 
         custom_rule_runner = RuleRunner(rules=[CustomRule()])
         custom_symbol_runner = SymbolRuleRunner(rules=[CustomSymbolRule()])
-        custom_module_runner = ModuleRuleRunner(rules=[CustomModuleRule()])
+        custom_module_runner = SymbolRuleRunner(rules=[CustomModuleRule()])
 
         pipeline = LintPipeline(
             rule_runner=custom_rule_runner,
@@ -282,7 +281,7 @@ class TestLintPipeline:
         pipeline = LintPipeline(
             rule_runner=RuleRunner(rules=[CustomRule()]),
             symbol_rule_runner=SymbolRuleRunner(rules=[CustomSymbolRule()]),
-            module_rule_runner=ModuleRuleRunner(rules=[CustomModuleRule()]),
+            module_rule_runner=SymbolRuleRunner(rules=[CustomModuleRule()]),
         )
 
         result = pipeline.analyze_paths([src_file], jobs=1)

@@ -54,7 +54,7 @@ When two or more rules need the same facts about a construct (an assignment, an 
 | `VNodeFactory` | `VNODE_MAPPINGS` in `vnodes/register_vnodes.py` | `build_vnode_factory()` | `vnode_factory` |
 | `RuleRunner` | `SYNTAX_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `rule_runner` |
 | `SymbolRuleRunner` | `SYMBOL_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `symbol_rule_runner` |
-| `ModuleRuleRunner` | `MODULE_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `module_rule_runner` |
+| `SymbolRuleRunner` (cross-file instance) | `MODULE_RULE_CLASSES` in `rules/register_rules.py` | `build_rule_runners()` | `module_rule_runner` |
 
 To add a rule, handler, or vnode, add its class to the table in the matching `register_*.py` file. The order of a table is the evaluation order. `tests/meta/test_registration_tables.py` fails when a concrete class is missing from its table or when a class registers itself with a decorator. Import a default instance from the `register_*.py` file, or call the builder for an isolated one. For new extensible collections, build them through explicit factory functions and pass dependencies through constructors, so import order is never load-bearing (`tests/meta/test_layering_boundary.py` fails on any new star import).
 

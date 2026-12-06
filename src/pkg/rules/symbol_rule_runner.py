@@ -7,6 +7,12 @@ from .rule_selection import allows_rule
 
 
 class SymbolRuleRunner:
+    """Runs `BaseSymbolRule` rules over a symbol table.
+
+    Two instances exist, which differ only in the rules they hold and in when they run: `symbol_rule_runner` runs once
+    per file on that file's table, and `module_rule_runner` runs once after the merge on the cross-file table.
+    """
+
     def __init__(self, rules: list[BaseSymbolRule] | None = None) -> None:
         self._rules: list[BaseSymbolRule] = []
         if rules is not None:

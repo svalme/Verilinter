@@ -7,7 +7,6 @@ from typing import Any
 from .base_rule import Rule
 from .rule_runner import RuleRunner
 from .symbol_rule_runner import SymbolRuleRunner
-from .module_rule_runner import ModuleRuleRunner
 
 # syntax rules (fire during the walk)
 from .sequential_logic.no_blocking_sequential_logic import NoBlockingAssignmentInSequentialRule
@@ -400,19 +399,19 @@ class RuleRunners:
 
     node: RuleRunner
     symbol: SymbolRuleRunner
-    module: ModuleRuleRunner
+    module: SymbolRuleRunner
 
 
 def build_rule_runners() -> RuleRunners:
-    """Return fresh RuleRunner, SymbolRuleRunner, and ModuleRuleRunner instances."""
+    """Return fresh RuleRunner and two SymbolRuleRunner instances (per-file and cross-file)."""
     return RuleRunners(
         node=RuleRunner([cls() for cls in SYNTAX_RULE_CLASSES]),
         symbol=SymbolRuleRunner([cls() for cls in SYMBOL_RULE_CLASSES]),
-        module=ModuleRuleRunner([cls() for cls in MODULE_RULE_CLASSES]),
+        module=SymbolRuleRunner([cls() for cls in MODULE_RULE_CLASSES]),
     )
 
 
 _DEFAULT_RUNNERS = build_rule_runners()
 rule_runner: RuleRunner = _DEFAULT_RUNNERS.node
 symbol_rule_runner: SymbolRuleRunner = _DEFAULT_RUNNERS.symbol
-module_rule_runner: ModuleRuleRunner = _DEFAULT_RUNNERS.module
+module_rule_runner: SymbolRuleRunner = _DEFAULT_RUNNERS.module

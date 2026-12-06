@@ -296,8 +296,8 @@ class TestSymbolAndModuleRuleRunnerInjection:
         assert len(sub_runner._rules) == 0
 
     def test_module_rule_runner_injectable(self) -> None:
-        from src.pkg.rules.module_rule_runner import ModuleRuleRunner
         from src.pkg.rules.base_symbol_rule import BaseSymbolRule
+        from src.pkg.rules.symbol_rule_runner import SymbolRuleRunner
         from src.pkg.semantic.symbol_table import SymbolTable
 
         class DummyModuleRule(BaseSymbolRule):
@@ -308,7 +308,7 @@ class TestSymbolAndModuleRuleRunnerInjection:
                 return [{"code": self.code, "message": self.message}]
 
         rule_instance = DummyModuleRule()
-        runner = ModuleRuleRunner(rules=[rule_instance])
+        runner = SymbolRuleRunner(rules=[rule_instance])
         assert len(runner._rules) == 1
 
         diagnostics = runner.run(SymbolTable())
