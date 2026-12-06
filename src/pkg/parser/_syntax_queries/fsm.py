@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from ..syntax_kinds import NONBLOCKING_ASSIGNMENT_KIND, MODULE_DECLARATION_KIND, ALWAYS_COMB_BLOCK_KIND, CONDITIONAL_STATEMENT_KIND
+from ...vocabulary.scope_kind import ScopeKind
 from ..traversal.traversal_guard import ast_descendants_iter
 from ..traversal.visited_once import VisitedOnce
 from ..types import DeclaratorNode
@@ -161,7 +162,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
         if state in comb_decls:
             return _finish(None)
         state_symbol = ctx.scope().lookup_hierarchical(state)
-        if state_symbol is None or getattr(getattr(state_symbol, "scope", None), "kind", None) != "module":
+        if state_symbol is None or getattr(getattr(state_symbol, "scope", None), "kind", None) is not ScopeKind.MODULE:
             return _finish(None)
         summaries = _module_member_write_summaries(module, module_cache)
         writers = [s for s in summaries if s.is_sequential and state in s.nonblocking_targets]

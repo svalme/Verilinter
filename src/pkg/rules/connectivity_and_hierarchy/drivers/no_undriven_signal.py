@@ -5,7 +5,7 @@ from ....semantic.driver_evidence import DriverEvidence
 from ....resolvers.partial_drive import format_bit_runs, undriven_bits
 from ...base_symbol_rule import BaseSymbolRule
 from ....semantic.symbol_table import SymbolTable
-from ....semantic.symbol_kind import SymbolKind
+from ....vocabulary.symbol_kind import SymbolKind
 from ...symbol_rule_runner import symbol_rule_runner
 
 

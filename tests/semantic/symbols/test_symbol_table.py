@@ -1,4 +1,5 @@
 """SymbolTable: files, module and package registries."""
+from src.pkg.vocabulary.scope_kind import ScopeKind
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.vocabulary.location import Location
@@ -36,9 +37,9 @@ class TestSymbolTable:
 
     def test_new_scope_without_name(self, symbol_table: SymbolTable) -> None:
         """Test that new_scope() can create a scope without a name."""
-        scope = symbol_table.new_scope(kind="always")
+        scope = symbol_table.new_scope(kind=ScopeKind.BLOCK)
         
-        assert scope.kind == "always"
+        assert scope.kind is ScopeKind.BLOCK
         assert scope.name is None
 
     def test_symbol_table_maintains_scope_list(self, symbol_table: SymbolTable) -> None:
@@ -64,7 +65,7 @@ class TestSymbolTable:
         top.define(clk)
         
         # Create always block (new_scope sets parent=top automatically)
-        always = st.new_scope(kind="always")
+        always = st.new_scope(kind=ScopeKind.BLOCK)
 
         # Create internal variable in always block
         temp = Symbol(name="temp", kind="variable")

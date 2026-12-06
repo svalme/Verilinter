@@ -2,6 +2,7 @@
 import pytest
 from unittest.mock import Mock
 from src.pkg.semantic.symbol import Symbol
+from src.pkg.vocabulary.scope_kind import ScopeKind
 from src.pkg.semantic.scope import Scope
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.vocabulary.location import Location
@@ -128,9 +129,9 @@ class TestScope:
 
     def test_scope_initializes_without_name(self) -> None:
         """Test that Scope can be initialized without a name."""
-        scope = Scope(kind="always")
+        scope = Scope(kind=ScopeKind.BLOCK)
 
-        assert scope.kind == "always"
+        assert scope.kind is ScopeKind.BLOCK
         assert scope.name is None
 
     def test_scope_initializes_with_empty_imports(self) -> None:
@@ -237,35 +238,35 @@ class TestScopeChildren:
 
     def test_set_parent_registers_child_in_parent_children(self) -> None:
         parent = Scope(kind="module", name="top")
-        child = Scope(kind="always")
+        child = Scope(kind=ScopeKind.BLOCK)
         child.set_parent(parent)
         assert child in parent.children
 
     def test_set_parent_does_not_duplicate_children(self) -> None:
         parent = Scope(kind="module", name="top")
-        child = Scope(kind="always")
+        child = Scope(kind=ScopeKind.BLOCK)
         child.set_parent(parent)
         child.set_parent(parent)
         assert parent.children.count(child) == 1
 
     def test_set_parent_none_does_not_add_to_children(self) -> None:
         parent = Scope(kind="module", name="top")
-        child = Scope(kind="always")
+        child = Scope(kind=ScopeKind.BLOCK)
         child.set_parent(None)
         assert parent.children == []
 
     def test_new_scope_registers_child_with_parent(self, symbol_table=None) -> None:
         st = SymbolTable()
         module = st.new_scope(kind="module", name="top")
-        always = st.new_scope(kind="always")
+        always = st.new_scope(kind=ScopeKind.BLOCK)
         assert always in module.children
 
     def test_multiple_children_all_registered(self) -> None:
         st = SymbolTable()
         module = st.new_scope(kind="module", name="top")
-        a1 = st.new_scope(kind="always")
+        a1 = st.new_scope(kind=ScopeKind.BLOCK)
         st.pop_scope()
-        a2 = st.new_scope(kind="always")
+        a2 = st.new_scope(kind=ScopeKind.BLOCK)
         assert a1 in module.children
         assert a2 in module.children
 
@@ -344,7 +345,7 @@ class TestImportResolution:
 
         module_scope = st.new_scope(kind="module", name="top")
         module_scope.add_import("my_pkg", None)
-        always_scope = st.new_scope(kind="always")
+        always_scope = st.new_scope(kind=ScopeKind.BLOCK)
 
         assert st.lookup_from_scope("FOO", always_scope) is foo
 
@@ -422,7 +423,7 @@ class TestLookupGlobal:
     def test_finds_symbol_in_nested_scope(self) -> None:
         st = SymbolTable()
         st.new_scope(kind="module", name="top")
-        always = st.new_scope(kind="always")
+        always = st.new_scope(kind=ScopeKind.BLOCK)
         sym = self._sym("deep")
         always.define(sym)
 
@@ -466,3 +467,9 @@ class TestScopeFunctionResult:
     def test_a_scope_with_no_name_or_no_such_symbol_has_no_result(self) -> None:
         assert Scope("function", None).function_result() is None
         assert Scope("function", "f").function_result() is None
+
+
+def test_a_scope_kind_given_as_text_is_parsed_and_an_unknown_one_is_rejected() -> None:
+    assert Scope(kind="module").kind is ScopeKind.MODULE
+    with pytest.raises(ValueError):
+        Scope(kind="always")

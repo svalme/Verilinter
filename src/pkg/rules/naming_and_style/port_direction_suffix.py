@@ -6,7 +6,7 @@ from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..rule_runner import rule_runner
-from ...semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
+from ...vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ._naming_conventions import PORT_DIRECTION_SUFFIX_BY_DIRECTION
 
 if TYPE_CHECKING:

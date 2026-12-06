@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 from .driver_evidence import DriverEvidence
 from .driver_kind import DriverKind
-from .symbol_kind import SymbolKind
+from ..vocabulary.symbol_kind import SymbolKind
 from .write_region import WriteRegion
 
 if TYPE_CHECKING:

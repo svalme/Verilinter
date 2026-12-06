@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from ...vocabulary.claim import Claim
+from ...vocabulary.symbol_kind import SymbolKind
 from ...parser.syntax import identifier_name, is_identifier_name_node
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode
@@ -39,7 +40,7 @@ class NoIncompleteSensitivityListRule(Rule):
         # A parameter, an enum member or a genvar has one value for the whole elaboration, so it cannot change
         # while the block waits and does not belong in a sensitivity list.
         symbol = named_symbol(ctx.scope(), identifier_name(vnode.raw))
-        return symbol is None or not (symbol.is_compile_time_constant or symbol.kind.value == "genvar")
+        return symbol is None or not (symbol.is_compile_time_constant or symbol.kind is SymbolKind.GENVAR)
 
     def report(self, vnode: BaseVNode) -> dict[str, Any]:
         diagnostic = super().report(vnode)

@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
 from .package_resolver import PackageResolver
-from .scope_kinds import NAME_OWNING_SCOPE_KINDS, ScopeKind
+from ..vocabulary.scope_kind import NAME_OWNING_SCOPE_KINDS, ScopeKind
 from .symbol import Symbol
 
 if TYPE_CHECKING:
@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 class Scope:
     """Represents a scope (module, block, always block, etc.) containing symbols."""
 
-    def __init__(self, kind: str, name: str | None = None, location: Location | None = None) -> None:
-        self.kind = kind  # module, always, block, function
+    def __init__(self, kind: ScopeKind | str, name: str | None = None, location: Location | None = None) -> None:
+        self.kind = ScopeKind(kind)
         self.name = name
         self.file: str | None = None
         self.location = location  # where the scope-opening construct (e.g. module header) was declared

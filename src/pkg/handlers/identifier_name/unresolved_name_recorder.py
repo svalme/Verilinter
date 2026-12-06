@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from ...semantic.resolution import Resolution, ResolutionStatus, UnresolvedReference
 from ...semantic.scope import enclosing_name_owning_scope, scope_chain
 from ...semantic.symbol import Symbol
-from ...semantic.scope_kinds import ScopeKind
-from ...semantic.symbol_kind import SymbolKind
+from ...vocabulary.scope_kind import ScopeKind
+from ...vocabulary.symbol_kind import SymbolKind
 
 if TYPE_CHECKING:
     from ...semantic.symbol_table import SymbolTable

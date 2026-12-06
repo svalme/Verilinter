@@ -8,7 +8,7 @@ from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ...resolvers.driver_resolver import DriverResolver, is_clocking_driver_id
 from ...semantic.driver_kind import DriverKind
 from ...semantic.symbol import Symbol, UseEvent
-from ...semantic.symbol_kind import SymbolKind
+from ...vocabulary.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.write_region import regions_may_overlap
 from ...vocabulary.storage_kind import StorageKind

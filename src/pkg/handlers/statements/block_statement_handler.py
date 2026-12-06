@@ -1,7 +1,7 @@
 """A begin-end or fork-join block that declares a variable is its own namespace."""
 from ...parser.syntax import block_declares_names, block_statement_label
 from ...parser.types import BlockStatementNode
-from ...semantic.scope_kinds import ScopeKind
+from ...vocabulary.scope_kind import ScopeKind
 from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
 

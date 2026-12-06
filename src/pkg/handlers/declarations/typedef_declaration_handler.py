@@ -5,7 +5,7 @@ from ...parser.types import (
     TypeParameterDeclarationNode,
 )
 from ...semantic.symbol import Symbol
-from ...semantic.symbol_kind import SymbolKind
+from ...vocabulary.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...walk.context import Context

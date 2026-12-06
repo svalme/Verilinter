@@ -18,6 +18,7 @@ from ...syntax_kinds import (
     PREINCREMENT_EXPRESSION_KIND,
     SUBTRACT_ASSIGNMENT_KIND,
 )
+from ....vocabulary.symbol_kind import SymbolKind
 from ...traversal.visited_once import VisitedOnce
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .blocks import loop_generate_genvar_name, taken_case_item
@@ -64,7 +65,7 @@ class _BoundScope:
             symbol is None
             or getattr(symbol, "value", None) is not None
             or not text
-            or getattr(getattr(symbol, "kind", None), "name", None) != "PARAMETER"
+            or getattr(symbol, "kind", None) is not SymbolKind.PARAMETER
             or name in self._resolving
         ):
             return symbol

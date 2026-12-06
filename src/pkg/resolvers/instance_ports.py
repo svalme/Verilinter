@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from ..semantic.models import BindingStyle, InstanceRecord, ParameterOverride
 from .module_resolver import ModuleResolver
 from ..semantic.symbol import Symbol
-from ..semantic.symbol_kind import SymbolKind
+from ..vocabulary.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
 from ..parser.syntax import (
     constant_text_identifiers,

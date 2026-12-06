@@ -6,9 +6,9 @@ from ...connection_analysis import signal_names_connected_to_instances
 from ....semantic.driver_kind import DriverKind
 from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.symbol_table import SymbolTable
-from ....semantic.symbol_kind import SymbolKind
+from ....vocabulary.symbol_kind import SymbolKind
 from ...symbol_rule_runner import symbol_rule_runner
-from ....semantic.scope_kinds import ScopeKind
+from ....vocabulary.scope_kind import ScopeKind
 
 
 @symbol_rule_runner.register

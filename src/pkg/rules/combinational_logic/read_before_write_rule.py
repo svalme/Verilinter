@@ -5,10 +5,10 @@ from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.models import READING_DIRECTIONS
 from ...semantic.driver_evidence import DriverEvidence
 from ...semantic.driver_kind import DriverKind
-from ...semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
+from ...vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ...semantic.symbol import Symbol, UseEvent
 from ...semantic.symbol_table import SymbolTable
-from ...semantic.symbol_kind import SymbolKind
+from ...vocabulary.symbol_kind import SymbolKind
 from ..symbol_rule_runner import symbol_rule_runner
 
 

@@ -10,7 +10,7 @@ from ....resolvers.driver_resolver import DriverResolver
 from ....resolvers.instance_effects import instance_driver_parts
 from ....semantic.scope import Scope, enclosing_module_scope
 from ....semantic.symbol import UseEvent
-from ....semantic.symbol_kind import SymbolKind
+from ....vocabulary.symbol_kind import SymbolKind
 from ....semantic.symbol_table import SymbolTable
 from ....semantic.write_region import regions_may_overlap
 from ....vocabulary.location import Location

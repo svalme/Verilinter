@@ -2,10 +2,10 @@
 from ...parser.syntax import generate_block_label, genvar_declaration_names_and_locations, loop_generate_genvar_name
 from ...parser.types import GenerateBlockNode, GenvarDeclarationNode, StructUnionTypeNode, LoopGenerateNode
 from ...semantic.symbol import Symbol
-from ...semantic.symbol_kind import SymbolKind
+from ...vocabulary.symbol_kind import SymbolKind
 from ...walk.dispatch import dispatch
 from ..syntax_node_handler import SyntaxNodeHandler
-from ...semantic.scope_kinds import ScopeKind
+from ...vocabulary.scope_kind import ScopeKind
 
 
 @dispatch.register(StructUnionTypeNode)

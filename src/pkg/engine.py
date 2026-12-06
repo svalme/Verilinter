@@ -23,7 +23,7 @@ from .semantic.symbol_serialization import symbol_from_dict
 from .semantic.symbol_table import SymbolTable
 from .handlers.register_handlers import *
 from .vnodes.register_vnodes import *
-from .semantic.scope_kinds import ScopeKind
+from .vocabulary.scope_kind import ScopeKind
 from .prescans import file_fingerprint, scan_module_ports, scan_module_ports_from_trees, scan_packages, scan_packages_from_trees
 from .workers import WorkerResult, get_override, lint_single_tree, run_workers, warn_store_unavailable, worker_result_from_payload
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .classification import Classification
+from ..semantic.models import AssignmentKind
 from ..parser.syntax_kinds import CONTINUOUS_ASSIGN_KIND
 from ..parser._syntax_queries.assignment_records import assignment_kind_of
 from ..parser.syntax import is_loop_control_assignment
@@ -18,4 +19,4 @@ def classify_assignment_style(raw: object) -> Classification[str]:
         return Classification.silent()
     if getattr(getattr(raw, "parent", None), "kind", None) == CONTINUOUS_ASSIGN_KIND:
         return Classification.silent()
-    return Classification.stated("nonblocking" if kind.name == "NONBLOCKING" else "blocking")
+    return Classification.stated("nonblocking" if kind is AssignmentKind.NONBLOCKING else "blocking")

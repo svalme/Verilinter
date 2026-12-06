@@ -9,9 +9,9 @@ from dataclasses import dataclass
 
 from ....resolvers.driver_resolver import DriverResolver, is_declared_default_write, write_events
 from ....semantic.models import PortDirection
-from ....semantic.scope_kinds import SUBROUTINE_SCOPE_KINDS
+from ....vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ....semantic.symbol import UseEvent
-from ....semantic.symbol_kind import SymbolKind
+from ....vocabulary.symbol_kind import SymbolKind
 from ....semantic.symbol_table import SymbolTable
 from ....vocabulary.storage_kind import StorageKind
 from ....vocabulary.location import Location

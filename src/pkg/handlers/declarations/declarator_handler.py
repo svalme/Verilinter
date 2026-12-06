@@ -30,12 +30,12 @@ from ...parser.syntax import (
 from ..identifier_name.driver_registration import register_driver_block
 from ..identifier_name.symbol_resolver import symbol_named
 from ...semantic.symbol import Symbol
-from ...semantic.symbol_kind import SymbolKind
+from ...vocabulary.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...parser.types import DeclaratorNode
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ..syntax_node_handler import SyntaxNodeHandler
-from ...semantic.scope_kinds import ScopeKind
+from ...vocabulary.scope_kind import ScopeKind
 
 
 @dispatch.register(DeclaratorNode)

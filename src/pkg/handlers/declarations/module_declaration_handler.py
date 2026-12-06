@@ -12,7 +12,7 @@ from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...parser.types import ModuleDeclarationNode
 from ..syntax_node_handler import SyntaxNodeHandler
-from ...semantic.scope_kinds import ScopeKind
+from ...vocabulary.scope_kind import ScopeKind
 
 
 @dispatch.register(ModuleDeclarationNode)

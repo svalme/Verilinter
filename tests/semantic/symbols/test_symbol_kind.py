@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.semantic.symbol import Symbol
-from src.pkg.semantic.symbol_kind import SymbolKind
+from src.pkg.vocabulary.symbol_kind import SymbolKind
 
 SRC_DIR = Path(__file__).resolve().parent.parents[2] / "src" / "pkg"
 KIND_VALUES = {kind.value for kind in SymbolKind}
@@ -73,7 +73,7 @@ def test_symbol_kinds_are_not_written_as_string_literals_in_source() -> None:
     offenders: list[str] = []
     for path in sorted(SRC_DIR.rglob("*.py")):
         relative = path.relative_to(SRC_DIR).as_posix()
-        if relative == "semantic/symbol_kind.py":
+        if relative == "vocabulary/symbol_kind.py":
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):

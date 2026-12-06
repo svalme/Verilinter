@@ -11,7 +11,7 @@ from .package_resolver import PackageResolver
 from .resolution import UnresolvedReference
 from .symbol import Symbol
 from .scope import Scope
-from .scope_kinds import ScopeKind
+from ..vocabulary.scope_kind import ScopeKind
 
 if TYPE_CHECKING:
     from ..vocabulary.location import Location

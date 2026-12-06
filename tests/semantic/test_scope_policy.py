@@ -11,7 +11,8 @@ import pytest
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403  (registers the handlers)
 from src.pkg.parser.parse import parse_text
 from src.pkg.rules.declarations_and_types.redeclared_variable import RedeclaredVariableRule
-from src.pkg.semantic.scope_kinds import SCOPE_POLICY, ScopeKind, ScopePolicyEntry
+from src.pkg.semantic.scope_kinds import SCOPE_POLICY, ScopePolicyEntry
+from src.pkg.vocabulary.scope_kind import ScopeKind
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
 from src.pkg.walk.dispatch import dispatch

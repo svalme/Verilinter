@@ -23,4 +23,11 @@ The types, each with who produces it and who stores or reads it:
   not decide). Set once on every rule; read by the rule register, `docs/RULES.md` and the run scripts.
 - `storage_kind.StorageKind`: whether a declared signal is a net or a variable. Produced by the declaration queries of
   the parser; stored on `Symbol` and read by the driver resolver and the rules about drivers.
+- `symbol_kind.SymbolKind`: the kinds of symbol the analysis records (a variable, a parameter, an enum member, and so
+  on). Produced by the declaration handlers; stored on `Symbol` and in the store; read by the parser queries, the resolvers
+  and the rules.
+- `scope_kind.ScopeKind`, `scope_kind.SUBROUTINE_SCOPE_KINDS`, `scope_kind.NAME_OWNING_SCOPE_KINDS`: the kinds of scope the
+  symbol table opens and the sets of them the rules ask about. Produced by the scope handlers; stored on `Scope`; read by
+  the parser queries, the resolvers and the rules. Which construct opens which scope is the policy table of
+  `semantic/scope_kinds.py`.
 """

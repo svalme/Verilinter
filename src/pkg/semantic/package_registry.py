@@ -11,9 +11,9 @@ from typing import Any
 
 from .models.port_direction import stored_port_direction
 from .scope import Scope
-from .scope_kinds import SUBROUTINE_SCOPE_KINDS, ScopeKind
+from ..vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS, ScopeKind
 from .symbol import Symbol
-from .symbol_kind import SymbolKind
+from ..vocabulary.symbol_kind import SymbolKind
 from .symbol_table import SymbolTable
 
 
@@ -142,7 +142,7 @@ def seed_cross_file_packages(
                     symbol.add_declaration({"file": entry["file"]})
                 scope.define(symbol)
             for sub_data in entry.get("subroutines", []):
-                sub_scope = Scope(kind=str(sub_data.get("kind", "task")), name=str(sub_data.get("name", "")))
+                sub_scope = Scope(kind=ScopeKind(sub_data.get("kind", ScopeKind.TASK)), name=str(sub_data.get("name", "")))
                 sub_scope.file = entry["file"]
                 for f in sub_data.get("formals", []):
                     formal_sym = Symbol(name=str(f["name"]), kind=SymbolKind.VARIABLE)

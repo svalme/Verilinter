@@ -13,7 +13,7 @@ from ..vocabulary.storage_kind import StorageKind
 from .models.port_direction import stored_port_direction
 from .symbol import Symbol, UseEvent
 from .write_region import normalize_region
-from .symbol_kind import SymbolKind
+from ..vocabulary.symbol_kind import SymbolKind
 
 _PROTOTYPE = Symbol(name="", kind=SymbolKind.VARIABLE)
 _CONSTRUCTOR_ATTRIBUTES = ("name", "kind")

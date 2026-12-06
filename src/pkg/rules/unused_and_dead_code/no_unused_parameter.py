@@ -3,8 +3,8 @@ from typing import Any
 from ...vocabulary.claim import Claim
 from ...vocabulary.confidence import Confidence
 from ...semantic.symbol_table import SymbolTable
-from ...semantic.symbol_kind import SymbolKind
-from ...semantic.scope_kinds import ScopeKind
+from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.scope_kind import ScopeKind
 from ..base_symbol_rule import BaseSymbolRule
 from ..symbol_rule_runner import symbol_rule_runner
 

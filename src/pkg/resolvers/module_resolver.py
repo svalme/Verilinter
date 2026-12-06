@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from ..semantic.models.port_direction import PortDirection, stored_port_direction
 from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
-from ..semantic.symbol_kind import SymbolKind
+from ..vocabulary.symbol_kind import SymbolKind
 
 if TYPE_CHECKING:
     from ..semantic.symbol_table import SymbolTable

@@ -24,6 +24,7 @@ from ..syntax_kinds import (
     VOID_TYPE_KIND,
 )
 from ...semantic.models.port_direction import PortDirection
+from ...vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ..types import SyntaxNode
 from .port_direction import port_direction_of_token
 from .call_context import call_context
@@ -180,7 +181,7 @@ def subroutine_formal_direction(
         scope = getattr(ctx, "scope", lambda: None)()
         while scope is not None and formals is None:
             for child in getattr(scope, "children", ()):
-                if getattr(child, "kind", None) in ("task", "function") and getattr(child, "name", None) == callee_name:
+                if getattr(child, "kind", None) in SUBROUTINE_SCOPE_KINDS and getattr(child, "name", None) == callee_name:
                     formals = [
                         (s.name, s.port_direction or PortDirection.INPUT)
                         for s in getattr(child, "symbols", {}).values()

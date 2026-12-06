@@ -45,6 +45,7 @@ from ...syntax_kinds import (
     WILDCARD_EQUALITY_EXPRESSION_KIND,
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
+from ....vocabulary.symbol_kind import SymbolKind
 from ...traversal.iterative_recursion import iterative
 from ...types import SyntaxNode
 from ..literals import constant_integer_value
@@ -468,8 +469,8 @@ def _only_fixed_constants(expr: object, scope: object) -> bool:
             continue
         if getattr(node, "kind", None) == IDENTIFIER_NAME_KIND:
             symbol = resolve_symbol_in_scope(scope, identifier_name(node) or "")
-            kind = getattr(getattr(symbol, "kind", None), "value", None)
-            if symbol is None or not (getattr(symbol, "is_localparam", False) or kind == "enum_member"):
+            kind = getattr(symbol, "kind", None)
+            if symbol is None or not (getattr(symbol, "is_localparam", False) or kind is SymbolKind.ENUM_MEMBER):
                 return False
         if isinstance(node, SyntaxNode):
             pending.extend(child for child in node if isinstance(child, SyntaxNode))
