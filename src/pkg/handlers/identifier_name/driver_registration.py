@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ...classifiers.block_kind import driver_block_category, is_checked_always_block
-from ...parser.syntax import driver_id_of
+from ...analysis.assignments.assignment_records import driver_id_of
 from ...vocabulary.findings.location import Location
 
 if TYPE_CHECKING:

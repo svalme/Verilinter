@@ -4,7 +4,7 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...vocabulary.findings.confidence import Confidence
-from ...parser.syntax import is_infinite_loop
+from ...analysis.structures.loops import is_infinite_loop
 from ...parser.types import (
     DoWhileStatementNode,
     ForLoopStatementNode,

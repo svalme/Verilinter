@@ -67,7 +67,7 @@ def test_local_shadow_is_not_correlated_with_module_register():
 
 def test_model_records_states_transitions_guards_and_reset():
     from src.pkg.parser.parse import parse_text
-    from src.pkg.parser.syntax import state_machine_model
+    from src.pkg.analysis.structures.fsm import state_machine_model
     from src.pkg.semantic.symbol_table import SymbolTable
     from src.pkg.walk.context import Context
     from src.pkg.walk.dispatch import dispatch

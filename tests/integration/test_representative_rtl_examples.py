@@ -126,7 +126,7 @@ endmodule
 
 class TestSequenceControllerFSMExample:
     """A one-process FSM controller (the only style the `fsms` rule category
-    recognizes -- see `src/pkg/parser/_syntax_queries/fsm.py`): a state
+    recognizes -- see `src/pkg/analysis/structures/fsm.py`): a state
     register nonblocking-assigned inside the same edge-sensitive block as the
     `case` that reads it, async-reset-covered, with a `default` case item.
 

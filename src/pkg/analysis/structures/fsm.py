@@ -2,22 +2,26 @@
 
 from dataclasses import dataclass
 
-from ..syntax_kinds import NONBLOCKING_ASSIGNMENT_KIND, MODULE_DECLARATION_KIND, ALWAYS_COMB_BLOCK_KIND, CONDITIONAL_STATEMENT_KIND
-from ...vocabulary.symbols.scope_kind import ScopeKind
-from ..traversal.traversal_guard import ast_descendants_iter
-from ..traversal.visited_once import VisitedOnce
-from ..types import DeclaratorNode
-from .declarators import declarator_name
-from .shared import identifier_name
 from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from .assignment_records import assignment_target_names, assignment_view
-from .procedural.sensitivity_and_reset import edge_count_class, is_combinational_style_always_block
-from .procedural.branches import iter_assignment_nodes
-from .enclosing_constructs import enclosing_procedural_block
-from .node_kind_checks import is_case_statement
-from .case_shapes import case_item_expressions, case_statement_items
-from .literals import constant_integer_value
+from ...parser.syntax import (
+    case_item_expressions,
+    case_statement_items,
+    constant_integer_value,
+    declarator_name,
+    edge_count_class,
+    enclosing_procedural_block,
+    identifier_name,
+    is_case_statement,
+    is_combinational_style_always_block,
+    iter_assignment_nodes,
+)
+from ...parser.syntax_kinds import ALWAYS_COMB_BLOCK_KIND, CONDITIONAL_STATEMENT_KIND, MODULE_DECLARATION_KIND, NONBLOCKING_ASSIGNMENT_KIND
+from ...parser.traversal.traversal_guard import ast_descendants_iter
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import DeclaratorNode
+from ...vocabulary.symbols.scope_kind import ScopeKind
+from ..assignments.assignment_records import assignment_target_names, assignment_view
 
 _BLOCK_DECLARATORS_TAG = cache_tag("block_declarators", __name__)
 _FSM_INDEX_TAG = cache_tag("module_fsm_index", __name__)

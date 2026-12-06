@@ -5,10 +5,8 @@ from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...classifiers.reset import classify_reset
 from ...classifiers.reset_uses import reset_covers_register
-from ...parser.syntax import (
-    is_case_statement,
-    state_machine_model,
-)
+from ...parser.syntax import is_case_statement
+from ...analysis.structures.fsm import state_machine_model
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

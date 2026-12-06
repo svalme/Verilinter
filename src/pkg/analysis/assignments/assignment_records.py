@@ -1,34 +1,38 @@
 from dataclasses import dataclass
 
-from ..syntax_kinds import (
+from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.tags import cache_tag
+from ...parser.syntax import (
+    binary_operands,
+    compute_sliced_width,
+    declarator_has_initializer,
+    declarator_initializer_expression,
+    declarator_is_parameter,
+    declarator_name,
+    enclosing_continuous_assign,
+    enclosing_procedural_block,
+    extract_assignment_target_and_selectors,
+    identifier_name,
+    is_all_wildcard_text,
+    is_assignment_expression,
+    is_read_write_assignment_expression,
+    syntax_children,
+    unwrap_parentheses,
+)
+from ...parser.syntax_kinds import (
     CONCATENATION_EXPRESSION_KIND,
+    CONDITIONAL_EXPRESSION_KIND,
     DOT_TOKEN_KIND,
     NONBLOCKING_ASSIGNMENT_KIND,
     SCOPED_NAME_KIND,
     SHIFT_ASSIGNMENT_KINDS,
-    CONDITIONAL_EXPRESSION_KIND,
 )
-from ..traversal.visited_once import VisitedOnce
-from ..types import SyntaxNode, ProceduralBlockNode
-from .access import (
-    assignment_left,
-    assignment_right,
-)
-from .enclosing_constructs import enclosing_continuous_assign, enclosing_procedural_block
-from .declarators import declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name
-from .node_kind_checks import is_assignment_expression, is_read_write_assignment_expression
-from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
-from ...caching.tags import cache_tag
-from .shapes import extract_assignment_target_and_selectors
-from .write_regions import write_region_of_identifier
-from .literals import is_all_wildcard_text
-from ..traversal.preorder import preorder
-from .procedural.syntax_walks import syntax_children
-from .expressions.operand_shapes import unwrap_parentheses
-from .expressions.select_widths import compute_sliced_width
-from .shared import identifier_name
+from ...parser.traversal.preorder import preorder
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import ProceduralBlockNode, SyntaxNode
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ...semantic.models.assignment_target import AssignmentTarget
+from .write_regions import write_region_of_identifier
 
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
@@ -109,9 +113,12 @@ class AssignmentView:
 def assignment_view(raw: object, continuous: bool = False) -> AssignmentView | None:
     """The `AssignmentView` of an assignment expression node, or None for any other node or an
     assignment with no left or right side."""
-    left, rhs = assignment_left(raw), assignment_right(raw)
-    if left is None or rhs is None:
+    if not is_assignment_expression(raw):
         return None
+    operands = binary_operands(raw)
+    if operands is None:
+        return None
+    left, rhs = operands
     return AssignmentView(
         node=raw,
         kind=assignment_kind_of(raw, continuous=continuous),

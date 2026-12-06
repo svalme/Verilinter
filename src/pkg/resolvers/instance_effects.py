@@ -18,7 +18,7 @@ from ..semantic.scope import Scope
 from ..semantic.symbol import Symbol
 from ..semantic.symbol_table import SymbolTable
 from ..semantic.write_region import WriteRegion
-from ..parser.syntax import assignment_targets
+from ..analysis.assignments.assignment_records import assignment_targets
 
 INSTANCE_DRIVER_PREFIX = "instance:"
 

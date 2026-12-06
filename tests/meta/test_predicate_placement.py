@@ -16,7 +16,8 @@ import pytest
 
 pytestmark = pytest.mark.meta
 
-PARSER_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg" / "parser"
+PKG_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg"
+SCANNED_ROOTS = (PKG_ROOT / "parser", PKG_ROOT / "analysis")
 HOMES = {"parser/_syntax_queries/node_kind_checks.py", "parser/_syntax_queries/keywords_and_tokens.py"}
 
 # kind-only predicates outside their home, per file
@@ -26,7 +27,7 @@ KIND_ONLY_PREDICATES_OUTSIDE_THEIR_HOME = {
     "parser/_syntax_queries/declarators.py": 1,
     "parser/_syntax_queries/generate/blocks.py": 1,
     "parser/_syntax_queries/instantiation.py": 1,
-    "parser/_syntax_queries/loops.py": 1,
+    "analysis/structures/loops.py": 1,
     "parser/_syntax_queries/module_file.py": 1,
     "parser/_syntax_queries/shapes.py": 3,
 }
@@ -60,13 +61,14 @@ def _is_kind_of_a_name(node: ast.expr) -> bool:
 
 def _found() -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
-    for path in sorted(PARSER_ROOT.rglob("*.py")):
-        relative = "parser/" + path.relative_to(PARSER_ROOT).as_posix()
-        if "__pycache__" in path.parts or relative in HOMES:
-            continue
-        for item in ast.parse(path.read_text(encoding="utf-8")).body:
-            if isinstance(item, ast.FunctionDef) and item.name.startswith(("is_", "has_")) and _is_kind_only(item):
-                found.setdefault(relative, []).append(item.name)
+    for root in SCANNED_ROOTS:
+        for path in sorted(root.rglob("*.py")):
+            relative = path.relative_to(PKG_ROOT).as_posix()
+            if "__pycache__" in path.parts or relative in HOMES:
+                continue
+            for item in ast.parse(path.read_text(encoding="utf-8")).body:
+                if isinstance(item, ast.FunctionDef) and item.name.startswith(("is_", "has_")) and _is_kind_only(item):
+                    found.setdefault(relative, []).append(item.name)
     return found
 
 

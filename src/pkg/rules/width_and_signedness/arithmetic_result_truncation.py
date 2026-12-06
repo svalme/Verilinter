@@ -3,11 +3,8 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import (
-    simple_expression_width_and_signed,
-    natural_expression_width_and_signed,
-    assignment_target_and_rhs,
-)
+from ...parser.syntax import simple_expression_width_and_signed, natural_expression_width_and_signed
+from ...analysis.assignments.assignment_records import assignment_target_and_rhs
 from ...parser.types import BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

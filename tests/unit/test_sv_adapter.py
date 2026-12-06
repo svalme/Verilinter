@@ -1,17 +1,6 @@
 from src.pkg.parser.parse import parse_text
-from src.pkg.parser.syntax import (
-    assignment_view,
-    contains_descendant,
-    declarator_name,
-    hierarchical_instance_name,
-    identifier_access_modes,
-    identifier_is_assignment_lhs,
-    identifier_name,
-    instantiation_type_name,
-    is_assignment_expression,
-    module_declaration_name,
-    procedural_block_sensitivity_names,
-)
+from src.pkg.parser.syntax import contains_descendant, declarator_name, hierarchical_instance_name, identifier_access_modes, identifier_is_assignment_lhs, identifier_name, instantiation_type_name, is_assignment_expression, module_declaration_name, procedural_block_sensitivity_names
+from src.pkg.analysis.assignments.assignment_records import assignment_view
 from src.pkg.parser.types import (
     DeclaratorNode,
     HierarchicalInstanceNode,

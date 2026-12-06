@@ -5,21 +5,22 @@ an unconditional write to, never carries a value from one evaluation to the next
 """
 from __future__ import annotations
 
-from ...traversal.visited_once import VisitedOnce
-from ...types import SyntaxNode
-from ..access import syntax_identifier_access_modes
-from ..assignment_records import assignment_target_names
-from ..conditional_shapes import expression_statement_expression, iter_statement_nodes
-from ..node_kind_checks import (
+from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.tags import cache_tag
+from ...parser.syntax import (
+    expression_statement_expression,
     is_block_statement,
-    is_conditional_statement,
     is_case_statement,
+    is_conditional_statement,
+    is_module_declaration_node,
+    iter_identifier_nodes,
+    iter_statement_nodes,
+    module_port_directions,
+    syntax_identifier_access_modes,
 )
-from ..module_file import is_module_declaration_node
-from ..module_ports import module_port_directions
-from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
-from ....caching.tags import cache_tag
-from .syntax_walks import iter_identifier_nodes
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode
+from .assignment_records import assignment_target_names
 
 _MODULE_IDENTIFIERS_TAG = cache_tag("module_identifier_index", __name__)
 _UNCONDITIONAL_TARGETS_TAG = cache_tag("unconditional_assignment_targets", __name__)

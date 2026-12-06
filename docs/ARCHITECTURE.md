@@ -312,7 +312,7 @@ A rule that takes a construct apart for itself reads whatever it needs and drops
 
 | Record | Construct | Built by | Read by |
 |---|---|---|---|
-| `AssignmentRecord` (`semantic/models/assignment_record.py`) with `AssignmentTarget` | an assignment expression or a declarator initializer | `assignment_record(ctx, vnode)` in `parser/_syntax_queries/assignment_records.py`, kept in the module cache | the width and signedness rules; the use-event extractor takes its driver and statement ids from the same builder |
+| `AssignmentRecord` (`semantic/models/assignment_record.py`) with `AssignmentTarget` | an assignment expression or a declarator initializer | `assignment_record(ctx, vnode)` in `analysis/assignments/assignment_records.py`, kept in the module cache | the width and signedness rules; the use-event extractor takes its driver and statement ids from the same builder |
 | `AssignmentView` | the same construct, from syntax alone | `assignment_view(raw)` | the block-level rules, the FSM scan, the latch rule |
 | `InstanceRecord` (`semantic/models/instance_record.py`) | a module instantiation | `HierarchyInstantiationHandler` | the connection, parameter-override and driver-conflict rules |
 | `PortConnection`, `ParameterOverride` | one connection or override of an instance | the extractors in `handlers/hierarchy_instantiation/` | through the `InstanceRecord` |
@@ -445,7 +445,7 @@ Sharing is for **common discovery and identical facts**, not for collapsing dist
 
 ### G. Layering: Imports Point Down
 
-A module imports only from modules beneath it, so a lower level can be read, tested and changed without the levels above it. The folders read from the bottom up roughly as `vocabulary` (the value types that several levels name; it imports nothing else of the package, see below) and `caching` (the node-identity memo and its lifecycle; it imports nothing else of the package), `parser` (syntax kinds, types, pure queries) and `elaboration` (slang compilation, elaborated widths and recursion checks; imports only `vocabulary` and `pyslang`), `semantic` (scopes, symbols, records), `constructs` (views of language constructs, built on the parser's queries), `classifiers` and `resolvers`, `walk` and `handlers`, `rules`, then `engine`, `workers` and `store`.
+A module imports only from modules beneath it, so a lower level can be read, tested and changed without the levels above it. The folders read from the bottom up roughly as `vocabulary` (the value types that several levels name; it imports nothing else of the package, see below) and `caching` (the node-identity memo and its lifecycle; it imports nothing else of the package), `parser` (syntax kinds, types, pure queries; imports only `caching` and `vocabulary`) and `elaboration` (slang compilation, elaborated widths and recursion checks; imports only `vocabulary` and `pyslang`), `semantic` (scopes, symbols, records), `analysis` (semantic and control-flow analysis built on `parser` and `semantic`: `assignments/` and `structures/`), `constructs` (views of language constructs, built on the parser's queries), `classifiers` and `resolvers`, `walk` and `handlers`, `rules`, then `engine`, `workers` and `store`.
 
 Where a module sits is decided by what it is about, and the layering follows from that: `parser/` holds syntax and questions of syntax only, infrastructure used by several folders (the node cache) has its own folder, and a module is not placed in `parser/` only because it takes a syntax node.
 

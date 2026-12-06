@@ -4,7 +4,8 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...vocabulary.findings.confidence import Confidence
-from ...parser.syntax import comparison_operands, is_non_negative_loop_variable
+from ...parser.syntax import comparison_operands
+from ...analysis.structures.loop_variables import is_non_negative_loop_variable
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

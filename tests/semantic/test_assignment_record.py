@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
-from src.pkg.parser.syntax import assignment_record
+from src.pkg.analysis.assignments.assignment_records import assignment_record
 from src.pkg.semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context

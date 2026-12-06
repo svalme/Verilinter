@@ -9,12 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.parser._syntax_queries.procedural.latch import (
-    block_local_conditional_targets,
-    conditionally_assigned_names,
-    has_latch_pattern,
-)
-from src.pkg.parser._syntax_queries.procedural.temporaries import is_block_local_temporary
+from src.pkg.analysis.assignments.latch import block_local_conditional_targets, conditionally_assigned_names, has_latch_pattern
+from src.pkg.analysis.assignments.temporaries import is_block_local_temporary
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax_kinds import ALWAYS_COMB_BLOCK_KIND
 from src.pkg.parser.traversal.preorder import preorder

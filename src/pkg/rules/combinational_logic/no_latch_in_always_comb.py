@@ -3,13 +3,8 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import (
-    block_local_conditional_targets,
-    has_latch_pattern,
-    is_always_comb_block,
-    is_combinational_style_always_block,
-    procedural_block_statement,
-)
+from ...parser.syntax import is_always_comb_block, is_combinational_style_always_block, procedural_block_statement
+from ...analysis.assignments.latch import block_local_conditional_targets, has_latch_pattern
 from ...parser.types import ProceduralBlockNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

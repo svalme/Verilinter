@@ -112,10 +112,12 @@ def test_specific_parent_traversal_cyclic_safety() -> None:
     assert sq.is_system_task_output_argument(cyclic) is False
 
     # 5. Subroutine formal direction
+    from src.pkg.analysis.structures.subroutines import subroutine_formal_direction
+
     mock_ctx = Mock()
     mock_ctx.scope = Mock(return_value=None)
     mock_symtab = Mock()
-    assert sq.subroutine_formal_direction(cyclic, mock_ctx, mock_symtab) is None
+    assert subroutine_formal_direction(cyclic, mock_ctx, mock_symtab) is None
 
     # 6. Procedural block top-level reset names
     assert sq.procedural_block_top_level_reset_names(cyclic) == set()

@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import ALL_SYSTEM_TASK_NAMES, declarator_name, subroutine_name
+from ...parser.syntax import ALL_SYSTEM_TASK_NAMES, declarator_name
+from ...analysis.structures.subroutines import subroutine_name
 from ...parser.types import DeclaratorNode, FunctionDeclarationNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

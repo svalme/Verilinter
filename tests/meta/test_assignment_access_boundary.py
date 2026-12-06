@@ -20,7 +20,6 @@ BANNED_NAMES = {"assignment_left", "assignment_right", "assignment_target_identi
 
 ALLOWED_FILES = {
     "pkg/parser/_syntax_queries/access.py",
-    "pkg/parser/_syntax_queries/assignment_records.py",
 }
 
 

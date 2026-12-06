@@ -18,9 +18,10 @@ pytestmark = pytest.mark.meta
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 PKG_ROOT = SRC_ROOT / "pkg"
 PARSER_ROOT = PKG_ROOT / "parser"
+ANALYSIS_ROOT = PKG_ROOT / "analysis"
 ELABORATION_ROOT = PKG_ROOT / "elaboration"
 CLASSIFIERS_ROOT = PKG_ROOT / "classifiers"
-SYNTAX_READING_ROOTS = (PARSER_ROOT, CLASSIFIERS_ROOT)
+SYNTAX_READING_ROOTS = (PARSER_ROOT, ANALYSIS_ROOT, CLASSIFIERS_ROOT)
 PYSLANG_READING_ROOTS = (PARSER_ROOT, ELABORATION_ROOT, CLASSIFIERS_ROOT)
 
 # Attributes other code may read directly off a vnode's `.raw` node.

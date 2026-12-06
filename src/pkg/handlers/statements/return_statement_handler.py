@@ -1,4 +1,4 @@
-from ...parser.syntax import return_statement_has_value
+from ...analysis.structures.subroutines import return_statement_has_value
 from ...parser.types import ReturnStatementNode
 from ...semantic.scope import enclosing_function_scope
 from ...semantic.symbol_table import SymbolTable

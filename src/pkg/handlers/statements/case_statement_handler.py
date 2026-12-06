@@ -1,4 +1,4 @@
-from ...parser.syntax import state_machine_model
+from ...analysis.structures.fsm import state_machine_model
 from ...parser.types import CaseStatementNode
 from ...semantic.scope import enclosing_module_scope
 from ...semantic.symbol_table import SymbolTable

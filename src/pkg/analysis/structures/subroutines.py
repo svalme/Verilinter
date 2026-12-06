@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..traversal.visited_once import VisitedOnce
-from ..syntax_kinds import (
+from ...parser.syntax import call_context, identifier_name, port_direction_of_token, scoped_name_package_qualifier
+from ...parser.syntax_kinds import (
     ARGUMENT_LIST_KIND,
     ASCENDING_RANGE_SELECT_KIND,
     BIT_SELECT_KIND,
@@ -23,13 +23,10 @@ from ..syntax_kinds import (
     TASK_DECLARATION_KIND,
     VOID_TYPE_KIND,
 )
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode
 from ...vocabulary.symbols.port_direction import PortDirection
 from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
-from ..types import SyntaxNode
-from .port_direction import port_direction_of_token
-from .call_context import call_context
-from .package_scoping import scoped_name_package_qualifier
-from .shared import identifier_name
 
 if TYPE_CHECKING:
     from ...semantic.symbol_table import SymbolTable

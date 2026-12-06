@@ -91,19 +91,6 @@ from ._syntax_queries.enclosing_constructs import (
     enclosing_task_declaration,
     enclosing_conditional_statement,
 )
-from ._syntax_queries.assignment_records import (
-    statement_assigns_register,
-    is_tristate_continuous_assign,
-    assignment_kind_of,
-    assignment_record,
-    assignment_target_and_rhs,
-    compound_assignment_target_and_rhs,
-    assignment_target_names,
-    assignment_targets,
-    assignment_view,
-    driver_id_of,
-    statement_id_of,
-)
 from ._syntax_queries.expressions.operand_shapes import (
     conditional_arms,
     has_explicit_signedness_cast,
@@ -128,12 +115,6 @@ from ._syntax_queries.expressions.width_estimators import (
     expression_width_and_signed,
     natural_expression_width_and_signed,
     simple_expression_width_and_signed,
-)
-from ._syntax_queries.fsm import (
-    state_machine_model,
-    case_statement_selector_name,
-    is_state_register_case,
-    resolve_case_item_value,
 )
 from ._syntax_queries.package_scoping import (
     is_scoped_name_qualifier,
@@ -167,7 +148,6 @@ from ._syntax_queries.procedural.branches import (
     iter_assignment_nodes,
     SubtreeAssignmentTargets,
 )
-from ._syntax_queries.procedural.latch import block_local_conditional_targets, conditionally_assigned_names, has_latch_pattern
 from ._syntax_queries.procedural.syntax_walks import node_syntax_children
 from ._syntax_queries.procedural.blocks import (
     block_declares_names,
@@ -178,7 +158,6 @@ from ._syntax_queries.procedural.blocks import (
     referenced_signal_names,
     signal_leaf,
 )
-from ._syntax_queries.procedural.temporaries import is_block_local_temporary, unconditional_assignment_targets
 from ._syntax_queries.shapes import (
     SelectShape,
     element_select_index_or_range,
@@ -192,14 +171,6 @@ from ._syntax_queries.shapes import (
     is_reversed_indexed_part_select,
 )
 from ._syntax_queries.expressions.symbol_resolution import is_constant_symbol_operand
-from ._syntax_queries.loop_variables import is_non_negative_loop_variable
-from ._syntax_queries.loops import (
-    has_loop_exit_or_timing_control,
-    is_infinite_loop,
-    is_loop_condition_constantly_true,
-    is_loop_statement,
-    loop_statement_body,
-)
 from ._syntax_queries.declarators import (
     clocking_declaration_event,
     clocking_declaration_signals,
@@ -329,10 +300,6 @@ from ._syntax_queries.instantiation import (
     port_connection_expression,
     port_connection_list,
 )
-from ._syntax_queries.real_number_conversions import (
-    assignment_is_implicit_real_conversion,
-    declarator_is_implicit_real_conversion,
-)
 from ._syntax_queries.literals import (
     constant_integer_value,
     is_explicit_xz_literal,
@@ -433,18 +400,19 @@ from ._syntax_queries.system_tasks import (
     is_vcd_dump_task,
     system_task_name,
 )
-from ._syntax_queries.write_regions import write_region_of_identifier
-from ._syntax_queries.subroutines import (
-    function_returns_value,
-    return_statement_has_value,
-    subroutine_formal_direction,
-    subroutine_name,
-)
+
+from ._syntax_queries.access import syntax_identifier_access_modes
+from ._syntax_queries.call_context import call_context
+from ._syntax_queries.generate.blocks import taken_case_item
+from ._syntax_queries.literals import is_all_wildcard_text
+from ._syntax_queries.module_ports import module_port_directions
+from ._syntax_queries.node_chain import chain_value
+from ._syntax_queries.port_direction import port_direction_of_token
+from ._syntax_queries.procedural.syntax_walks import iter_identifier_nodes, syntax_children
 
 __all__ = [
     "has_explicit_signedness_cast",
     "expression_width_and_signed",
-    "state_machine_model",
     "ALWAYS_BLOCK_KIND",
     "ALWAYS_COMB_BLOCK_KIND",
     "ALWAYS_FF_BLOCK_KIND",
@@ -483,13 +451,11 @@ __all__ = [
     "WAIT_TOKEN_KIND",
     "WHILE_TOKEN_KIND",
     "ALL_SYSTEM_TASK_NAMES",
-    "assignment_is_implicit_real_conversion",
     "binary_operands",
     "branch_exclusivity_signature",
     "case_item_clause",
     "case_item_expressions",
     "case_statement_items",
-    "case_statement_selector_name",
     "StatementQualifier",
     "case_statement_unique_or_priority",
     "CasePragma",
@@ -512,7 +478,6 @@ __all__ = [
     "declarator_initializer_value",
     "declarator_is_event",
     "declarator_storage_kind",
-    "declarator_is_implicit_real_conversion",
     "declarator_bit_width",
     "declarator_is_localparam",
     "declarator_is_enum_member",
@@ -537,15 +502,6 @@ __all__ = [
     "SelectShape",
     "element_select_index_or_range",
     "evaluate_constant_expression",
-    "write_region_of_identifier",
-    "assignment_record",
-    "assignment_target_and_rhs",
-    "compound_assignment_target_and_rhs",
-    "assignment_target_names",
-    "assignment_view",
-    "assignment_targets",
-    "driver_id_of",
-    "statement_id_of",
     "is_sign_neutral_expression",
     "evaluate_constant_text_expression",
     "evaluate_packed_dimension_bounds",
@@ -557,12 +513,9 @@ __all__ = [
     "enclosing_conditional_statement",
     "enclosing_continuous_assign",
     "enclosing_for_loop_ids",
-    "function_returns_value",
-    "return_statement_has_value",
     "is_in_for_loop_header",
     "is_nonblocking_assignment_node",
     "loop_generate_genvar_name",
-    "subroutine_name",
     "enclosing_port_connection",
     "enclosing_primitive_instantiation",
     "enclosing_procedural_block",
@@ -710,8 +663,6 @@ __all__ = [
     "is_shift_expression",
     "is_simulation_control_task",
     "is_specify_block_node",
-    "is_state_register_case",
-    "statement_assigns_register",
     "is_string_type_node",
     "is_subroutine_prototype_name",
     "is_supply0_supply1_token",
@@ -722,7 +673,6 @@ __all__ = [
     "is_tranif_rtranif_token",
     "is_tran_rtran_token",
     "is_trireg_token",
-    "is_tristate_continuous_assign",
     "is_unique0_case_token",
     "is_unique0_if_token",
     "is_unique_if_token",
@@ -745,12 +695,7 @@ __all__ = [
     "is_xz_equality_comparison",
     "iter_assignment_nodes",
     "SubtreeAssignmentTargets",
-    "block_local_conditional_targets",
-    "conditionally_assigned_names",
-    "has_latch_pattern",
     "block_declares_names",
-    "is_block_local_temporary",
-    "unconditional_assignment_targets",
     "iter_identifier_reads",
     "iter_statement_nodes",
     "missing_sensitivity_trigger_nodes",
@@ -778,13 +723,11 @@ __all__ = [
     "procedural_block_statement",
     "procedural_block_top_level_reset_names",
     "procedural_nesting_depth",
-    "resolve_case_item_value",
     "scoped_name_package_qualifier",
     "simple_identifier_text",
     "simple_expression_width_and_signed",
     "sized_literal_overflow",
     "source_text_for_node",
-    "subroutine_formal_direction",
     "syntax_node_snippet",
     "token_location",
     "token_raw_text",
@@ -807,20 +750,22 @@ __all__ = [
     "indexed_part_select_width_expression",
     "is_reversed_indexed_part_select",
     "is_illegal_indexed_part_select_width",
-    "has_loop_exit_or_timing_control",
-    "is_infinite_loop",
     "is_constant_symbol_operand",
-    "is_non_negative_loop_variable",
-    "is_loop_condition_constantly_true",
-    "is_loop_statement",
-    "loop_statement_body",
     "node_syntax_children",
     "system_task_name",
-    "assignment_kind_of",
     "is_sequential_style_procedural_block",
     "procedural_block_reset_predicates",
     "enclosing_qualified_reference",
     "reference_path",
     "referenced_signal_names",
     "signal_leaf",
+    "syntax_identifier_access_modes",
+    "call_context",
+    "taken_case_item",
+    "is_all_wildcard_text",
+    "module_port_directions",
+    "chain_value",
+    "port_direction_of_token",
+    "iter_identifier_nodes",
+    "syntax_children",
 ]

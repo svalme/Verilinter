@@ -1,7 +1,15 @@
 """Loop statement classification, termination analysis, and infinite-loop queries."""
 from __future__ import annotations
 
-from ..syntax_kinds import (
+from ...parser.syntax import (
+    constant_integer_value,
+    evaluate_constant_expression,
+    identifier_name,
+    raw_node_children,
+    system_task_name,
+    unwrap_parentheses,
+)
+from ...parser.syntax_kinds import (
     BREAK_KEYWORD_TOKEN_KIND,
     DELAY_CONTROL_KINDS,
     DISABLE_STATEMENT_KIND,
@@ -22,14 +30,9 @@ from ..syntax_kinds import (
     WAIT_STATEMENT_KIND,
     WHILE_TOKEN_KIND,
 )
-from ..traversal.visited_once import VisitedOnce
-from ..types import SyntaxNode
-from .expressions.constant_evaluation import evaluate_constant_expression
-from .expressions.operand_shapes import unwrap_parentheses
-from .literals import constant_integer_value
-from .shared import identifier_name, raw_node_children
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode
 from .subroutines import _find_subroutine_in_container_syntax
-from .system_tasks import system_task_name
 
 LOOP_STATEMENT_KINDS = {
     FOREVER_STATEMENT_KIND,

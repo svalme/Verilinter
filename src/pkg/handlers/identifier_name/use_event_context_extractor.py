@@ -3,21 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from ...parser.syntax import (
-    branch_exclusivity_signature,
-    enclosing_assignment_expression,
-    enclosing_continuous_assign,
-    enclosing_for_loop_ids,
-    enclosing_port_connection,
-    enclosing_procedural_block,
-    enclosing_task_declaration,
-    identifier_access_modes,
-    is_nonblocking_assignment_node,
-    is_system_task_output_argument,
-    statement_id_of,
-    subroutine_formal_direction,
-    write_region_of_identifier,
-)
+from ...parser.syntax import branch_exclusivity_signature, enclosing_assignment_expression, enclosing_continuous_assign, enclosing_for_loop_ids, enclosing_port_connection, enclosing_procedural_block, enclosing_task_declaration, identifier_access_modes, is_nonblocking_assignment_node, is_system_task_output_argument
+from ...analysis.assignments.assignment_records import statement_id_of
+from ...analysis.assignments.write_regions import write_region_of_identifier
+from ...analysis.structures.subroutines import subroutine_formal_direction
 
 from ...vocabulary.symbols.port_direction import PortDirection
 from .driver_registration import register_driver_block

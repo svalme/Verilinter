@@ -1,6 +1,7 @@
 from ...walk.dispatch import dispatch
 from ...walk.context import Context
-from ...parser.syntax import function_returns_value, is_task_declaration_node, subroutine_name
+from ...parser.syntax import is_task_declaration_node
+from ...analysis.structures.subroutines import function_returns_value, subroutine_name
 from ...vocabulary.symbols.port_direction import PortDirection
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol import Symbol

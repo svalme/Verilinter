@@ -27,7 +27,7 @@ ANCESTOR_QUERIES = [
     "conditional_shapes.py:is_conditional_statement",
     "node_kind_checks.py:is_if_generate_node",
     "node_kind_checks.py:is_case_generate_node",
-    "loops.py:_generate_chain",
+    "generate_loops.py:_generate_chain",
 ]
 
 # the same chain with a `begin ... end` block as the branch of every link: the nesting depth of each block

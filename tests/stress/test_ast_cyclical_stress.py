@@ -302,7 +302,9 @@ def test_assignment_target_resolution_cyclical_shapes() -> None:
     scope.lookup = Mock(return_value=None)
     scope.lookup_hierarchical = Mock(return_value=None)
 
-    assert sq.assignment_targets(concat_node, scope) == ()
+    from src.pkg.analysis.assignments.assignment_records import assignment_targets
+
+    assert assignment_targets(concat_node, scope) == ()
 
     # 3. Cyclical MultipleConcatenationExpression
     mult_concat = Mock(spec=SyntaxNode)
@@ -310,7 +312,7 @@ def test_assignment_target_resolution_cyclical_shapes() -> None:
     mult_concat.expression = mult_concat
     mult_concat.concatenation = mult_concat
 
-    (target_mult,) = sq.assignment_targets(mult_concat, scope)
+    (target_mult,) = assignment_targets(mult_concat, scope)
     assert target_mult.base_symbol is None
 
 
@@ -328,7 +330,7 @@ def test_state_register_reset_covered_cycle_immunity() -> None:
 
 def test_has_latch_pattern_deep_and_cyclic_immunity() -> None:
     """Verifies latch pattern analysis terminates cleanly on cyclic and deeply nested statements."""
-    from src.pkg.parser._syntax_queries.procedural.latch import has_latch_pattern, _analyze_statement_latch
+    from src.pkg.analysis.assignments.latch import has_latch_pattern, _analyze_statement_latch
 
     # 1. Direct cyclic node
     cyclic = _build_cyclic_node()

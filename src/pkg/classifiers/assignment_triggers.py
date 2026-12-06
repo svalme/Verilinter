@@ -5,7 +5,8 @@ from __future__ import annotations
 from ..parser.syntax_kinds import EXPRESSION_STATEMENT_KIND
 from ..parser.types import SyntaxNode
 from ..parser.traversal.visited_once import VisitedOnce
-from ..parser.syntax import assignment_view, identifier_name, iter_assignment_nodes, same_expression
+from ..parser.syntax import identifier_name, iter_assignment_nodes, same_expression
+from ..analysis.assignments.assignment_records import assignment_view
 from .assignment_style import AssignmentStyle, classify_assignment_style
 
 

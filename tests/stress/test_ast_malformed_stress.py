@@ -19,6 +19,11 @@ import pytest
 from src.pkg.parser.types import SyntaxNode, SyntaxTree
 
 import src.pkg.parser.syntax as sq
+from src.pkg.analysis.assignments.assignment_records import (
+    assignment_target_names,
+    assignment_targets,
+    assignment_view,
+)
 from src.pkg.classifiers.reset_uses import is_state_register_reset_covered
 from src.pkg.parser.parse import parse_text
 from src.pkg.semantic.scope import Scope, enclosing_module_scope
@@ -77,13 +82,13 @@ def test_queries_on_error_recovery_trees(snippet: str) -> None:
         _ = sq.unwrap_parentheses(node)
         _ = sq.is_conditional_statement(node)
         _ = sq.is_assignment_expression(node)
-        _ = sq.assignment_view(node)
-        _ = sq.assignment_target_names(node)
+        _ = assignment_view(node)
+        _ = assignment_target_names(node)
         _ = sq.evaluate_constant_expression(node, scope=scope)
         _ = sq.simple_expression_width_and_signed(scope, node, tree)
         _ = sq.natural_expression_width_and_signed(scope, node, tree)
         _ = sq.extract_assignment_target_and_selectors(node)
-        _ = sq.assignment_targets(node, scope)
+        _ = assignment_targets(node, scope)
         _ = is_state_register_reset_covered(node, "dummy")
         _ = list(sq.iter_assignment_nodes(node))
         _ = list(sq.iter_identifier_reads(node))
@@ -145,8 +150,8 @@ def test_queries_with_none_and_degenerate_types() -> None:
     for degenerate in (None, 0, 42, "", "   ", (), [], {}, object()):
         assert sq.is_conditional_statement(degenerate) is False
         assert sq.is_assignment_expression(degenerate) is False
-        assert sq.assignment_view(degenerate) is None
-        assert sq.assignment_target_names(degenerate) == ()
+        assert assignment_view(degenerate) is None
+        assert assignment_target_names(degenerate) == ()
         assert sq.constant_integer_value(degenerate) is None
         assert sq.evaluate_constant_expression(degenerate) is None
         assert sq.unwrap_parentheses(degenerate) is degenerate
@@ -163,8 +168,8 @@ def test_queries_with_mock_missing_attributes() -> None:
 
     assert sq.is_conditional_statement(bare_mock) is False
     assert sq.is_assignment_expression(bare_mock) is False
-    assert sq.assignment_view(bare_mock) is None
-    assert sq.assignment_target_names(bare_mock) == ()
+    assert assignment_view(bare_mock) is None
+    assert assignment_target_names(bare_mock) == ()
     assert sq.constant_integer_value(bare_mock) is None
     assert sq.evaluate_constant_expression(bare_mock) is None
     assert sq.raw_node_children(bare_mock) == []

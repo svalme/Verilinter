@@ -1,7 +1,8 @@
 """Implicit real-number/fractional-time-literal-to-integral conversion checks,
 for declarator initializers and procedural/continuous assignments."""
 
-from ..syntax_kinds import (
+from ...parser.syntax import identifier_name
+from ...parser.syntax_kinds import (
     CONCATENATION_EXPRESSION_KIND,
     INVOCATION_EXPRESSION_KIND,
     REAL_LITERAL_EXPRESSION_KIND,
@@ -9,7 +10,6 @@ from ..syntax_kinds import (
     TIME_LITERAL_EXPRESSION_KIND,
 )
 from .assignment_records import assignment_view
-from .shared import identifier_name
 
 
 def is_fractional_time_literal(text: str, timescale_unit_scale: float = 1e-9) -> bool:

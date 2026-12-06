@@ -3,10 +3,7 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import (
-    assignment_is_implicit_real_conversion,
-    declarator_is_implicit_real_conversion,
-)
+from ...analysis.assignments.real_number_conversions import assignment_is_implicit_real_conversion, declarator_is_implicit_real_conversion
 from ...parser.types import BinaryExpressionNode, DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule

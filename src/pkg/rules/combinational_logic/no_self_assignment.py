@@ -1,7 +1,8 @@
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import assignment_record, same_expression, unwrap_parentheses
+from ...parser.syntax import same_expression, unwrap_parentheses
+from ...analysis.assignments.assignment_records import assignment_record
 from ...parser.types import BinaryExpressionNode
 from ...semantic.models.assignment_record import AssignmentKind
 from ...vnodes.base_vnode import BaseVNode

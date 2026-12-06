@@ -31,7 +31,7 @@ ALLOWED_CALLERS: dict[str, set[str]] = {
     "classify_clock": {"pkg/rules/naming_and_style/clock_signal_naming.py"},
     "edge_count_class": {
         "pkg/classifiers/reset.py",
-        "pkg/parser/_syntax_queries/fsm.py",
+        "pkg/analysis/structures/fsm.py",
     },
 }
 
@@ -49,7 +49,7 @@ LOW_LEVEL_RESET_QUERIES = {
 # Calls of `startswith`/`endswith` in the query layer that are not on a signal's spelling: (file, receiver text).
 SPELLING_CHECK_EXCEPTIONS = {
     ("pkg/classifiers/block_kind.py", "type(event_control).__name__"),
-    ("pkg/parser/_syntax_queries/loop_variables.py", "str(getattr(right, 'kind', ''))"),
+    ("pkg/analysis/structures/loop_variables.py", "str(getattr(right, 'kind', ''))"),
     ("pkg/classifiers/reset_uses.py", "sys_name"),
 }
 
@@ -93,7 +93,7 @@ def test_no_rule_calls_a_low_level_reset_query() -> None:
 LOW_LEVEL_RESET_QUERY_CALLERS = {
     "pkg/classifiers/clock.py",
     "pkg/classifiers/reset.py",
-    "pkg/parser/_syntax_queries/fsm.py",
+    "pkg/analysis/structures/fsm.py",
     "pkg/parser/_syntax_queries/procedural/sensitivity_and_reset.py",
 }
 
@@ -108,7 +108,11 @@ def test_no_query_decides_meaning_from_a_signal_spelling() -> None:
     convention rule in `naming_and_style/` may read a spelling, to compare it with what the code does. The query
     layer and the classifiers are both checked."""
     found: set[tuple[str, str]] = set()
-    for path in [*(SRC_ROOT / "pkg" / "parser" / "_syntax_queries").rglob("*.py"), *(SRC_ROOT / "pkg" / "classifiers").rglob("*.py")]:
+    for path in [
+        *(SRC_ROOT / "pkg" / "parser" / "_syntax_queries").rglob("*.py"),
+        *(SRC_ROOT / "pkg" / "analysis").rglob("*.py"),
+        *(SRC_ROOT / "pkg" / "classifiers").rglob("*.py"),
+    ]:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if (

@@ -2,22 +2,27 @@
 assigns a variable that another path does not, and the variable was not assigned before."""
 from __future__ import annotations
 
-from ...traversal.iterative_recursion import iterative
-from ...syntax_kinds import FOR_LOOP_STATEMENT_KIND
-from ...types import SyntaxNode
-from ...traversal.visited_once import VisitedOnce
-from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
-from ....caching.tags import cache_tag
-from .branches import SubtreeAssignmentTargets
-from ..assignment_records import assignment_target_names
-from ..node_kind_checks import is_assignment_expression, is_block_statement, is_case_statement, is_conditional_statement
-from ..case_shapes import case_item_clause, case_statement_items, has_default_case_item
-from ..conditional_shapes import (
+from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ...caching.tags import cache_tag
+from ...parser.syntax import (
+    SubtreeAssignmentTargets,
+    case_item_clause,
+    case_statement_items,
     conditional_statement_body,
     conditional_statement_else_body,
     conditional_statement_has_else,
+    has_default_case_item,
+    is_assignment_expression,
+    is_block_statement,
+    is_case_statement,
+    is_conditional_statement,
     iter_statement_nodes,
 )
+from ...parser.syntax_kinds import FOR_LOOP_STATEMENT_KIND
+from ...parser.traversal.iterative_recursion import iterative
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode
+from .assignment_records import assignment_target_names
 from .temporaries import is_block_local_temporary, unconditional_assignment_targets
 
 _LATCH_TARGETS_INDEX_TAG = cache_tag("latch_assignment_targets_index", __name__)

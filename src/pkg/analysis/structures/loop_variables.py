@@ -5,8 +5,8 @@ the body never holds a negative value, so a signed variable compared with an uns
 way."""
 from __future__ import annotations
 
-from ..traversal.visited_once import VisitedOnce
-from ..syntax_kinds import (
+from ...parser.syntax import evaluate_constant_expression, identifier_name, unwrap_parentheses
+from ...parser.syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_KINDS,
     FOR_LOOP_STATEMENT_KIND,
@@ -14,10 +14,8 @@ from ..syntax_kinds import (
     PREINCREMENT_EXPRESSION_KIND,
     READ_WRITE_UNARY_KINDS,
 )
-from ..types import SyntaxNode
-from .expressions.constant_evaluation import evaluate_constant_expression
-from .expressions.operand_shapes import unwrap_parentheses
-from .shared import identifier_name
+from ...parser.traversal.visited_once import VisitedOnce
+from ...parser.types import SyntaxNode
 
 _INCREMENTS = frozenset({POSTINCREMENT_EXPRESSION_KIND, PREINCREMENT_EXPRESSION_KIND})
 
