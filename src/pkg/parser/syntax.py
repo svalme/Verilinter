@@ -94,6 +94,7 @@ from ._syntax_queries.enclosing_constructs import (
 from ._syntax_queries.assignment_records import (
     statement_assigns_register,
     is_tristate_continuous_assign,
+    assignment_kind_of,
     assignment_record,
     assignment_target_and_rhs,
     compound_assignment_target_and_rhs,
@@ -151,9 +152,11 @@ from ._syntax_queries.procedural.sensitivity_and_reset import (
     edge_count_class,
     enclosing_combinational_style_always_block,
     is_combinational_style_always_block,
+    is_sequential_style_procedural_block,
     missing_sensitivity_trigger_nodes,
     procedural_block_async_reset_signals,
     procedural_block_edge_events,
+    procedural_block_reset_predicates,
     procedural_block_sensitivity_names,
     procedural_block_top_level_reset_names,
 )
@@ -169,7 +172,11 @@ from ._syntax_queries.procedural.syntax_walks import node_syntax_children
 from ._syntax_queries.procedural.blocks import (
     block_declares_names,
     block_statement_label,
+    enclosing_qualified_reference,
     procedural_nesting_depth,
+    reference_path,
+    referenced_signal_names,
+    signal_leaf,
 )
 from ._syntax_queries.procedural.temporaries import is_block_local_temporary, unconditional_assignment_targets
 from ._syntax_queries.shapes import (
@@ -809,4 +816,11 @@ __all__ = [
     "loop_statement_body",
     "node_syntax_children",
     "system_task_name",
+    "assignment_kind_of",
+    "is_sequential_style_procedural_block",
+    "procedural_block_reset_predicates",
+    "enclosing_qualified_reference",
+    "reference_path",
+    "referenced_signal_names",
+    "signal_leaf",
 ]

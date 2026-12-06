@@ -16,18 +16,18 @@ from ..parser.syntax_kinds import (
     CONDITIONAL_STATEMENT_KIND,
 )
 from ..parser.types import ProceduralBlockNode, SyntaxNode, SyntaxTree
-from ..parser._syntax_queries.procedural.blocks import referenced_signal_names
-from ..parser.syntax import node_syntax_children
-from ..parser._syntax_queries.procedural.sensitivity_and_reset import (
+from ..parser.syntax import (
     EdgeCountClass,
     EdgeKind,
     edge_count_class,
+    node_location,
+    node_syntax_children,
     procedural_block_async_reset_signals,
     procedural_block_edge_events,
     procedural_block_reset_predicates,
     procedural_block_top_level_reset_names,
+    referenced_signal_names,
 )
-from ..parser.syntax import node_location
 from ..parser.traversal.preorder import preorder
 from .reset_polarity import ResetBranch, asserted_branch
 

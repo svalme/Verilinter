@@ -6,8 +6,7 @@ from enum import StrEnum
 from .classification import Classification
 from ..semantic.models import AssignmentKind
 from ..parser.syntax_kinds import CONTINUOUS_ASSIGN_KIND
-from ..parser._syntax_queries.assignment_records import assignment_kind_of
-from ..parser.syntax import is_loop_control_assignment
+from ..parser.syntax import assignment_kind_of, is_loop_control_assignment
 
 
 class AssignmentStyle(StrEnum):

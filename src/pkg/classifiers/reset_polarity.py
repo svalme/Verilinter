@@ -21,9 +21,7 @@ from ..parser.syntax_kinds import (
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
 from ..parser.traversal.visited_once import VisitedOnce
-from ..parser.syntax import unwrap_parentheses
-from ..parser._syntax_queries.procedural.blocks import reference_path
-from ..parser.syntax import EdgeKind
+from ..parser.syntax import EdgeKind, reference_path, unwrap_parentheses
 
 class ResetBranch(StrEnum):
     """The branch of a conditional in which a reset is asserted."""

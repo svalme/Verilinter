@@ -11,16 +11,17 @@ from ..parser.syntax import (
     contains_descendant,
     enclosing_port_connection,
     enclosing_procedural_block,
+    enclosing_qualified_reference,
     identifier_is_assignment_lhs,
     identifier_name,
     is_concurrent_assertion_node,
     is_conditional_statement,
     is_identifier_name_node,
     is_immediate_assertion_node,
+    referenced_signal_names,
     statement_assigns_register,
     system_task_name,
 )
-from ..parser._syntax_queries.procedural.blocks import enclosing_qualified_reference, referenced_signal_names
 from .reset import ResetClassification, classify_reset
 
 if TYPE_CHECKING:

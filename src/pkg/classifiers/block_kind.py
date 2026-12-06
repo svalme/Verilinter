@@ -11,8 +11,12 @@ from ..parser.syntax_kinds import (
     TIMING_CONTROL_STATEMENT_KIND,
     TASK_DECLARATION_KIND,
 )
-from ..parser._syntax_queries.procedural.sensitivity_and_reset import is_combinational_style_always_block, is_sequential_style_procedural_block
-from ..parser.syntax import is_continuous_assign, is_tristate_continuous_assign
+from ..parser.syntax import (
+    is_combinational_style_always_block,
+    is_continuous_assign,
+    is_sequential_style_procedural_block,
+    is_tristate_continuous_assign,
+)
 from ..semantic.driver_kind import DriverKind
 
 

@@ -41,14 +41,8 @@ FOLDER_DEPENDENCIES = frozenset(
 )
 
 # Imports of a private package (a path segment that starts with one underscore) from outside the package that owns it.
-PRIVATE_PACKAGE_IMPORTS = {
-    "classifiers/assignment_style.py": 1,
-    "classifiers/block_kind.py": 1,
-    "classifiers/clock.py": 1,
-    "classifiers/reset.py": 2,
-    "classifiers/reset_polarity.py": 1,
-    "classifiers/reset_uses.py": 1,
-}
+# None remain, and a new one fails.
+PRIVATE_PACKAGE_IMPORTS: dict[str, int] = {}
 
 # Imports of a module of this package written inside a function body: a cycle worked around by importing late. None remain, and a
 # new one fails. An import of a module outside the package (`tomllib`) is not counted.
