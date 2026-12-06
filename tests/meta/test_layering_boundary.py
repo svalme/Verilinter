@@ -25,7 +25,7 @@ LEAF_FOLDERS = frozenset({"caching", "vocabulary"})
 FOLDER_DEPENDENCIES = frozenset(
     {
         ("(root)", "elaboration"), ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
-        ("(root)", "store"), ("(root)", "vnodes"), ("(root)", "walk"),
+        ("(root)", "store"), ("(root)", "walk"),
         ("analysis", "parser"), ("analysis", "semantic"),
         ("classifiers", "analysis"), ("classifiers", "parser"), ("classifiers", "semantic"),
         ("constructs", "analysis"), ("constructs", "parser"),  # the views of language constructs (decided): above `parser` and `analysis`, beneath what reads them

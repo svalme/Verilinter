@@ -6,7 +6,7 @@ from ..vnodes.syntax_vnode import SyntaxVNode
 
 from ..walk.dispatch import dispatch
 from ..parser.types import SyntaxNode
-from ..vnodes.vnode_factory import vnode_factory
+from ..vnodes.register_vnodes import vnode_factory
 
 @dispatch.register(SyntaxNode)
 class SyntaxNodeHandler(BaseHandler[SyntaxVNode]):

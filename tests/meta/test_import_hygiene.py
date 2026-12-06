@@ -87,7 +87,7 @@ def test_test_suite_imports_use_src_prefix() -> None:
 def test_vnode_factory_and_dispatch_registrations_intact() -> None:
     """Verifies that vnode_factory and dispatch registries are populated and not corrupted."""
     from src.pkg.handlers.register_handlers import dispatch
-    from src.pkg.vnodes.vnode_factory import vnode_factory
+    from src.pkg.vnodes.register_vnodes import vnode_factory
 
     assert len(vnode_factory._node_map) > 0, "vnode_factory._node_map is empty"
     assert len(dispatch._registry) > 0, "dispatch._registry is empty"

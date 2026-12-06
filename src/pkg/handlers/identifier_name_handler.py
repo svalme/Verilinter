@@ -5,7 +5,7 @@ from ..parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ..semantic.symbol_table import SymbolTable
 from ..vnodes.base_vnode import BaseVNode
 from ..vnodes.identifier_vnode import IdentifierNameVNode
-from ..vnodes.vnode_factory import vnode_factory
+from ..vnodes.register_vnodes import vnode_factory
 from ..walk.context import Context
 from ..walk.dispatch import dispatch
 from .base_handler import BaseHandler

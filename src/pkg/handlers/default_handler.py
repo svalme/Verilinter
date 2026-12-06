@@ -4,7 +4,8 @@ from .base_handler import BaseHandler
 from ..vnodes.base_vnode import BaseVNode
 from ..walk.context import Context
 from ..semantic.symbol_table import SymbolTable
-from ..vnodes.vnode_factory import VNodeFactory, vnode_factory
+from ..vnodes.register_vnodes import vnode_factory
+from ..vnodes.vnode_factory import VNodeFactory
 
 
 class DefaultHandler(BaseHandler[BaseVNode]):

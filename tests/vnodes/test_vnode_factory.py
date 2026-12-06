@@ -4,10 +4,10 @@ from unittest.mock import Mock
 
 from src.pkg.parser.types import SyntaxNode, SyntaxTree, Token
 from src.pkg.vnodes.base_vnode import BaseVNode
-from src.pkg.vnodes.register_vnodes import build_vnode_factory
+from src.pkg.vnodes.register_vnodes import build_vnode_factory, vnode_factory
 from src.pkg.vnodes.syntax_vnode import SyntaxVNode
 from src.pkg.vnodes.token_vnode import TokenVNode
-from src.pkg.vnodes.vnode_factory import VNodeFactory, vnode_factory
+from src.pkg.vnodes.vnode_factory import VNodeFactory
 
 
 class TestVNodeFactory:

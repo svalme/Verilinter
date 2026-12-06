@@ -16,7 +16,6 @@ from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
 from .walk.walker import Walker
 from .handlers.register_handlers import dispatch
-from .vnodes.register_vnodes import vnode_factory as _registered_vnode_factory
 from .workers import call_parse_file, get_override, warn_store_unavailable
 
 

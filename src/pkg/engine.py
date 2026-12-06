@@ -38,7 +38,6 @@ from .prescans import (
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
-from .vnodes.register_vnodes import vnode_factory as _registered_vnode_factory
 from .vocabulary.findings.profile import RuleProfile
 from .workers import WorkerResult, get_override, lint_single_tree, run_workers, worker_result_from_payload
 

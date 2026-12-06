@@ -22,8 +22,7 @@ from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.walker import Walker
 from src.pkg.handlers.register_handlers import *
 from src.pkg.vnodes.identifier_vnode import IdentifierNameVNode
-from src.pkg.vnodes.register_vnodes import *
-from src.pkg.vnodes.vnode_factory import vnode_factory
+from src.pkg.vnodes.register_vnodes import vnode_factory
 
 DATA = Path(__file__).resolve().parents[3] / "data"
 

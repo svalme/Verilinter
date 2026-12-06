@@ -4,7 +4,7 @@ from unittest.mock import Mock
 from src.pkg.parser.types import IdentifierNameNode, SyntaxTree
 from src.pkg.vnodes.identifier_vnode import IdentifierNameVNode
 from src.pkg.vnodes.syntax_vnode import SyntaxVNode
-from src.pkg.vnodes.vnode_factory import vnode_factory
+from src.pkg.vnodes.register_vnodes import vnode_factory
 
 
 class TestIdentifierNameVNode:

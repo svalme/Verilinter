@@ -8,7 +8,7 @@ from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.base_vnode import BaseVNode
 from ...vnodes.syntax_vnode import SyntaxVNode
-from ...vnodes.vnode_factory import vnode_factory
+from ...vnodes.register_vnodes import vnode_factory
 from ...walk.context import Context
 from ...walk.dispatch import dispatch
 from ..identifier_name.symbol_resolver import symbol_named

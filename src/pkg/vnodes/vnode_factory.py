@@ -36,6 +36,3 @@ class VNodeFactory:
             return TokenVNode(raw, tree)
 
         return SyntaxVNode(raw, tree)
-
-
-vnode_factory = VNodeFactory()
