@@ -47,11 +47,13 @@ def _is_kind_only(function: ast.FunctionDef) -> bool:
 
 
 def _is_kind_of_a_name(node: ast.expr) -> bool:
-    """`getattr(name, "kind", None)` of a plain name: a predicate that first unwraps or fetches its argument is not kind-only."""
+    """`getattr(name, "kind", None)` or `kind_of(name)` of a plain name: a predicate that first unwraps or fetches its argument is not kind-only."""
+    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+        return False
+    if node.func.id == "kind_of":
+        return len(node.args) == 1 and isinstance(node.args[0], ast.Name)
     return (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "getattr"
+        node.func.id == "getattr"
         and len(node.args) >= 2
         and isinstance(node.args[0], ast.Name)
         and isinstance(node.args[1], ast.Constant)
@@ -90,10 +92,13 @@ def test_no_new_kind_only_predicate_is_written_outside_its_home() -> None:
 
 def test_the_check_recognizes_a_kind_only_predicate_and_not_a_shape_predicate() -> None:
     kind_only = ast.parse('def is_x(raw):\n    """doc"""\n    return getattr(raw, "kind", None) in X_KINDS\n').body[0]
+    kind_only_helper = ast.parse('def is_k(raw):\n    return kind_of(raw) == K_KIND\n').body[0]
     shape = ast.parse('def is_y(raw):\n    return getattr(raw, "kind", None) == Y and raw.parent is not None\n').body[0]
     two_steps = ast.parse('def is_z(raw):\n    kind = getattr(raw, "kind", None)\n    return kind == Z\n').body[0]
 
     unwrapped = ast.parse('def is_w(expr):\n    return getattr(unwrap_parentheses(expr), "kind", None) in W_KINDS\n').body[0]
+    unwrapped_helper = ast.parse('def is_u(expr):\n    return kind_of(unwrap_parentheses(expr)) in U_KINDS\n').body[0]
 
-    assert _is_kind_only(kind_only) and not _is_kind_only(shape) and not _is_kind_only(two_steps)
-    assert not _is_kind_only(unwrapped)
+    assert _is_kind_only(kind_only) and _is_kind_only(kind_only_helper)
+    assert not _is_kind_only(shape) and not _is_kind_only(two_steps)
+    assert not _is_kind_only(unwrapped) and not _is_kind_only(unwrapped_helper)

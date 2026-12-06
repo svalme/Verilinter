@@ -4,6 +4,7 @@ and clocking-declaration signal extraction."""
 
 from typing import Iterator
 
+from ..node_access import kind_of
 from ..syntax_kinds import (
     ALL_PORT_DECLARATION_KINDS,
     ANSI_PORT_KINDS,
@@ -52,7 +53,7 @@ def declarator_has_initializer(raw: object) -> bool:
 
 
 def is_empty_non_ansi_port(raw: object) -> bool:
-    return getattr(raw, "kind", None) == EMPTY_NON_ANSI_PORT_KIND
+    return kind_of(raw) == EMPTY_NON_ANSI_PORT_KIND
 
 
 def declarator_initializer_expression(raw: object) -> SyntaxNode | None:
@@ -65,7 +66,7 @@ def declarator_initializer_expression(raw: object) -> SyntaxNode | None:
 def declarator_is_port(ctx: "Context") -> bool:
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind in ALL_PORT_DECLARATION_KINDS:
             return True
         if kind in DATA_DECLARATION_KINDS:
@@ -81,7 +82,7 @@ def declarator_is_parameter(ctx: "Context") -> bool:
     field, which this project's rules have no current need to tell apart."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind in PARAMETER_DECLARATION_KINDS:
             return True
         if (
@@ -98,7 +99,7 @@ def declarator_is_enum_member(ctx: "Context") -> bool:
     (`EnumTypeSyntax`) rather than an ordinary variable/signal declaration."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind == ENUM_TYPE_KIND:
             return True
         if (
@@ -118,7 +119,7 @@ def declarator_is_struct_or_union_member(ctx: "Context") -> bool:
     written in its declaration."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind == STRUCT_UNION_MEMBER_KIND:
             return True
         if (
@@ -135,15 +136,15 @@ def declarator_is_localparam(ctx: "Context") -> bool:
     """True if the declarator being processed belongs to a `localparam` declaration."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind == PARAMETER_DECLARATION_STATEMENT_KIND:
             param = getattr(raw, "parameter", None)
             kw = getattr(param, "keyword", None)
-            if getattr(kw, "kind", None) == LOCALPARAM_TOKEN_KIND:
+            if kind_of(kw) == LOCALPARAM_TOKEN_KIND:
                 return True
         elif kind == PARAMETER_DECLARATION_KIND:
             kw = getattr(raw, "keyword", None)
-            if getattr(kw, "kind", None) == LOCALPARAM_TOKEN_KIND:
+            if kind_of(kw) == LOCALPARAM_TOKEN_KIND:
                 return True
         if (
             kind in DATA_DECLARATION_KINDS
@@ -164,12 +165,12 @@ def _iter_ansi_ports(node: object) -> Iterator[object]:
     """The ANSI ports below `node` in source order; the search does not go into a port."""
 
     def children(current: object) -> list[object]:
-        if current is not node and getattr(current, "kind", None) in ANSI_PORT_KINDS:
+        if current is not node and kind_of(current) in ANSI_PORT_KINDS:
             return []
         return [child for child in raw_node_children(current) if isinstance(child, SyntaxNode)]
 
     for found in preorder(node, children):
-        if found is not node and getattr(found, "kind", None) in ANSI_PORT_KINDS:
+        if found is not node and kind_of(found) in ANSI_PORT_KINDS:
             yield found
 
 
@@ -215,7 +216,7 @@ def _effective_port_data_type(raw: object, ctx: object = None) -> object:
         data_type = getattr(header, "dataType", None)
         return (
             _explicit_port_direction(port) is not None
-            or getattr(data_type, "kind", None) != IMPLICIT_TYPE_KIND
+            or kind_of(data_type) != IMPLICIT_TYPE_KIND
             or bool(getattr(data_type, "dimensions", ()))
             or bool(getattr(getattr(data_type, "signing", None), "valueText", ""))
             or any(getattr(getattr(header, field, None), "valueText", "")
@@ -224,7 +225,7 @@ def _effective_port_data_type(raw: object, ctx: object = None) -> object:
 
     own_type = getattr(getattr(raw, "header", None), "dataType", None)
     result = own_type
-    if getattr(raw, "kind", None) in ANSI_PORT_KINDS and not explicit(raw):
+    if kind_of(raw) in ANSI_PORT_KINDS and not explicit(raw):
         inherited = own_type
         for sibling in _ansi_port_list_items(getattr(raw, "parent", None), ctx):
             if explicit(sibling):
@@ -246,7 +247,7 @@ def _effective_function_port_data_type(raw: object) -> object | None:
     parent = getattr(raw, "parent", None)
     inherited = None
     for port in getattr(parent, "ports", None) or ():
-        if getattr(port, "kind", None) != FUNCTION_PORT_KIND:
+        if kind_of(port) != FUNCTION_PORT_KIND:
             continue
         p_dir = port_direction_of_token(getattr(port, "direction", None))
         p_type = getattr(port, "dataType", None)
@@ -260,7 +261,7 @@ def _effective_function_port_data_type(raw: object) -> object | None:
 def _declarator_owner_data_type(ctx: "Context") -> object | None:
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         dt = None
         if kind == FUNCTION_PORT_KIND:
             return _effective_function_port_data_type(raw)
@@ -284,19 +285,19 @@ def declarator_interface_type_name(ctx: "Context") -> str | None:
     interface is only known once its declaration is resolved."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        if getattr(raw, "kind", None) in ANSI_PORT_KINDS or getattr(raw, "kind", None) == PORT_DECLARATION_KIND:
+        if kind_of(raw) in ANSI_PORT_KINDS or kind_of(raw) == PORT_DECLARATION_KIND:
             header = getattr(raw, "header", None)
-            if getattr(header, "kind", None) == INTERFACE_PORT_HEADER_KIND:
+            if kind_of(header) == INTERFACE_PORT_HEADER_KIND:
                 token = getattr(header, "nameOrKeyword", None)
-                if getattr(token, "kind", None) == IDENTIFIER_TOKEN_KIND:
+                if kind_of(token) == IDENTIFIER_TOKEN_KIND:
                     return getattr(token, "valueText", None) or None
                 return None
             break
     data_type = _declarator_owner_data_type(ctx)
-    if getattr(data_type, "kind", None) != NAMED_TYPE_KIND:
+    if kind_of(data_type) != NAMED_TYPE_KIND:
         return None
     name = getattr(data_type, "name", None)
-    if getattr(name, "kind", None) != IDENTIFIER_NAME_KIND:
+    if kind_of(name) != IDENTIFIER_NAME_KIND:
         return None
     return identifier_name(name)
 
@@ -305,10 +306,10 @@ def declarator_named_type_reference(ctx: "Context") -> tuple[str | None, str] | 
     """`(package, type name)` of a declaration that uses a type name: `s_t x` and `s_t [1:0] x` give
     `(None, "s_t")`, `pkg::s_t x` gives `("pkg", "s_t")`. None when the declaration has no type name."""
     data_type = _declarator_owner_data_type(ctx)
-    if getattr(data_type, "kind", None) != NAMED_TYPE_KIND:
+    if kind_of(data_type) != NAMED_TYPE_KIND:
         return None
     name = getattr(data_type, "name", None)
-    if getattr(name, "kind", None) == SCOPED_NAME_KIND:
+    if kind_of(name) == SCOPED_NAME_KIND:
         package, member = identifier_name(getattr(name, "left", None)), identifier_name(getattr(name, "right", None))
         return (package, member) if package and member else None
     type_name = identifier_name(name)
@@ -319,10 +320,10 @@ def declarator_named_type_dimension_count(ctx: "Context") -> int | None:
     """None unless the declaration uses a type name (`sel_t s`, `sel_t [N-1:0] s`, `pkg::t s`); then the
     number of dimensions written after the name. The name's own width is not known from the declaration."""
     data_type = _declarator_owner_data_type(ctx)
-    if getattr(data_type, "kind", None) != NAMED_TYPE_KIND:
+    if kind_of(data_type) != NAMED_TYPE_KIND:
         return None
     name = getattr(data_type, "name", None)
-    if getattr(name, "kind", None) == IDENTIFIER_SELECT_NAME_KIND:
+    if kind_of(name) == IDENTIFIER_SELECT_NAME_KIND:
         return len([s for s in getattr(name, "selectors", ()) if isinstance(s, SyntaxNode)])
     return 0
 
@@ -333,7 +334,7 @@ def declarator_port_direction(ctx: "Context") -> PortDirection | None:
     shares a preceding port's direction keyword instead of repeating it."""
     for ancestor in ctx.iter_ancestors():
         raw = ancestor.raw
-        kind = getattr(raw, "kind", None)
+        kind = kind_of(raw)
         if kind == FUNCTION_PORT_KIND:
             # Function/task ANSI arguments default to input and inherit omitted
             # directions from earlier arguments in the same prototype.
@@ -341,7 +342,7 @@ def declarator_port_direction(ctx: "Context") -> PortDirection | None:
             parent = getattr(raw, "parent", None)
             ports = getattr(parent, "ports", None) or ()
             for port in ports:
-                if getattr(port, "kind", None) != FUNCTION_PORT_KIND:
+                if kind_of(port) != FUNCTION_PORT_KIND:
                     continue
                 dir_tok = getattr(port, "direction", None)
                 direction = port_direction_of_token(dir_tok, direction)
@@ -363,7 +364,7 @@ def declarator_is_event(ctx: "Context") -> bool:
     if EVENT_TYPE_KIND is None:
         return False
     dt = _declarator_owner_data_type(ctx)
-    return dt is not None and getattr(dt, "kind", None) == EVENT_TYPE_KIND
+    return dt is not None and kind_of(dt) == EVENT_TYPE_KIND
 
 
 def _declarator_owner_packed_dimensions(ctx: "Context") -> list[SyntaxNode]:
@@ -443,9 +444,9 @@ def declarator_is_signed(ctx: "Context") -> bool | None:
         kw = getattr(getattr(dt, "keyword", None), "valueText", None)
         if kw in ("integer", "int", "shortint", "longint", "byte"):
             return True
-        if getattr(dt, "kind", None) == IMPLICIT_TYPE_KIND and declarator_is_parameter(ctx):
+        if kind_of(dt) == IMPLICIT_TYPE_KIND and declarator_is_parameter(ctx):
             return None
-        if kw in ("time", "logic", "bit", "reg", "wire") or getattr(dt, "kind", None) == IMPLICIT_TYPE_KIND:
+        if kw in ("time", "logic", "bit", "reg", "wire") or kind_of(dt) == IMPLICIT_TYPE_KIND:
             return False
 
     return None
@@ -456,7 +457,7 @@ def clocking_declaration_signals(
 ) -> list[tuple[str, bool, bool, dict[str, object] | None]]:
     """Extract (signal_name, is_input, is_output, location) for clocking declaration items."""
     results: list[tuple[str, bool, bool, dict[str, object] | None]] = []
-    if getattr(raw, "kind", None) != CLOCKING_DECLARATION_KIND:
+    if kind_of(raw) != CLOCKING_DECLARATION_KIND:
         return results
 
     for item in getattr(raw, "items", []):
@@ -465,8 +466,8 @@ def clocking_declaration_signals(
             continue
         input_tok = getattr(direction, "input", None)
         output_tok = getattr(direction, "output", None)
-        input_kind_name = getattr(getattr(input_tok, "kind", None), "name", "")
-        output_kind_name = getattr(getattr(output_tok, "kind", None), "name", "")
+        input_kind_name = getattr(kind_of(input_tok), "name", "")
+        output_kind_name = getattr(kind_of(output_tok), "name", "")
 
         is_input = input_kind_name in ("InputKeyword", "InOutKeyword")
         is_output = output_kind_name == "OutputKeyword" or input_kind_name == "InOutKeyword"
@@ -488,7 +489,7 @@ def clocking_declaration_signals(
 
 def clocking_declaration_event(raw: object) -> object | None:
     """Return the event control node for a clocking declaration, if present."""
-    if getattr(raw, "kind", None) != CLOCKING_DECLARATION_KIND:
+    if kind_of(raw) != CLOCKING_DECLARATION_KIND:
         return None
     return getattr(raw, "event", None)
 
