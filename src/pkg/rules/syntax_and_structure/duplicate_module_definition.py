@@ -1,7 +1,7 @@
 from typing import Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..module_rule_runner import module_rule_runner

@@ -1,5 +1,5 @@
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import assignment_record, same_expression, unwrap_parentheses
 from ...parser.types import BinaryExpressionNode
 from ...semantic.models.assignment_record import AssignmentKind

@@ -1,7 +1,7 @@
 from typing import Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.models import ResetStyle, ResetStyleEvent

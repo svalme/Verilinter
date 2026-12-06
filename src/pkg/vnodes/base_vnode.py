@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 from ..parser.types import RawNode, SyntaxTree
-from ..vocabulary.location import Location
+from ..vocabulary.findings.location import Location
 
 
 class BaseVNode(ABC):

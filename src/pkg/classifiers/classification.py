@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 if TYPE_CHECKING:
-    from ..vocabulary.location import Expansion
+    from ..vocabulary.findings.location import Expansion
 
 T = TypeVar("T")
 

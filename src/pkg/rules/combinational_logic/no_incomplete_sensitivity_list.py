@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING, Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
-from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...parser.syntax import identifier_name, is_identifier_name_node
 from ...parser.types import IDENTIFIER_NAME_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode

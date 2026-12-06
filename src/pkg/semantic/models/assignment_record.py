@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .assignment_target import AssignmentTarget
 
 if TYPE_CHECKING:
-    from ...vocabulary.location import Location
+    from ...vocabulary.findings.location import Location
     from .assignment_target import AssignmentTarget
 
 

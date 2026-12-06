@@ -1,8 +1,8 @@
 """SymbolTable: files, module and package registries."""
-from src.pkg.vocabulary.scope_kind import ScopeKind
+from src.pkg.vocabulary.symbols.scope_kind import ScopeKind
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.vocabulary.location import Location
+from src.pkg.vocabulary.findings.location import Location
 from tests.support.symbol_table_fixtures import mock_location, scope, symbol_table
 
 

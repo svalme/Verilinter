@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..vocabulary.category import RuleCategory
+from ..vocabulary.findings.category import RuleCategory
 from .base_diagnostic import BaseDiagnostic
 
 

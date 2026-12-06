@@ -11,10 +11,10 @@ from .package_resolver import PackageResolver
 from .resolution import UnresolvedReference
 from .symbol import Symbol
 from .scope import Scope
-from ..vocabulary.scope_kind import ScopeKind
+from ..vocabulary.symbols.scope_kind import ScopeKind
 
 if TYPE_CHECKING:
-    from ..vocabulary.location import Location
+    from ..vocabulary.findings.location import Location
 
 
 class SymbolTable:

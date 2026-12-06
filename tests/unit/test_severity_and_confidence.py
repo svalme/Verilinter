@@ -7,8 +7,8 @@ import pytest
 
 from src.pkg.config import load_config
 from src.pkg.diagnostics import enrich_diagnostics, metadata_by_code
-from src.pkg.vocabulary.confidence import Confidence
-from src.pkg.vocabulary.severity import Severity
+from src.pkg.vocabulary.findings.confidence import Confidence
+from src.pkg.vocabulary.findings.severity import Severity
 
 
 def test_the_members_are_the_stored_text() -> None:

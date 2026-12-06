@@ -11,9 +11,9 @@ from typing import Any
 
 from .models.port_direction import stored_port_direction
 from .scope import Scope
-from ..vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS, ScopeKind
+from ..vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS, ScopeKind
 from .symbol import Symbol
-from ..vocabulary.symbol_kind import SymbolKind
+from ..vocabulary.symbols.symbol_kind import SymbolKind
 from .symbol_table import SymbolTable
 
 

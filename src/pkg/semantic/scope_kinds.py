@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..vocabulary.scope_kind import ScopeKind
+from ..vocabulary.symbols.scope_kind import ScopeKind
 
 
 @dataclass(frozen=True)

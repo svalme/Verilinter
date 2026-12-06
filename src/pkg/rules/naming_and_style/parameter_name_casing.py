@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import declarator_is_parameter, declarator_name
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode

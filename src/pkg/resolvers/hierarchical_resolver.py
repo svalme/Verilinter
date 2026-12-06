@@ -8,7 +8,7 @@ from ..parser.syntax import ROOT_PATH_SEGMENT
 from ..parser.traversal.visited_once import VisitedOnce
 from .module_resolver import ModuleResolver
 from ..semantic.scope import Scope
-from ..vocabulary.scope_kind import ScopeKind
+from ..vocabulary.symbols.scope_kind import ScopeKind
 from ..semantic.symbol import Symbol
 
 if TYPE_CHECKING:

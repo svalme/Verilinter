@@ -1,5 +1,5 @@
 from src.pkg.semantic.models import PortDirection
-from src.pkg.vocabulary.storage_kind import StorageKind
+from src.pkg.vocabulary.symbols.storage_kind import StorageKind
 from src.pkg.parser.parse import parse_text
 import pytest
 

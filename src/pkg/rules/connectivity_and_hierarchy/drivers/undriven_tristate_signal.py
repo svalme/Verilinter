@@ -1,15 +1,15 @@
 from typing import Any
 
-from ....vocabulary.claim import Claim
-from ....vocabulary.category import RuleCategory
+from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.category import RuleCategory
 from ...base_symbol_rule import BaseSymbolRule
 from ...connection_analysis import signal_names_connected_to_instances
 from ....semantic.driver_kind import DriverKind
 from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.symbol_table import SymbolTable
-from ....vocabulary.symbol_kind import SymbolKind
+from ....vocabulary.symbols.symbol_kind import SymbolKind
 from ...symbol_rule_runner import symbol_rule_runner
-from ....vocabulary.scope_kind import ScopeKind
+from ....vocabulary.symbols.scope_kind import ScopeKind
 
 
 @symbol_rule_runner.register

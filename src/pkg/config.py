@@ -9,8 +9,8 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - exercised only on Python < 3.11
     import tomli as tomllib
 
-from .vocabulary.category import RuleCategory
-from .vocabulary.severity import Severity
+from .vocabulary.findings.category import RuleCategory
+from .vocabulary.findings.severity import Severity
 from .rules.profiles import available_rule_profiles
 from .rules.rule_selection import RuleSelection
 

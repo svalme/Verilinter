@@ -1,5 +1,5 @@
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_conditional_constant_expression
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from ..syntax_kinds import NONBLOCKING_ASSIGNMENT_KIND, MODULE_DECLARATION_KIND, ALWAYS_COMB_BLOCK_KIND, CONDITIONAL_STATEMENT_KIND
-from ...vocabulary.scope_kind import ScopeKind
+from ...vocabulary.symbols.scope_kind import ScopeKind
 from ..traversal.traversal_guard import ast_descendants_iter
 from ..traversal.visited_once import VisitedOnce
 from ..types import DeclaratorNode

@@ -24,7 +24,7 @@ from ..syntax_kinds import (
     VOID_TYPE_KIND,
 )
 from ...semantic.models.port_direction import PortDirection
-from ...vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
+from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ..types import SyntaxNode
 from .port_direction import port_direction_of_token
 from .call_context import call_context

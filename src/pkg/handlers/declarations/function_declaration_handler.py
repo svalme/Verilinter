@@ -4,11 +4,11 @@ from ...parser.syntax import function_returns_value, is_task_declaration_node, s
 from ...semantic.models import PortDirection
 from ...semantic.symbol_table import SymbolTable
 from ...semantic.symbol import Symbol
-from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...parser.types import FunctionDeclarationNode
 from ..syntax_node_handler import SyntaxNodeHandler
-from ...vocabulary.scope_kind import ScopeKind
+from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
 @dispatch.register(FunctionDeclarationNode)

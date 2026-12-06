@@ -18,7 +18,7 @@ from ...parser.syntax import (
     natural_expression_width_and_signed,
     unwrap_parentheses,
 )
-from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 from ...parser.elaboration.type_origin import TypeOrigin

@@ -1,5 +1,5 @@
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import (
     enclosing_combinational_style_always_block,
     is_nonblocking_assignment_operator,

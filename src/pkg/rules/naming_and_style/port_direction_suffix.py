@@ -1,13 +1,13 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import declarator_is_port, declarator_name, declarator_port_direction
 from ...parser.types import DeclaratorNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..rule_runner import rule_runner
-from ...vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
+from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ._naming_conventions import PORT_DIRECTION_SUFFIX_BY_DIRECTION
 
 if TYPE_CHECKING:

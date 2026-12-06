@@ -5,11 +5,11 @@ from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
 from .package_resolver import PackageResolver
-from ..vocabulary.scope_kind import NAME_OWNING_SCOPE_KINDS, ScopeKind
+from ..vocabulary.symbols.scope_kind import NAME_OWNING_SCOPE_KINDS, ScopeKind
 from .symbol import Symbol
 
 if TYPE_CHECKING:
-    from ..vocabulary.location import Location
+    from ..vocabulary.findings.location import Location
 
 class Scope:
     """Represents a scope (module, block, always block, etc.) containing symbols."""

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_unwrapped_else_body, is_unwrapped_if_body
 from ...parser.types import ConditionalStatementNode, ElseClauseNode, IfGenerateNode
 from ...vnodes.base_vnode import BaseVNode

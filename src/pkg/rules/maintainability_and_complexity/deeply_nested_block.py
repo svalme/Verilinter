@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import (
     chain_head_of_branch_block,
     is_block_statement,

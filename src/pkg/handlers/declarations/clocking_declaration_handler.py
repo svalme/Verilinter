@@ -4,7 +4,7 @@ from ...parser.syntax import clocking_declaration_event, clocking_declaration_si
 from ...parser.types import ClockingDeclarationNode
 from ...resolvers.driver_resolver import clocking_driver_id
 from ...semantic.symbol import Symbol
-from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...semantic.symbol_table import SymbolTable
 from ...vnodes.base_vnode import BaseVNode
 from ...vnodes.syntax_vnode import SyntaxVNode

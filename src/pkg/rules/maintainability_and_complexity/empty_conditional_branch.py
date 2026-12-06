@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_empty_conditional_or_case_branch
 from ...parser.types import BlockStatementNode, EmptyStatementNode
 from ...vnodes.base_vnode import BaseVNode

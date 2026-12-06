@@ -18,7 +18,7 @@ from .rules.connection_analysis import (
 from .resolvers.module_resolver import ModuleResolver
 from .semantic.models import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
 from .semantic.symbol_table import SymbolTable
-from .vocabulary.severity import Severity
+from .vocabulary.findings.severity import Severity
 
 
 def format_text(diagnostics: list[Diagnostic]) -> str:

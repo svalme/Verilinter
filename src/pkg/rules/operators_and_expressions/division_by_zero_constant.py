@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import binary_operands, constant_integer_value, is_divide_or_mod_expression
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode

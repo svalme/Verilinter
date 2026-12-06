@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ..vocabulary.symbol_kind import SymbolKind
+from ..vocabulary.symbols.symbol_kind import SymbolKind
 
 
 class Coverage(StrEnum):

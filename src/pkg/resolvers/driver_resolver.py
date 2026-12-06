@@ -4,8 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..vocabulary.storage_kind import StorageKind
-from ..vocabulary.location import Location
+from ..vocabulary.symbols.storage_kind import StorageKind
+from ..vocabulary.findings.location import Location
 from ..semantic.driver_kind import DriverKind
 from .instance_effects import is_instance_driver_id
 from ..semantic.symbol import Symbol, UseEvent

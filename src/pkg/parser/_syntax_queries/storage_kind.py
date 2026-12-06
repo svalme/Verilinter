@@ -23,7 +23,7 @@ from ..syntax_kinds import (
     VARIABLE_PORT_HEADER_KIND,
 )
 from ...semantic.models.port_direction import PortDirection
-from ...vocabulary.storage_kind import StorageKind
+from ...vocabulary.symbols.storage_kind import StorageKind
 from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
 
 if TYPE_CHECKING:

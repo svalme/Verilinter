@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...classifiers.reset_uses import is_within_async_reset_conditional
 from ...parser.syntax import is_explicit_xz_literal
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES

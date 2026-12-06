@@ -2,13 +2,13 @@ from dataclasses import dataclass
 from collections.abc import Iterator
 from typing import Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
 from ...resolvers.driver_resolver import DriverResolver
 from ...semantic.symbol_table import SymbolTable
-from ...vocabulary.location import Location
+from ...vocabulary.findings.location import Location
 from ..symbol_rule_runner import symbol_rule_runner
 
 _WHITE, _GRAY, _BLACK = 0, 1, 2

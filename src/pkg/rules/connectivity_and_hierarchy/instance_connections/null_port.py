@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
-from ....vocabulary.claim import Claim
-from ....vocabulary.category import RuleCategory
+from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_empty_non_ansi_port, port_connection_style
 from ....parser.types import EmptyNonAnsiPortNode, EmptyPortConnectionNode
 from ....semantic.models import BindingStyle

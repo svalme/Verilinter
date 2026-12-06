@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 from .driver_evidence import DriverEvidence
 from .driver_kind import DriverKind
-from ..vocabulary.symbol_kind import SymbolKind
+from ..vocabulary.symbols.symbol_kind import SymbolKind
 from .write_region import WriteRegion
 
 if TYPE_CHECKING:
-    from ..vocabulary.location import Location
-    from ..vocabulary.storage_kind import StorageKind
+    from ..vocabulary.findings.location import Location
+    from ..vocabulary.symbols.storage_kind import StorageKind
     from .models.port_direction import PortDirection
     from .scope import Scope
     from .symbol_table import SymbolTable

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import has_casex_casez_wildcard_case_item
 from ...parser.types import CaseStatementNode
 from ...vnodes.base_vnode import BaseVNode

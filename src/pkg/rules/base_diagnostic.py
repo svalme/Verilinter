@@ -2,9 +2,9 @@ from abc import ABC
 from typing import Any
 
 from ..vnodes.base_vnode import BaseVNode
-from ..vocabulary.category import RuleCategory
-from ..vocabulary.claim import Claim
-from ..vocabulary.confidence import Confidence
+from ..vocabulary.findings.category import RuleCategory
+from ..vocabulary.findings.claim import Claim
+from ..vocabulary.findings.confidence import Confidence
 
 
 class BaseDiagnostic(ABC):

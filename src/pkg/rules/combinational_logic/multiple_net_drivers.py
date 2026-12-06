@@ -1,8 +1,8 @@
 from typing import Any
 
-from ...vocabulary.storage_kind import StorageKind
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.symbols.storage_kind import StorageKind
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
 from ..symbol_rule_runner import symbol_rule_runner

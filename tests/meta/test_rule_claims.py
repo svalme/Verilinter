@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from src.pkg.vocabulary.claim import Claim
+from src.pkg.vocabulary.findings.claim import Claim
 
 pytestmark = pytest.mark.meta
 

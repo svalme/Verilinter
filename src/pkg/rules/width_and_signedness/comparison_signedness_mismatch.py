@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
-from ...vocabulary.confidence import Confidence
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
+from ...vocabulary.findings.confidence import Confidence
 from ...parser.syntax import comparison_operands, is_non_negative_loop_variable
 from ...parser.types import BinaryExpressionNode
 from ...vnodes.base_vnode import BaseVNode

@@ -1,15 +1,15 @@
 from typing import Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.models import READING_DIRECTIONS
 from ...semantic.driver_evidence import DriverEvidence
 from ...semantic.driver_kind import DriverKind
-from ...vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
+from ...vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
 from ...semantic.symbol import Symbol, UseEvent
 from ...semantic.symbol_table import SymbolTable
-from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..symbol_rule_runner import symbol_rule_runner
 
 

@@ -20,7 +20,7 @@ from src.pkg.parser.parse import parse_text
 from src.pkg.parser.traversal.preorder import preorder
 from src.pkg.parser.syntax_kinds import IDENTIFIER_NAME_KIND
 from src.pkg.semantic.resolution import Resolution, ResolutionStatus
-from src.pkg.vocabulary.scope_kind import ScopeKind
+from src.pkg.vocabulary.symbols.scope_kind import ScopeKind
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.vnodes.identifier_vnode import IdentifierNameVNode

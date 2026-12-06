@@ -1,7 +1,7 @@
 from typing import Any
 
-from ....vocabulary.claim import Claim
-from ....vocabulary.category import RuleCategory
+from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.category import RuleCategory
 from ...base_symbol_rule import BaseSymbolRule
 from ....resolvers.driver_resolver import DriverResolver
 from ....semantic.models import PortDirection

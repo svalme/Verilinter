@@ -7,7 +7,7 @@ from ..walk.context import Context
 from ..semantic.models import InstanceRecord
 from ..semantic.scope import Scope, enclosing_module_scope
 from ..semantic.symbol import Symbol
-from ..vocabulary.symbol_kind import SymbolKind
+from ..vocabulary.symbols.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
 from ..parser.syntax import (
     branch_exclusivity_signature,

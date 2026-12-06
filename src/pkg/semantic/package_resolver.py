@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..vocabulary.scope_kind import SUBROUTINE_SCOPE_KINDS
+from ..vocabulary.symbols.scope_kind import SUBROUTINE_SCOPE_KINDS
 from .symbol import Symbol
 
 if TYPE_CHECKING:

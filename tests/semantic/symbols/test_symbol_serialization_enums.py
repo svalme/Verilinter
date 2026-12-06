@@ -11,7 +11,7 @@ import pytest
 from src.pkg.semantic.models import PortDirection
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_serialization import symbol_from_dict, symbol_to_dict
-from src.pkg.vocabulary.storage_kind import StorageKind
+from src.pkg.vocabulary.symbols.storage_kind import StorageKind
 
 
 @pytest.mark.parametrize("direction", list(PortDirection) + [None], ids=lambda d: str(d))

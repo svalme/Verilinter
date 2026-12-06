@@ -1,5 +1,5 @@
 from .base_vnode import BaseVNode
-from ..vocabulary.location import Location
+from ..vocabulary.findings.location import Location
 from ..parser.syntax import node_location, raw_node_children, syntax_node_snippet
 from ..parser.types import RawNode, SyntaxNode, SyntaxTree
 

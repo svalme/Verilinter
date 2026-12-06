@@ -10,7 +10,11 @@ A type that one folder alone uses stays in that folder with its logic, and a typ
 behavior stays with the behavior. Import a type from the module that defines it; this package re-exports nothing, so a name
 has one import path.
 
-The types, each with who produces it and who stores or reads it:
+Two folders group the types by what they describe. Each has an `__init__.py` with no code.
+
+Each type below is listed with who produces it and who stores or reads it.
+
+`findings/`: what a rule and a finding say about themselves.
 
 - `location.Location`, `location.Expansion`: where a finding or a record points (a file, a line, a column, and the macro
   body that held the code). Produced by the vnodes and the syntax queries; stored by the records and the symbol table and
@@ -21,6 +25,11 @@ The types, each with who produces it and who stores or reads it:
   diagnostic.
 - `claim.Claim`: what a rule says about the code it reports (a defect, a risk, a convention, or that the tool could
   not decide). Set once on every rule; read by the rule register, `docs/RULES.md` and the run scripts.
+- `category.RuleCategory`: the topic group a rule belongs to. Set by each rule; carried by every finding and stored with it;
+  selected by `--category` and the `categories` configuration field.
+
+`symbols/`: what the analysis records about a declared name.
+
 - `storage_kind.StorageKind`: whether a declared signal is a net or a variable. Produced by the declaration queries of
   the parser; stored on `Symbol` and read by the driver resolver and the rules about drivers.
 - `symbol_kind.SymbolKind`: the kinds of symbol the analysis records (a variable, a parameter, an enum member, and so
@@ -30,6 +39,4 @@ The types, each with who produces it and who stores or reads it:
   symbol table opens and the sets of them the rules ask about. Produced by the scope handlers; stored on `Scope`; read by
   the parser queries, the resolvers and the rules. Which construct opens which scope is the policy table of
   `semantic/scope_kinds.py`.
-- `category.RuleCategory`: the topic group a rule belongs to. Set by each rule; carried by every finding and stored with it;
-  selected by `--category` and the `categories` configuration field.
 """

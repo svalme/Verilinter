@@ -7,9 +7,9 @@ from typing import Any
 
 from .parser.elaboration.elaborated_widths import ELABORATION_LIMIT_CODE
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from .vocabulary.category import RuleCategory
-from .vocabulary.confidence import Confidence
-from .vocabulary.severity import Severity
+from .vocabulary.findings.category import RuleCategory
+from .vocabulary.findings.confidence import Confidence
+from .vocabulary.findings.severity import Severity
 
 Diagnostic = dict[str, Any]
 

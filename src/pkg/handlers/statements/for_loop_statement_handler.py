@@ -4,7 +4,7 @@ from ...semantic.symbol_table import SymbolTable
 from ...vnodes.syntax_vnode import SyntaxVNode
 from ...parser.types import ForLoopStatementNode
 from ..syntax_node_handler import SyntaxNodeHandler
-from ...vocabulary.scope_kind import ScopeKind
+from ...vocabulary.symbols.scope_kind import ScopeKind
 
 
 @dispatch.register(ForLoopStatementNode)

@@ -5,7 +5,7 @@ import pytest
 
 from src.pkg.config import config_from_cli, load_config
 from src.pkg.diagnostics import enrich_diagnostics, metadata_by_code
-from src.pkg.vocabulary.category import RuleCategory
+from src.pkg.vocabulary.findings.category import RuleCategory
 
 CLI_DEFAULTS = dict(profile=None, rules=None, defines=None, fmt=None, jobs=None, severity=None, baseline=None, store=None, no_cache=False)
 

@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ..vocabulary.location import Location
+    from ..vocabulary.findings.location import Location
     from .symbol import Symbol
 
 

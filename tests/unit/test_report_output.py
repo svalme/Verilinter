@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.diagnostics import enrich_diagnostics, metadata_by_code
-from src.pkg.vocabulary.confidence import Confidence
+from src.pkg.vocabulary.findings.confidence import Confidence
 from src.pkg.output import format_sarif, format_summary
 from src.pkg.version import tool_version
 from src.run_lint import main

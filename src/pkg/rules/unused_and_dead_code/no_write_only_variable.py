@@ -1,11 +1,11 @@
 from typing import Any
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
-from ...vocabulary.confidence import Confidence
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
+from ...vocabulary.findings.confidence import Confidence
 from ...resolvers.driver_resolver import DriverResolver
 from ...semantic.symbol_table import SymbolTable
-from ...vocabulary.symbol_kind import SymbolKind
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..base_symbol_rule import BaseSymbolRule
 from ..symbol_rule_runner import symbol_rule_runner
 

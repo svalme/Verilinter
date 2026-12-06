@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 
-from ...vocabulary.claim import Claim
-from ...vocabulary.category import RuleCategory
-from ...vocabulary.confidence import Confidence
+from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.category import RuleCategory
+from ...vocabulary.findings.confidence import Confidence
 from ...parser.syntax import is_unsized_literal_in_flagged_value_context
 from ...parser.types import LITERAL_EXPRESSION_NODE_TYPES
 from ...vnodes.base_vnode import BaseVNode

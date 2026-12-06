@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from ...classifiers.block_kind import driver_block_category, is_checked_always_block
 from ...parser.syntax import driver_id_of
-from ...vocabulary.location import Location
+from ...vocabulary.findings.location import Location
 
 if TYPE_CHECKING:
     from ...semantic.symbol_table import SymbolTable

@@ -472,7 +472,7 @@ without forcing a file or folder reorganization first.
 
 Two more optional attributes say what a finding asserts and how the problem arises:
 
-- `claim`, a member of `Claim` (`claim = Claim.RISK`; import it from `vocabulary/claim.py`): `DEFECT` (the language rules the code out or it cannot work), `RISK` (legal code that can go wrong
+- `claim`, a member of `Claim` (`claim = Claim.RISK`; import it from `vocabulary/findings/claim.py`): `DEFECT` (the language rules the code out or it cannot work), `RISK` (legal code that can go wrong
   and that the code does not show to be safe), `CONVENTION` (a project choice that claims no behavior) or
   `ANALYSIS_LIMIT` (the finding reports that the tool could not decide and asserts nothing about the code).
 - `mechanism`: how the problem arises. Only `omission` (a piece the construct normally has is absent, such as

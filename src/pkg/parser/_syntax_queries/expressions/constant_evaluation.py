@@ -45,7 +45,7 @@ from ...syntax_kinds import (
     WILDCARD_EQUALITY_EXPRESSION_KIND,
     WILDCARD_INEQUALITY_EXPRESSION_KIND,
 )
-from ....vocabulary.symbol_kind import SymbolKind
+from ....vocabulary.symbols.symbol_kind import SymbolKind
 from ...traversal.iterative_recursion import iterative
 from ...types import SyntaxNode
 from ..literals import constant_integer_value

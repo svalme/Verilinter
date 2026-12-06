@@ -1,12 +1,12 @@
 from typing import Any
 
-from ....vocabulary.claim import Claim
-from ....vocabulary.category import RuleCategory
+from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.category import RuleCategory
 from ....semantic.driver_evidence import DriverEvidence
 from ....resolvers.partial_drive import format_bit_runs, undriven_bits
 from ...base_symbol_rule import BaseSymbolRule
 from ....semantic.symbol_table import SymbolTable
-from ....vocabulary.symbol_kind import SymbolKind
+from ....vocabulary.symbols.symbol_kind import SymbolKind
 from ...symbol_rule_runner import symbol_rule_runner
 
 
