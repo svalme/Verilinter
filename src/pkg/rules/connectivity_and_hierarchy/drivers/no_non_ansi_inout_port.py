@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_inout_port_declaration_in_body, port_declaration_names_a_port
 from ....parser.types import PortDeclarationNode
@@ -22,7 +23,7 @@ class NoNonAnsiInoutPortRule(Rule):
     claim = Claim.CONVENTION
     message = "inout port is declared in the module body; declare it in the port list"
     category = RuleCategory.RTL_STYLE
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (PortDeclarationNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

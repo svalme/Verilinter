@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...vocabulary.findings.confidence import Confidence
 from ...parser.syntax import is_infinite_loop
@@ -25,7 +26,7 @@ class InfiniteLoopRule(Rule):
     message = "Infinite loop condition is always true and lacks exit or timing control"
     category = RuleCategory.RTL_CORRECTNESS
     confidence = Confidence.HEURISTIC
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (
         ForeverStatementNode,
         LoopStatementNode,

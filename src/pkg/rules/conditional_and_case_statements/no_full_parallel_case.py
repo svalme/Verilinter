@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import has_full_parallel_case_pragma, is_case_keyword_token
 from ...parser.types import Token
@@ -18,7 +19,7 @@ class NoFullParallelCaseRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of full_case / parallel_case pragmas can hide real case coverage issues"
     category = RuleCategory.CLASSIC_RTL_EXCLUSION
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (Token,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

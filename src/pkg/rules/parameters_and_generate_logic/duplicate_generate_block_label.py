@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import generate_label_redefined
 from ...parser.types import CaseGenerateNode, GenerateBlockNode, IfGenerateNode, LoopGenerateNode
@@ -24,7 +25,7 @@ class DuplicateGenerateBlockLabelRule(Rule):
     claim = Claim.DEFECT
     message = "Generate block label is already used by another generate construct in the same scope"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("legacy_verilog",)
+    default_profiles = (RuleProfile.LEGACY_VERILOG,)
     target_node_types = (IfGenerateNode, CaseGenerateNode, LoopGenerateNode, GenerateBlockNode)
 
     def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:

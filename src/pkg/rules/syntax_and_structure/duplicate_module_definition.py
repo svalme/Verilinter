@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.symbol_table import SymbolTable
@@ -12,7 +13,7 @@ class DuplicateModuleDefinitionRule(BaseSymbolRule):
     claim = Claim.DEFECT
     message = "Duplicate module definition"
     category = RuleCategory.MODULE_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_expect_restrict_property_node
 from ...parser.types import ConcurrentAssertionStatementNode
@@ -18,7 +19,7 @@ class NoExpectRestrictPropertyRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of expect/restrict property statements is discouraged in synthesizable RTL; assertions belong in verification, not design"
     category = RuleCategory.SV_SUBSET
-    default_profiles = ("sv_rtl_subset",)
+    default_profiles = (RuleProfile.SV_RTL_SUBSET,)
     target_node_types = (ConcurrentAssertionStatementNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_string_type_node
 from ...parser.types import KeywordTypeNode
@@ -18,7 +19,7 @@ class NoStringTypeRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of string type is discouraged in synthesizable RTL; string is a simulation-only data type"
     category = RuleCategory.SV_SUBSET
-    default_profiles = ("sv_rtl_subset",)
+    default_profiles = (RuleProfile.SV_RTL_SUBSET,)
     target_node_types = (KeywordTypeNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

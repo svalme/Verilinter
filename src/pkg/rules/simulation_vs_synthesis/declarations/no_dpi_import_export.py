@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_dpi_import_export_node
 from ....parser.types import DPI_IMPORT_EXPORT_NODE_TYPES
@@ -18,7 +19,7 @@ class NoDpiImportExportRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of DPI import/export declarations is discouraged in synthesizable RTL; DPI is a simulation/foreign-code bridge"
     category = RuleCategory.SV_SUBSET
-    default_profiles = ("sv_rtl_subset",)
+    default_profiles = (RuleProfile.SV_RTL_SUBSET,)
     target_node_types = DPI_IMPORT_EXPORT_NODE_TYPES
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

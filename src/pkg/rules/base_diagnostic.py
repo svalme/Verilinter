@@ -5,6 +5,7 @@ from ..vnodes.base_vnode import BaseVNode
 from ..vocabulary.findings.category import RuleCategory
 from ..vocabulary.findings.claim import Claim
 from ..vocabulary.findings.confidence import Confidence
+from ..vocabulary.findings.profile import RuleProfile
 
 
 class BaseDiagnostic(ABC):
@@ -22,7 +23,7 @@ class BaseDiagnostic(ABC):
     # How the problem arises, when it is known: only "omission" (a piece the construct normally has is absent)
     # is defined; a further value is added when a rule needs one.
     mechanism: str | None = None
-    default_profiles: tuple[str, ...] = ()
+    default_profiles: tuple[RuleProfile, ...] = ()
     # The width records a rule reads. The engine builds a record only when an enabled rule says it needs it:
     # `needs_file_widths` for the widths slang gives the expressions of the rule's own file (the record of the file,
     # read through the expression type resolver), `needs_connection_widths` for the widths of the port connections of

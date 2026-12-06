@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import (
     binary_operands,
@@ -52,7 +53,7 @@ class ShiftAmountOutOfRangeRule(Rule):
     skip_in_inactive_generate_branch = True
     message = "Constant shift amount is negative or exceeds the shifted operand's declared width"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (BinaryExpressionNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

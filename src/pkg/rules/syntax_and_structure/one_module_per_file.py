@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_extra_module_declaration_in_file
 from ...parser.types import ModuleDeclarationNode
@@ -18,7 +19,7 @@ class OneModulePerFileRule(Rule):
     claim = Claim.CONVENTION
     message = "File declares more than one module; keep one module per file"
     category = RuleCategory.MODULE_STYLE
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (ModuleDeclarationNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

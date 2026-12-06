@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...vocabulary.findings.confidence import Confidence
 from ...parser.syntax import is_explicit_xz_value_literal
@@ -20,7 +21,7 @@ class ExplicitXZLiteralRule(Rule):
     message = "Explicit X/Z literal used as a value; unsynthesizable and defeats reset/comparison determinism"
     category = RuleCategory.RTL_CORRECTNESS
     confidence = Confidence.DEFINITE
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = LITERAL_EXPRESSION_NODE_TYPES
 
     def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Any
 
 from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_empty_non_ansi_port, port_connection_style
 from ....parser.types import EmptyNonAnsiPortNode, EmptyPortConnectionNode
@@ -19,7 +20,7 @@ class NullPortRule(Rule):
     claim = Claim.RISK
     message = "Null port on module (perhaps extraneous comma)"
     category = RuleCategory.MODULE_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (EmptyNonAnsiPortNode, EmptyPortConnectionNode)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

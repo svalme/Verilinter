@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_primitive_declaration_node
 from ...parser.types import PrimitiveDeclarationNode
@@ -18,7 +19,7 @@ class NoPrimitiveDeclarationRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of user-defined primitive (UDP) declarations is discouraged in synthesizable RTL"
     category = RuleCategory.CLASSIC_RTL_EXCLUSION
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (PrimitiveDeclarationNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

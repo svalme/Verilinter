@@ -16,7 +16,9 @@ from .parser.parse import extract_parse_diagnostics
 from .rules.register_rules import *
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from .rules.records_needed import records_needed
+from .rules.profiles import rule_selection_for_profile
 from .rules.rule_selection import RuleSelection
+from .vocabulary.findings.profile import RuleProfile
 from .semantic.scope import Scope
 from .resolvers.connection_records import resolve_connections
 from .semantic.symbol_serialization import symbol_from_dict
@@ -73,7 +75,7 @@ def collect_paths(raw: list[str], exclude: list[str] | None = None) -> list[Path
 
 def _build_rule_selection(
     rule_selection: RuleSelection | None,
-    rule_profile: str | None,
+    rule_profile: RuleProfile | str | None,
 ) -> RuleSelection | None:
     if rule_selection is not None and rule_profile is not None:
         raise ValueError("pass either rule_selection or rule_profile, not both")
@@ -81,10 +83,11 @@ def _build_rule_selection(
     if rule_selection is not None:
         return rule_selection
 
-    if rule_profile is None or rule_profile == "all":
+    if rule_profile is None:
         return None
 
-    return RuleSelection(enabled_profiles=frozenset({rule_profile}))
+    selection = rule_selection_for_profile(rule_profile)
+    return None if selection == RuleSelection() else selection
 
 
 def _build_cross_file_symbol_table(
@@ -120,7 +123,7 @@ def run(
     paths: list[Path],
     jobs: int = 1,
     rule_selection: RuleSelection | None = None,
-    rule_profile: str | None = None,
+    rule_profile: RuleProfile | str | None = None,
     severity_overrides: dict[str, str] | None = None,
     baseline_path: Path | None = None,
     include_dirs: list[str] | None = None,
@@ -295,7 +298,7 @@ class LintPipeline:
         paths: list[Path],
         jobs: int = 1,
         rule_selection: RuleSelection | None = None,
-        rule_profile: str | None = None,
+        rule_profile: RuleProfile | str | None = None,
         severity_overrides: dict[str, str] | None = None,
         baseline_path: Path | None = None,
         store_path: Path | None = None,
@@ -492,7 +495,7 @@ def analyze(
     paths: list[Path],
     jobs: int = 1,
     rule_selection: RuleSelection | None = None,
-    rule_profile: str | None = None,
+    rule_profile: RuleProfile | str | None = None,
     severity_overrides: dict[str, str] | None = None,
     baseline_path: Path | None = None,
     store_path: Path | None = None,

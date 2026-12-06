@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...vocabulary.findings.confidence import Confidence
 from ..base_symbol_rule import BaseSymbolRule
@@ -14,7 +15,7 @@ class UnusedVariableRule(BaseSymbolRule):
     claim = Claim.RISK
     category = RuleCategory.SEMANTIC_CORRECTNESS
     confidence = Confidence.HEURISTIC
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     overlaps_with = ("NO_UNDRIVEN_OUTPUT_PORT", "NO_WRITE_ONLY_VARIABLE", "NO_WRITE_ONLY_INPUT_PORT")
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

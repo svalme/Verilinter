@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import enclosing_primitive_instantiation, hierarchical_instance_name
 from ...parser.types import HierarchicalInstanceNode
@@ -18,7 +19,7 @@ class InstanceNamePrefixRule(Rule):
     claim = Claim.CONVENTION
     message = "Instance name missing expected prefix (u_/i_)"
     category = RuleCategory.RTL_STYLE
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (HierarchicalInstanceNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

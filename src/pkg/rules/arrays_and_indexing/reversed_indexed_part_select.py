@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_reversed_indexed_part_select
 from ...parser.types import RangeSelectNode
@@ -18,7 +19,7 @@ class ReversedIndexedPartSelectRule(Rule):
     claim = Claim.RISK
     message = "Reversed indexed part-select operator ':+` or `:-` used instead of `+:` or `-:`"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (RangeSelectNode,)
 
     def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:

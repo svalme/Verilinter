@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_tran_rtran_token
 from ...parser.types import Token
@@ -18,7 +19,7 @@ class NoTranRtranRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of tran/rtran is discouraged in RTL; prefer explicit connectivity modeling instead"
     category = RuleCategory.CLASSIC_RTL_EXCLUSION
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (Token,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

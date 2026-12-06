@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_case_generate_node
 from ...parser.types import CaseGenerateNode
@@ -18,7 +19,7 @@ class NoCaseGenerateRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of case generate can make structural intent harder to follow"
     category = RuleCategory.RTL_SUBSET
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (CaseGenerateNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

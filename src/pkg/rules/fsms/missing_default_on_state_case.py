@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import (
     enclosing_case_statement,
@@ -32,7 +33,7 @@ class MissingDefaultOnStateCaseRule(Rule):
     mechanism = "omission"
     message = "State case statement missing default case"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     overlaps_with = ("NO_DEFAULT_CASE_STATEMENT",)
     target_node_types = (Token,)
 

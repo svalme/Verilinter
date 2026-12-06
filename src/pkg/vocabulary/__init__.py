@@ -27,6 +27,8 @@ Each type below is listed with who produces it and who stores or reads it.
   not decide). Set once on every rule; read by the rule register, `docs/RULES.md` and the run scripts.
 - `category.RuleCategory`: the topic group a rule belongs to. Set by each rule; carried by every finding and stored with it;
   selected by `--category` and the `categories` configuration field.
+- `profile.RuleProfile`: the built-in rule profiles (`all`, `rtl_strict`, `sv_rtl_subset`, `legacy_verilog`). Listed by each rule in
+  `default_profiles`; selected by `--profile`, the `profile` configuration field and the engine's `rule_profile` argument.
 
 `symbols/`: what the analysis records about a declared name.
 

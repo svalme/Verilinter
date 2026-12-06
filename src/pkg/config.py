@@ -10,14 +10,15 @@ except ModuleNotFoundError:  # pragma: no cover - exercised only on Python < 3.1
     import tomli as tomllib
 
 from .vocabulary.findings.category import RuleCategory
+from .vocabulary.findings.profile import RuleProfile
 from .vocabulary.findings.severity import Severity
-from .rules.profiles import available_rule_profiles
+from .rules.profiles import parse_rule_profile
 from .rules.rule_selection import RuleSelection
 
 
 @dataclass(frozen=True)
 class LintConfig:
-    profile: str | None = None
+    profile: RuleProfile | None = None
     rules: tuple[str, ...] = ()
     categories: tuple[RuleCategory, ...] = ()
     defines: tuple[str, ...] = ()
@@ -45,7 +46,7 @@ class LintConfig:
     def to_rule_selection(self) -> RuleSelection | None:
         enabled_codes = frozenset(self.rules) if self.rules else None
         enabled_categories = frozenset(self.categories) if self.categories else None
-        enabled_profiles = frozenset({self.profile}) if self.profile and self.profile != "all" else None
+        enabled_profiles = frozenset({self.profile}) if self.profile not in (None, RuleProfile.ALL) else None
 
         if enabled_codes is None and enabled_categories is None and enabled_profiles is None:
             return None
@@ -129,9 +130,7 @@ def load_config(path: Path) -> LintConfig:
     if profile is not None:
         if not isinstance(profile, str):
             raise ValueError("config field 'profile' must be a string")
-        if profile not in available_rule_profiles():
-            available = ", ".join(available_rule_profiles())
-            raise ValueError(f"unknown rule profile '{profile}'; available profiles: {available}")
+        profile = parse_rule_profile(profile)
 
     jobs = data.get("jobs", 1)
     if not isinstance(jobs, int) or jobs < 1:
@@ -257,7 +256,7 @@ def config_from_cli(
         overrides[code] = named
 
     return LintConfig(
-        profile=profile,
+        profile=parse_rule_profile(profile) if profile else None,
         rules=tuple(rules or ()),
         categories=_parse_categories(categories or (), "--category"),
         defines=tuple(defines or ()),

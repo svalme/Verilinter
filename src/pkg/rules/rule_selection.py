@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..vocabulary.findings.category import RuleCategory
+from ..vocabulary.findings.profile import RuleProfile
 from .base_diagnostic import BaseDiagnostic
 
 
@@ -17,7 +18,7 @@ class RuleSelection:
 
     enabled_codes: frozenset[str] | None = None
     enabled_categories: frozenset[RuleCategory] | None = None
-    enabled_profiles: frozenset[str] | None = None
+    enabled_profiles: frozenset[RuleProfile] | None = None
 
     def allows(self, rule: BaseDiagnostic) -> bool:
         if self.enabled_codes is not None and rule.code not in self.enabled_codes:

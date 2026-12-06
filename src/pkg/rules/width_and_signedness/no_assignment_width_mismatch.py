@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import (
     SelectShape,
@@ -203,7 +204,7 @@ class NoAssignmentWidthMismatchRule(Rule):
     skip_in_inactive_generate_branch = True
     message = "Assignment right-hand side width does not match its target's declared width"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
@@ -218,7 +219,7 @@ class NoAssignmentSignednessMismatchRule(Rule):
     skip_in_inactive_generate_branch = True
     message = "Assignment right-hand side signedness does not match its target's declared signedness"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
@@ -242,7 +243,7 @@ class NoAssignmentTruncationRule(Rule):
     skip_in_inactive_generate_branch = True
     message = "Assignment right-hand side is wider than its target, causing implicit truncation"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     overlaps_with = ("ASSIGNMENT_WIDTH_MISMATCH",)
     target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)
 

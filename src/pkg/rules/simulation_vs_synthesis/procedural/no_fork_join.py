@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_parallel_block_statement
 from ....parser.types import BlockStatementNode
@@ -18,7 +19,7 @@ class NoForkJoinRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of fork/join style parallel blocks is discouraged in synthesizable RTL"
     category = RuleCategory.RTL_SUBSET
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (BlockStatementNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

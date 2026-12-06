@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import has_latch_pattern, is_always_latch_block, procedural_block_statement
 from ...parser.types import ProceduralBlockNode
@@ -18,7 +19,7 @@ class NoLatchInAlwaysLatchRule(Rule):
     claim = Claim.RISK
     message = "No latches detected in always_latch block; block specifies complete combinational logic without latch-like storage"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (ProceduralBlockNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

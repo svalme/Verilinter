@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_missing_timescale_directive
 from ...parser.types import ModuleDeclarationNode
@@ -24,7 +25,7 @@ class MissingTimescaleDirectiveRule(Rule):
     mechanism = "omission"
     message = "File has no `timescale directive before its first module declaration"
     category = RuleCategory.RTL_SUBSET
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (ModuleDeclarationNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

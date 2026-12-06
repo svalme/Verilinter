@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_plusargs_system_function
 from ....parser.types import SystemNameNode
@@ -18,7 +19,7 @@ class NoPlusargsSystemFunctionRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of $test$plusargs/$value$plusargs is discouraged in synthesizable RTL; these are simulation-only command-line-argument functions"
     category = RuleCategory.CLASSIC_RTL_EXCLUSION
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (SystemNameNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

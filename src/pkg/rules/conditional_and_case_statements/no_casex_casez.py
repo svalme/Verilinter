@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_casex_casez_token
 from ...parser.types import Token
@@ -18,7 +19,7 @@ class NoCaseXCaseZRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of casex/casez can hide X/Z mismatches"
     category = RuleCategory.CLASSIC_RTL_EXCLUSION
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (Token,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

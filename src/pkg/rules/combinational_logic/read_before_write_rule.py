@@ -1,6 +1,7 @@
 from typing import Any
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ..base_symbol_rule import BaseSymbolRule
 from ...semantic.models import READING_DIRECTIONS
@@ -19,7 +20,7 @@ class ReadBeforeWriteRule(BaseSymbolRule):
     claim = Claim.RISK
     message = "Variable read before write"
     category = RuleCategory.SEMANTIC_CORRECTNESS
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     overlaps_with = ("NO_UNDRIVEN_OUTPUT_PORT",)
 
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:

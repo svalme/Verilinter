@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ....vocabulary.findings.claim import Claim
+from ....vocabulary.findings.profile import RuleProfile
 from ....vocabulary.findings.category import RuleCategory
 from ....parser.syntax import is_clocking_declaration_node
 from ....parser.types import ClockingDeclarationNode
@@ -18,7 +19,7 @@ class NoClockingDeclarationRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of clocking declarations is discouraged in synthesizable RTL"
     category = RuleCategory.SV_SUBSET
-    default_profiles = ("sv_rtl_subset",)
+    default_profiles = (RuleProfile.SV_RTL_SUBSET,)
     target_node_types = (ClockingDeclarationNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

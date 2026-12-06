@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import has_casex_casez_wildcard_case_item
 from ...parser.types import CaseStatementNode
@@ -18,7 +19,7 @@ class CasexCasezWildcardCaseItemRule(Rule):
     claim = Claim.RISK
     message = "casex/casez case item is composed entirely of wildcard bits and silently matches every value"
     category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = ("legacy_verilog",)
+    default_profiles = (RuleProfile.LEGACY_VERILOG,)
     target_node_types = (CaseStatementNode,)
 
     def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import else_if_chain_position
 from ...parser.types import ConditionalStatementNode
@@ -26,7 +27,7 @@ class LongElseIfChainRule(Rule):
     claim = Claim.CONVENTION
     message = f"if/else-if chain has more than {_MAX_CHAIN_LENGTH} branches; consider a case statement"
     category = RuleCategory.RTL_STYLE
-    default_profiles = ("rtl_strict", "sv_rtl_subset", "legacy_verilog")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (ConditionalStatementNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
+from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_if_generate_node
 from ...parser.types import IfGenerateNode
@@ -18,7 +19,7 @@ class NoIfGenerateRule(Rule):
     claim = Claim.CONVENTION
     message = "Use of if-generate can make structural intent harder to follow"
     category = RuleCategory.RTL_SUBSET
-    default_profiles = ("rtl_strict", "sv_rtl_subset")
+    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
     target_node_types = (IfGenerateNode,)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
