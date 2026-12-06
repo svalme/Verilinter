@@ -2,7 +2,8 @@
 
 Uses Python's standard `ast` module to statically inspect all source files under `src/pkg/`:
 1. Verifies that every recursive function or method is strictly guarded by either:
-   - `@guarded_traversal` or `@guarded_generator` (from `src.pkg.parser.traversal.traversal_guard`), OR
+   - one of the guard decorators `@guarded_traversal`, `@guarded_generator` (from `src.pkg.parser.traversal.traversal_guard`)
+     or `@iterative` (from `src.pkg.parser.traversal.iterative_recursion`), matched by exact name, OR
    - An explicit `depth` parameter (e.g. `depth: int = 0`) coupled with a depth guard check (`depth >= ...`).
 2. Verifies that AST ancestor, child, and scope `while` loops include explicit bounded iteration
    or depth limits (`depth < ...`, `iteration < ...`).
@@ -38,6 +39,26 @@ def _is_call_to_func(call_node: ast.Call, func_name: str, in_class: bool) -> boo
         if isinstance(call_node.func.value, ast.Name) and call_node.func.value.id in ("self", "cls"):
             return True
     return False
+
+
+GUARD_DECORATORS = frozenset({"guarded_traversal", "guarded_generator", "iterative"})
+
+
+def _is_descend_call(call_node: ast.Call, func_name: str, in_class: bool) -> bool:
+    """Checks whether `call_node` is `fn.descend(...)` or `self.fn.descend(...)`, how an `@iterative` query recurses."""
+    func = call_node.func
+    if not (isinstance(func, ast.Attribute) and func.attr == "descend"):
+        return False
+    target = func.value
+    if isinstance(target, ast.Name):
+        return target.id == func_name
+    return (
+        in_class
+        and isinstance(target, ast.Attribute)
+        and target.attr == func_name
+        and isinstance(target.value, ast.Name)
+        and target.value.id in ("self", "cls")
+    )
 
 
 def _find_imported_symbols(tree: ast.AST) -> set[str]:
@@ -110,6 +131,11 @@ class FunctionVisitor(ast.NodeVisitor):
                 if inner is not node
             )
 
+        calls_self = calls_self or any(
+            isinstance(inner, ast.Call) and _is_descend_call(inner, fn_name, in_class)
+            for inner in ast.walk(node)
+            if inner is not node
+        )
         if not calls_self:
             return
 
@@ -124,7 +150,7 @@ class FunctionVisitor(ast.NodeVisitor):
                 elif isinstance(dec.func, ast.Attribute):
                     decorator_names.append(dec.func.attr)
 
-        has_guard_decorator = any("guarded" in d for d in decorator_names)
+        has_guard_decorator = any(d in GUARD_DECORATORS for d in decorator_names)
 
         # Check for depth parameter and check in body
         depth_args = [a.arg for a in node.args.args if "depth" in a.arg.lower()]
@@ -169,7 +195,7 @@ def test_all_recursive_functions_are_guarded() -> None:
             if not rec.has_guard_decorator and not rec.has_depth_guard:
                 violations.append(
                     f"{rec.file}:{rec.line} - Recursive function `{rec.name}` lacks a safety guard! "
-                    f"Must be decorated with `@guarded_traversal`/`@guarded_generator` or specify "
+                    f"Must be decorated with `@iterative`, `@guarded_traversal` or `@guarded_generator`, or specify "
                     f"a bounded `depth` parameter (e.g. `depth: int = 0` with `depth >= MAX_DEPTH`)."
                 )
 
@@ -342,3 +368,47 @@ def good_depth_walk(node, depth: int = 0):
     records_depth = _inspect_functions_in_tree(tree_depth, "synthetic.py")
     assert len(records_depth) == 1
     assert records_depth[0].has_depth_guard is True
+
+
+_ITERATIVE_QUERY = """
+@iterative(node_arg="expr", default=None)
+def width(expr):
+    inner = yield width.descend(expr.left)
+    return inner
+"""
+
+
+def _guard_flags(code: str) -> list[tuple[str, bool]]:
+    return [(rec.name, rec.has_guard_decorator) for rec in _inspect_functions_in_tree(ast.parse(code), "synthetic.py")]
+
+
+def test_meta_checker_accepts_an_iterative_query_that_recurses_through_descend() -> None:
+    assert _guard_flags(_ITERATIVE_QUERY) == [("width", True)]
+
+
+def test_meta_checker_flags_a_descend_call_on_a_function_without_the_iterative_decorator() -> None:
+    undecorated = _ITERATIVE_QUERY.replace('@iterative(node_arg="expr", default=None)\n', "")
+
+    assert "@iterative" not in undecorated
+    assert _guard_flags(undecorated) == [("width", False)]
+
+
+def test_meta_checker_follows_descend_on_a_method() -> None:
+    method = """
+class Resolver:
+    @iterative(default=None)
+    def resolve(self, expr):
+        value = yield self.resolve.descend(expr.left)
+        return value
+"""
+    undecorated = method.replace("    @iterative(default=None)\n", "")
+
+    assert _guard_flags(method) == [("resolve", True)]
+    assert "@iterative" not in undecorated
+    assert _guard_flags(undecorated) == [("resolve", False)]
+
+
+def test_meta_checker_needs_the_exact_name_of_a_guard_decorator() -> None:
+    assert _guard_flags("@guarded_generator(max_depth=8)\ndef walk(node):\n    walk(node.left)\n") == [("walk", True)]
+    assert _guard_flags("@unguarded\ndef walk(node):\n    walk(node.left)\n") == [("walk", False)]
+    assert _guard_flags("@guarded_everything\ndef walk(node):\n    walk(node.left)\n") == [("walk", False)]

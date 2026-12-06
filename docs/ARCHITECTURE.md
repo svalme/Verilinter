@@ -543,8 +543,9 @@ A truncation event on a legal design is a defect to fix, not a limit to raise. A
 
 ### F. How This Is Enforced
 
-- `tests/meta/test_recursion_and_depth_hygiene.py`: every direct self-recursive function is guarded, and every `while` loop over syntax in `src/pkg` has a bound.
+- `tests/meta/test_recursion_and_depth_hygiene.py`: every direct self-recursive function (including a query that recurses through `descend`) carries a guard decorator or a depth check, and every `while` loop over syntax in `src/pkg` has a bound.
 - `tests/meta/test_recursion_source_boundary.py`: lists every `while` loop (per file, with its count) and every file that walks slang's elaborated hierarchy. A new one fails until it is listed, so each new source gets a stated way to end and a test that reaches it. It also checks that the connection walk stops at slang's instance depth limit.
+- `tests/meta/test_decorator_allowlist.py`: lists the decorators in use and the file and count of every `@iterative` query, so a new recursive query is added on purpose.
 - `tests/meta/test_ancestor_walk_boundary.py`: lists every walk up from a node.
 - `tests/stress/test_*_depth_findings.py`: the same logic at 10 to 900 levels gives the same findings, with no truncation event.
 - `tests/stress/test_endless_inputs.py`, `test_endless_parameter_trees.py` and `test_ast_cyclical_stress.py`: a design that never ends finishes within a time budget with a result the user can see.
