@@ -449,15 +449,15 @@ A module imports only from modules beneath it, so a lower level can be read, tes
 
 Where a module sits is decided by what it is about, and the layering follows from that: `parser/` holds syntax and questions of syntax only, infrastructure used by several folders (the node cache) has its own folder, and a module is not placed in `parser/` only because it takes a syntax node.
 
-Some imports do not follow that direction; `tests/meta/test_layering_boundary.py` lists them and fails on any new one:
+Some imports do not follow that direction; `tests/meta/test_layering_boundary.py` guards against them and fails on any new one:
 
-- a dependency between two top-level folders that is not already listed (`handlers` and `walk` import each other, and that pair is kept: the base handler and the default handler are handlers),
-- an import of a private package (a segment starting with `_`) from outside the package that owns it,
+- a dependency between two top-level folders that is not already listed (no folder cycle remains),
+- an import of a private package (a segment starting with `_`) from outside the package that owns it (none remain),
 - an import of a package module inside a function body to avoid a cycle (none remain),
-- a star import,
-- `walk` importing a handler module.
+- a star import (none remain),
+- `walk` importing a handler module (none remain; `walk/dispatch.py` defines a `Handler` protocol and `handlers/register_handlers.py` injects `DefaultHandler`).
 
-A value type that two or more folders name goes in `vocabulary/`, the lowest level: enums, frozen records, named tuples, `TypedDict`s and constants, with no function and no import from the package, at runtime or for an annotation (`tests/meta/test_vocabulary_admission.py`). `Location` and `Expansion` (where a record or a finding points) live there, so `semantic/` names nothing above it (`tests/meta/test_semantic_names_no_classifier.py`). A type that one folder alone uses stays in that folder with its logic, and a type with behavior (a `@classmethod` constructor, a method that computes) stays with the behavior. Import a type from the module that defines it; the package re-exports nothing. Its modules sit in two subfolders: `findings/` (severity, confidence, claim, category, location) and `symbols/` (symbol, scope and storage kinds).
+A value type that two or more folders name goes in `vocabulary/`, the lowest level: enums, frozen records, named tuples, `TypedDict`s and constants, with no function and no import from the package, at runtime or for an annotation (`tests/meta/test_vocabulary_admission.py`). `Location` and `Expansion` (where a record or a finding points) live there, so `semantic/` names nothing above it (`tests/meta/test_semantic_names_no_classifier.py`). A type that one folder alone uses stays in that folder with its logic, and a type with behavior (a `@classmethod` constructor, a method that computes) stays with the behavior. Import a type from the module that defines it; the package re-exports nothing. Its modules sit in two subfolders: `findings/` (severity, confidence, claim, category, profile, location) and `symbols/` (symbol, scope, storage kinds, port direction and binding style).
 
 A view of a construct (`constructs/`, for example `CaseStatementView`) takes one syntax node and answers the questions about it in one place. It holds only the node, reads each fact when asked, and gets it from the query function, so the logic and its caching stay in the query modules; it returns `None` for any other node. A rule that reads several facts of one construct uses the view; a rule that asks one fact keeps calling the function.
 

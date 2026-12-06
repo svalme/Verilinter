@@ -21,7 +21,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg"
 LEAF_FOLDERS = frozenset({"caching", "vocabulary"})
 
 # Dependencies between top-level folders (`(root)` is the modules directly in `src/pkg`). A folder that imports another
-# appears here; the one pair that points both ways (`handlers` and `walk`) is the kept exception below. A new pair is new debt.
+# appears here; no folder cycle remains. A new pair is new debt.
 FOLDER_DEPENDENCIES = frozenset(
     {
         ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
@@ -36,7 +36,7 @@ FOLDER_DEPENDENCIES = frozenset(
         ("rules", "walk"),
         ("store", "rules"), ("store", "semantic"),
         ("vnodes", "parser"),
-        ("walk", "handlers"), ("walk", "parser"), ("walk", "resolvers"), ("walk", "semantic"), ("walk", "vnodes"),
+        ("walk", "parser"), ("walk", "resolvers"), ("walk", "semantic"), ("walk", "vnodes"),
     }
 )
 
@@ -49,18 +49,12 @@ PRIVATE_PACKAGE_IMPORTS: dict[str, int] = {}
 LATE_IMPORTS_OF_PACKAGE_MODULES: dict[str, int] = {}
 
 # `from x import *`: where a name comes from is not written, and what is imported can change with the module it names.
-STAR_IMPORTS = {
-    "engine.py": 3,
-    "prescans.py": 3,
-    "rules/register_rules.py": 1,
-    "walk/walker.py": 1,
-    "workers.py": 3,
-}
+# None remain, and a new one fails.
+STAR_IMPORTS: dict[str, int] = {}
 
-# A module of `walk` importing a module of `handlers`, while the handlers import `walk`. Kept on purpose: the dispatch table
-# needs the handler base class and the default handler, and both are handlers, so they stay in `handlers/` (organization by
-# theme comes before this rule). A new import of a handler module by `walk` still fails.
-WALK_IMPORTS_OF_HANDLERS = {"walk/dispatch.py": 2}
+# A module of `walk` importing a module of `handlers`: handlers register into `walk` and inject the default handler, so
+# `walk` never names a handler module. None remain, and a new one fails.
+WALK_IMPORTS_OF_HANDLERS: dict[str, int] = {}
 
 
 def _resolve(path: Path, node: ast.ImportFrom) -> tuple[str, ...] | None:

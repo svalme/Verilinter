@@ -226,7 +226,9 @@ def test_walker_terminates_on_cyclic_ast_graph() -> None:
     cyclic_node.kind = 999999
     cyclic_node.__iter__ = lambda self: iter([cyclic_node])
 
-    dispatch = Dispatch()
+    from src.pkg.handlers.default_handler import DefaultHandler
+
+    dispatch = Dispatch(default_handler=DefaultHandler())
     walker = Walker(dispatch)
     ctx = Context()
     symtab = SymbolTable()

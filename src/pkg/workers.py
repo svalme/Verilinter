@@ -8,7 +8,6 @@ from typing import Any, Sequence
 from .parser.elaboration.file_width_record import WidthInputs, file_width_record
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal.traversal_guard import collect_truncations
-from .rules.register_rules import *
 from .rules.register_rules import rule_runner, symbol_rule_runner
 from .rules.rule_selection import RuleSelection
 from .semantic.models import InstanceRecord
@@ -19,10 +18,9 @@ from .semantic.scope import WIDTH_RECORD_SKIPPED
 from .semantic.symbol_serialization import symbol_to_dict
 from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
-from .walk.dispatch import dispatch
 from .walk.walker import Walker
-from .handlers.register_handlers import *
-from .vnodes.register_vnodes import *
+from .handlers.register_handlers import dispatch
+from .vnodes.register_vnodes import vnode_factory as _registered_vnode_factory
 import inspect
 import sys
 

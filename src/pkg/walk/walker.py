@@ -4,9 +4,8 @@ from typing import Any, Callable
 from .dispatch import Dispatch
 from .context import Context
 
-from ..vnodes.register_vnodes import *
 from ..vnodes.base_vnode import BaseVNode
-from ..vnodes.vnode_factory import vnode_factory as default_vnode_factory
+from ..vnodes.register_vnodes import vnode_factory
 from ..resolvers.hierarchical_resolver import resolve_hierarchical_uses
 from ..semantic.symbol_table import SymbolTable
 from ..caching.node_cache import NodeCache
@@ -14,12 +13,13 @@ from ..parser.types import RawNode, SyntaxTree
 
 
 _NO_MORE_CHILDREN = object()
+_DEFAULT_VNODE_FACTORY = vnode_factory
 
 
 class Walker:
     def __init__(self, dispatch: Dispatch, vnode_factory: Any = None) -> None:
         self._dispatch = dispatch
-        self._vnode_factory = vnode_factory if vnode_factory is not None else default_vnode_factory
+        self._vnode_factory = vnode_factory if vnode_factory is not None else _DEFAULT_VNODE_FACTORY
         self._results: list[tuple[BaseVNode, Context]] = []
 
     @property

@@ -1,8 +1,11 @@
 # src/pkg/rules/register_rules.py
+from __future__ import annotations
 
-from .rule_runner import rule_runner
-from .symbol_rule_runner import symbol_rule_runner
-from .module_rule_runner import module_rule_runner
+from dataclasses import dataclass
+
+from .rule_runner import RuleRunner, rule_runner
+from .symbol_rule_runner import SymbolRuleRunner, symbol_rule_runner
+from .module_rule_runner import ModuleRuleRunner, module_rule_runner
 
 # syntax rules (fire during the walk)
 from .sequential_logic.no_blocking_sequential_logic import NoBlockingAssignmentInSequentialRule
@@ -173,7 +176,6 @@ from .simulation_vs_synthesis.procedural.procedural_assignment_to_initialized_va
 from .syntax_and_structure.duplicate_module_definition import DuplicateModuleDefinitionRule
 from .connectivity_and_hierarchy.undefined_module import UndefinedModuleRule
 from .connectivity_and_hierarchy.circular_module_instantiation import CircularModuleInstantiationRule
-from .connection_analysis import *
 from .connectivity_and_hierarchy.instance_connections.no_unconnected_instance_ports import NoUnconnectedInstancePortsRule
 from .connectivity_and_hierarchy.instance_connections.no_duplicate_named_port_connection import NoDuplicateNamedPortConnectionRule
 from .connectivity_and_hierarchy.instance_connections.no_mixed_port_connection_style import NoMixedPortConnectionStyleRule
@@ -195,3 +197,21 @@ from .connectivity_and_hierarchy.drivers.instance_output_driver_conflict import 
 from .connectivity_and_hierarchy.drivers.instance_output_net_driver_conflict import InstanceOutputNetDriverConflictRule
 from .connectivity_and_hierarchy.drivers.multiple_instance_driver_conflict import MultipleInstanceDriverConflictRule
 from .connectivity_and_hierarchy.drivers.multiple_instance_net_drivers import MultipleInstanceNetDriversRule
+
+
+@dataclass(frozen=True)
+class RuleRunners:
+    """Isolated bundle of syntax, symbol, and module rule runners."""
+
+    node: RuleRunner
+    symbol: SymbolRuleRunner
+    module: ModuleRuleRunner
+
+
+def build_rule_runners() -> RuleRunners:
+    """Return fresh RuleRunner, SymbolRuleRunner, and ModuleRuleRunner instances."""
+    return RuleRunners(
+        node=RuleRunner([type(rule)() for rule in rule_runner._rules]),
+        symbol=SymbolRuleRunner([type(rule)() for rule in symbol_rule_runner._rules]),
+        module=ModuleRuleRunner([type(rule)() for rule in module_rule_runner._rules]),
+    )

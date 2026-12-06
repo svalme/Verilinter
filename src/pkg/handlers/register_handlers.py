@@ -1,6 +1,8 @@
 # src/pkg/handlers/register_handlers.py
+from __future__ import annotations
 
-from ..walk.dispatch import dispatch
+from ..vnodes.vnode_factory import VNodeFactory
+from ..walk.dispatch import Dispatch, dispatch
 
 from .default_handler import DefaultHandler
 
@@ -34,3 +36,13 @@ from .identifier_name_handler import IdentifierNameHandler
 
 # instantiation
 from .hierarchy_instantiation_handler import HierarchyInstantiationHandler
+
+dispatch.set_default(DefaultHandler())
+
+
+def build_dispatch(factory: VNodeFactory | None = None) -> Dispatch:
+    """Return a fresh Dispatch table populated with new instances of all registered handlers."""
+    return Dispatch(
+        default_handler=DefaultHandler(factory),
+        registry={raw_cls: type(handler)() for raw_cls, handler in dispatch._registry.items()},
+    )

@@ -8,17 +8,15 @@ from typing import Any, Sequence
 from .analysis_store import FileHashCache, file_sha256
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file, tree_has_package_declaration
 from .parser.syntax import instantiated_module_names, module_ports_in_file
-from .rules.register_rules import *
 from .store.keys import MODULE_PORT_SCAN_FINGERPRINT, PACKAGE_SCAN_FINGERPRINT
 from .semantic.models.port_direction import stored_port_direction
 from .semantic.module_registry import fingerprint_module_ports, record_module_ports
 from .semantic.package_registry import fingerprint_package_registry, record_packages_from_symbol_table
 from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
-from .walk.dispatch import dispatch
 from .walk.walker import Walker
-from .handlers.register_handlers import *
-from .vnodes.register_vnodes import *
+from .handlers.register_handlers import dispatch
+from .vnodes.register_vnodes import vnode_factory as _registered_vnode_factory
 from .workers import call_parse_file, get_override, warn_store_unavailable
 
 

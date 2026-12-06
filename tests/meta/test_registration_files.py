@@ -19,7 +19,7 @@ def _imported_module_stems(register_file: Path, relative_prefix: str) -> set[str
     stems: set[str] = set()
 
     for node in tree.body:
-        if not isinstance(node, ast.ImportFrom):
+        if not isinstance(node, ast.ImportFrom) or node.level != 1:
             continue
         if node.module is None or not node.module.startswith(relative_prefix):
             continue

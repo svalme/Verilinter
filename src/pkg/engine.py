@@ -13,7 +13,6 @@ from .parser.elaboration.elaborated_widths import ElaboratedWidths
 from .parser.elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.elaboration.file_width_record import WidthInputs
 from .parser.parse import extract_parse_diagnostics
-from .rules.register_rules import *
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from .rules.records_needed import records_needed
 from .rules.profiles import rule_selection_for_profile
@@ -23,8 +22,8 @@ from .semantic.scope import Scope
 from .resolvers.connection_records import resolve_connections
 from .semantic.symbol_serialization import symbol_from_dict
 from .semantic.symbol_table import SymbolTable
-from .handlers.register_handlers import *
-from .vnodes.register_vnodes import *
+from .handlers.register_handlers import dispatch as _registered_dispatch
+from .vnodes.register_vnodes import vnode_factory as _registered_vnode_factory
 from .vocabulary.symbols.scope_kind import ScopeKind
 from .prescans import file_fingerprint, scan_module_ports, scan_module_ports_from_trees, scan_packages, scan_packages_from_trees
 from .workers import WorkerResult, get_override, lint_single_tree, run_workers, warn_store_unavailable, worker_result_from_payload
