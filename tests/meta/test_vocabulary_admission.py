@@ -18,7 +18,6 @@ MODULES = sorted(path for path in VOCABULARY.rglob("*.py") if "__pycache__" not 
 
 # Base classes of a type that is a plain value: an enum, a named tuple, a typed dict.
 VALUE_BASES = {"Enum", "StrEnum", "IntEnum", "Flag", "IntFlag", "NamedTuple", "TypedDict"}
-ALLOWED_DECORATORS = {"property", "cached_property", "dataclass", "unique", "staticmethod"}
 
 
 def _imports_of_the_package(tree: ast.Module, path: Path) -> list[str]:
