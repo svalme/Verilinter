@@ -4,7 +4,10 @@ Uses Python's standard `ast` module to statically inspect all source files under
 1. Verifies that every recursive function or method is strictly guarded by either:
    - one of the guard decorators `@guarded_traversal`, `@guarded_generator` (from `src.pkg.parser.traversal.traversal_guard`)
      or `@iterative` (from `src.pkg.parser.traversal.iterative_recursion`), matched by exact name, OR
-   - An explicit `depth` parameter (e.g. `depth: int = 0`) coupled with a depth guard check (`depth >= ...`).
+   - An explicit `depth` parameter (e.g. `depth: int = 0`) that the function compares (`depth >= ...`) and that every
+     recursive call advances (`depth + 1`).
+   Recursion is found through direct calls, `self`/`cls`/class-name/`type(self)` references, local aliases,
+   `fn.descend(...)`, and cycles of several functions in one module.
 2. Verifies that AST ancestor, child, and scope `while` loops include explicit bounded iteration
    or depth limits (`depth < ...`, `iteration < ...`).
 3. Prevents any future pull request or rule implementation from introducing un-guarded recursion
@@ -31,34 +34,9 @@ class RecursiveFunctionRecord(NamedTuple):
     has_depth_guard: bool
 
 
-def _is_call_to_func(call_node: ast.Call, func_name: str, in_class: bool) -> bool:
-    """Checks whether an AST Call node targets `func_name` or `self.func_name`."""
-    if isinstance(call_node.func, ast.Name) and call_node.func.id == func_name:
-        return True
-    if in_class and isinstance(call_node.func, ast.Attribute) and call_node.func.attr == func_name:
-        if isinstance(call_node.func.value, ast.Name) and call_node.func.value.id in ("self", "cls"):
-            return True
-    return False
-
-
 GUARD_DECORATORS = frozenset({"guarded_traversal", "guarded_generator", "iterative"})
 
-
-def _is_descend_call(call_node: ast.Call, func_name: str, in_class: bool) -> bool:
-    """Checks whether `call_node` is `fn.descend(...)` or `self.fn.descend(...)`, how an `@iterative` query recurses."""
-    func = call_node.func
-    if not (isinstance(func, ast.Attribute) and func.attr == "descend"):
-        return False
-    target = func.value
-    if isinstance(target, ast.Name):
-        return target.id == func_name
-    return (
-        in_class
-        and isinstance(target, ast.Attribute)
-        and target.attr == func_name
-        and isinstance(target.value, ast.Name)
-        and target.value.id in ("self", "cls")
-    )
+FunctionKey = tuple[str | None, str]  # (enclosing class or None, function name)
 
 
 def _find_imported_symbols(tree: ast.AST) -> set[str]:
@@ -74,25 +52,75 @@ def _find_imported_symbols(tree: ast.AST) -> set[str]:
     return imported
 
 
+def _is_instance_or_class_handle(expr: ast.expr, class_name: str | None) -> bool:
+    """`self`, `cls`, the enclosing class's own name, `type(self)` or `self.__class__`: ways to name the class."""
+    if isinstance(expr, ast.Name):
+        return expr.id in ("self", "cls") or (class_name is not None and expr.id == class_name)
+    if isinstance(expr, ast.Call):
+        return isinstance(expr.func, ast.Name) and expr.func.id == "type" and len(expr.args) == 1 and (
+            isinstance(expr.args[0], ast.Name) and expr.args[0].id in ("self", "cls")
+        )
+    return isinstance(expr, ast.Attribute) and expr.attr == "__class__" and _is_instance_or_class_handle(expr.value, class_name)
+
+
+def _local_aliases(fn_node: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, ast.expr]:
+    """`alias = something` assignments in the body, so that `alias(...)` can be traced to what it names."""
+    aliases: dict[str, ast.expr] = {}
+    for inner in ast.walk(fn_node):
+        if isinstance(inner, ast.Assign) and len(inner.targets) == 1 and isinstance(inner.targets[0], ast.Name):
+            aliases[inner.targets[0].id] = inner.value
+    return aliases
+
+
+def _target_of(
+    expr: ast.expr,
+    class_name: str | None,
+    known: set[FunctionKey],
+    aliases: dict[str, ast.expr],
+    imported: set[str],
+) -> FunctionKey | None:
+    """The function in this module that `expr` names, or None: `f`, `self.f`, `Cls.f`, `type(self).f` or a local alias."""
+    for _ in range(4):  # an alias of an alias is followed a few steps, never open-ended
+        if isinstance(expr, ast.Name) and expr.id in aliases:
+            expr = aliases[expr.id]
+        else:
+            break
+    if isinstance(expr, ast.Name):
+        if (None, expr.id) in known:
+            return (None, expr.id)
+        # a method named like an imported function calls the import, not itself
+        if class_name is not None and (class_name, expr.id) in known and expr.id not in imported:
+            return (class_name, expr.id)
+        return None
+    if isinstance(expr, ast.Attribute) and _is_instance_or_class_handle(expr.value, class_name):
+        return (class_name, expr.attr) if (class_name, expr.attr) in known else None
+    return None
+
+
 def _has_depth_check(fn_node: ast.FunctionDef | ast.AsyncFunctionDef, depth_arg_name: str) -> bool:
-    """Checks whether the function body contains a comparison or condition on the depth argument."""
+    """Checks whether the function compares the depth argument itself (not a name that merely contains it)."""
     for node in ast.walk(fn_node):
         if isinstance(node, ast.Compare):
-            unparsed = ast.unparse(node).lower()
-            if depth_arg_name.lower() in unparsed:
-                return True
-        elif isinstance(node, ast.If):
-            unparsed = ast.unparse(node.test).lower()
-            if depth_arg_name.lower() in unparsed:
+            operands = [node.left, *node.comparators]
+            if any(isinstance(operand, ast.Name) and operand.id == depth_arg_name for operand in operands):
                 return True
     return False
 
 
-class FunctionVisitor(ast.NodeVisitor):
-    def __init__(self, imported_names: set[str], rel_path: str) -> None:
-        self.imported_names = imported_names
-        self.rel_path = rel_path
-        self.records: list[RecursiveFunctionRecord] = []
+def _advances_depth(call: ast.Call, depth_arg_name: str) -> bool:
+    """A recursive call passes `depth + n` (any argument), so the depth the guard reads grows with the recursion."""
+    values = [*call.args, *(keyword.value for keyword in call.keywords)]
+    return any(
+        isinstance(value, ast.BinOp)
+        and isinstance(value.op, ast.Add)
+        and any(isinstance(side, ast.Name) and side.id == depth_arg_name for side in (value.left, value.right))
+        for value in values
+    )
+
+
+class _Collector(ast.NodeVisitor):
+    def __init__(self) -> None:
+        self.functions: list[tuple[FunctionKey, ast.FunctionDef | ast.AsyncFunctionDef]] = []
         self.class_stack: list[str] = []
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -100,81 +128,111 @@ class FunctionVisitor(ast.NodeVisitor):
         self.generic_visit(node)
         self.class_stack.pop()
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        self._check_fn(node)
+    def _add(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        self.functions.append(((self.class_stack[-1] if self.class_stack else None, node.name), node))
         self.generic_visit(node)
 
-    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-        self._check_fn(node)
-        self.generic_visit(node)
+    visit_FunctionDef = _add
+    visit_AsyncFunctionDef = _add
 
-    def _check_fn(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
-        fn_name = node.name
-        in_class = bool(self.class_stack)
 
-        # If a method shares a name with an imported function (e.g. identifier_name),
-        # calls to identifier_name(...) are external calls, not self-recursion.
-        if in_class and fn_name in self.imported_names:
-            calls_self = any(
-                isinstance(inner, ast.Call)
-                and isinstance(inner.func, ast.Attribute)
-                and inner.func.attr == fn_name
-                and isinstance(inner.func.value, ast.Name)
-                and inner.func.value.id in ("self", "cls")
-                for inner in ast.walk(node)
-                if inner is not node
-            )
+def _calls_to_known(
+    key: FunctionKey,
+    fn_node: ast.FunctionDef | ast.AsyncFunctionDef,
+    known: set[FunctionKey],
+    imported: set[str],
+) -> list[tuple[ast.Call, FunctionKey]]:
+    """Every call in the body (also `fn.descend(...)`, how an `@iterative` query recurses) and the function it reaches."""
+    aliases = _local_aliases(fn_node)
+    found: list[tuple[ast.Call, FunctionKey]] = []
+    for inner in ast.walk(fn_node):
+        if inner is fn_node or not isinstance(inner, ast.Call):
+            continue
+        func = inner.func
+        if isinstance(func, ast.Attribute) and func.attr == "descend":
+            target = _target_of(func.value, key[0], known, aliases, imported)
         else:
-            calls_self = any(
-                isinstance(inner, ast.Call) and _is_call_to_func(inner, fn_name, in_class)
-                for inner in ast.walk(node)
-                if inner is not node
-            )
+            target = _target_of(func, key[0], known, aliases, imported)
+        if target is not None:
+            found.append((inner, target))
+    return found
 
-        calls_self = calls_self or any(
-            isinstance(inner, ast.Call) and _is_descend_call(inner, fn_name, in_class)
-            for inner in ast.walk(node)
-            if inner is not node
-        )
-        if not calls_self:
-            return
 
-        # Check for guard decorators
-        decorator_names: list[str] = []
-        for dec in node.decorator_list:
-            if isinstance(dec, ast.Name):
-                decorator_names.append(dec.id)
-            elif isinstance(dec, ast.Call):
-                if isinstance(dec.func, ast.Name):
-                    decorator_names.append(dec.func.id)
-                elif isinstance(dec.func, ast.Attribute):
-                    decorator_names.append(dec.func.attr)
+def _functions_in_a_cycle(edges: dict[FunctionKey, set[FunctionKey]]) -> set[FunctionKey]:
+    """The functions that can reach themselves through the calls: direct, mutual or longer recursion."""
+    in_cycle: set[FunctionKey] = set()
+    for start in edges:
+        seen: set[FunctionKey] = set()
+        pending = list(edges[start])
+        while pending:
+            current = pending.pop()
+            if current == start:
+                in_cycle.add(start)
+                break
+            if current in seen:
+                continue
+            seen.add(current)
+            pending.extend(edges.get(current, ()))
+    return in_cycle
 
-        has_guard_decorator = any(d in GUARD_DECORATORS for d in decorator_names)
 
-        # Check for depth parameter and check in body
-        depth_args = [a.arg for a in node.args.args if "depth" in a.arg.lower()]
-        has_depth_guard = False
-        if depth_args:
-            has_depth_guard = any(_has_depth_check(node, d_arg) for d_arg in depth_args)
+def _guard_record(
+    rel_path: str,
+    key: FunctionKey,
+    fn_node: ast.FunctionDef | ast.AsyncFunctionDef,
+    recursive_calls: list[ast.Call],
+) -> RecursiveFunctionRecord:
+    decorator_names: list[str] = []
+    for dec in fn_node.decorator_list:
+        if isinstance(dec, ast.Name):
+            decorator_names.append(dec.id)
+        elif isinstance(dec, ast.Call):
+            if isinstance(dec.func, ast.Name):
+                decorator_names.append(dec.func.id)
+            elif isinstance(dec.func, ast.Attribute):
+                decorator_names.append(dec.func.attr)
 
-        self.records.append(
-            RecursiveFunctionRecord(
-                file=self.rel_path,
-                line=node.lineno,
-                name=fn_name,
-                has_guard_decorator=has_guard_decorator,
-                has_depth_guard=has_depth_guard,
-            )
-        )
+    # a depth guard needs a depth parameter that is compared and that every recursive call advances
+    depth_args = [a.arg for a in fn_node.args.args if "depth" in a.arg.lower()]
+    has_depth_guard = any(
+        _has_depth_check(fn_node, name) and all(_advances_depth(call, name) for call in recursive_calls)
+        for name in depth_args
+    )
+    return RecursiveFunctionRecord(
+        file=rel_path,
+        line=fn_node.lineno,
+        name=key[1],
+        has_guard_decorator=any(d in GUARD_DECORATORS for d in decorator_names),
+        has_depth_guard=has_depth_guard,
+    )
 
 
 def _inspect_functions_in_tree(tree: ast.AST, rel_path: str) -> list[RecursiveFunctionRecord]:
-    """Scans an AST tree for recursive functions and evaluates their safety guards."""
-    imported_names = _find_imported_symbols(tree)
-    visitor = FunctionVisitor(imported_names, rel_path)
-    visitor.visit(tree)
-    return visitor.records
+    """Finds every function that can reach itself through calls in this module and evaluates its safety guards.
+
+    Recursion is found through plain calls, `self.f`, `cls.f`, `Class.f`, `type(self).f`, a local alias (`g = f`), and
+    `f.descend(...)`, and also through a cycle of several functions (`a` calls `b`, `b` calls `a`).
+    """
+    imported = _find_imported_symbols(tree)
+    collector = _Collector()
+    collector.visit(tree)
+    known = {key for key, _ in collector.functions}
+
+    calls: dict[int, list[tuple[ast.Call, FunctionKey]]] = {}
+    edges: dict[FunctionKey, set[FunctionKey]] = {}
+    for key, fn_node in collector.functions:
+        calls[id(fn_node)] = _calls_to_known(key, fn_node, known, imported)
+        edges.setdefault(key, set()).update(target for _, target in calls[id(fn_node)])
+
+    cyclic = _functions_in_a_cycle(edges)
+    records: list[RecursiveFunctionRecord] = []
+    for key, fn_node in collector.functions:
+        if key not in cyclic:
+            continue
+        # the calls that stay in the cycle are the ones the guard must advance
+        recursive = [call for call, target in calls[id(fn_node)] if target in cyclic]
+        records.append(_guard_record(rel_path, key, fn_node, recursive))
+    return records
 
 
 def test_all_recursive_functions_are_guarded() -> None:
@@ -196,7 +254,7 @@ def test_all_recursive_functions_are_guarded() -> None:
                 violations.append(
                     f"{rec.file}:{rec.line} - Recursive function `{rec.name}` lacks a safety guard! "
                     f"Must be decorated with `@iterative`, `@guarded_traversal` or `@guarded_generator`, or specify "
-                    f"a bounded `depth` parameter (e.g. `depth: int = 0` with `depth >= MAX_DEPTH`)."
+                    f"a `depth` parameter that is compared (`depth >= MAX_DEPTH`) and advanced by every recursive call (`depth + 1`)."
                 )
 
     assert not violations, (
@@ -412,3 +470,91 @@ def test_meta_checker_needs_the_exact_name_of_a_guard_decorator() -> None:
     assert _guard_flags("@guarded_generator(max_depth=8)\ndef walk(node):\n    walk(node.left)\n") == [("walk", True)]
     assert _guard_flags("@unguarded\ndef walk(node):\n    walk(node.left)\n") == [("walk", False)]
     assert _guard_flags("@guarded_everything\ndef walk(node):\n    walk(node.left)\n") == [("walk", False)]
+
+
+def _guard_states(code: str) -> dict[str, tuple[bool, bool]]:
+    records = _inspect_functions_in_tree(ast.parse(code), "synthetic.py")
+    return {rec.name: (rec.has_guard_decorator, rec.has_depth_guard) for rec in records}
+
+
+def test_meta_checker_finds_mutual_recursion() -> None:
+    code = """
+def even(node):
+    return odd(node.next)
+
+def odd(node):
+    return even(node.next)
+
+def helper(node):
+    return even(node)
+"""
+    assert _guard_states(code) == {"even": (False, False), "odd": (False, False)}
+
+
+def test_meta_checker_finds_a_cycle_of_three_and_one_through_methods() -> None:
+    chain = "def a(n):\n    b(n)\n\ndef b(n):\n    c(n)\n\ndef c(n):\n    a(n)\n"
+    methods = """
+class Walker:
+    def one(self, n):
+        self.two(n)
+
+    def two(self, n):
+        self.one(n)
+"""
+    assert set(_guard_states(chain)) == {"a", "b", "c"}
+    assert set(_guard_states(methods)) == {"one", "two"}
+
+
+def test_meta_checker_accepts_a_guarded_member_of_a_cycle_and_flags_the_unguarded_one() -> None:
+    code = """
+@iterative(default=None)
+def outer(node):
+    return inner(node)
+
+def inner(node):
+    return outer(node)
+"""
+    assert _guard_states(code) == {"outer": (True, False), "inner": (False, False)}
+
+
+def test_meta_checker_does_not_call_a_chain_without_a_way_back_recursive() -> None:
+    assert _guard_states("def a(n):\n    b(n)\n\ndef b(n):\n    c(n)\n\ndef c(n):\n    return n\n") == {}
+    assert _guard_states("class C:\n    def f(self):\n        return self.g()\n\n    def g(self):\n        return 1\n") == {}
+
+
+def test_meta_checker_follows_qualified_and_aliased_self_calls() -> None:
+    for call in ("Walker.walk(node)", "type(self).walk(self, node)", "self.__class__.walk(self, node)", "cls.walk(node)"):
+        code = f"class Walker:\n    def walk(self, node):\n        {call}\n"
+        assert _guard_states(code) == {"walk": (False, False)}, call
+    assert _guard_states("def walk(node):\n    again = walk\n    again(node.left)\n") == {"walk": (False, False)}
+    assert _guard_states("def walk(node):\n    a = walk\n    b = a\n    b(node.left)\n") == {"walk": (False, False)}
+
+
+def test_meta_checker_does_not_follow_the_name_of_another_class_or_an_imported_function() -> None:
+    other = "class Walker:\n    def walk(self, node):\n        Other.walk(node)\n"
+    imported = "from helpers import walk\n\nclass Walker:\n    def walk(self, node):\n        walk(node)\n"
+
+    assert _guard_states(other) == {}
+    assert _guard_states(imported) == {}
+
+
+def test_meta_checker_requires_the_depth_to_be_compared_and_advanced() -> None:
+    guarded = "def walk(node, depth=0):\n    if depth >= 8:\n        return\n    walk(node.left, depth + 1)\n"
+    keyword = "def walk(node, depth=0):\n    if depth >= 8:\n        return\n    walk(node.left, depth=depth + 1)\n"
+    reset = "def walk(node, depth=0):\n    if depth >= 8:\n        return\n    walk(node.left)\n"
+    unchanged = "def walk(node, depth=0):\n    if depth >= 8:\n        return\n    walk(node.left, depth)\n"
+    not_compared = "def walk(node, depth=0):\n    print(depth)\n    walk(node.left, depth + 1)\n"
+    one_call_missed = (
+        "def walk(node, depth=0):\n    if depth >= 8:\n        return\n    walk(node.left, depth + 1)\n    walk(node.right)\n"
+    )
+
+    assert _guard_states(guarded) == {"walk": (False, True)}
+    assert _guard_states(keyword) == {"walk": (False, True)}
+    for code in (reset, unchanged, not_compared, one_call_missed):
+        assert _guard_states(code) == {"walk": (False, False)}, code
+
+
+def test_meta_checker_reads_the_depth_parameter_itself_and_not_a_name_that_contains_it() -> None:
+    code = "def walk(node, depth=0, limit=8):\n    if limit > 3:\n        return\n    walk(node.left, depth + 1)\n"
+
+    assert _guard_states(code) == {"walk": (False, False)}

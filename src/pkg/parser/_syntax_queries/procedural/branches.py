@@ -121,11 +121,15 @@ def construct_branch_metadata(
     """
 
     parent_sig = parent_signature if parent_signature is not None else branch_exclusivity_signature(construct, tree)
+    return _required_branches(construct), parent_sig
 
+
+def _required_branches(construct: object) -> set[int] | None:
+    """The branches a construct needs to be complete, or None when it has no `else` or `default` to say so."""
     if is_conditional_statement(construct) or is_if_generate_node(construct):
         else_clause = getattr(construct, "elseClause", None)
         required_branches = {0, 1} if else_clause is not None else None
-        return required_branches, parent_sig
+        return required_branches
 
     if kind_of(construct) == CASE_STATEMENT_KIND or is_case_generate_node(construct):
         items = getattr(construct, "items", ())
@@ -137,9 +141,9 @@ def construct_branch_metadata(
         required_branches = (
             set(range(len(items))) if ((has_default or has_unique_priority) and len(items) > 0) else None
         )
-        return required_branches, parent_sig
+        return required_branches
 
-    return None, parent_sig
+    return None
 
 
 _SIGNATURE_TAG = cache_tag("branch_signature", __name__)
@@ -225,8 +229,7 @@ def branch_exclusivity_signature(
     if construct_registry is not None:
         for identity, construct, above in reversed(created):  # the innermost construct first, as a walk upward met them
             if identity not in construct_registry:
-                required_branches, _ = construct_branch_metadata(construct, tree, parent_signature=above)
-                construct_registry[identity] = (required_branches, above)
+                construct_registry[identity] = (_required_branches(construct), above)
 
     return signature
 
