@@ -9,6 +9,7 @@ import uuid
 import pytest
 
 from .support import scratch as scratch_support
+from .support import termination
 from .support.lint_harness import (
     LintCaseFile,
     LintCaseResult,
@@ -19,6 +20,17 @@ from .support.lint_harness import (
 )
 
 collect_ignore_glob = ["_tmp_*"]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def termination_watchdog_stderr(request: pytest.FixtureRequest) -> None:
+    """Give the termination watchdog the standard error the run started with: capture redirects it for a test."""
+    capture = request.config.pluginmanager.getplugin("capturemanager")
+    if capture is None:
+        termination.remember_real_stderr(os.dup(2))
+        return
+    with capture.global_and_fixture_disabled():
+        termination.remember_real_stderr(os.dup(2))
 
 
 if os.name == "nt":

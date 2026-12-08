@@ -7,10 +7,12 @@ of this package (`"width_walker.py:_walk"`) or `"slang:<method>"` for a method o
 """
 from __future__ import annotations
 
+import builtins
 import cProfile
 import pstats
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import ModuleType
 
 _SLANG_PREFIX = "<built-in method pyslang."
 
@@ -58,3 +60,32 @@ def count_calls_made_by(run: Callable[[], object], callee: str, callers: list[st
             if (Path(caller_file).name, caller_function) in wanted_callers:
                 total += caller_stats[0]
     return total
+
+
+def count_items_scanned(run: Callable[[], object], module: ModuleType, name: str = "enumerate") -> int:
+    """Run `run()` once and return how many items the iterables made by `name` in `module` handed out.
+
+    `count_calls` counts calls, so a scan that happens inside one function (a generator expression over a list, one
+    `enumerate` per call) is invisible to it: the call count stays the same while the scan grows. Here the name
+    that makes the iterable (`enumerate` by default, or a module-level function) is replaced, in that module only, by
+    a wrapper that counts each item the loop takes, and put back when the run ends. Only the work through that name
+    in that module is counted, and the count is the same on every machine."""
+    real = getattr(module, name, None) or getattr(builtins, name)
+    taken = 0
+
+    def counting(*args: object, **kwargs: object) -> Iterator[object]:
+        nonlocal taken
+        for item in real(*args, **kwargs):
+            taken += 1
+            yield item
+
+    had_own = name in vars(module)
+    setattr(module, name, counting)
+    try:
+        run()
+    finally:
+        if had_own:
+            setattr(module, name, real)
+        else:
+            delattr(module, name)
+    return taken

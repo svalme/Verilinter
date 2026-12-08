@@ -548,9 +548,10 @@ A truncation event on a legal design is a defect to fix, not a limit to raise. A
 
 ### F. How This Is Enforced
 
-- `tests/meta/test_recursion_and_depth_hygiene.py`: every direct self-recursive function (including a query that recurses through `descend`) carries a guard decorator or a depth check, and every `while` loop over syntax in `src/pkg` has a bound.
+- `tests/meta/test_recursion_and_depth_hygiene.py`: every direct self-recursive function (including a query that recurses through `descend`) carries a guard decorator or a depth check.
 - `tests/meta/test_indirect_recursion.py`: the same guard rule for a call cycle that runs through several modules, an instance method, a function used as a value, a table of functions or a constructor call, found in a call graph over the whole package.
-- `tests/meta/test_recursion_source_boundary.py`: lists every `while` loop (per file, with its count) and every file that walks slang's elaborated hierarchy. A new one fails until it is listed, so each new source gets a stated way to end and a test that reaches it. It also checks that the connection walk stops at slang's instance depth limit.
+- `tests/meta/test_loop_reasons.py`: lists every `while` loop and every `for ... in range(...)` loop of `src/pkg` (per file, by header, with its count) with the reason it ends: a chain or stream with an end, a visited set, a worklist that empties, rounds bounded by a quantity of the input, or a scalar loop over text or numbers. A loop that is not listed fails, whatever its test says, so a test with `<`, `>` or `len(` is not taken for a bound.
+- `tests/meta/test_recursion_source_boundary.py`: lists every file that walks slang's elaborated hierarchy. A new one fails until it is listed, so each new source gets a stated way to end and a test that reaches it. It also checks that the connection walk stops at slang's instance depth limit.
 - `tests/meta/test_decorator_allowlist.py`: lists the decorators in use and the file and count of every `@iterative` query, so a new recursive query is added on purpose.
 - `tests/meta/test_ancestor_walk_boundary.py`: lists every walk up from a node.
 - `tests/stress/test_*_depth_findings.py`: the same logic at 10 to 900 levels gives the same findings, with no truncation event.

@@ -8,10 +8,8 @@ Uses Python's standard `ast` module to statically inspect all source files under
      recursive call advances (`depth + 1`).
    Recursion is found through direct calls, `self`/`cls`/class-name/`type(self)` references, local aliases,
    `fn.descend(...)`, and cycles of several functions in one module.
-2. Verifies that AST ancestor, child, and scope `while` loops include explicit bounded iteration
-   or depth limits (`depth < ...`, `iteration < ...`).
-3. Prevents any future pull request or rule implementation from introducing un-guarded recursion
-   or unbounded tree/graph traversal loops.
+2. Prevents any future pull request or rule implementation from introducing un-guarded recursion.
+The reason each `while` and `for ... in range(...)` loop ends is checked in `test_loop_reasons.py`.
 """
 from __future__ import annotations
 
@@ -262,132 +260,6 @@ def test_all_recursive_functions_are_guarded() -> None:
         + "\n".join(f"  - {v}" for v in violations)
     )
 
-
-
-def test_all_ast_traversal_while_loops_are_bounded() -> None:
-    """Verifies that while loops in `src/pkg/` walking AST/graphs have explicit depth or iteration limits."""
-    # Whitelist for non-AST scalar while loops
-    ALLOWLIST_WHILE_LOOPS = {
-        ("prescans.py", "True"),  # substring position search advancing pos = text.find()
-        ("store/schema.py", "version != SCHEMA_VERSION"),  # SQLite schema step migration
-        ("store\\schema.py", "version != SCHEMA_VERSION"),
-        ("parser/traversal/traversal_guard.py", "stack"),  # Iterative stack DFS popping each step
-        ("parser\\traversal_guard.py", "stack"),
-        # loops that end because the structure ends or each item is visited once, with no counter
-        ("semantic/scope.py", "current is not None and current not in seen"),  # scope chain to the root
-        ("semantic\\scope.py", "current is not None and current not in seen"),
-        ("semantic/symbol_table.py", "pending"),  # explicit stack, each scope searched once
-        ("semantic/models/instance_record.py", "True"),  # explicit list of pending sequences; each part is read once, a repeat is cut
-        ("semantic\\models\\instance_record.py", "True"),
-        ("walk/walker.py", "frames"),  # explicit stack of frames, the walk of the whole syntax tree
-        ("walk\\walker.py", "frames"),
-        ("semantic\\symbol_table.py", "pending"),
-        # loops that end because a chain reaches its root, a syntax tree is finite, a worklist empties or a repeated
-        # node is met once; each is a row of the register's R3 and carries no counter
-        ('parser/_syntax_queries/access.py', 'isinstance(current, SyntaxNode) and seen.first_time(current)'),
-        ('parser/_syntax_queries/access.py', 'current is not None and seen.first_time(current)'),
-        ('analysis/assignments/assignment_records.py', "kind_of(raw) == SCOPED_NAME_KIND and kind_of(getattr(raw, 'separator', None)) == DOT_TOKEN_KIND and seen.first_time(raw)"),
-        ('analysis/assignments/assignment_records.py', 'pending'),
-        ('parser/_syntax_queries/unique_priority_chain.py', 'isinstance(node, SyntaxNode) and seen.first_time(node)'),
-        ('parser/_syntax_queries/assignment_expression_position.py', 'isinstance(node, SyntaxNode) and seen.first_time(node)'),
-        ('parser/_syntax_queries/implicit_net_positions.py', 'isinstance(parent, SyntaxNode) and seen.first_time(parent)'),
-        ('analysis/expressions/constant_evaluation.py', 'kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)'),
-        ('analysis/expressions/constant_evaluation.py', 'kind_of(curr) == kind and seen.first_time(curr)'),
-        ('parser/_syntax_queries/expressions/operand_shapes.py', 'expr is not None and seen.first_time(expr)'),
-        ('analysis/expressions/constant_evaluation.py', 'pending'),
-        ('analysis/expressions/constant_evaluation.py', 'pending'),
-        ('parser/_syntax_queries/expressions/operand_shapes.py', 'True'),
-        ('parser/_syntax_queries/expressions/operand_shapes.py', 'True'),
-        ('analysis/expressions/symbol_resolution.py', 'current is not None and id(current) not in seen'),
-        ('analysis/expressions/width_estimators.py', 'kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)'),
-        ('analysis/expressions/width_estimators.py', 'kind_of(curr) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr)'),
-        ('analysis/expressions/width_estimators.py', 'kind_of(curr) in target_kinds and seen.first_time(curr)'),
-        ('analysis/expressions/width_estimators.py', 'kind_of(curr) in ADD_SUBTRACT_EXPRESSION_KINDS and seen.first_time(curr)'),
-        ('analysis/expressions/width_estimators.py', 'kind_of(curr) == MULTIPLY_EXPRESSION_KIND and seen.first_time(curr)'),
-        ('analysis/expressions/width_estimators.py', 'kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)'),
-        ('analysis/structures/fsm.py', 'seen.first_time(child)'),
-        ('parser/_syntax_queries/generate/blocks.py', 'kind_of(scope) == GENERATE_REGION_KIND and seen.first_time(scope)'),
-        ('parser/_syntax_queries/generate/blocks.py', 'seen.first_time(node)'),
-        ('parser/_syntax_queries/node_chain.py', 'above is not None and seen.first_time(above)'),
-        ('parser/_syntax_queries/literals.py', 'parent is not None and seen.first_time(parent)'),
-        ('parser/_syntax_queries/literals.py', 'ancestor is not None and seen.first_time(ancestor)'),
-        ('analysis/structures/loop_variables.py', 'pending'),
-        ('analysis/structures/loop_variables.py', 'node is not None and seen.first_time(node)'),
-        ('analysis/structures/loops.py', 'scope is not None and seen.first_time(scope)'),
-        ('analysis/structures/loops.py', 'pending'),
-        ('parser/_syntax_queries/package_scoping.py', 'seen.first_time(node)'),
-        ('parser/_syntax_queries/access.py', 'pending'),  # iter_identifier_reads: an explicit stack of (node, depth)
-        ('parser/_syntax_queries/procedural/blocks.py', 'kind_of(current) == SCOPED_NAME_KIND and seen.first_time(current)'),
-        ('parser/_syntax_queries/procedural/blocks.py', "kind_of(getattr(current, 'parent', None)) == SCOPED_NAME_KIND and seen.first_time(current)"),
-        ('classifiers/assignment_triggers.py', 'stmt is not None and kind_of(stmt) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)'),
-        ('parser/_syntax_queries/procedural/branches.py', 'stack'),
-        ('classifiers/reset_polarity.py', 'kind_of(expr) in _NEGATION_KINDS and seen.first_time(expr)'),
-        ('classifiers/reset_polarity.py', 'pending'),
-        ('parser/_syntax_queries/procedural/sensitivity_and_reset.py', 'is_conditional_statement(curr) and seen.first_time(curr)'),
-        ('parser/_syntax_queries/procedural/sensitivity_and_reset.py', 'is_conditional_statement(curr) and seen.first_time(curr)'),
-        ('analysis/assignments/temporaries.py', 'pending'),
-        ('analysis/assignments/temporaries.py', 'current is not None and seen.first_time(current)'),
-        ('analysis/assignments/temporaries.py', 'current is not None and seen.first_time(current)'),
-        ('analysis/assignments/temporaries.py', 'current is not None and current is not block and seen.first_time(current)'),
-        ('parser/_syntax_queries/shapes.py', 'kind_of(curr) == ELEMENT_SELECT_EXPRESSION_KIND and seen.first_time(curr)'),
-        ('parser/_syntax_queries/shared.py', 'pending'),
-        ('parser/_syntax_queries/shared.py', 'sm.isMacroArgLoc(position) and seen.first_time(position)'),
-        ('parser/_syntax_queries/shared.py', 'sm.isMacroLoc(use) and seen.first_time(use)'),
-        ('parser/_syntax_queries/structural_name_predicates.py', 'node is not None and kind_of(node) == SCOPED_NAME_KIND and seen.first_time(node)'),
-        ('analysis/structures/subroutines.py', 'check_node is not None and check_node is not arg_node and seen.first_time(check_node)'),
-        ('analysis/structures/subroutines.py', 'scope is not None and formals is None'),
-        ('analysis/structures/subroutines.py', "getattr(root, 'parent', None) is not None and seen.first_time(root)"),
-        ('analysis/structures/subroutines.py', 'container is not None and kind_of(container) not in (MODULE_DECLARATION_KIND, PACKAGE_DECLARATION_KIND)'),
-        ('analysis/structures/subroutines.py', 'scope is not None and formals is None'),
-        ('analysis/structures/subroutines.py', "getattr(root, 'parent', None) is not None and seen.first_time(root)"),
-        ('analysis/assignments/write_regions.py', 'seen.first_time(node)'),
-        ('elaboration/width_walker.py', 'node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'),
-        ('elaboration/width_walker.py', 'pending'),
-        ('parser/traversal/iterative_recursion.py', 'True'),
-        ('parser/parse.py', 'tok is not None and kind_of(tok) != end_of_file'),
-        ('parser/traversal/preorder.py', 'pending'),
-        ('rules/combinational_logic/combinational_loop.py', 'pending'),
-        ('analysis/assignments/latch.py', 'seen.first_time(child)'),
-        ('rules/combinational_logic/read_before_write_rule.py', 'scope is not None'),
-        ('rules/combinational_logic/read_before_write_rule.py', 'changed'),
-        ('rules/connectivity_and_hierarchy/circular_module_instantiation.py', 'pending'),
-        ('rules/width_and_signedness/no_assignment_width_mismatch.py', 'pending'),
-        ('rules/width_and_signedness/no_assignment_width_mismatch.py', 'pending'),
-        ('resolvers/hierarchical_resolver.py', 'scope is not None and seen.first_time(scope)'),
-        ('resolvers/hierarchical_resolver.py', 'pending'),
-        ('walk/context.py', 'node is not None and node._vnode is not None and (id(node) not in seen)'),
-    }
-
-    violations: list[str] = []
-
-    for py_file in sorted(SRC_PKG_DIR.rglob("*.py")):
-        rel_path = str(py_file.relative_to(SRC_PKG_DIR))
-        with open(py_file, "r", encoding="utf-8") as f:
-            try:
-                tree = ast.parse(f.read(), filename=str(py_file))
-            except Exception:
-                continue
-
-        for node in ast.walk(tree):
-            if isinstance(node, ast.While):
-                test_str = ast.unparse(node.test)
-                if (rel_path, test_str) in ALLOWLIST_WHILE_LOOPS or (Path(rel_path).as_posix(), test_str) in ALLOWLIST_WHILE_LOOPS:
-                    continue
-
-                # Check if loop test condition contains bounding variables or comparisons
-                has_bound = any(
-                    marker in test_str.lower()
-                    for marker in ("depth", "iter", "count", "len(", "<", ">")
-                )
-                if not has_bound:
-                    violations.append(
-                        f"{rel_path}:{node.lineno} - `while {test_str}` loop lacks an explicit depth/iteration bound!"
-                    )
-
-    assert not violations, (
-        f"Found {len(violations)} un-bounded while loops in src/pkg:\n"
-        + "\n".join(f"  - {v}" for v in violations)
-    )
 
 
 def test_meta_checker_detects_synthetic_unguarded_recursion() -> None:

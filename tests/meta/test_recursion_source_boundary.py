@@ -1,14 +1,11 @@
-"""Every place that can recurse or loop over a hierarchy is on a list, so a new one is added on purpose.
+"""Every place that can recurse over a hierarchy is on a list, so a new one is added on purpose.
 
-Two kinds of source are listed:
-1. `while` loops, per file with their count (a walk of parents, children or a worklist).
-2. Files that walk slang's elaborated hierarchy (the instance tree of the design under lint), which an
-   endless recursion in the design makes arbitrarily deep.
-
-A new source in a file that is not listed, or more sources than listed, fails here. Add the source to the
-list below in the same change, give it a stated bound, and cover it with a test that reaches the bound.
-The direct self-recursive functions and the existence of a bound on each loop are checked in
-`test_recursion_and_depth_hygiene.py`."""
+The files that walk slang's elaborated hierarchy (the instance tree of the design under lint), which an
+endless recursion in the design makes arbitrarily deep, are listed. A new walk in a file that is not listed
+fails here. Add the file to the list below in the same change, bound the walk at slang's instance depth limit,
+and cover it with a test that reaches the bound.
+The loops of `src/pkg` and the reason each ends are listed in `test_loop_reasons.py`; the recursive functions
+are checked in `test_recursion_and_depth_hygiene.py`."""
 from __future__ import annotations
 
 import ast
@@ -19,56 +16,6 @@ import pytest
 pytestmark = pytest.mark.meta
 
 SRC_PKG_DIR = Path(__file__).resolve().parents[2] / "src" / "pkg"
-
-# file -> number of `while` loops
-WHILE_LOOPS_BY_FILE = {
-    "parser/_syntax_queries/access.py": 3,
-    "parser/_syntax_queries/assignment_expression_position.py": 1,
-    "analysis/assignments/assignment_records.py": 2,
-    "analysis/expressions/constant_evaluation.py": 4,
-    "parser/_syntax_queries/expressions/operand_shapes.py": 3,
-    "analysis/expressions/symbol_resolution.py": 1,
-    "analysis/expressions/width_estimators.py": 6,
-    "analysis/structures/fsm.py": 1,
-    "parser/_syntax_queries/generate/blocks.py": 2,
-    "parser/_syntax_queries/node_chain.py": 1,
-    "parser/_syntax_queries/implicit_net_positions.py": 1,
-    "parser/_syntax_queries/literals.py": 2,
-    "parser/_syntax_queries/unique_priority_chain.py": 1,
-    "analysis/structures/loop_variables.py": 2,
-    "analysis/structures/loops.py": 2,
-    "parser/_syntax_queries/package_scoping.py": 1,
-    "parser/_syntax_queries/procedural/blocks.py": 2,
-    "classifiers/reset_polarity.py": 2,
-    "parser/_syntax_queries/procedural/branches.py": 1,
-    "classifiers/assignment_triggers.py": 1,
-    "parser/_syntax_queries/procedural/sensitivity_and_reset.py": 1,
-    "analysis/assignments/temporaries.py": 4,
-    "analysis/assignments/real_number_conversions.py": 1,
-    "parser/_syntax_queries/shapes.py": 1,
-    "parser/_syntax_queries/shared.py": 3,
-    "parser/_syntax_queries/structural_name_predicates.py": 1,
-    "analysis/structures/subroutines.py": 6,
-    "analysis/assignments/write_regions.py": 1,
-    "elaboration/width_walker.py": 2,
-    "parser/traversal/iterative_recursion.py": 1,
-    "parser/parse.py": 1,
-    "parser/traversal/preorder.py": 1,
-    "parser/traversal/traversal_guard.py": 1,
-    "prescans.py": 1,
-    "rules/combinational_logic/combinational_loop.py": 1,
-    "analysis/assignments/latch.py": 1,
-    "rules/combinational_logic/read_before_write_rule.py": 2,
-    "rules/connectivity_and_hierarchy/circular_module_instantiation.py": 1,
-    "rules/width_and_signedness/no_assignment_width_mismatch.py": 2,
-    "resolvers/hierarchical_resolver.py": 2,
-    "semantic/models/instance_record.py": 1,
-    "semantic/scope.py": 1,
-    "semantic/symbol_table.py": 1,
-    "store/schema.py": 1,
-    "walk/context.py": 5,
-    "walk/walker.py": 1,
-}
 
 # Files that walk the elaborated instance hierarchy, by the slang names that start such a walk.
 ELABORATED_WALK_MARKERS = ("topInstances", "getRoot(", "SymbolKind.InstanceArray", "SymbolKind.GenerateBlock")
@@ -84,27 +31,6 @@ def _relative(path: Path) -> str:
 
 def _python_files() -> list[Path]:
     return sorted(SRC_PKG_DIR.rglob("*.py"))
-
-
-def test_while_loops_are_on_the_list() -> None:
-    found: dict[str, int] = {}
-    for path in _python_files():
-        count = sum(isinstance(node, ast.While) for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
-        if count:
-            found[_relative(path)] = count
-
-    unlisted = {file: count for file, count in found.items() if file not in WHILE_LOOPS_BY_FILE}
-    changed = {
-        file: (WHILE_LOOPS_BY_FILE[file], count)
-        for file, count in found.items()
-        if file in WHILE_LOOPS_BY_FILE and WHILE_LOOPS_BY_FILE[file] != count
-    }
-    gone = sorted(file for file in WHILE_LOOPS_BY_FILE if file not in found)
-    assert not unlisted and not changed and not gone, (
-        "The `while` loops of src/pkg changed. A loop that walks parents, children or a worklist is a recursion "
-        "source: give it a stated bound and a test that reaches the bound, then update WHILE_LOOPS_BY_FILE.\n"
-        f"  in files not listed: {unlisted}\n  count changed (listed, found): {changed}\n  listed but without loops: {gone}"
-    )
 
 
 def test_walks_of_the_elaborated_hierarchy_are_on_the_list() -> None:
