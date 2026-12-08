@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..parser.syntax import conditional_arms, has_operand_determined_sign, has_self_determined_type, is_width_adaptive_operand, literal_width_and_signed
+from ..parser.syntax import conditional_arms, has_operand_determined_sign, has_self_determined_type, is_width_adaptive_operand, literal_width_and_signed, unwrap_parentheses
 from ..analysis.expressions.constant_evaluation import evaluate_constant_expression
 from ..analysis.expressions.symbol_resolution import is_constant_symbol_operand
 from ..analysis.expressions.width_estimators import natural_expression_width_and_signed
@@ -108,6 +108,11 @@ class ExpressionTypeResolver:
         resolved = WidthSourceResolver(self._record, estimator).resolve(
             scope, expr, tree, need_estimator=need_estimator
         )
+        if resolved.source is WidthSource.LIMITED:
+            # the width is unresolved; the sign is the language's (it does not follow a parameter value), so the
+            # estimator still answers it, and a rule that needs only the sign keeps its finding
+            signed = resolved.signed if resolved.signed is not None else estimator(scope, expr, tree)[1]
+            return TypedExpression(ExprType(None, signed, _determination(expr)), WidthSource.LIMITED, resolved.origin)
         skipped_estimator = not need_estimator and resolved.source in (
             WidthSource.ELABORATED,
             WidthSource.INSTANCES_DISAGREE,
@@ -191,6 +196,11 @@ class ExpressionTypeResolver:
             bits = value.bit_length() if value >= 0 else (-value - 1).bit_length() + 1
             return max(1, bits), typed.signed
         return typed.width_and_signed
+
+    def is_limit_affected(self, expr: object, tree: object) -> bool:
+        """The width of `expr` is one the walk did not establish (its record stopped at the body cap), so a rule that reads
+        a width by another way than `type_of` asks here before it trusts an estimate."""
+        return self._record is not None and self._record.is_limit_affected(unwrap_parentheses(expr), tree)
 
     def width_and_signed(
         self,

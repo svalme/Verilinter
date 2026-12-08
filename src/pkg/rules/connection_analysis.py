@@ -232,6 +232,8 @@ def width_unknown_details(
         conn = record.connection
         if record.port is None or conn is None or _is_left_open(conn):
             continue
+        if record.limited:
+            continue  # the elaboration limit is the reason, and its own warning says so
         if record.expr_type.determination is WidthDetermination.ADAPTS:
             continue
         if isinstance(record.expr_width, int) and isinstance(record.port_width, int):

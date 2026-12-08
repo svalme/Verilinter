@@ -23,7 +23,8 @@ class ConnectionRecord:
     the shared name lookup. `implicit` is True when the connection comes from `.*`. `child_known` is False when
     the child module is declared in no input file. `elaborated_variants` holds one record per distinct elaborated
     width pair when slang elaborated the instance's parent module more than once and the pairs differ; it is empty
-    otherwise, and `width_views` then gives the record itself."""
+    otherwise, and `width_views` then gives the record itself. `limited` is True when the parent module's walk stopped at
+    its cap and no walked body recorded this connection: its widths are unresolved (None), not estimated."""
 
     instance: InstanceRecord
     port_name: str | None
@@ -37,6 +38,7 @@ class ConnectionRecord:
     implicit: bool = False
     child_known: bool = True
     elaborated_variants: tuple[ConnectionRecord, ...] = ()
+    limited: bool = False
 
     @property
     def width_views(self) -> tuple[ConnectionRecord, ...]:

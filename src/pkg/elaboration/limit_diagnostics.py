@@ -25,7 +25,8 @@ def limit_diagnostics(record: object, file_name: str | Path) -> list[dict]:
             "code": ELABORATION_LIMIT_CODE,
             "message": (
                 f"Module '{name}' has more than {max_bodies} distinct parameter assignments; the widths "
-                "recorded inside it come from the first assignments walked and may be incomplete"
+                "recorded inside it come from the first assignments walked and may be incomplete; width checks that depend "
+                "on those widths are skipped there and in modules that take parameter values from it"
             ),
             "file": str(file_name),
             "line": line,

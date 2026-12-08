@@ -194,6 +194,9 @@ class SkippedWidthRecord:
     def is_macro_expansion(self, node: object, tree: object) -> bool:
         raise self._refuse()
 
+    def is_limit_affected(self, node: object, tree: object) -> bool:
+        raise self._refuse()
+
 
 WIDTH_RECORD_SKIPPED = SkippedWidthRecord()
 

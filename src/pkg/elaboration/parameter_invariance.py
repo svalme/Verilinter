@@ -35,6 +35,7 @@ Mathematical Invariance Model:
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Callable
 
@@ -73,6 +74,7 @@ class _DefinitionFacts:
     dependencies: dict[str, set[str]]  # declared name -> names in its initializer
     sites: list[_OverrideSite]
     hierarchical: frozenset[str]  # member names of hierarchical references
+    derived: dict[str, set[str]]  # declared name or loop variable -> names its value is computed from (initializer, loop bounds)
 
 
 def _is_token(node: object) -> bool:
@@ -139,6 +141,7 @@ def _definition_facts(syntax: object) -> _DefinitionFacts:
     in_initializers: Counter[str] = Counter()
     in_overrides: Counter[str] = Counter()
     dependencies: dict[str, set[str]] = {}
+    derived: dict[str, set[str]] = {}
     sites: list[_OverrideSite] = []
     hierarchical: set[str] = set()
 
@@ -150,6 +153,13 @@ def _definition_facts(syntax: object) -> _DefinitionFacts:
             initializer_counts = _identifier_counts(getattr(node, "initializer", None))
             in_initializers.update(initializer_counts)
             dependencies.setdefault(str(node.name.valueText), set()).update(initializer_counts)
+            derived.setdefault(str(node.name.valueText), set()).update(initializer_counts)
+        elif kind == sl.SyntaxKind.LoopGenerate:
+            # the value of a loop variable follows the names in the bounds and the step of its loop
+            bounds: Counter[str] = Counter()
+            for part in ("initialExpr", "stopExpr", "iterationExpr"):
+                bounds.update(_identifier_counts(getattr(node, part, None)))
+            derived.setdefault(str(node.identifier.valueText), set()).update(bounds)
         elif kind == sl.SyntaxKind.HierarchyInstantiation:
             assignment = getattr(node, "parameters", None)
             if assignment is None:
@@ -172,7 +182,21 @@ def _definition_facts(syntax: object) -> _DefinitionFacts:
 
     syntax.visit(inspect)
     direct = frozenset(name for name, count in total.items() if count > in_initializers[name] + in_overrides[name])
-    return _DefinitionFacts(overridable, always, direct, dependencies, sites, frozenset(hierarchical))
+    return _DefinitionFacts(overridable, always, direct, dependencies, sites, frozenset(hierarchical), derived)
+
+
+def _derived_from(names: set[str], derived: dict[str, set[str]]) -> set[str]:
+    """`names` and every declared name or loop variable whose value is computed from them, directly or through other
+    such names (a chain is at most as long as the declarations)."""
+    reached = set(names)
+    for _ in range(len(derived) + 1):
+        before = len(reached)
+        for name, sources in derived.items():
+            if sources & reached:
+                reached.add(name)
+        if len(reached) == before:
+            break
+    return reached
 
 
 def _close(needed: set[str], dependencies: dict[str, set[str]]) -> None:
@@ -190,7 +214,7 @@ def _close(needed: set[str], dependencies: dict[str, set[str]]) -> None:
 DefinitionKey = tuple[int, int]
 
 
-def _key_of(definition: object) -> DefinitionKey:
+def definition_key(definition: object) -> DefinitionKey:
     location = definition.location
     return (location.buffer.id, location.offset)
 
@@ -210,6 +234,7 @@ class ParameterFlow:
     ) -> None:
         self._facts = facts
         self._resolve = resolve
+        self.definitions: dict[DefinitionKey, object] = {}  # the definition symbol of each key, when built from a compilation
         self._hierarchical: frozenset[str] = frozenset().union(*(f.hierarchical for f in facts.values()))
         self._width: dict[DefinitionKey, set[str]] = {key: self._initial(f) for key, f in facts.items()}
         self._solve()
@@ -218,19 +243,23 @@ class ParameterFlow:
     def from_compilation(cls, compilation: sl.Compilation, scope: object) -> "ParameterFlow":
         """The analysis of every definition of `compilation`. `scope` is where a child module is looked up by name."""
         facts: dict[DefinitionKey, _DefinitionFacts] = {}
+        definitions: dict[DefinitionKey, object] = {}
         for definition in compilation.getDefinitions():
             syntax = getattr(definition, "syntax", None)
             if syntax is not None:
-                facts[_key_of(definition)] = _definition_facts(syntax)
+                facts[definition_key(definition)] = _definition_facts(syntax)
+                definitions[definition_key(definition)] = definition
         found: dict[str, DefinitionKey | None] = {}
 
         def resolve(name: str) -> DefinitionKey | None:
             if name not in found:
                 result = compilation.tryGetDefinition(name, scope).definition if name else None
-                found[name] = _key_of(result) if result is not None else None
+                found[name] = definition_key(result) if result is not None else None
             return found[name]
 
-        return cls(facts, resolve)
+        flow = cls(facts, resolve)
+        flow.definitions = definitions
+        return flow
 
     @classmethod
     def of_one_definition(cls, syntax: object) -> "ParameterFlow":
@@ -241,11 +270,57 @@ class ParameterFlow:
         """The overridable parameters of `definition` that can alter an expression width. A definition the analysis
         did not read answers with every overridable parameter."""
         overridable = _overridable_names(parameters)
-        width = self._width.get(_key_of(definition))
+        width = self._width.get(definition_key(definition))
         return frozenset(overridable if width is None else width & overridable)
 
     def of_the_one_definition(self, parameters: tuple[object, ...]) -> frozenset[str]:
         return frozenset(self._width[(0, 0)] & _overridable_names(parameters))
+
+    def limit_reach(self, capped: Iterable[DefinitionKey], walked: set[DefinitionKey]) -> set[DefinitionKey]:
+        """The definitions whose widths were established, in part, by walk work that the body cap skipped: the capped
+        definitions themselves, and every definition below them that takes a width-affecting parameter value from a
+        name that follows a capped definition's width-affecting parameters (an override that reads such a name, through
+        local declarations and generate loop bounds), transitively, and every definition instantiated below a reached
+        one that no walked body ever visited (nothing was recorded of it, because the only way to it was skipped).
+        A definition reached through an override whose parameter cannot change a width, or one that was walked and
+        receives no such value, is not in the set: its recorded widths do not depend on the skipped work."""
+        tainted: dict[DefinitionKey, set[str]] = {}
+        queue: list[DefinitionKey] = []
+        for key in capped:
+            facts = self._facts.get(key)
+            if facts is not None:
+                tainted[key] = set(self._width[key]) & set(facts.overridable)
+                queue.append(key)
+        reached = set(tainted)
+        while queue:
+            key = queue.pop()
+            facts = self._facts[key]
+            names = _derived_from(tainted[key], facts.derived)
+            for site in facts.sites:
+                child_key = self._resolve(site.child)
+                child = self._facts.get(child_key) if child_key is not None else None
+                if child is None:
+                    continue
+                target = self._target_of(site, child)
+                if names & site.names and (target is None or target in self._width[child_key]):
+                    received = {target} if target is not None else set(child.overridable)
+                elif child_key not in walked:
+                    received = set()
+                else:
+                    continue
+                known = tainted.setdefault(child_key, set())
+                if child_key not in reached or not received <= known:
+                    reached.add(child_key)
+                    known |= received
+                    queue.append(child_key)
+        return reached
+
+    @staticmethod
+    def _target_of(site: _OverrideSite, child: _DefinitionFacts) -> str | None:
+        """The child parameter an override sets, or None when it cannot be told."""
+        if site.target is not None:
+            return site.target if site.target in child.overridable else None
+        return child.overridable[site.position] if site.position < len(child.overridable) else None
 
     def _initial(self, facts: _DefinitionFacts) -> set[str]:
         needed = set(facts.direct) | set(facts.always)

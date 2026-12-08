@@ -1,10 +1,11 @@
 """Answers the width of an expression and says where the answer came from.
 
-Three sources, asked in this order: slang's elaborated width when every instance of the enclosing module
-agrees, the set of widths when they do not, and the estimator (which evaluates with the parameter values
-the module declares) when slang has no entry for the expression. A reader that cares how sure the width is
-reads `source`; one that only needs a number reads `width`. The resolver reads; it never changes the symbol
-table or the record."""
+Four sources, asked in this order: the elaboration limit, when the walk skipped bodies that could have given the
+expression another width (the answer is then unresolved, whatever the walked bodies said and whatever the estimator
+would say); slang's elaborated width when every instance of the enclosing module agrees; the set of widths when they
+do not; and the estimator (which evaluates with the parameter values the module declares) when slang has no entry
+for the expression. A reader that cares how sure the width is reads `source`; one that only needs a number reads
+`width`. The resolver reads; it never changes the symbol table or the record."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -20,6 +21,7 @@ Estimator = Callable[[object, object, object], tuple[int | None, bool | None]]
 
 
 class WidthSource(StrEnum):
+    LIMITED = "limited"  # the walk stopped at its cap before every body that could change this width was walked
     ELABORATED = "elaborated"  # slang computed it, and every instance gave the same width
     INSTANCES_DISAGREE = "instances_disagree"  # slang computed it per instance and the instances differ
     ESTIMATOR_DEFAULTS = "estimator_defaults"  # slang has no entry; the estimator used the declared parameter values
@@ -29,9 +31,9 @@ class WidthSource(StrEnum):
 @dataclass(frozen=True)
 class ResolvedWidth:
     source: WidthSource
-    width: int | None  # the one width, or None for INSTANCES_DISAGREE and UNKNOWN
+    width: int | None  # the one width, or None for LIMITED, INSTANCES_DISAGREE and UNKNOWN
     signed: bool | None
-    elaborated_widths: frozenset[int]  # every width slang gave; empty when it has no entry
+    elaborated_widths: frozenset[int]  # every width slang gave (for LIMITED, those of the bodies walked); empty when it has no entry
     estimator_width: int | None  # the estimator's answer, kept so a comparison can see both
     estimator_signed: bool | None = None
     origin: TypeOrigin | None = None  # how the type of a named constant came about, when slang had an entry
@@ -48,6 +50,17 @@ class WidthSourceResolver:
         inner = unwrap_parentheses(expr)
         if self._record is not None and not self._record.is_macro_expansion(inner, tree):
             found = self._record.widths_for(inner, tree)
+            if self._record.is_limit_affected(inner, tree):
+                # what was walked stays in `elaborated_widths`; no single width and no estimate stands in for the rest
+                return ResolvedWidth(
+                    WidthSource.LIMITED,
+                    None,
+                    found.is_signed if found is not None else None,
+                    found.widths if found is not None else frozenset(),
+                    None,
+                    None,
+                    found.origin if found is not None else None,
+                )
         # a constant whose type came from its value has no width of its own: an override changes it
         if found is not None and found.origin is TypeOrigin.FROM_VALUE:
             found = None

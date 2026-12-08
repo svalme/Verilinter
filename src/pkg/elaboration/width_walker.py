@@ -11,7 +11,8 @@ from pathlib import Path
 import pyslang as sl
 
 from .elaborated_widths import ElaboratedWidths, _normal_path
-from .parameter_invariance import ParameterFlow
+from .limit_effects import parameter_free
+from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
 from .type_origin import TypeOrigin
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
@@ -139,6 +140,9 @@ class _WidthWalker:
         root.visit(callback(-1, False, None))
         seen: set[tuple] = set()
         walked: dict[tuple, int] = {}  # module -> distinct parameter assignments walked
+        walked_definitions: set[DefinitionKey] = set()
+        first_bodies: dict[DefinitionKey, object] = {}  # the first body walked of each definition
+        capped: set[DefinitionKey] = set()
         while pending:
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
@@ -149,6 +153,7 @@ class _WidthWalker:
             module = key[:3]
             if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
                 location = body.definition.location
+                capped.add(definition_key(body.definition))
                 self._record.add_limited_module(
                     body.definition.name,
                     self._path_of(location, manager),
@@ -157,7 +162,54 @@ class _WidthWalker:
                 )
                 continue  # a tree whose every path has other parameters has no end; its bodies are not walked further
             walked[module] = walked.get(module, 0) + 1
+            walked_definitions.add(definition_key(body.definition))
+            first_bodies.setdefault(definition_key(body.definition), body)
             body.visit(callback(depth, True, body.definition.name))
+        if capped:
+            self._record_limit_effects(flow, capped, walked_definitions, first_bodies, manager, with_expressions)
+
+    def _record_limit_effects(
+        self,
+        flow: ParameterFlow,
+        capped: set[DefinitionKey],
+        walked: set[DefinitionKey],
+        first_bodies: dict[DefinitionKey, object],
+        manager: sl.SourceManager,
+        with_expressions: bool,
+    ) -> None:
+        """Mark the definitions whose widths the cap left incomplete: those that reached it and those that take
+        width-affecting parameter values from them. Where expressions are recorded, the expressions of such a
+        definition whose width cannot depend on a parameter stay established; they are found in the first body walked."""
+        for key in flow.limit_reach(capped, walked):
+            definition = flow.definitions.get(key)
+            syntax = getattr(definition, "syntax", None)
+            if syntax is None:
+                continue
+            extent = syntax.sourceRange
+            path = self._path_of(extent.start, manager)
+            if not path:
+                continue  # a definition written by a macro has no span of its own
+            self._record.limit_effects.add_affected(definition.name, path, extent.start.offset, extent.end.offset)
+            body = first_bodies.get(key)
+            if with_expressions and body is not None and (self._only_path is None or path == self._only_path):
+                self._mark_parameter_free_expressions(body, manager)
+
+    def _mark_parameter_free_expressions(self, body: object, manager: sl.SourceManager) -> None:
+        first = [True]
+
+        def mark_expression(node: object) -> object:
+            if isinstance(node, sl.Symbol) and node.kind == sl.SymbolKind.InstanceBody:
+                if first[0]:
+                    first[0] = False
+                    return None
+                return sl.VisitAction.Skip  # a nested body is read for its own definition
+            if isinstance(node, sl.Expression):
+                found = self._expression_key(node, manager)
+                if found is not None and parameter_free(node):
+                    self._record.limit_effects.add_parameter_free(found[0])
+            return None
+
+        body.visit(mark_expression)
 
     def _add_instance(self, instance: object, parent_module: str, name: str) -> None:
         for connection in instance.portConnections:
@@ -187,28 +239,35 @@ class _WidthWalker:
         self._add(node, manager)
         return None
 
-    def _add(self, node: object, manager: sl.SourceManager) -> None:
-        if not isinstance(node, sl.Expression):
-            return
+    def _expression_key(self, node: sl.Expression, manager: sl.SourceManager) -> tuple[tuple[tuple[str, int, int], bool], object] | None:
+        """The record key of an expression (its span and whether it is a name) and its type, or None for one the record
+        does not hold: an implicit conversion, a macro expansion, another file, a type that is not integral."""
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
-            return
+            return None
         source_range = node.sourceRange
         start = source_range.start
         if start == sl.SourceLocation.NoLocation:
-            return
+            return None
         path = self._path_of(start, manager)
         if not path or (self._only_path is not None and path != self._only_path):
-            return
+            return None
         end = source_range.end
         if manager.isMacroLoc(end):
-            return
+            return None
         node_type = node.type
         if node_type is None or not node_type.isIntegral:
+            return None
+        return ((path, start.offset, end.offset), node.kind == sl.ExpressionKind.NamedValue), node_type
+
+    def _add(self, node: object, manager: sl.SourceManager) -> None:
+        if not isinstance(node, sl.Expression):
             return
-        span = (path, start.offset, end.offset)
-        is_name = node.kind == sl.ExpressionKind.NamedValue
-        origin = _origin_of(node.symbol) if is_name else None
-        self._record.add_expression((span, is_name), node_type.bitWidth, bool(node_type.isSigned), origin)
+        found = self._expression_key(node, manager)
+        if found is None:
+            return
+        key, node_type = found
+        origin = _origin_of(node.symbol) if key[1] else None
+        self._record.add_expression(key, node_type.bitWidth, bool(node_type.isSigned), origin)
 
 
 def build_elaborated_widths(

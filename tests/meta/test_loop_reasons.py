@@ -75,6 +75,9 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('classifiers/reset_polarity.py', 'while pending'): (Reason.WORKLIST, 1),
     ('elaboration/parameter_invariance.py', 'for range(len(dependencies) + 1)'): (Reason.FIXPOINT, 1),
     ('elaboration/parameter_invariance.py', 'for range(bound)'): (Reason.FIXPOINT, 1),
+    ('elaboration/parameter_invariance.py', 'for range(len(derived) + 1)'): (Reason.FIXPOINT, 1),
+    # an item is queued again only when the set of names it carries grows, and the names are finite
+    ('elaboration/parameter_invariance.py', 'while queue'): (Reason.FIXPOINT, 1),
     ('elaboration/width_walker.py', 'while node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while pending'): (Reason.WORKLIST, 1),
     ('parser/_syntax_queries/access.py', 'while isinstance(current, SyntaxNode) and seen.first_time(current)'): (Reason.VISITED_ONCE, 1),
@@ -113,6 +116,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('rules/combinational_logic/read_before_write_rule.py', 'for range(len(read_sig) + 1)'): (Reason.SCALAR, 1),
     ('rules/connectivity_and_hierarchy/circular_module_instantiation.py', 'while pending'): (Reason.WORKLIST, 1),
     ('rules/width_and_signedness/no_assignment_width_mismatch.py', 'while pending'): (Reason.WORKLIST, 2),
+    ('rules/width_and_signedness/operand.py', 'while pending'): (Reason.WORKLIST, 1),
     ('semantic/models/instance_record.py', 'while True'): (Reason.WORKLIST, 1),
     ('semantic/scope.py', 'while current is not None and current not in seen'): (Reason.VISITED_ONCE, 1),
     ('semantic/symbol_table.py', 'while pending'): (Reason.WORKLIST, 1),

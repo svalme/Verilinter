@@ -89,11 +89,16 @@ def _with_elaborated_widths(
     every elaborated instance of that name gave the same pair, the record takes it. When the parent module was
     elaborated more than once and the pairs differ, the record keeps the estimated widths for the other rules and
     carries one variant per pair, so a width rule judges each instantiation on its own widths. A connection that
-    slang did not elaborate keeps the estimated widths."""
+    slang did not elaborate keeps the estimated widths, unless its parent module is one the walk left partly unwalked
+    (it reached the body cap, or takes parameter values from a module that did): the estimate would stand for bodies
+    nobody walked, so the connection is marked `limited` and its widths are left unresolved."""
     updated: list[ConnectionRecord] = []
     for record in records:
         pairs = widths.connection_widths(instance.parent_module, instance.instance_name, record.port_name)
-        if not pairs or record.port is None:
+        if not pairs and record.port is not None and widths.connection_is_limit_affected(instance.parent_module):
+            unresolved = replace(record.expr_type, width=None, lower_bound=None)
+            updated.append(replace(record, port_width=None, expr_type=unresolved, limited=True))
+        elif not pairs or record.port is None:
             updated.append(record)
         elif len(pairs) == 1:
             updated.append(_on_pair(record, next(iter(pairs))))

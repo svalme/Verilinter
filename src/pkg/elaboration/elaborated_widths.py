@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pyslang as sl
 
+from .limit_effects import LimitEffects
 from .type_origin import TypeOrigin
 
 SpanKey = tuple[str, int, int]
@@ -60,6 +61,9 @@ class ElaboratedWidths:
         self.error_count = 0
         # modules with more distinct parameter assignments than the walk covered: (name, path, line, column) of the declaration
         self.limited_modules: set[tuple[str, str, int, int]] = set()
+        # the definitions whose recorded widths that cap left incomplete (the capped ones and those below them that take
+        # their parameter values from them), and which expressions among them cannot depend on a parameter
+        self.limit_effects = LimitEffects()
 
     def add_expression(
         self,
@@ -113,6 +117,23 @@ class ElaboratedWidths:
         if span is None or manager is None or span.start == sl.SourceLocation.NoLocation:
             return None
         return self.widths_at(manager.getFileName(span.start), span.start.offset, span.end.offset)
+
+    def is_limit_affected(self, node: object, tree: object) -> bool:
+        """The widths the record holds for this syntax node may be incomplete: it lies in a definition the body cap left
+        partly unwalked (or one that takes parameter values from it), and its width can depend on a parameter."""
+        if not self.limit_effects:
+            return False
+        span = getattr(node, "sourceRange", None)
+        manager = getattr(tree, "sourceManager", None)
+        if span is None or manager is None or span.start == sl.SourceLocation.NoLocation:
+            return False
+        key_span = (_normal_path(manager.getFileName(span.start)), span.start.offset, span.end.offset)
+        key = (key_span, False) if (key_span, False) in self._widths else (key_span, True)
+        return self.limit_effects.affects_expression(key, key_span)
+
+    def connection_is_limit_affected(self, parent_module: str | None) -> bool:
+        """A connection inside `parent_module` was established, in part, by walk work the body cap skipped."""
+        return self.limit_effects.affects_module(parent_module)
 
     def is_macro_expansion(self, node: object, tree: object) -> bool:
         """The node was produced by a macro expansion, so its span names no text of its own file."""
