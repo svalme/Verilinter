@@ -44,6 +44,15 @@ def test_every_rule_builds_both_records(tmp_path: Path) -> None:
     assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
 
 
+LIMIT_ONLY = RuleSelection(enabled_codes=frozenset({"ELABORATION_LIMIT"}))
+
+
+def test_a_selection_that_names_the_elaboration_limit_builds_both_records_because_either_can_reach_the_cap(tmp_path: Path) -> None:
+    counts = _counts(tmp_path, rule_selection=LIMIT_ONLY)
+
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
+
+
 def test_the_profile_without_a_connection_width_rule_leaves_the_whole_set_record_out(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_profile="legacy_verilog")
 

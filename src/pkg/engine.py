@@ -8,6 +8,7 @@ from typing import Any, Sequence
 from .analysis_store import FileHashCache
 from .config import OutputFormat
 from .diagnostics import sort_diagnostics
+from .elaboration.limit_diagnostics import whole_set_limit_diagnostics
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.parse import extract_parse_diagnostics
 from .pipeline_cache import (
@@ -281,6 +282,8 @@ class LintPipeline:
             if width_plan.build_connection_widths
             else None
         )
+        if widths is not None:
+            diagnostics.extend(whole_set_limit_diagnostics(widths, [str(path) for path in paths], diagnostics))
         cross_file_symbol_table = build_cross_file_symbol_table(
             results, widths, widths_skipped=width_plan.connection_widths_skipped
         )

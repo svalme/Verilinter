@@ -4,7 +4,7 @@ from __future__ import annotations
 from .elaborated_widths import ElaboratedWidths
 from .type_origin import TypeOrigin
 
-PAYLOAD_LAYOUT = 2  # the shape `to_payload` writes; `from_payload` refuses another
+PAYLOAD_LAYOUT = 3  # the shape `to_payload` writes; `from_payload` refuses another
 
 
 def _pair_order(pair: list[int | None]) -> tuple[int, int]:
@@ -32,6 +32,7 @@ def to_payload(record: ElaboratedWidths) -> dict:
         "port_width_pairs": connections,
         "file_count": record.file_count,
         "error_count": record.error_count,
+        "limited_modules": [list(limited) for limited in sorted(record.limited_modules)],
     }
 
 
@@ -54,6 +55,8 @@ def from_payload(payload: dict) -> ElaboratedWidths:
             }
         record.file_count = int(payload["file_count"])
         record.error_count = int(payload["error_count"])
+        for name, path, line, column in payload["limited_modules"]:
+            record.add_limited_module(str(name), str(path), int(line), int(column))
     except (KeyError, IndexError, TypeError, ValueError) as error:
         raise ValueError(f"elaboration cache payload is malformed: {error}") from error
     return record

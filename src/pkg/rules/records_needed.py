@@ -17,8 +17,9 @@ def records_needed(
     """`(file widths, connection widths)`: whether a rule that the selection enables declares `needs_file_widths`
     or `needs_connection_widths` (`BaseDiagnostic`).
 
-    The record of a file is also built when the selection names the elaboration limit, which that record reports, and
-    the whole-set record when the connection report is asked for, which reads the widths of every connection."""
+    Both records are also built when the selection names the elaboration limit, which each of them reports (a module
+    reaches the cap in the record of its file, or only in the whole set), and the whole-set record when the connection
+    report is asked for, which reads the widths of every connection."""
     file_widths = False
     connection_widths = report_kind == "connections"
     for runner in (node_runner, symbol_runner, module_runner):
@@ -27,4 +28,5 @@ def records_needed(
             connection_widths = connection_widths or bool(getattr(rule, "needs_connection_widths", False))
     if selection is not None and selection.enabled_codes and ELABORATION_LIMIT_CODE in selection.enabled_codes:
         file_widths = True
+        connection_widths = True
     return file_widths, connection_widths

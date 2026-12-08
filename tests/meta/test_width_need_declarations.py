@@ -67,7 +67,7 @@ def test_the_profile_without_a_port_connection_width_rule_leaves_the_whole_set_r
 def test_the_elaboration_limit_and_the_connection_report_ask_for_their_records() -> None:
     naming = frozenset({"CLOCK_SIGNAL_NAMING"})
 
-    assert _need(RuleSelection(enabled_codes=naming | {"ELABORATION_LIMIT"})) == (True, False)
+    assert _need(RuleSelection(enabled_codes=naming | {"ELABORATION_LIMIT"})) == (True, True)
     assert _need(RuleSelection(enabled_codes=naming), report_kind="connections") == (False, True)
 
 
