@@ -178,7 +178,12 @@ class Context:
         two arguments alone."""
         if not include_self:
             above = self._parent
-            return above.fold(key, step, initial) if above is not None and above._vnode is not None else initial
+            return above._fold_to_root(key, step, initial) if above is not None and above._vnode is not None else initial
+        return self._fold_to_root(key, step, initial)
+
+    def _fold_to_root(self, key: str, step: Callable[[BaseVNode, Any], Any], initial: Any) -> Any:
+        """The value of `fold` that includes this context: the chain is walked once, from here up to the first context that
+        already has its value, and the steps are applied on the way back down."""
         walked: list[Context] = []
         seen: dict[int, Context] = {}
         node: Context | None = self

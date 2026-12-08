@@ -549,7 +549,7 @@ A truncation event on a legal design is a defect to fix, not a limit to raise. A
 ### F. How This Is Enforced
 
 - `tests/meta/test_recursion_and_depth_hygiene.py`: every direct self-recursive function (including a query that recurses through `descend`) carries a guard decorator or a depth check, and every `while` loop over syntax in `src/pkg` has a bound.
-- `tests/meta/test_cross_module_recursion.py`: the same guard rule for a call cycle that runs through several modules, found in a call graph over the whole package.
+- `tests/meta/test_indirect_recursion.py`: the same guard rule for a call cycle that runs through several modules, an instance method, a function used as a value or a module-level table of functions, found in a call graph over the whole package.
 - `tests/meta/test_recursion_source_boundary.py`: lists every `while` loop (per file, with its count) and every file that walks slang's elaborated hierarchy. A new one fails until it is listed, so each new source gets a stated way to end and a test that reaches it. It also checks that the connection walk stops at slang's instance depth limit.
 - `tests/meta/test_decorator_allowlist.py`: lists the decorators in use and the file and count of every `@iterative` query, so a new recursive query is added on purpose.
 - `tests/meta/test_ancestor_walk_boundary.py`: lists every walk up from a node.
