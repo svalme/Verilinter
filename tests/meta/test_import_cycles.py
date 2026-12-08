@@ -25,6 +25,8 @@ SRC_PKG = Path(__file__).resolve().parents[2] / "src" / "pkg"
 ABSOLUTE_PREFIX = ("src", "pkg")
 
 # Cycles that exist only through imports for annotations. Each is a group of modules, written as dotted paths below `src/pkg`.
+# `semantic.*`: a `Symbol` names its `Scope` and a `Scope` holds its symbols, and `PackageResolver` takes and returns both. Callers use the
+# full `Scope` through `symbol.scope`, so breaking the annotation imports would need protocols that copy most of `Scope`'s interface.
 ANNOTATION_ONLY_CYCLES = frozenset(
     {frozenset({"semantic.symbol", "semantic.package_resolver", "semantic.scope"})}
 )
