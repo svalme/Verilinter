@@ -98,20 +98,15 @@ class LimitEffects:
         return effects
 
 
-def _names_something(syntax: object) -> bool:
+def names_something(syntax: object) -> bool:
     """True when the syntax holds an identifier anywhere below it (a parameter, a type name, a call)."""
-    if syntax is None:
-        return False
-    found = [False]
-
-    def note_identifier(node: object) -> object:
-        if getattr(node, "kind", None) == sl.SyntaxKind.IdentifierName:
-            found[0] = True
-            return sl.VisitAction.Interrupt
-        return None
-
-    syntax.visit(note_identifier)
-    return found[0]
+    pending = [syntax] if isinstance(syntax, sl.SyntaxNode) else []
+    while pending:
+        node = pending.pop()
+        if node.kind == sl.SyntaxKind.IdentifierName:
+            return True
+        pending.extend(child for child in node if isinstance(child, sl.SyntaxNode))
+    return False
 
 
 def _has_fixed_type(symbol: object) -> bool:
@@ -121,9 +116,9 @@ def _has_fixed_type(symbol: object) -> bool:
         return False
     declared = getattr(symbol, "declaredType", None)
     type_syntax = getattr(declared, "typeSyntax", None)
-    if type_syntax is None or _names_something(type_syntax):
+    if type_syntax is None or names_something(type_syntax):
         return False
-    return not _names_something(getattr(getattr(symbol, "syntax", None), "dimensions", None))
+    return not names_something(getattr(getattr(symbol, "syntax", None), "dimensions", None))
 
 
 def parameter_free(expression: object) -> bool:

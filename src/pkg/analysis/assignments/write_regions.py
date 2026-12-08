@@ -1,9 +1,10 @@
-from ...parser.syntax import SelectShape, element_select_index_or_range, identifier_name
+from ...parser.syntax import SelectShape, element_select_index_or_range, identifier_name, node_syntax_children
 from ..expressions.constant_evaluation import evaluate_constant_expression
-from ...parser.syntax_kinds import DOT_TOKEN_KIND, SCOPED_NAME_KIND
+from ...parser.syntax_kinds import DOT_TOKEN_KIND, IDENTIFIER_NAME_KIND, SCOPED_NAME_KIND
+from ...parser.traversal.preorder import preorder
 from ...parser.traversal.visited_once import VisitedOnce
-from ...semantic.write_region import FIELD, INDEX, NEVER, RANGE, span_step
-from ..structures.generate_loops import evaluate_under, generate_bindings
+from ...semantic.write_region import CAPPED, FIELD, INDEX, NEVER, RANGE, span_step
+from ..structures.generate_loops import evaluate_under, generate_binding_result
 from ...parser.node_access import kind_of
 
 
@@ -32,8 +33,16 @@ def _selector_values(selector: object, scope: object, binding: dict[str, int]) -
     return (RANGE, first - second + 1, first)
 
 
+def _uses_capped_genvar(selector: object, capped: frozenset[str]) -> bool:
+    """True when the selector names a genvar whose loop ran past a cap."""
+    return any(
+        kind_of(node) == IDENTIFIER_NAME_KIND and identifier_name(node) in capped
+        for node in preorder(selector, node_syntax_children)
+    )
+
+
 def _selector_steps(
-    selectors: object, scope: object, bindings: list[dict[str, int]] | None
+    selectors: object, scope: object, bindings: list[dict[str, int]] | None, capped: frozenset[str] = frozenset()
 ) -> list[tuple[object, ...]]:
     """One region step per `[...]` selector, in order. A selector that cannot be read still takes its
     position, so later steps stay aligned with the same dimension in another write. Under several
@@ -42,6 +51,9 @@ def _selector_steps(
     for selector in selectors or ():
         values = [_selector_values(selector, scope, binding) for binding in (bindings or [{}])]
         if any(v is None or v[1] is None or v[2] is None for v in values):
+            if capped and _uses_capped_genvar(selector, capped):
+                steps.append((CAPPED,))  # the cap hid the values: the part written is not known
+                continue
             kinds = {v[0] for v in values if v is not None}
             steps.append((INDEX, None) if kinds == {INDEX} else (RANGE, None, None))
             continue
@@ -55,10 +67,11 @@ def write_region_of_identifier(raw_identifier: object, scope: object, cache: obj
     Takes the selectors on the name itself, then each `.member` and the member's own selectors while the
     name is the left side of a dotted name. Anything it does not recognise ends the walk, which leaves a
     shorter region and so a larger part of the symbol."""
-    bindings = generate_bindings(raw_identifier, scope, cache)
+    resolved = generate_binding_result(raw_identifier, scope, cache)
+    bindings = resolved.bindings
     if bindings is not None and not bindings:
         return ((NEVER,),)
-    steps = _selector_steps(getattr(raw_identifier, "selectors", None), scope, bindings)
+    steps = _selector_steps(getattr(raw_identifier, "selectors", None), scope, bindings, resolved.capped)
     node = raw_identifier
     seen = VisitedOnce()
     while seen.first_time(node):
@@ -74,6 +87,6 @@ def write_region_of_identifier(raw_identifier: object, scope: object, cache: obj
         if member_name is None:
             break
         steps.append((FIELD, member_name))
-        steps.extend(_selector_steps(getattr(member, "selectors", None), scope, bindings))
+        steps.extend(_selector_steps(getattr(member, "selectors", None), scope, bindings, resolved.capped))
         node = parent
     return tuple(steps)

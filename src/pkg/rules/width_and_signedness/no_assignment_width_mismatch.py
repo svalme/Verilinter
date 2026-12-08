@@ -41,6 +41,18 @@ def _check_index_selector_width_mismatch(
     if scope is None:
         return None
     unpacked_widths = list(getattr(symbol, "unpacked_dimension_widths", []))
+    elaborated = expression_type_resolver_of(scope, cache=ctx).array_sizes(symbol)
+    if elaborated is not None:
+        # the size of the array in each instance that was elaborated, and not the one the declared default parameter
+        # values give. An index too narrow for the array of some instance is reported whatever the others do (as a
+        # connection is); a module the body cap left partly unwalked has no sizes that stand for all its bodies.
+        if elaborated.limited:
+            return None
+        for sizes in sorted(elaborated.sizes):
+            mismatch = _narrow_index(selectors, list(sizes), scope, tree)
+            if mismatch is not None:
+                return mismatch
+        return None
     if not unpacked_widths and getattr(symbol, "unpacked_dimensions", None):
         for msb_txt, lsb_txt in symbol.unpacked_dimensions:
             m = None
@@ -58,6 +70,11 @@ def _check_index_selector_width_mismatch(
                 unpacked_widths.append(abs(m - l) + 1)
             else:
                 unpacked_widths.append(None)
+    return _narrow_index(selectors, unpacked_widths, scope, tree)
+
+
+def _narrow_index(selectors: list[object], unpacked_widths: list[int | None], scope: object, tree: object) -> tuple[int, int] | None:
+    """`(bits the array needs, bits the index has)` for the first bit select whose index is too narrow for its dimension."""
     for i, sel in enumerate(selectors):
         if i < len(unpacked_widths):
             dim_w = unpacked_widths[i]

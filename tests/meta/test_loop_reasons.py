@@ -78,6 +78,10 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('elaboration/parameter_invariance.py', 'for range(len(derived) + 1)'): (Reason.FIXPOINT, 1),
     # an item is queued again only when the set of names it carries grows, and the names are finite
     ('elaboration/parameter_invariance.py', 'while queue'): (Reason.FIXPOINT, 1),
+    # a syntax tree has no cycle, and each node is queued from its parent once
+    ('elaboration/limit_effects.py', 'while pending'): (Reason.WORKLIST, 1),
+    # follows the element type of an array type down to a type that is not an array
+    ('elaboration/width_walker.py', 'while array_type is not None and array_type.kind == sl.SymbolKind.FixedSizeUnpackedArrayType'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while pending'): (Reason.WORKLIST, 1),
     ('parser/_syntax_queries/access.py', 'while isinstance(current, SyntaxNode) and seen.first_time(current)'): (Reason.VISITED_ONCE, 1),

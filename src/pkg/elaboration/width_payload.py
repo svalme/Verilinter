@@ -5,7 +5,7 @@ from .elaborated_widths import ElaboratedWidths
 from .limit_effects import LimitEffects
 from .type_origin import TypeOrigin
 
-PAYLOAD_LAYOUT = 4  # the shape `to_payload` writes; `from_payload` refuses another
+PAYLOAD_LAYOUT = 5  # the shape `to_payload` writes; `from_payload` refuses another
 
 
 def _pair_order(pair: list[int | None]) -> tuple[int, int]:
@@ -35,6 +35,10 @@ def to_payload(record: ElaboratedWidths) -> dict:
         "error_count": record.error_count,
         "limited_modules": [list(limited) for limited in sorted(record.limited_modules)],
         "limit_effects": record.limit_effects.to_payload(),
+        "arrays": [
+            [path, line, col, offset, int(names), sorted(list(sizes) for sizes in all_sizes)]
+            for (path, line, col), (offset, names, all_sizes) in sorted(record._arrays.items())
+        ],
     }
 
 
@@ -60,6 +64,9 @@ def from_payload(payload: dict) -> ElaboratedWidths:
         for name, path, line, column in payload["limited_modules"]:
             record.add_limited_module(str(name), str(path), int(line), int(column))
         record.limit_effects = LimitEffects.from_payload(payload["limit_effects"])
+        for path, line, col, offset, names, all_sizes in payload["arrays"]:
+            for sizes in all_sizes:
+                record.add_array((str(path), int(line), int(col)), int(offset), bool(names), tuple(int(size) for size in sizes))
     except (KeyError, IndexError, TypeError, ValueError) as error:
         raise ValueError(f"elaboration cache payload is malformed: {error}") from error
     return record

@@ -11,11 +11,12 @@ from pathlib import Path
 import pyslang as sl
 
 from .elaborated_widths import ElaboratedWidths, _normal_path
-from .limit_effects import parameter_free
+from .limit_effects import names_something, parameter_free
 from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
 from .type_origin import TypeOrigin
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
+_ARRAY_SYMBOL_KINDS = frozenset({sl.SymbolKind.Variable, sl.SymbolKind.Net})
 # Slang sizes an operator expression at the width its context wants, so its type says nothing of the width the
 # expression has of its own (`p | q` of two 4-bit operands connected to a 5-bit port is typed 5 bits).
 _CONTEXT_SIZED_KINDS = frozenset({sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.ExpressionKind.ConditionalOp})
@@ -237,7 +238,33 @@ class _WidthWalker:
             if self._path_of(node.location, manager) != self._only_path:
                 return sl.VisitAction.Skip
         self._add(node, manager)
+        if isinstance(node, sl.Symbol) and node.kind in _ARRAY_SYMBOL_KINDS:
+            self._add_array(node, manager)
         return None
+
+    def _add_array(self, symbol: object, manager: sl.SourceManager) -> None:
+        """Record the unpacked dimension sizes of a declared variable or net in this instance body, so a reader that
+        needs the size of an array reads the one of the instance and not the one the declared default parameter gives."""
+        dimensions = getattr(symbol.syntax, "dimensions", None)
+        if not dimensions:
+            return  # no unpacked dimension is written on the declarator: the cheap test that most declarations end at
+        sizes: list[int] = []
+        array_type = symbol.type
+        while array_type is not None and array_type.kind == sl.SymbolKind.FixedSizeUnpackedArrayType:
+            sizes.append(array_type.range.width)
+            array_type = array_type.elementType
+        if not sizes:
+            return
+        location = symbol.location
+        path = self._path_of(location, manager)
+        if not path or (self._only_path is not None and path != self._only_path):
+            return
+        self._record.add_array(
+            (path, manager.getLineNumber(location), manager.getColumnNumber(location)),
+            location.offset,
+            names_something(dimensions),
+            tuple(sizes),
+        )
 
     def _expression_key(self, node: sl.Expression, manager: sl.SourceManager) -> tuple[tuple[tuple[str, int, int], bool], object] | None:
         """The record key of an expression (its span and whether it is a name) and its type, or None for one the record

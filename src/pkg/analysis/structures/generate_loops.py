@@ -5,6 +5,7 @@ generate it exists only for the values that select its branch. `generate_binding
 so an index such as `a[2*i+1]` can be read as the set of indices it takes."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from types import SimpleNamespace
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
@@ -33,6 +34,16 @@ _CHAIN_TAG = cache_tag("generate_chain", __name__)
 _BINDINGS_TAG = cache_tag("generate_bindings", __name__)
 
 Binding = dict[str, int]
+
+
+@dataclass(frozen=True)
+class GenerateBindings:
+    """The elaborations of the generate loops around a node, and the genvars whose values could not be listed because a
+    cap was reached (a loop past the iteration cap, or more bindings than the binding cap). A genvar whose bounds are not
+    constants is not in `capped`: its values are unknown for another reason."""
+
+    bindings: list[Binding] | None
+    capped: frozenset[str]
 
 
 class _BoundScope:
@@ -113,26 +124,31 @@ def _next_value(loop: object, name: str, current: int, scope: object, binding: B
     return None
 
 
-def loop_iteration_values(loop: object, scope: object, outer: Binding) -> list[int] | None:
-    """The values the loop's genvar takes, in order, given the values of the genvars of the loops around
-    it. None when the bounds are not constants, the step is not understood, or the loop runs past a cap."""
+def _iteration_values(loop: object, scope: object, outer: Binding) -> tuple[list[int] | None, bool]:
+    """The values of `loop_iteration_values` and whether a None is the iteration cap (and not a bound that is unknown)."""
     name = _loop_variable(loop)
     if name is None:
-        return None
+        return None, False
     value = _evaluate(getattr(loop, "initialExpr", None), scope, outer)
     values: list[int] = []
     for _ in range(_MAX_ITERATIONS):
         if value is None:
-            return None
+            return None, False
         inner = {**outer, name: value}
         holds = _evaluate(getattr(loop, "stopExpr", None), scope, inner)
         if holds is None:
-            return None
+            return None, False
         if not holds:
-            return values
+            return values, False
         values.append(value)
         value = _next_value(loop, name, value, scope, outer)
-    return None
+    return None, True
+
+
+def loop_iteration_values(loop: object, scope: object, outer: Binding) -> list[int] | None:
+    """The values the loop's genvar takes, in order, given the values of the genvars of the loops around
+    it. None when the bounds are not constants, the step is not understood, or the loop runs past a cap."""
+    return _iteration_values(loop, scope, outer)[0]
 
 
 def _branch_selected(parent: object, child: object, scope: object, binding: Binding) -> bool:
@@ -172,6 +188,11 @@ def _generate_chain(raw: object, cache: dict[object, object] | None) -> _Generat
 
 
 def generate_bindings(raw: object, scope: object, cache: object | None = None) -> list[Binding] | None:
+    """The `bindings` of `generate_binding_result` (see it)."""
+    return generate_binding_result(raw, scope, cache).bindings
+
+
+def generate_binding_result(raw: object, scope: object, cache: object | None = None) -> GenerateBindings:
     """The values of the enclosing generate loops for which `raw` is elaborated, one binding (genvar name to
     value) per elaboration. `[{}]` when no loop encloses it and its branches are selected; `[]` when no
     value selects its branches (it never exists); None when more than a thousand elaborations would be
@@ -180,7 +201,7 @@ def generate_bindings(raw: object, scope: object, cache: object | None = None) -
 
     With a `cache` (the module cache, or a context that holds one) the bindings are kept for each chain of generate
     constructs and scope, so every write inside one generate block shares one evaluation. The list that comes back is
-    shared and must not be changed."""
+    shared and must not be changed. `capped` names the genvars whose values were not listed because of a cap."""
     cache = extract_module_cache(cache) if cache is not None else None
     chain = _generate_chain(raw, cache)
     kept = node_cache_get(cache, _BINDINGS_TAG, chain)
@@ -194,29 +215,33 @@ def generate_bindings(raw: object, scope: object, cache: object | None = None) -
     return result
 
 
-def _evaluate_chain(chain: _GenerateChain, scope: object) -> list[Binding] | None:
+def _evaluate_chain(chain: _GenerateChain, scope: object) -> GenerateBindings:
     loops, conditionals = chain[0], chain[1]
     bindings: list[Binding] = [{}]
+    capped: set[str] = set()
     for loop in reversed(loops):
         extended: list[Binding] = []
         name = _loop_variable(loop)
         for binding in bindings:
-            values = loop_iteration_values(loop, scope, binding)
+            values, past_cap = _iteration_values(loop, scope, binding)
             if values is None:
                 # Bounds that are not constants leave this genvar unbound: an expression that uses it is
                 # unknown, while the outer loops' values still count.
                 extended.append(binding)
+                if past_cap and name is not None:
+                    capped.add(name)
                 continue
             extended.extend({**binding, name: value} for value in values)  # type: ignore[dict-item]
             if len(extended) > _MAX_BINDINGS:
-                return None
+                return GenerateBindings(None, frozenset(n for n in map(_loop_variable, loops) if n is not None))
         bindings = extended
 
-    return [
+    selected = [
         binding
         for binding in bindings
         if all(_branch_selected(parent, branch, scope, binding) for parent, branch in conditionals)
     ]
+    return GenerateBindings(selected, frozenset(capped))
 
 
 def evaluate_under(expr: object, scope: object, binding: Binding) -> int | None:

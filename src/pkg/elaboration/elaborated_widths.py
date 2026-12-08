@@ -30,6 +30,23 @@ def _normal_path(path: str | Path) -> str:
     return _normal_text(str(path))
 
 
+DeclarationKey = tuple[str, int, int]  # path, line and column of a declarator
+
+
+@dataclass(frozen=True)
+class ElaboratedArraySizes:
+    """The unpacked dimension sizes (outermost first) a declaration had in each elaborated instance. `limited` is True
+    when the declared dimensions name a parameter and the body cap left the module's bodies partly unwalked."""
+
+    sizes: frozenset[tuple[int, ...]]
+    limited: bool
+
+    @property
+    def single(self) -> tuple[int, ...] | None:
+        """The sizes when every instance agrees, else None."""
+        return next(iter(self.sizes)) if len(self.sizes) == 1 and not self.limited else None
+
+
 @dataclass(frozen=True)
 class ElaboratedWidth:
     """Every width and signedness one source span had across the elaborated instances."""
@@ -57,6 +74,8 @@ class ElaboratedWidths:
         self._origins: dict[tuple[SpanKey, bool], TypeOrigin] = {}
         # (parent module, instance name, port name) -> (port width, connected expression width) of each elaborated instance
         self._connections: dict[tuple[str, str, str], set[tuple[int, int | None]]] = {}
+        # declarator -> (source offset, whether the written dimensions name anything, the dimension sizes of each instance)
+        self._arrays: dict[DeclarationKey, tuple[int, bool, set[tuple[int, ...]]]] = {}
         self.file_count = 0
         self.error_count = 0
         # modules with more distinct parameter assignments than the walk covered: (name, path, line, column) of the declaration
@@ -87,6 +106,23 @@ class ElaboratedWidths:
     ) -> None:
         key = (parent_module, instance, port)
         self._connections.setdefault(key, set()).add((port_width, expression_width))
+
+    def add_array(self, key: DeclarationKey, offset: int, names_parameter: bool, sizes: tuple[int, ...]) -> None:
+        self._arrays.setdefault(key, (offset, names_parameter, set()))[2].add(sizes)
+
+    def array_sizes(self, location: dict | None) -> ElaboratedArraySizes | None:
+        """The unpacked dimension sizes of the declaration at `location` (a symbol's declaration, with file, line and
+        column), or None when the walk saw no such declaration (a generate branch the parameters switch off, a module
+        no top-level module instantiates)."""
+        if not location or "file" not in location:
+            return None
+        key = (_normal_path(location["file"]), location.get("line", 0), location.get("col", 0))
+        found = self._arrays.get(key)
+        if found is None:
+            return None
+        offset, names_parameter, sizes = found
+        limited = names_parameter and self.limit_effects.encloses((key[0], offset, offset))
+        return ElaboratedArraySizes(frozenset(sizes), limited)
 
     def add_limited_module(self, name: str, path: str, line: int, column: int) -> None:
         self.limited_modules.add((name, path, line, column))

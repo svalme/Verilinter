@@ -202,6 +202,15 @@ class ExpressionTypeResolver:
         a width by another way than `type_of` asks here before it trusts an estimate."""
         return self._record is not None and self._record.is_limit_affected(unwrap_parentheses(expr), tree)
 
+    def array_sizes(self, symbol: object) -> object | None:
+        """The unpacked dimension sizes a declaration had in each elaborated instance (an `ElaboratedArraySizes`), or None
+        when there is no record or the walk saw no such declaration. A reader that compares an index with the size of an
+        array reads it here and not from the symbol, whose sizes come from the declared default parameter values."""
+        declarations = getattr(symbol, "declarations", None)
+        if self._record is None or not declarations:
+            return None
+        return self._record.array_sizes(declarations[0])
+
     def width_and_signed(
         self,
         scope: object,

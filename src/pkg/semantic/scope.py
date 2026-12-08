@@ -197,6 +197,9 @@ class SkippedWidthRecord:
     def is_limit_affected(self, node: object, tree: object) -> bool:
         raise self._refuse()
 
+    def array_sizes(self, location: object) -> object:
+        raise self._refuse()
+
 
 WIDTH_RECORD_SKIPPED = SkippedWidthRecord()
 

@@ -10,6 +10,8 @@ dimension or member.
     ("span", intervals)     an index or range that takes several values, one per iteration of an enclosing
                             generate loop: a sorted tuple of (low, high) pairs, `a[2*i]` for i in 0..3
     ("never",)              a write in a generate branch that no value of the enclosing loops selects
+    ("capped",)             a selector that uses the genvar of a generate loop whose values were not listed because it
+                            ran past a cap: the part written is not known, so no conflict is judged on it
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ RANGE = "range"
 FIELD = "field"
 SPAN = "span"
 NEVER = "never"
+CAPPED = "capped"
 
 
 def _freeze(value: object) -> object:
@@ -78,7 +81,8 @@ def regions_may_overlap(a: WriteRegion, b: WriteRegion, *, distinct_members_disj
     Anything not known, and any pair of steps of different kinds, counts as overlapping. Two members of a
     packed union overlap, so distinct field names are disjoint only when the caller knows the symbol is a
     struct and passes `distinct_members_disjoint`. A region with a `never` step is a write that does not
-    exist, so it overlaps nothing."""
-    if any(step[0] == NEVER for step in a) or any(step[0] == NEVER for step in b):
+    exist, so it overlaps nothing. A region with a `capped` step is a write whose reach a cap hid: no overlap is
+    claimed for it, and no warning is given."""
+    if any(step[0] in (NEVER, CAPPED) for step in a) or any(step[0] in (NEVER, CAPPED) for step in b):
         return False
     return not any(_steps_disjoint(x, y, distinct_members_disjoint) for x, y in zip(a, b))

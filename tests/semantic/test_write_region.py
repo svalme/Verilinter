@@ -6,7 +6,7 @@ from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.semantic.symbol_serialization import use_event_from_dict
 from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.semantic.write_region import normalize_region, regions_may_overlap, span_step
+from src.pkg.semantic.write_region import CAPPED, INDEX, normalize_region, regions_may_overlap, span_step
 from src.pkg.walk.context import Context
 from src.pkg.walk.walker import Walker
 from tests.support.parse_diagnostics import assert_no_parse_errors
@@ -164,3 +164,11 @@ class TestRegionsInsideGenerateLoops:
     def test_branch_no_value_selects_gives_a_never_region(self) -> None:
         regions = _regions("localparam EN = 0; if (EN) begin : g assign v[0] = 1'b0; end", "v")
         assert regions == [(("never",),)]
+
+
+def test_a_write_whose_reach_a_cap_hid_overlaps_nothing() -> None:
+    capped = ((CAPPED,),)
+
+    assert not regions_may_overlap(capped, ((INDEX, 3),))
+    assert not regions_may_overlap(((INDEX, 3),), capped)
+    assert not regions_may_overlap(capped, ())
