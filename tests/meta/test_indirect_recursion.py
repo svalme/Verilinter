@@ -11,11 +11,15 @@ Links followed:
 - a method of any object that is not an imported name (`hashlib.sha256(...)` is not a method of the package), when the method name belongs to exactly one class of the package, is not a dunder and is not a
   method of a builtin type (`obj.run()` reaches `Walker.run`; a name that two classes define is not followed, since the
   type of `obj` is not known without running the code),
+- a constructor call: `Walker(...)` reaches the `__init__` and `__post_init__` of the class it builds,
 - a function used as a value, not called: passed as an argument, stored, or listed in a module-level table (a dict, list
-  or tuple at module level that names functions), so that a function reading the table can reach every function in it.
+  or tuple at module level that names functions, or the same in a class body read as `self.TABLE`, `cls.TABLE` or
+  `Walker.TABLE`), so that a function reading the table can reach every function in it.
 
 A cycle through a function used as a value cannot show that its depth grows, so it needs a guard decorator.
-Not followed: a function reached through a class-level table, a constructor call, or a name that is rebound at run time.
+Not followed: a method whose name two or more classes define (a forwarding method such as `SymbolTable.driver_kind`, which
+calls `self._drivers.driver_kind(...)`, would look like recursion, and following every owner gave 14 false cycles of that
+kind and no real one), `super().name(...)`, and a name that is rebound at run time.
 """
 from __future__ import annotations
 
@@ -106,6 +110,44 @@ def _module_tables(tree: ast.AST, module: Module, functions: set[Node], bound: d
     return tables
 
 
+def _class_tables(tree: ast.AST, module: Module, functions: set[Node]) -> dict[tuple[str, str], set[Node]]:
+    """`(class, attribute)` for a class-body name bound to a value that names functions: `HANDLERS = {"a": run}`."""
+    tables: dict[tuple[str, str], set[Node]] = {}
+    for definition in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
+        for statement in definition.body:
+            if isinstance(statement, ast.Assign) and len(statement.targets) == 1:
+                target, value = statement.targets[0], statement.value
+            elif isinstance(statement, ast.AnnAssign) and statement.value is not None:
+                target, value = statement.target, statement.value
+            else:
+                continue
+            if not isinstance(target, ast.Name):
+                continue
+            names = [n.id for n in ast.walk(value) if isinstance(n, ast.Name)]
+            named = {(module, definition.name, name) for name in names} | {(module, "", name) for name in names}
+            named &= functions
+            if named:
+                tables[(definition.name, target.id)] = named
+    return tables
+
+
+def _constructor_targets(callee: ast.expr, module: Module, bound: dict[str, Binding], functions: set[Node]) -> list[Node]:
+    """The `__init__` and `__post_init__` of the class that `Name(...)` or `module.Name(...)` constructs."""
+    classes: list[tuple[Module, str]] = []
+    if isinstance(callee, ast.Name):
+        classes.append((module, callee.id))
+        if callee.id in bound and bound[callee.id][0] == "name":
+            classes.append((bound[callee.id][1], bound[callee.id][2]))
+    elif isinstance(callee, ast.Attribute) and isinstance(callee.value, ast.Name) and callee.value.id in bound:
+        if bound[callee.value.id][0] == "module":
+            classes.append((bound[callee.value.id][1], callee.attr))
+    return [(m, c, init) for m, c in classes for init in ("__init__", "__post_init__") if (m, c, init) in functions]
+
+
+def _is_super_call(expr: ast.expr) -> bool:
+    return isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == "super"
+
+
 def _parameters(fn_node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
     arguments = fn_node.args
     names = [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs, arguments.vararg, arguments.kwarg]
@@ -137,6 +179,7 @@ class _Graph:
             module: _module_tables(tree, module, function_nodes, _bindings(tree, module, sources[module][1], known))
             for module, (tree, _) in collected.items()
         }
+        class_tables = {module: _class_tables(tree, module, function_nodes) for module, (tree, _) in collected.items()}
         owners: dict[str, set[Node]] = {}
         for node in function_nodes:
             if node[1] and not node[2].startswith("__") and node[2] not in BUILTIN_METHOD_NAMES:
@@ -161,12 +204,16 @@ class _Graph:
                     target = _imported_target(callee, bound, function_nodes)
                     if target is not None:
                         found.append(Link(inner, target, False))
-                    elif isinstance(callee, ast.Attribute) and not (
+                    elif isinstance(callee, ast.Attribute) and not _is_super_call(callee.value) and not (
                         isinstance(callee.value, ast.Name) and callee.value.id in ("self", "cls", *bound, *imported)
                     ):
                         owner = owners.get(callee.attr, set())
                         if len(owner) == 1:
                             found.append(Link(inner, next(iter(owner)), True))
+                    found.extend(
+                        Link(inner, target, True)
+                        for target in _constructor_targets(inner.func, module, bound, function_nodes)
+                    )
                 parameters = _parameters(fn_node)
                 for inner in (n for statement in fn_node.body for n in ast.walk(statement)):
                     if not isinstance(inner, ast.Name) or not isinstance(inner.ctx, ast.Load) or id(inner) in called:
@@ -181,6 +228,14 @@ class _Graph:
                         value = candidate if candidate in function_nodes else None
                     if value is not None:
                         found.append(Link(None, value, True))
+                for inner in (n for statement in fn_node.body for n in ast.walk(statement)):
+                    if isinstance(inner, ast.Attribute) and isinstance(inner.value, ast.Name):
+                        reads = [(module, key[0] if inner.value.id in ("self", "cls") else inner.value.id)]
+                        if inner.value.id in bound and bound[inner.value.id][0] == "name":
+                            reads.append((bound[inner.value.id][1], bound[inner.value.id][2]))
+                        for table_module, owner_class in reads:
+                            named = class_tables.get(table_module, {}).get((owner_class or "", inner.attr), ())
+                            found.extend(Link(None, target, True) for target in named)
                 self.calls[node] = found
         self.edges = {node: {link.target for link in found} for node, found in self.calls.items()}
 
@@ -369,6 +424,58 @@ def test_a_parameter_with_the_name_of_a_function_and_an_unused_function_name_are
     sources = _sources(
         a__one="def start(node):\n    return walk(node, node)\ndef walk(node, start):\n    return start\n",
         a__two="def walk(node):\n    return node\nHELPER = walk\n",
+    )
+
+    assert unguarded_indirect_recursion(sources) == []
+
+
+def test_a_constructor_call_reaches_the_init_and_the_post_init_of_the_class() -> None:
+    inside = _sources(
+        a__one="def build(node):\n    return Node(node)\nclass Node:\n    def __init__(self, node):\n        build(node)\n",
+    )
+    across = _sources(
+        a__one="from .two import Node\ndef build(node):\n    return Node(node)\n",
+        a__two="from . import one\nclass Node:\n    def __post_init__(self):\n        one.build(self)\n",
+    )
+    itself = _sources(a__one="class Node:\n    def __init__(self, node):\n        Node(node)\n")
+
+    assert unguarded_indirect_recursion(inside) == ["a/one.py:1 build", "a/one.py:4 __init__"]
+    assert unguarded_indirect_recursion(across) == ["a/one.py:2 build", "a/two.py:3 __post_init__"]
+    assert unguarded_indirect_recursion(itself) == ["a/one.py:2 __init__"]
+
+
+def test_a_constructor_of_a_class_that_calls_nothing_back_is_not_a_cycle() -> None:
+    sources = _sources(
+        a__one="from .two import Node\ndef build(node):\n    return Node(node)\n",
+        a__two="class Node:\n    def __init__(self, node):\n        self.node = node\n",
+    )
+
+    assert unguarded_indirect_recursion(sources) == []
+
+
+def test_a_function_in_a_class_level_table_is_reached_by_a_method_that_reads_the_table() -> None:
+    inside = _sources(
+        a__one=(
+            "class Walker:\n    def leaf(self, node):\n        return self.run(node)\n    TABLE = {'x': leaf}\n"
+            "    def run(self, node):\n        return self.TABLE['x'](self, node)\n"
+        ),
+    )
+    across = _sources(
+        a__one="from .two import Walker\ndef run(node):\n    return Walker.TABLE['x'](node)\n",
+        a__two="from .one import run\ndef leaf(node):\n    return run(node)\nclass Walker:\n    TABLE = {'x': leaf}\n",
+    )
+    no_read = _sources(
+        a__one="class Walker:\n    def leaf(self, node):\n        return self.run(node)\n    TABLE = {'x': leaf}\n    def run(self, node):\n        return node\n",
+    )
+
+    assert unguarded_indirect_recursion(inside) == ["a/one.py:2 leaf", "a/one.py:5 run"]
+    assert unguarded_indirect_recursion(across) == ["a/one.py:2 run", "a/two.py:2 leaf"]
+    assert unguarded_indirect_recursion(no_read) == []
+
+
+def test_a_call_through_super_is_not_followed_to_a_method_of_the_same_name() -> None:
+    sources = _sources(
+        a__one="class Sub(Base):\n    def run(self, node):\n        return super().run(node)\n",
     )
 
     assert unguarded_indirect_recursion(sources) == []
