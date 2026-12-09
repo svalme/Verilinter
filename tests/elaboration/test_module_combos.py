@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.elaboration.module_combos import ModuleCombosRecord, combos_digest
+from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
+from src.pkg.elaboration.module_combos import ModuleCombosRecord
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.width_site_helpers import leaves_of, sites_of, write
 
@@ -134,17 +135,13 @@ def test_constants_are_the_compilers_per_combination(tmp_path: Path) -> None:
     assert 6 in constants[(("P", "9"),)]
 
 
-def test_the_stored_form_round_trips(tmp_path: Path) -> None:
-    record = combos_of(write(tmp_path, "p.sv", PARAMETERIZED))
-    again = ModuleCombosRecord.from_payload(record.to_payload())
-    assert again.to_payload() == record.to_payload()
-
-
 def _leaf_digest(tmp_path: Path, text: str) -> tuple[str, int]:
     """The digest of the combinations of `leaf` and its instance count, for `text` written to one fixed file (the key of
     an expression holds its path, so two variants are compared at the same path)."""
-    leaf = module_named(combos_of(write(tmp_path, "p.sv", text)), "leaf")
-    return combos_digest(leaf), len(leaf.instances)
+    record = combos_of(write(tmp_path, "p.sv", text))
+    leaf = module_named(record, "leaf")
+    (modules,) = modules_by_file(record).values()
+    return encode_slice({key: found for key, found in modules.items() if key.name == "leaf"})[1], len(leaf.instances)
 
 
 def test_the_digest_ignores_instances(tmp_path: Path) -> None:

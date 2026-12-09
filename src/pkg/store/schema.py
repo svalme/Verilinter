@@ -6,9 +6,10 @@ import sqlite3
 from .cache import CACHE_DDL
 from .connection import StoreConnection
 from .elaboration import ELABORATION_DDL
+from .elaboration_slices import ELABORATION_SLICES_DDL
 from .history import HISTORY_DDL
 
-SCHEMA_VERSION = "4"
+SCHEMA_VERSION = "5"
 
 _META_DDL = """
     CREATE TABLE IF NOT EXISTS schema_meta (
@@ -26,7 +27,7 @@ def ensure_schema(connection: StoreConnection) -> None:
 
 def apply_schema(conn: sqlite3.Connection) -> None:
     # The statements contain no embedded semicolons, so splitting is safe.
-    for script in (_META_DDL, CACHE_DDL, ELABORATION_DDL, HISTORY_DDL):
+    for script in (_META_DDL, CACHE_DDL, ELABORATION_DDL, ELABORATION_SLICES_DDL, HISTORY_DDL):
         for statement in script.split(";"):
             if statement.strip():
                 conn.execute(statement)
@@ -66,6 +67,7 @@ def migrate_schema(conn: sqlite3.Connection, existing_version: str) -> None:
         "1": migrate_1_to_2,
         "2": migrate_2_to_3,
         "3": migrate_3_to_4,
+        "4": migrate_4_to_5,
     }
 
     version = existing_version
@@ -220,3 +222,16 @@ def migrate_3_to_4(conn: sqlite3.Connection) -> str:
         """
     )
     return "4"
+
+
+def migrate_4_to_5(conn: sqlite3.Connection) -> str:
+    """The elaboration slice tables (`cached_elaboration_sets`, `cached_elaboration_files`) are created with the other
+    tables; only the version moves."""
+    conn.execute(
+        """
+        UPDATE schema_meta
+        SET value = '5'
+        WHERE key = 'schema_version'
+        """
+    )
+    return "5"

@@ -10,6 +10,7 @@ import pytest
 from src.pkg import pipeline_cache
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.engine import analyze
+from src.pkg.store.schema import SCHEMA_VERSION
 from src.pkg.elaboration.width_payload import from_payload, to_payload
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 
@@ -256,6 +257,6 @@ def test_a_version_3_store_gains_the_record_table(tmp_path: Path) -> None:
     assert store.elaboration.count() == 0
     connection = sqlite3.connect(store_path)
     try:
-        assert connection.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()[0] == "4"
+        assert connection.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()[0] == SCHEMA_VERSION
     finally:
         connection.close()

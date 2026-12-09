@@ -72,7 +72,7 @@ Severity overrides are applied after cached worker results are loaded, so they d
 
 ## Schema
 
-The current schema version is `4`.
+The current schema version is `5`.
 
 Verilinter treats schema compatibility separately from cache compatibility:
 - `ANALYZER_CACHE_VERSION` controls whether cached per-file analysis blobs are still safe to reuse (currently `2026-12-04-overridable-parameters`)
@@ -111,6 +111,7 @@ Current supported schema migrations:
 - `1 -> 2`: Cascade deletion (`ON DELETE CASCADE`) across run child tables
 - `2 -> 3`: Transitive header dependency tracking (`header_dependencies_json`)
 - `3 -> 4`: The elaboration cache table (`cached_elaboration`)
+- `4 -> 5`: The elaboration slice tables (`cached_elaboration_sets`, `cached_elaboration_files`)
 
 Rebuild guidance:
 - use `--no-cache` when you want a fresh analysis pass without deleting the store
@@ -182,6 +183,7 @@ large store, so it is most useful after pruning rather than on every lint run.
 | `schema.py` | creates the tables and migrates an older layout (`SCHEMA_VERSION`). |
 | `cache.py` | the per-file analysis cache (`cached_file_analysis`): load, store, prune by age. |
 | `elaboration.py` | the elaborated width record cache (`cached_elaboration`): load, store, prune by age. |
+| `elaboration_slices.py` | the per-file slices of an elaborated file set (`cached_elaboration_sets`, `cached_elaboration_files`): load, store only the rows that changed, prune by age. |
 | `history.py` | run history (`analysis_runs` and its child tables): record a run, prune by count. |
 
 `keys.py` holds `ANALYZER_CACHE_VERSION`, `selection_key`, `elaboration_keys` and `file_sha256`. The cache and the history do not import each other, and a test checks it.
@@ -239,6 +241,32 @@ Columns:
 
 Purpose:
 - reuse the whole-set elaboration while no input of the set changed
+
+### `cached_elaboration_sets`
+
+Stores one row for each elaborated file set; its rows in `cached_elaboration_files` go with it.
+
+Columns:
+- `set_id TEXT PRIMARY KEY` (hash of the file paths, include directories and defines)
+- `input_key TEXT NOT NULL` (hash of the inputs the slices were made from)
+- `cached_at TEXT NOT NULL`
+- `meta_json TEXT NOT NULL` (facts about the whole set)
+
+### `cached_elaboration_files`
+
+Stores one row for each file of an elaborated set that declares modules: the widths its modules' expressions have under each distinct combination of the parameters that affect a width, and which instance uses which combination.
+
+Columns:
+- `set_id TEXT NOT NULL` (`REFERENCES cached_elaboration_sets(set_id) ON DELETE CASCADE`)
+- `file_path TEXT NOT NULL`
+- `file_hash TEXT NOT NULL` (content hash of the file the slice was made from)
+- `slice_hash TEXT NOT NULL` (hash of the combinations; it does not cover the instances, so an instance that reuses a known combination does not change it)
+- `slice_json TEXT NOT NULL` (source paths are written once in a table of the slice)
+- `PRIMARY KEY (set_id, file_path)`
+
+Purpose:
+- keep what an elaboration found for one file apart from the other files, so a write replaces only the rows whose slice changed and a file with no change is not rewritten
+- a row that cannot be read makes the whole set count as missing
 
 ### `analysis_runs`
 
