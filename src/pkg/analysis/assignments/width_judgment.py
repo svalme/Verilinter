@@ -20,11 +20,14 @@ from .width_sites import AssignmentWidthSite
 
 @dataclass(frozen=True)
 class LeafFact:
-    """What one instance says of one leaf: its width, its signedness and its compile-time value when it has one."""
+    """What one instance says of one leaf: its width, its signedness and its compile-time value when it has one. A leaf
+    whose type came from its own value has a width in the instance, but nobody declared it: it is judged as an unsized
+    literal is, one with no width of its own."""
 
     width: int
     signed: bool
     constant: int | None = None
+    from_value: bool = False  # the type of a named constant came from its own value: an override changes it
 
 
 LeafFacts = Callable[[Leaf], LeafFact | None]
@@ -58,9 +61,11 @@ def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJ
 
 
 def _shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
-    def leaf_width(leaf: Leaf) -> tuple[int, bool] | None:
+    def leaf_width(leaf: Leaf) -> tuple[int | None, bool] | None:
         fact = facts(leaf)
-        return None if fact is None else (fact.width, fact.signed)
+        if fact is None:
+            return None
+        return (None if fact.from_value else fact.width, fact.signed)
 
     return evaluate_shape(shape, leaf_width)
 

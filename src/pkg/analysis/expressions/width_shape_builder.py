@@ -8,6 +8,8 @@ no part of the answer is guessed.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ...parser.node_access import kind_of
 from ...source_keys.keys import source_key
 from ...parser.syntax import conditional_arms, constant_integer_value, literal_width_and_signed, unwrap_parentheses
@@ -21,6 +23,7 @@ from ...parser.syntax_kinds import (
     BINARY_XOR_EXPRESSION_KIND,
     DIVIDE_EXPRESSION_KIND,
     IDENTIFIER_NAME_KIND,
+    STRING_LITERAL_EXPRESSION_KIND,
     LOGICAL_SHIFT_LEFT_EXPRESSION_KIND,
     LOGICAL_SHIFT_RIGHT_EXPRESSION_KIND,
     MOD_EXPRESSION_KIND,
@@ -95,4 +98,5 @@ def build_shape(expr: object, manager: object, depth: int = 0) -> ExprShape | No
     literal = literal_width_and_signed(expr)
     if literal is not None and literal[0] is None:
         return WidthlessLiteral(constant_integer_value(expr), bool(literal[1]))
-    return leaf_for_range(expr.sourceRange, kind_of(expr) == IDENTIFIER_NAME_KIND, manager)
+    leaf = leaf_for_range(expr.sourceRange, kind == IDENTIFIER_NAME_KIND, manager)
+    return replace(leaf, is_string=True) if leaf is not None and kind == STRING_LITERAL_EXPRESSION_KIND else leaf

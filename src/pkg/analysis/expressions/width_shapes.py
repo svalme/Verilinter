@@ -87,6 +87,9 @@ class Leaf:
     span: tuple[int, int]
     is_name: bool
     call_site: tuple[str, int] | None = None
+    is_string: bool = False
+    """A string literal. Its width is eight bits a character, but the language pads a shorter string on the left, so the
+    width is a floor and a shorter string in a wider target is not a mismatch."""
 
     @property
     def expanded(self) -> bool:
@@ -139,6 +142,7 @@ def shape_to_payload(shape: ExprShape, depth: int = 0) -> dict:
             "span": list(shape.span),
             "is_name": shape.is_name,
             "call_site": None if shape.call_site is None else list(shape.call_site),
+            "is_string": shape.is_string,
         }
     if isinstance(shape, WidthlessLiteral):
         return {"kind": ShapeKind.WIDTHLESS_LITERAL, "value": shape.value, "signed": shape.signed}
@@ -172,6 +176,7 @@ def shape_from_payload(payload: dict, depth: int = 0) -> ExprShape:
                 (int(start), int(end)),
                 bool(payload["is_name"]),
                 None if call_site is None else (str(call_site[0]), int(call_site[1])),
+                bool(payload.get("is_string", False)),
             )
         if kind is ShapeKind.WIDTHLESS_LITERAL:
             value = payload["value"]

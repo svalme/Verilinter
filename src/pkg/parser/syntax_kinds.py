@@ -611,6 +611,7 @@ RANGE_SELECT_KINDS = {
 CONCATENATION_EXPRESSION_KIND = _syntax_kind("ConcatenationExpression")
 MULTIPLE_CONCATENATION_EXPRESSION_KIND = _syntax_kind("MultipleConcatenationExpression")
 IDENTIFIER_NAME_KIND = _syntax_kind("IdentifierName")
+STRING_LITERAL_EXPRESSION_KIND = _syntax_kind("StringLiteralExpression")
 IDENTIFIER_SELECT_NAME_KIND = _syntax_kind("IdentifierSelectName")
 ROOT_SCOPE_KIND = _syntax_kind("RootScope")
 ELEMENT_SELECT_EXPRESSION_KIND = _syntax_kind("ElementSelectExpression")
@@ -991,6 +992,7 @@ __all__ = [
     "SPECIFY_BLOCK_KIND",
     "STANDARD_CASE_ITEM_KIND",
     "STAR_TOKEN_KIND",
+    "STRING_LITERAL_EXPRESSION_KIND",
     "STRING_TYPE_KIND",
     "SUBTRACT_EXPRESSION_KIND",
     "SYSTEM_NAME_KIND",

@@ -11,14 +11,26 @@ import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
 from .module_combos import Combination, ModuleCombinations, ModuleCombosRecord
+from .symbol_origin import origin_of
+from .type_origin import TypeOrigin
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 _DECLARED_KINDS = frozenset({sl.SymbolKind.Variable, sl.SymbolKind.Net, sl.SymbolKind.Parameter})
 
 
+_CONSTANT_SYMBOL_KINDS = frozenset({sl.SymbolKind.Parameter, sl.SymbolKind.EnumValue})
+
+
 def _constant_of(node: object) -> int | None:
-    """The compile-time integer value of an expression in this body, or None when it has none or has an x or z digit."""
-    value = node.constant
+    """The compile-time integer value of an expression in this body, or None when it has none or has an x or z digit.
+    A name that stands for a parameter or an enum member has the value the compiler gave that symbol in this instance. The
+    compiler keeps a value on any other expression only when something evaluated it, so for those the answer is what it
+    kept, and None when it kept none."""
+    if node.kind == sl.ExpressionKind.NamedValue:
+        symbol = node.symbol
+        value = symbol.value if symbol.kind in _CONSTANT_SYMBOL_KINDS else None
+    else:
+        value = node.constant
     if value is None or value.hasUnknown():
         return None
     integer = value.value
@@ -107,7 +119,8 @@ class ComboRecorder:
         key = source_key(self._manager, node.sourceRange)
         if key is None:
             return
-        entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node))
+        from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
+        entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node), from_value)
         scope = self._scope_of_symbol()
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
@@ -127,7 +140,7 @@ class ComboRecorder:
         scope = self._scope_of_symbol()
         if key is None or scope is None:
             return
-        self._current.add(scope, (key, True), (symbol_type.bitWidth, bool(symbol_type.isSigned), None))
+        self._current.add(scope, (key, True), (symbol_type.bitWidth, bool(symbol_type.isSigned), None, False))
 
     def _relative(self, path: str) -> str:
         if path == self._prefix:

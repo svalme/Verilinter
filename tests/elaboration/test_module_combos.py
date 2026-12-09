@@ -197,12 +197,12 @@ def test_two_answers_for_one_key_keep_what_they_agree_on() -> None:
 
     key = (SourceKey("f.sv", 1, 2), True)
     combination = Combination(())
-    combination.add("", key, (32, True, 0))
-    combination.add("", key, (32, True, 1))
-    assert combination.scopes[""][key] == (32, True, None)
-    combination.add("", key, (16, True, 1))
+    combination.add("", key, (32, True, 0, False))
+    combination.add("", key, (32, True, 1, False))
+    assert combination.scopes[""][key] == (32, True, None, False)
+    combination.add("", key, (16, True, 1, False))
     assert combination.scopes[""][key] is None
-    combination.add("", key, (32, True, 0))
+    combination.add("", key, (32, True, 0, False))
     assert combination.scopes[""][key] is None
 
 
@@ -252,3 +252,39 @@ def test_the_left_side_of_an_initializer_site_is_found_in_the_record(tmp_path: P
     for site in sites:
         left = site.lhs
         assert any(key.start == left.span[0] and key.end == left.span[1] and is_name == left.is_name for key, is_name in recorded)
+
+
+def test_a_constant_whose_type_came_from_its_value_is_marked(tmp_path: Path) -> None:
+    text = (
+        "module m #(parameter P = 5, parameter int Q = 5, parameter logic [3:0] R = 5)(output logic [7:0] c);\n"
+        "  localparam L = P + 1;\n  assign c = P + Q + R + L;\nendmodule\n"
+        "module top; logic [7:0] c; m u(.c(c)); endmodule\n"
+    )
+    (combination,) = module_named(combos_of(write(tmp_path, "o.sv", text)), "m").combinations
+    marked = {
+        text[key.start : key.end]: entry[3]
+        for entries in combination.scopes.values() for (key, is_name), entry in entries.items()
+        if is_name and entry and text[key.start : key.end] in ("P", "Q", "R", "L") and key.start > text.index("assign")
+    }
+    assert marked == {"P": True, "Q": False, "R": False, "L": True}
+
+
+def test_a_parameter_has_its_value_in_every_instance_wherever_it_is_used(tmp_path: Path) -> None:
+    text = (
+        "module m #(parameter int P = 3, parameter int Z = 1)(input logic e, output logic [7:0] c);\n"
+        "  localparam integer Q = Z ? 32 : 16;\n  always_comb begin\n    c = e ? Q : P;\n  end\nendmodule\n"
+        "module top; logic [7:0] c1, c2, c3;\n  m #(.P(5), .Z(1)) a(.e(1'b1), .c(c1));\n  m #(.P(7), .Z(0)) b(.e(1'b1), .c(c2));\n  m #(.P(9), .Z(1)) d(.e(1'b1), .c(c3));\nendmodule\n"
+    )
+    found = module_named(combos_of(write(tmp_path, "pv.sv", text)), "m")
+    use = text.index("c = e")
+    values = {}
+    for combination in found.combinations:
+        constants = {
+            text[key.start : key.end]: entry[2]
+            for entries in combination.scopes.values() for (key, is_name), entry in entries.items()
+            if is_name and entry and key.start > use and text[key.start : key.end] in ("Q", "P")
+        }
+        values[dict(combination.params).get("Z")] = values.get(dict(combination.params).get("Z"), []) + [constants]
+    assert all(constants["Q"] is not None and constants["P"] is not None for group in values.values() for constants in group)
+    assert sorted({constants["Q"] for group in values.values() for constants in group}) == [16, 32]
+    assert sorted(constants["P"] for group in values.values() for constants in group) == [5, 7, 9]

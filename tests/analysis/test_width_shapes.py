@@ -114,3 +114,19 @@ def test_a_shape_nested_past_the_limit_is_unknown_and_its_payload_is_refused() -
         payload = {"kind": "unary_op", "op": "+", "operand": payload}
     with pytest.raises(ValueError):
         shape_from_payload(payload)
+
+
+def test_an_operand_with_a_floor_widens_the_result_of_an_operator() -> None:
+    lookup = _lookup({(10, 11): (36, False), (20, 21): (32, False)})
+    unsized_arm = ConditionalShape(WIDE, WidthlessLiteral(0, True))  # no width of its own, at least 36 bits
+    result = evaluate_shape(BinaryShape(BinaryShapeOp.BIT_OR, unsized_arm, NARROW), lookup)
+    assert result == ShapeWidth(36, False)
+
+
+def test_a_floor_passes_through_an_operator_and_a_conditional() -> None:
+    lookup = _lookup({(10, 11): (36, False)})
+    unsized_arm = ConditionalShape(WIDE, WidthlessLiteral(0, True))
+    through_operator = evaluate_shape(BinaryShape(BinaryShapeOp.BIT_OR, unsized_arm, WidthlessLiteral(1, True)), lookup)
+    assert through_operator == ShapeWidth(None, False, lower_bound=36)
+    nested = evaluate_shape(ConditionalShape(unsized_arm, WidthlessLiteral(2, True)), lookup)
+    assert nested == ShapeWidth(None, False, lower_bound=36)

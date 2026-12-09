@@ -66,9 +66,9 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                 params = tuple((str(n), str(v)) for n, v in combo["params"])
                 combination = Combination(params)
                 for scope, entries in combo["scopes"].items():
-                    for *key_parts, is_name, width, signed, constant in entries:
+                    for *key_parts, is_name, width, signed, constant, from_value in entries:
                         combination.scopes.setdefault(scope, {})[(_key_from_payload(key_parts, paths), bool(is_name))] = (
-                            None if width is None else (int(width), bool(signed), constant)
+                            None if width is None else (int(width), bool(signed), constant, bool(from_value))
                         )
                 index_of[params] = len(found.combinations)
                 found.combinations.append(combination)
@@ -116,5 +116,5 @@ def _combination_payload(combination: Combination, paths: dict[str, int], keep: 
 
 def _entry_payload(key: ExpressionKey, entry: ExpressionEntry | None, paths: dict[str, int]) -> list:
     source, is_name = key
-    width, signed, constant = (None, False, None) if entry is None else entry
-    return [*_key_payload(source, paths), is_name, width, signed, constant]
+    width, signed, constant, from_value = (None, False, None, False) if entry is None else entry
+    return [*_key_payload(source, paths), is_name, width, signed, constant, from_value]

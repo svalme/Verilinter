@@ -11,7 +11,9 @@ from dataclasses import dataclass, field
 
 from ..source_keys.keys import ModuleKey, SourceKey
 
-ExpressionEntry = tuple[int, bool, int | None]  # width, signedness, the compile-time constant when it has one
+ExpressionEntry = tuple[int, bool, int | None, bool]
+"""Width, signedness, the compile-time constant when it has one, and whether the type of a named constant came from its own
+value (a parameter with no type and no range: an override changes it, so nobody declared its width)."""
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access
 
 
@@ -25,17 +27,17 @@ class Combination:
     def add(self, scope: str, key: ExpressionKey, entry: ExpressionEntry | None) -> None:
         """Record what the expression at `key` is. Two answers for one key in one scope of one combination (a generate
         loop's control expression meets each value of its variable, text that means two things, a function body reached
-        with two types) agree on the width and sign or they do not. If they agree, only the constant is dropped when it
+        with two types) agree on the width, sign and origin of the type or they do not. If they agree, only the constant is dropped when it
         differs. If they do not, `None` is left: nothing is known."""
         entries = self.scopes.setdefault(scope, {})
         if key not in entries:
             entries[key] = entry
             return
         known = entries[key]
-        if known is None or entry is None or known[:2] != entry[:2]:
+        if known is None or entry is None or (known[0], known[1], known[3]) != (entry[0], entry[1], entry[3]):
             entries[key] = None
         elif known[2] != entry[2]:
-            entries[key] = (known[0], known[1], None)
+            entries[key] = (known[0], known[1], None, known[3])
 
 
 @dataclass

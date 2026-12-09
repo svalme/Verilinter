@@ -168,3 +168,22 @@ def test_a_site_of_a_module_the_record_does_not_hold_is_dead() -> None:
     record = ModuleCombosRecord()
     record.modules[module] = ModuleCombinations()
     assert judge_site(site, record).status is SiteStatus.DEAD
+
+
+STRINGS = """module str(input logic s, output logic [63:0] wide, output logic [15:0] narrow);
+  always_comb begin
+    wide = "lui";
+    wide = s ? "lui" : "jalr";
+    narrow = "lui";
+    narrow = s ? "ab" : "lui";
+  end
+endmodule
+module top; logic s; logic [63:0] w; logic [15:0] n; str u(.s(s), .wide(w), .narrow(n)); endmodule
+"""
+
+
+def test_a_shorter_string_in_a_wider_target_is_not_a_mismatch_but_a_longer_one_truncates(tmp_path: Path) -> None:
+    outcomes = outcomes_of(write(tmp_path, "t.sv", STRINGS))
+    verdicts = [(index, bool(outcome_in(outcomes, "str", index).failing(AssignmentRule.TRUNCATION))) for index in range(4)]
+    assert verdicts == [(0, False), (1, False), (2, True), (3, True)]
+    assert not any(outcome.failing(AssignmentRule.WIDTH_MISMATCH) for outcome in outcomes if outcome.site.module.name == "str" and outcome.site.position.line < 5)

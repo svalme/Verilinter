@@ -153,3 +153,20 @@ def test_a_runtime_operator_over_constants_is_not_exempt() -> None:
     shape = BinaryShape(BinaryShapeOp.ADD, A, B)
     assert judged(shape, values={"a": (8, True, 1), "b": (8, True)}).signedness == (False, True)
     assert judged(shape, values={"a": (8, True, 1), "b": (8, True, 2)}).signedness is None
+
+
+def test_a_constant_whose_type_came_from_its_value_has_no_width_of_its_own() -> None:
+    from_value = {"a": (32, True, 5, True)}
+    assert judged(A, values=from_value).width is None  # a 32-bit untyped parameter into 8 bits: it adapts, as `5` does
+    assert judged(A, values={"a": (32, True, 5, False)}).width == (8, 32)  # the same fact with a written type is judged
+
+
+def test_a_constant_whose_type_came_from_its_value_is_still_judged_for_signedness_by_its_value() -> None:
+    assert judged(A, values={"a": (32, True, 5, True)}).signedness is None
+    assert judged(A, values={"a": (32, True, -5, True)}).signedness == (False, True)
+
+
+def test_a_conditional_of_a_value_typed_constant_and_a_sized_value_floors_at_the_sized_one() -> None:
+    shape = ConditionalShape(A, B)
+    result = judged(shape, values={"a": (32, True, 5, True), "b": (12, False)})
+    assert result.width == (8, 12)

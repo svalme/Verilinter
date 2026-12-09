@@ -37,8 +37,9 @@ class ShapeWidth:
     value: int | None = None
 
 
-LeafLookup = Callable[[Leaf], tuple[int, bool] | None]
-"""Answers `(width, signed)` for a leaf (its file, span, `is_name` and call site), or None when the instance has no such width."""
+LeafLookup = Callable[[Leaf], tuple[int | None, bool] | None]
+"""Answers `(width, signed)` for a leaf (its file, span, `is_name` and call site), or None when the instance has no such
+width. A width of None is a leaf with no width of its own, as an unsized literal has."""
 
 
 def evaluate_shape(shape: ExprShape, lookup: LeafLookup, depth: int = 0) -> ShapeWidth | None:
@@ -47,7 +48,11 @@ def evaluate_shape(shape: ExprShape, lookup: LeafLookup, depth: int = 0) -> Shap
         return None
     if isinstance(shape, Leaf):
         found = lookup(shape)
-        return None if found is None else ShapeWidth(found[0], found[1])
+        if found is None:
+            return None
+        if shape.is_string and found[0] is not None:
+            return ShapeWidth(None, found[1], lower_bound=found[0])
+        return ShapeWidth(found[0], found[1])
     if isinstance(shape, WidthlessLiteral):
         return ShapeWidth(None, shape.signed, value=shape.value)
     if isinstance(shape, UnaryShape):
@@ -74,13 +79,22 @@ def _combine_unary(op: UnaryShapeOp, operand: ShapeWidth) -> ShapeWidth:
 def _combine_binary(op: BinaryShapeOp, left: ShapeWidth, right: ShapeWidth) -> ShapeWidth:
     if op in LEFT_OPERAND_ONLY_OPS:
         return ShapeWidth(left.width, left.signed)
+    signed = left.signed and right.signed
     widths = [width for width in (left.width, right.width) if width is not None]
-    return ShapeWidth(max(widths) if widths else None, left.signed and right.signed)
+    floors = [bound for bound in (left.lower_bound, right.lower_bound) if bound is not None]
+    if widths:
+        return ShapeWidth(max(widths + floors), signed)  # an operand with a floor has at least that many bits
+    return ShapeWidth(None, signed, lower_bound=max(floors) if floors else None)
 
 
 def _combine_conditional(then: ShapeWidth, otherwise: ShapeWidth) -> ShapeWidth:
     signed = then.signed and otherwise.signed
     if then.width is not None and otherwise.width is not None:
         return ShapeWidth(max(then.width, otherwise.width), signed)
-    sized = then.width if then.width is not None else otherwise.width
-    return ShapeWidth(None, signed, lower_bound=sized)
+    floors = [floor for floor in (_floor(then), _floor(otherwise)) if floor is not None]
+    return ShapeWidth(None, signed, lower_bound=max(floors) if floors else None)
+
+
+def _floor(operand: ShapeWidth) -> int | None:
+    """The bits an operand is known to have at least: its width, else its lower bound."""
+    return operand.width if operand.width is not None else operand.lower_bound
