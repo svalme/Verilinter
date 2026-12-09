@@ -6,15 +6,18 @@ run: the combinations are then built and returned without being stored.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
 from .analysis_store import AnalysisStore
+from .combos_incremental import file_facts, single_file_edit
 from .elaboration.combos_slices import Wanted, decode_slice, encode_slice, modules_by_file
 from .elaboration.module_combos import ModuleCombosRecord
-from .elaboration.width_walker import build_elaborated_widths
+from .elaboration.interface_profile import FileProfile, profile_of
+from .elaboration.width_walker import build_from_trees, parse_set
 from .source_keys.keys import normal_path
 from .store.elaboration_slices import SliceToStore
 from .store.keys import elaboration_keys
@@ -22,6 +25,7 @@ from .store.keys import elaboration_keys
 
 class ElaborationTier(StrEnum):
     CACHE_HIT = "cache_hit"  # nothing changed: no compilation
+    SINGLE_FILE = "single_file"  # changed files with an unchanged interface: one small compilation
     WHOLE_SET = "whole_set"  # one compilation of every file
 
 
@@ -31,6 +35,7 @@ class CombosResult:
     tier: ElaborationTier
     compilations: int
     rows_written: int
+    files_compiled: int = 0
 
 
 def combos_for_set(
@@ -46,26 +51,36 @@ def combos_for_set(
     """The combinations of `paths`. `file_hashes` maps each file path to its content hash and `wanted` names the
     expressions a reader looks up (all of them when None). Uses `store` when given."""
     if store is None:
-        return CombosResult(_elaborate(paths, include_dirs, defines, wanted), ElaborationTier.WHOLE_SET, 1, 0)
+        return CombosResult(_whole_run(paths, include_dirs, defines, wanted)[0], ElaborationTier.WHOLE_SET, 1, 0, len(paths))
     set_id, input_key = elaboration_keys(file_hashes, header_dependencies, include_dirs, defines)
+    headers = sorted(header_dependencies, key=lambda item: json.dumps(item, sort_keys=True))
     try:
         if use_cache:
             stored = _read(store, set_id, input_key)
             if stored is not None:
                 return CombosResult(stored, ElaborationTier.CACHE_HIT, 0, 0)
-        record = _elaborate(paths, include_dirs, defines, wanted)
-        written = _write(store, set_id, input_key, record, file_hashes, wanted)
+            by_path = {normal_path(path): path for path in paths}
+            hashes = {normal_path(path): digest for path, digest in file_hashes.items()}
+            edit = single_file_edit(store, set_id, hashes, by_path, headers, include_dirs, defines, wanted)
+            if edit is not None:
+                written = store.store_elaboration_slices(set_id=set_id, input_key=input_key, meta=edit.meta, slices=edit.slices)
+                return CombosResult(edit.record, ElaborationTier.SINGLE_FILE, 1, written, edit.compiled_files)
+        record, profiles = _whole_run(paths, include_dirs, defines, wanted)
+        written = _write(store, set_id, input_key, record, file_hashes, wanted, profiles, headers)
     except sqlite3.Error:
-        return CombosResult(_elaborate(paths, include_dirs, defines, wanted), ElaborationTier.WHOLE_SET, 1, 0)
-    return CombosResult(record, ElaborationTier.WHOLE_SET, 1, written)
+        return CombosResult(_whole_run(paths, include_dirs, defines, wanted)[0], ElaborationTier.WHOLE_SET, 1, 0, len(paths))
+    return CombosResult(record, ElaborationTier.WHOLE_SET, 1, written, len(paths))
 
 
-def _elaborate(
+def _whole_run(
     paths: list[Path], include_dirs: list[str] | None, defines: list[str] | None, wanted: Wanted | None = None
-) -> ModuleCombosRecord:
-    combos = build_elaborated_widths(paths, include_dirs, defines, with_combos=True, wanted=wanted).combos
+) -> tuple[ModuleCombosRecord, dict[str, FileProfile]]:
+    """Every file compiled once, and the profile of each file."""
+    manager, bag, trees = parse_set(paths, include_dirs, defines)
+    profiles = {normal_path(path): profile_of(tree.root) for path, tree in zip(paths, trees)}
+    combos = build_from_trees(trees, bag, with_combos=True, wanted=wanted).combos
     assert combos is not None
-    return combos
+    return combos, profiles
 
 
 def _read(store: AnalysisStore, set_id: str, input_key: str) -> ModuleCombosRecord | None:
@@ -91,11 +106,13 @@ def _write(
     record: ModuleCombosRecord,
     file_hashes: dict[str, str],
     wanted: Wanted | None,
+    profiles: dict[str, FileProfile],
+    headers: list,
 ) -> int:
     hash_of = {normal_path(path): digest for path, digest in file_hashes.items()}
     slices: dict[str, SliceToStore] = {}
     for declaring, modules in modules_by_file(record).items():
         payload, slice_hash = encode_slice(modules, wanted)
         slices[declaring] = SliceToStore(hash_of.get(declaring, ""), slice_hash, payload)
-    meta = {"files": len(file_hashes), "slices": len(slices)}
+    meta = {"files": file_facts(hash_of, profiles), "headers": headers}
     return store.store_elaboration_slices(set_id=set_id, input_key=input_key, meta=meta, slices=slices)

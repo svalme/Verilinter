@@ -50,6 +50,18 @@ def _options_bag(defines: list[str] | None) -> "sl.Bag":
     return bag
 
 
+def pinned_bag(defines: list[str] | None, tops: Iterable[str], overrides: dict[str, str]) -> "sl.Bag":
+    """Options that make each module of `tops` a top of the compilation and give the parameters named in `overrides` those
+    values in every top that has them. The values are converted to the parameter's type, which a number given to an
+    enum parameter needs and which the form that names a module does not do."""
+    bag = _options_bag(defines)
+    options = sl.CompilationOptions()
+    options.topModules = set(tops)
+    options.paramOverrides = [f"{name}={value}" for name, value in overrides.items()]
+    bag.compilationOptions = options
+    return bag
+
+
 def _body_key(body: object, flow: ParameterFlow) -> tuple:
     """What an instance body's expressions depend on: its module and its width-affecting parameter values (and types)."""
     definition = body.definition
@@ -294,6 +306,18 @@ class _WidthWalker:
         self._record.add_expression(key, node_type.bitWidth, bool(node_type.isSigned), origin)
 
 
+def parse_set(
+    paths: Iterable[str | Path], include_dirs: list[str] | None = None, defines: list[str] | None = None
+) -> tuple[sl.SourceManager, "sl.Bag", list]:
+    """Parse `paths` under one source manager with the include directories and defines of a run."""
+    source_manager = sl.SourceManager()
+    for directory in include_dirs or []:
+        if Path(directory).is_dir():
+            source_manager.addUserDirectories(directory)
+    bag = _options_bag(defines)
+    return source_manager, bag, [sl.SyntaxTree.fromFile(str(path), source_manager, options=bag) for path in paths]
+
+
 def build_elaborated_widths(
     paths: Iterable[str | Path],
     include_dirs: list[str] | None = None,
@@ -304,12 +328,7 @@ def build_elaborated_widths(
 ) -> ElaboratedWidths:
     """Parse `paths` under one source manager, elaborate them together and record every expression (and, with
     `with_expressions=False`, only the port connections: the whole-set record the analysis stores answers nothing else)."""
-    source_manager = sl.SourceManager()
-    for directory in include_dirs or []:
-        if Path(directory).is_dir():
-            source_manager.addUserDirectories(directory)
-    bag = _options_bag(defines)
-    trees = [sl.SyntaxTree.fromFile(str(path), source_manager, options=bag) for path in paths]
+    source_manager, bag, trees = parse_set(paths, include_dirs, defines)
     return build_from_trees(trees, bag, with_expressions=with_expressions, with_combos=with_combos, wanted=wanted)
 
 
@@ -321,6 +340,7 @@ def build_from_trees(
     with_expressions: bool = True,
     with_combos: bool = False,
     wanted: Wanted | None = None,
+    watch_hierarchical: bool = False,
 ) -> ElaboratedWidths:
     """Elaborate trees that share one source manager and record every expression. A tree may be added to
     several compilations, so a package parsed once serves every file compiled against it. With `only_path`
@@ -343,6 +363,6 @@ def build_from_trees(
     flow = ParameterFlow.from_compilation(compilation, root)
     if with_combos:
         record.combos = ModuleCombosRecord()
-    recorder = ComboRecorder(record.combos, manager, wanted) if record.combos is not None else None
+    recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical) if record.combos is not None else None
     _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None)._walk(root, manager, flow, with_connections, with_expressions)
     return record

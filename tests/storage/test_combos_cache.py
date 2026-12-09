@@ -40,10 +40,10 @@ def test_a_changed_file_is_elaborated_again_and_only_its_row_is_written(tmp_path
     run(store, paths)
     write(tmp_path, "top.sv", TOP + "// a comment\n")
     edited, _ = run(store, paths)
-    assert (edited.tier, edited.compilations, edited.rows_written) == (ElaborationTier.WHOLE_SET, 1, 1)
+    assert (edited.tier, edited.compilations, edited.rows_written) == (ElaborationTier.SINGLE_FILE, 1, 1)
     write(tmp_path, "child.sv", CHILD.replace("[3:0] c", "[7:0] c"))
     changed, findings = run(store, paths)
-    assert (changed.tier, changed.rows_written) == (ElaborationTier.WHOLE_SET, 1)
+    assert (changed.tier, changed.rows_written) == (ElaborationTier.WHOLE_SET, 1)  # a port changed: not a body edit
     assert findings == [("child", 0)]
 
 

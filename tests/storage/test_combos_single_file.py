@@ -1,0 +1,173 @@
+"""The single-file fast path: it applies to a body edit only, and its result is what the whole-run path gives."""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import pytest
+
+from src.pkg.analysis_store import AnalysisStore
+from src.pkg.combos_cache import CombosResult, ElaborationTier, combos_for_set
+from src.pkg.rules.width_and_signedness.combination_facts import wanted_of
+from tests.support.width_site_helpers import sites_of, write
+
+CHILD = """module child #(parameter int N = 4, parameter int M = 2)(input logic [N-1:0] a, output logic [3:0] c);
+  logic [M-1:0] t;
+  assign c = a;
+  always_comb t = a;
+endmodule
+"""
+MID = """module mid #(parameter int W = 8)(input logic [W-1:0] w, output logic [3:0] o);
+  logic [3:0] k;
+  child #(.N(W)) u(.a(w), .c(k));
+  generate if (W > 4) begin : wide
+    assign o = k;
+  end else begin : narrow
+    assign o = k + 1;
+  end endgenerate
+endmodule
+"""
+TOP = """module top;
+  logic [7:0] a8; logic [3:0] c8, c2; logic [1:0] a2;
+  mid #(.W(8)) m8(.w(a8), .o(c8));
+  mid #(.W(2)) m2(.w({6'b0, a2}), .o(c2));
+endmodule
+"""
+FILES = {"child.sv": CHILD, "mid.sv": MID, "top.sv": TOP}
+
+
+def make(folder: Path, files: dict[str, str] | None = None) -> list[Path]:
+    folder.mkdir(parents=True, exist_ok=True)
+    return [write(folder, name, text) for name, text in (files or FILES).items()]
+
+
+def run(store: AnalysisStore | None, paths: list[Path], defines: list[str] | None = None) -> CombosResult:
+    hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    sites = [site for path in paths for site in sites_of(path)]
+    return combos_for_set(store, paths, hashes, [], None, defines, wanted_of(sites))
+
+
+def rows(store: AnalysisStore) -> dict[str, tuple[str, str, dict]]:
+    found = store.load_elaboration_slices(set_id=only_set(store))
+    return {Path(path).name: (item.file_hash, item.slice_hash, item.payload) for path, item in found.items()}
+
+
+def only_set(store: AnalysisStore) -> str:
+    conn = store.connection.connect()
+    try:
+        (row,) = conn.execute("SELECT set_id FROM cached_elaboration_sets").fetchall()
+    finally:
+        conn.close()
+    return row["set_id"]
+
+
+def edit_and_compare(tmp_path: Path, name: str, new_text: str) -> CombosResult:
+    """Edit one file after a first run, then run again; the stored rows must be those a fresh whole run stores."""
+    paths = make(tmp_path / "work")
+    store = AnalysisStore(tmp_path / "incremental.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", name, new_text)
+    result = run(store, paths)
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    expected = run(fresh, paths)
+    assert expected.tier is ElaborationTier.WHOLE_SET
+    assert rows(store) == rows(fresh)
+    return result
+
+
+def test_a_body_edit_compiles_the_changed_file_and_stores_what_a_whole_run_stores(tmp_path: Path) -> None:
+    result = edit_and_compare(tmp_path, "mid.sv", MID.replace("assign o = k;", "assign o = k ^ k;"))
+    assert result.tier is ElaborationTier.SINGLE_FILE
+    assert result.files_compiled < 3 and result.rows_written == 1
+
+
+def test_an_edit_in_a_leaf_module_that_other_files_instantiate_keeps_its_combinations(tmp_path: Path) -> None:
+    result = edit_and_compare(tmp_path, "child.sv", CHILD.replace("always_comb t = a;", "always_comb t = a + 1;"))
+    assert result.tier is ElaborationTier.SINGLE_FILE
+
+
+def test_an_edit_in_the_top_module_is_a_body_edit(tmp_path: Path) -> None:
+    result = edit_and_compare(tmp_path, "top.sv", TOP.replace("logic [3:0] c8, c2;", "logic [3:0] c8, c2, extra;"))
+    assert result.tier is ElaborationTier.SINGLE_FILE
+
+
+@pytest.mark.parametrize(
+    ("name", "old", "new", "why"),
+    [
+        ("child.sv", "parameter int N = 4", "parameter int N = 5", "a parameter default changed"),
+        ("child.sv", "output logic [3:0] c", "output logic [3:0] c, output logic extra", "a port was added"),
+        ("mid.sv", ".N(W)", ".N(W + 1)", "the value a child receives changed"),
+        ("mid.sv", "W > 4", "W > 5", "a generate condition changed"),
+        ("top.sv", "mid #(.W(2)) m2", "mid #(.W(3)) m2", "an override changed"),
+        ("top.sv", "endmodule", "mid #(.W(4)) m4(.w(4'b0), .o()); endmodule", "an instance was added"),
+        ("mid.sv", "logic [3:0] k;", "function automatic int f(); return 1; endfunction logic [3:0] k;", "a function was added"),
+    ],
+)
+def test_an_edit_that_can_change_the_hierarchy_is_elaborated_whole(tmp_path: Path, name: str, old: str, new: str, why: str) -> None:
+    result = edit_and_compare(tmp_path, name, FILES[name].replace(old, new))
+    assert result.tier is ElaborationTier.WHOLE_SET, why
+
+
+def test_a_changed_package_is_elaborated_whole(tmp_path: Path) -> None:
+    files = {"pkg.sv": "package p; localparam int X = 3; endpackage\n", **FILES}
+    paths = make(tmp_path / "work", files)
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "pkg.sv", "package p; localparam int X = 4; endpackage\n")
+    assert run(store, paths).tier is ElaborationTier.WHOLE_SET
+
+
+def test_a_changed_define_or_a_new_file_is_elaborated_whole(tmp_path: Path) -> None:
+    paths = make(tmp_path / "work")
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    run(store, paths)
+    assert run(store, paths, defines=["X=1"]).tier is ElaborationTier.WHOLE_SET
+    extra = write(tmp_path / "work", "extra.sv", "module extra; endmodule\n")
+    assert run(store, [*paths, extra]).tier is ElaborationTier.WHOLE_SET
+
+
+def test_two_body_edits_in_one_run_are_both_applied(tmp_path: Path) -> None:
+    paths = make(tmp_path / "work")
+    store = AnalysisStore(tmp_path / "incremental.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "child.sv", CHILD.replace("always_comb t = a;", "always_comb t = ~a;"))
+    write(tmp_path / "work", "mid.sv", MID.replace("assign o = k;", "assign o = ~k;"))
+    result = run(store, paths)  # the stored value is the number `1`, which the override converts to the enum
+    assert result.tier is ElaborationTier.SINGLE_FILE
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)
+
+
+def test_an_edit_that_names_a_signal_through_the_hierarchy_is_elaborated_whole(tmp_path: Path) -> None:
+    text = MID.replace("assign o = k;", "assign o = u.t[0] ? k : 4'd0;")
+    paths = make(tmp_path / "work")
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "mid.sv", text)
+    assert run(store, paths).tier is ElaborationTier.WHOLE_SET
+
+
+def test_a_module_with_a_type_parameter_is_never_replayed(tmp_path: Path) -> None:
+    typed = "module typed #(parameter type T = logic [3:0])(input T a, output logic [3:0] c);\n  assign c = a;\nendmodule\n"
+    top = "module top2; logic [3:0] a, c; typed #(.T(logic [3:0])) u(.a(a), .c(c)); endmodule\n"
+    paths = make(tmp_path / "work", {"typed.sv": typed, "top2.sv": top})
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "typed.sv", typed.replace("assign c = a;", "assign c = ~a;"))
+    assert run(store, paths).tier is ElaborationTier.WHOLE_SET
+
+
+def test_a_module_with_an_enum_parameter_is_replayed(tmp_path: Path) -> None:
+    pkg = "package pk; typedef enum int {RA, RB} mode_e; endpackage\n"
+    mod = "module en import pk::*; #(parameter mode_e MODE = RA, parameter int W = 4)(output logic [W-1:0] c);\n  assign c = MODE == RB ? '1 : '0;\nendmodule\n"
+    top = "module top3; logic [5:0] c; en #(.MODE(pk::RB), .W(6)) u(.c(c)); endmodule\n"
+    paths = make(tmp_path / "work", {"pk.sv": pkg, "en.sv": mod, "top3.sv": top})
+    store = AnalysisStore(tmp_path / "incremental.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "en.sv", mod.replace("'1 : '0", "'0 : '1"))
+    result = run(store, paths)  # the stored value is the number `1`, which the override converts to the enum
+    assert result.tier is ElaborationTier.SINGLE_FILE
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)

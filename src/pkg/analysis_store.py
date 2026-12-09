@@ -121,6 +121,9 @@ class AnalysisStore:
     def load_elaboration_meta(self, *, set_id: str, input_key: str) -> dict[str, Any] | None:
         return self.elaboration_slices.load_meta(set_id=set_id, input_key=input_key)
 
+    def load_elaboration_set(self, *, set_id: str) -> tuple[str, dict[str, Any]] | None:
+        return self.elaboration_slices.load_set(set_id=set_id)
+
     def load_elaboration_slices(self, *, set_id: str) -> dict[str, StoredSlice] | None:
         return self.elaboration_slices.load_slices(set_id=set_id)
 

@@ -82,6 +82,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('elaboration/limit_effects.py', 'while pending'): (Reason.WORKLIST, 1),
     # follows the element type of an array type down to a type that is not an array
     ('elaboration/combo_recorder.py', 'while parts'): (Reason.STRUCTURE, 1),
+    ('elaboration/interface_profile.py', 'for range(len(node))'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while array_type is not None and array_type.kind == sl.SymbolKind.FixedSizeUnpackedArrayType'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while pending'): (Reason.WORKLIST, 1),

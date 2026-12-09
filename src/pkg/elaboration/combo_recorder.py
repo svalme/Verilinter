@@ -41,8 +41,11 @@ def _constant_of(node: object) -> int | None:
 class ComboRecorder:
     """Ephemeral state of recording one compilation's combinations."""
 
-    def __init__(self, record: ModuleCombosRecord, manager: sl.SourceManager, wanted: Wanted | None = None) -> None:
+    def __init__(
+        self, record: ModuleCombosRecord, manager: sl.SourceManager, wanted: Wanted | None = None, watch_hierarchical: bool = False
+    ) -> None:
         self._record = record
+        self._watch = watch_hierarchical
         self._wanted = wanted  # the expressions to record for each module; None records every one
         self._keep: set[ExpressionKey] | None = None  # those of the module being walked
         self._manager = manager
@@ -113,6 +116,8 @@ class ComboRecorder:
             return
         if not isinstance(node, sl.Expression):
             return
+        if self._watch and node.hasHierarchicalReference:
+            self._record.saw_hierarchical_reference = True
         if self._symbol is not None and self._symbol.kind == sl.SymbolKind.Parameter and self._symbol.isOverridden:
             return  # the value an instantiation gave is written in the instantiating module, which records it
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:

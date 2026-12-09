@@ -70,6 +70,16 @@ class ElaborationSliceStore:
             return None
         return None if row is None else _loads(row["meta_json"])
 
+    def load_set(self, *, set_id: str) -> tuple[str, dict[str, Any]] | None:
+        """The input key and set-level facts of a stored set whatever inputs it was stored for, else None."""
+        try:
+            with self._connection.transaction() as conn:
+                row = conn.execute("SELECT input_key, meta_json FROM cached_elaboration_sets WHERE set_id = ?", (set_id,)).fetchone()
+        except sqlite3.Error:
+            return None
+        meta = None if row is None else _loads(row["meta_json"])
+        return None if row is None or meta is None else (str(row["input_key"]), meta)
+
     def load_slices(self, *, set_id: str) -> dict[str, StoredSlice] | None:
         """Every slice of a set by file path, or None when any row is unreadable (the set is then rebuilt)."""
         try:

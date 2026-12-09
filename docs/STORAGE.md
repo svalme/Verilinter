@@ -250,7 +250,7 @@ Columns:
 - `set_id TEXT PRIMARY KEY` (hash of the file paths, include directories and defines)
 - `input_key TEXT NOT NULL` (hash of the inputs the slices were made from)
 - `cached_at TEXT NOT NULL`
-- `meta_json TEXT NOT NULL` (facts about the whole set)
+- `meta_json TEXT NOT NULL` (facts about the whole set: for each file its content hash, a fingerprint of the file without the bodies of its procedural blocks, continuous assignments and declarations, and whether it holds module declarations only; and the headers the set included)
 
 ### `cached_elaboration_files`
 
@@ -267,6 +267,7 @@ Columns:
 Purpose:
 - keep what an elaboration found for one file apart from the other files, so a write replaces only the rows whose slice changed and a file with no change is not rewritten
 - a row that cannot be read makes the whole set count as missing
+- when only files whose fingerprint is unchanged have a new content hash, elaborate those files alone and keep every other row; when anything else changed, elaborate the whole set
 
 ### `analysis_runs`
 

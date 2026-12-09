@@ -53,6 +53,7 @@ class ModuleCombosRecord:
 
     def __init__(self) -> None:
         self.modules: dict[ModuleKey, ModuleCombinations] = {}
+        self.saw_hierarchical_reference = False  # set when asked to watch: an expression named something through a hierarchy
 
     def module(self, key: ModuleKey) -> ModuleCombinations:
         return self.modules.setdefault(key, ModuleCombinations())
