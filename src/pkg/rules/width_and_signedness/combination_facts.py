@@ -9,7 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ...analysis.assignments.width_judgment import LeafFact
+from ...analysis.assignments.width_sites import AssignmentWidthSite
+from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.expressions.width_shapes import Leaf
+from ...elaboration.combos_slices import Wanted
 from ...elaboration.module_combos import Combination, ExpressionKey
 from ...source_keys.keys import SourceKey
 
@@ -17,6 +20,18 @@ from ...source_keys.keys import SourceKey
 def leaf_key(leaf: Leaf) -> ExpressionKey:
     """The key under which Stage 3e stores the expression a leaf stands for."""
     return SourceKey(leaf.path, leaf.span[0], leaf.span[1], leaf.call_site), leaf.is_name
+
+
+def wanted_of(sites: list[AssignmentWidthSite]) -> Wanted:
+    """The expressions Stage 2 looks up, by module: the leaves of both sides of every site in a module."""
+    wanted: Wanted = {}
+    for site in sites:
+        if site.module is None:
+            continue
+        keys = wanted.setdefault(site.module, set())
+        for shape in (site.lhs, site.rhs):
+            keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
+    return wanted
 
 
 def scopes_holding(combination: Combination, leaves: list[Leaf]) -> list[str]:

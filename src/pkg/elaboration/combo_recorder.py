@@ -10,7 +10,8 @@ from __future__ import annotations
 import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
-from .module_combos import Combination, ModuleCombinations, ModuleCombosRecord
+from .combos_slices import Wanted
+from .module_combos import Combination, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from .symbol_origin import origin_of
 from .type_origin import TypeOrigin
 
@@ -40,8 +41,10 @@ def _constant_of(node: object) -> int | None:
 class ComboRecorder:
     """Ephemeral state of recording one compilation's combinations."""
 
-    def __init__(self, record: ModuleCombosRecord, manager: sl.SourceManager) -> None:
+    def __init__(self, record: ModuleCombosRecord, manager: sl.SourceManager, wanted: Wanted | None = None) -> None:
         self._record = record
+        self._wanted = wanted  # the expressions to record for each module; None records every one
+        self._keep: set[ExpressionKey] | None = None  # those of the module being walked
         self._manager = manager
         self._modules: dict[tuple[int, int], ModuleKey | None] = {}  # definition location -> module key
         self._combinations: dict[tuple[ModuleKey, tuple], int] = {}
@@ -75,6 +78,7 @@ class ComboRecorder:
         self._symbol = None
         if module is None:
             return
+        self._keep = None if self._wanted is None else self._wanted.get(module, set())
         found = self._record.module(module)
         index, _ = self._combination_index(module, found, params)
         found.instances[body.hierarchicalPath] = index
@@ -119,12 +123,15 @@ class ComboRecorder:
         key = source_key(self._manager, node.sourceRange)
         if key is None:
             return
+        is_name = node.kind == sl.ExpressionKind.NamedValue
+        if self._keep is not None and (key, is_name) not in self._keep:
+            return
         from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
         entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node), from_value)
         scope = self._scope_of_symbol()
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
-        self._current.add(scope, (key, node.kind == sl.ExpressionKind.NamedValue), entry)
+        self._current.add(scope, (key, is_name), entry)
 
     def _record_declared(self, symbol: object) -> None:
         """The width of a variable, net or parameter that is declared with a value (`logic [3:0] x = expr;`): the value
@@ -138,7 +145,7 @@ class ComboRecorder:
             return
         key = source_key(self._manager, syntax.name.range)
         scope = self._scope_of_symbol()
-        if key is None or scope is None:
+        if key is None or scope is None or (self._keep is not None and (key, True) not in self._keep):
             return
         self._current.add(scope, (key, True), (symbol_type.bitWidth, bool(symbol_type.isSigned), None, False))
 
