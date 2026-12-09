@@ -1,0 +1,37 @@
+"""The facts of one module combination in one generate scope, as the lookup a judgment reads.
+
+Stage 3e stores, for each combination of a module and each generate scope of it, the width, signedness and constant of
+every expression a site names. A judgment asks for a leaf of a site; this module turns the leaf into the key the stored
+entries use and returns the entry. An entry that holds nothing known (two answers for one key) answers None.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from ...analysis.assignments.width_judgment import LeafFact
+from ...analysis.expressions.width_shapes import Leaf
+from ...elaboration.module_combos import Combination, ExpressionKey
+from ...source_keys.keys import SourceKey
+
+
+def leaf_key(leaf: Leaf) -> ExpressionKey:
+    """The key under which Stage 3e stores the expression a leaf stands for."""
+    return SourceKey(leaf.path, leaf.span[0], leaf.span[1], leaf.call_site), leaf.is_name
+
+
+def scopes_holding(combination: Combination, leaves: list[Leaf]) -> list[str]:
+    """The generate scopes of `combination` in which at least one of `leaves` has an entry, in a fixed order. The leaves of
+    one site are written in one scope, so these are the scopes the site was elaborated in."""
+    keys = [leaf_key(leaf) for leaf in leaves]
+    return [scope for scope in sorted(combination.scopes) if any(key in combination.scopes[scope] for key in keys)]
+
+
+def facts_of(combination: Combination, scope: str) -> Callable[[Leaf], LeafFact | None]:
+    """The fact lookup of `combination` in `scope`."""
+    entries = combination.scopes.get(scope, {})
+
+    def fact(leaf: Leaf) -> LeafFact | None:
+        entry = entries.get(leaf_key(leaf))
+        return None if entry is None else LeafFact(*entry)
+
+    return fact
