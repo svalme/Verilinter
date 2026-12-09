@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ...source_keys.keys import SourcePosition, source_position
+from ...source_keys.keys import ModuleKey, SourceKey, SourcePosition, source_position
 from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expression
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ..expressions.width_shape_builder import build_shape, leaf_for_range
@@ -32,6 +32,7 @@ class AssignmentWidthSite:
     """One assignment-like construct, ready to be judged against an elaborated design."""
 
     position: SourcePosition
+    module: ModuleKey | None
     kind: AssignmentKind
     lhs: ExprShape | None
     rhs: ExprShape | None
@@ -39,14 +40,16 @@ class AssignmentWidthSite:
     is_sign_neutral: bool
 
     @property
-    def order(self) -> tuple[str, int, str]:
+    def order(self) -> tuple[str, int, tuple[str, int, int], str]:
         """Where the site sorts among the sites of one file, so their order does not depend on the walk."""
-        return (self.position.path, self.position.offset, str(self.kind))
+        return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0), str(self.kind))
 
     def to_payload(self) -> dict:
         return {
             "family": WidthSiteFamily.ASSIGNMENT,
             "loc": [self.position.path, self.position.line, self.position.column, self.position.offset],
+            "origin": None if self.position.origin is None else list(self.position.origin),
+            "module": None if self.module is None else module_to_payload(self.module),
             "kind": str(self.kind),
             "lhs": None if self.lhs is None else shape_to_payload(self.lhs),
             "rhs": None if self.rhs is None else shape_to_payload(self.rhs),
@@ -61,9 +64,17 @@ class AssignmentWidthSite:
             if WidthSiteFamily(payload["family"]) is not WidthSiteFamily.ASSIGNMENT:
                 raise ValueError("not an assignment site")
             path, line, column, offset = payload["loc"]
+            origin, module = payload["origin"], payload["module"]
             lhs, rhs = payload["lhs"], payload["rhs"]
             return cls(
-                SourcePosition(str(path), int(line), int(column), int(offset)),
+                SourcePosition(
+                    str(path),
+                    int(line),
+                    int(column),
+                    int(offset),
+                    None if origin is None else (str(origin[0]), int(origin[1]), int(origin[2])),
+                ),
+                None if module is None else module_from_payload(module),
                 AssignmentKind(payload["kind"]),
                 None if lhs is None else shape_from_payload(lhs),
                 None if rhs is None else shape_from_payload(rhs),
@@ -74,6 +85,28 @@ class AssignmentWidthSite:
             raise ValueError(f"assignment width site payload is malformed: {error}") from error
 
 
+def module_to_payload(module: ModuleKey) -> dict:
+    key = module.key
+    return {
+        "name": module.name,
+        "path": key.path,
+        "span": [key.start, key.end],
+        "call_site": None if key.call_site is None else list(key.call_site),
+    }
+
+
+def module_from_payload(payload: dict) -> ModuleKey:
+    start, end = payload["span"]
+    call_site = payload["call_site"]
+    key = SourceKey(
+        str(payload["path"]),
+        int(start),
+        int(end),
+        None if call_site is None else (str(call_site[0]), int(call_site[1])),
+    )
+    return ModuleKey(str(payload["name"]), key)
+
+
 def _left_shape(record: AssignmentRecord, manager: object) -> ExprShape | None:
     if record.kind is AssignmentKind.INITIALIZER:
         return leaf_for_range(record.node.name.range, True, manager)
@@ -81,7 +114,9 @@ def _left_shape(record: AssignmentRecord, manager: object) -> ExprShape | None:
     return None if view is None else build_shape(view.left, manager)
 
 
-def assignment_width_site(record: AssignmentRecord, manager: object) -> AssignmentWidthSite | None:
+def assignment_width_site(
+    record: AssignmentRecord, manager: object, module: ModuleKey | None = None
+) -> AssignmentWidthSite | None:
     """The site of `record`, or None when the construct has no position (it was not written in a file)."""
     if record.rhs is None:
         return None
@@ -90,6 +125,7 @@ def assignment_width_site(record: AssignmentRecord, manager: object) -> Assignme
         return None
     return AssignmentWidthSite(
         position=position,
+        module=module,
         kind=record.kind,
         lhs=_left_shape(record, manager),
         rhs=build_shape(record.rhs, manager),

@@ -40,12 +40,24 @@ class SourceKey:
 @dataclass(frozen=True)
 class SourcePosition:
     """Where a construct is, for a site: the file, line, column and offset of its first character. For text that a macro
-    wrote this is the macro use in the user's file."""
+    wrote this is the macro use in the user's file, and `origin` is the file and the start and end offsets where the text
+    was written (`SourceKey.path`, `start`, `end`), so two constructs that one macro use writes have different positions
+    when any of their text differs. Constructs made of the same tokens (a macro that writes its argument twice) have the
+    same position, and are judged alike."""
 
     path: str
     line: int
     column: int
     offset: int
+    origin: tuple[str, int, int] | None = None
+
+
+@dataclass(frozen=True)
+class ModuleKey:
+    """The identity of a module declaration: its name and the key of the name as written."""
+
+    name: str
+    key: SourceKey
 
 
 def _call_site(manager: sl.SourceManager, location: sl.SourceLocation) -> sl.SourceLocation:
@@ -94,6 +106,26 @@ def source_position(manager: sl.SourceManager, source_range: sl.SourceRange) -> 
     if start == sl.SourceLocation.NoLocation:
         return None
     call = _call_site(manager, start)
+    origin = None
+    if manager.isMacroLoc(start):
+        key = source_key(manager, source_range)
+        if key is not None:
+            origin = (key.path, key.start, key.end)
+        else:  # a start and an end written apart: the start alone names it
+            written = _origin(manager, start)
+            origin = (normal_path(manager.getFileName(written)), written.offset, written.offset)
     return SourcePosition(
-        normal_path(manager.getFileName(call)), manager.getLineNumber(call), manager.getColumnNumber(call), call.offset
+        normal_path(manager.getFileName(call)),
+        manager.getLineNumber(call),
+        manager.getColumnNumber(call),
+        call.offset,
+        origin,
     )
+
+
+def module_key(manager: sl.SourceManager, declaration: object) -> ModuleKey | None:
+    """The identity of the module, interface or program that `declaration` (its syntax node) declares, or None when its
+    name has no key."""
+    name = declaration.header.name
+    key = source_key(manager, name.range)
+    return None if key is None else ModuleKey(name.valueText, key)
