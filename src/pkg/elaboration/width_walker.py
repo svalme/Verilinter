@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pyslang as sl
 
+from .combo_recorder import ComboRecorder
 from .elaborated_widths import ElaboratedWidths, _normal_path
+from .module_combos import ModuleCombosRecord
 from .limit_effects import names_something, parameter_free
 from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
 from .type_origin import TypeOrigin
@@ -82,22 +84,23 @@ def _body_key(body: object, flow: ParameterFlow) -> tuple:
     return (definition.name, location.buffer.id, location.offset, parameters)
 
 
-def _first_of_its_kind(seen: set[tuple], body: object, flow: ParameterFlow) -> tuple | None:
-    """The key of the body the first time a body of this module and width-affecting parameters is asked about, else None.
-    An instance tree that branches (a module that instantiates itself twice) has exponentially many bodies below
+def _first_of_its_kind(seen: set[tuple], body: object, flow: ParameterFlow) -> tuple[tuple, bool]:
+    """The key of the body, and whether this is the first time a body of this module and width-affecting parameters is
+    asked about. An instance tree that branches (a module that instantiates itself twice) has exponentially many bodies below
     slang's depth limit but one kind of body per parameter assignment, so each kind is walked once."""
     key = _body_key(body, flow)
     if key in seen:
-        return None
+        return key, False
     seen.add(key)
-    return key
+    return key, True
 
 
 class _WidthWalker:
     """Ephemeral walk state for populating one `ElaboratedWidths` record from a slang compilation."""
 
-    def __init__(self, record: ElaboratedWidths, only_path: str | None = None) -> None:
+    def __init__(self, record: ElaboratedWidths, only_path: str | None = None, combos: ComboRecorder | None = None) -> None:
         self._record = record
+        self._combos = combos  # records the expressions of each module under each parameter combination, when asked
         self._only_path = only_path  # when set, only the expressions of this file are recorded
         self._buffer_paths: dict[object, str] = {}
 
@@ -148,8 +151,10 @@ class _WidthWalker:
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
-            key = _first_of_its_kind(seen, body, flow)
-            if key is None:
+            key, is_new = _first_of_its_kind(seen, body, flow)
+            if not is_new:
+                if self._combos is not None:
+                    self._combos.note_instance(body, key[3])
                 continue  # the same module with the same width-affecting parameters records the same expressions again
             module = key[:3]
             if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
@@ -165,7 +170,11 @@ class _WidthWalker:
             walked[module] = walked.get(module, 0) + 1
             walked_definitions.add(definition_key(body.definition))
             first_bodies.setdefault(definition_key(body.definition), body)
+            if self._combos is not None:
+                self._combos.begin_body(body, key[3])
             body.visit(callback(depth, True, body.definition.name))
+            if self._combos is not None:
+                self._combos.end_body()
         if capped:
             self._record_limit_effects(flow, capped, walked_definitions, first_bodies, manager, with_expressions)
 
@@ -237,6 +246,8 @@ class _WidthWalker:
         if self._only_path is not None and isinstance(node, sl.Symbol) and node.kind == sl.SymbolKind.Package:
             if self._path_of(node.location, manager) != self._only_path:
                 return sl.VisitAction.Skip
+        if self._combos is not None:
+            self._combos.observe(node)
         self._add(node, manager)
         if isinstance(node, sl.Symbol) and node.kind in _ARRAY_SYMBOL_KINDS:
             self._add_array(node, manager)
@@ -302,6 +313,7 @@ def build_elaborated_widths(
     include_dirs: list[str] | None = None,
     defines: list[str] | None = None,
     with_expressions: bool = True,
+    with_combos: bool = False,
 ) -> ElaboratedWidths:
     """Parse `paths` under one source manager, elaborate them together and record every expression (and, with
     `with_expressions=False`, only the port connections: the whole-set record the analysis stores answers nothing else)."""
@@ -311,7 +323,7 @@ def build_elaborated_widths(
             source_manager.addUserDirectories(directory)
     bag = _options_bag(defines)
     trees = [sl.SyntaxTree.fromFile(str(path), source_manager, options=bag) for path in paths]
-    return build_from_trees(trees, bag, with_expressions=with_expressions)
+    return build_from_trees(trees, bag, with_expressions=with_expressions, with_combos=with_combos)
 
 
 def build_from_trees(
@@ -320,11 +332,16 @@ def build_from_trees(
     with_connections: bool = True,
     only_path: str | Path | None = None,
     with_expressions: bool = True,
+    with_combos: bool = False,
 ) -> ElaboratedWidths:
     """Elaborate trees that share one source manager and record every expression. A tree may be added to
     several compilations, so a package parsed once serves every file compiled against it. With `only_path`
     only the expressions of that file are recorded. Without `with_expressions` no expression is recorded and the
-    walk does not enter one: an instance lies in a scope, never inside an expression or a statement."""
+    walk does not enter one: an instance lies in a scope, never inside an expression or a statement. With
+    `with_combos` the record also holds `combos`: the expressions of each module under each distinct combination of its
+    width-affecting parameters (it needs the expressions to be walked)."""
+    if with_combos and not with_expressions:
+        raise ValueError("combinations are made of expressions: with_combos needs with_expressions")
     record = ElaboratedWidths()
     normalized_only = _normal_path(only_path) if only_path is not None else None
     compilation = sl.Compilation(bag)
@@ -335,5 +352,8 @@ def build_from_trees(
     manager = compilation.sourceManager
     root = compilation.getRoot()
     flow = ParameterFlow.from_compilation(compilation, root)
-    _WidthWalker(record, only_path=normalized_only)._walk(root, manager, flow, with_connections, with_expressions)
+    if with_combos:
+        record.combos = ModuleCombosRecord()
+    recorder = ComboRecorder(record.combos, manager) if record.combos is not None else None
+    _WidthWalker(record, only_path=normalized_only, combos=recorder)._walk(root, manager, flow, with_connections, with_expressions)
     return record

@@ -1,0 +1,137 @@
+"""Records the expressions of each instance body into a `ModuleCombosRecord` while the width walk visits them.
+
+The walk calls `begin_body` before it visits a body it has not seen the kind of, `note_instance` for a body of a kind it
+has seen (that instance only points at the combination), and `observe` for every node it visits. An expression is stored
+under the module and combination of the body being walked and the generate scope it is in. Source text is named with
+`source_keys`, so a compilation and a syntax-only parse agree on the name, and text a macro wrote is named by the macro
+use and where the text was written."""
+from __future__ import annotations
+
+import pyslang as sl
+
+from ..source_keys.keys import ModuleKey, module_key, source_key
+from .module_combos import Combination, ModuleCombinations, ModuleCombosRecord
+
+_EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
+
+
+def _constant_of(node: object) -> int | None:
+    """The compile-time integer value of an expression in this body, or None when it has none or has an x or z digit."""
+    value = node.constant
+    if value is None or value.hasUnknown():
+        return None
+    integer = value.value
+    return int(integer) if isinstance(integer, sl.SVInt) else None
+
+
+class ComboRecorder:
+    """Ephemeral state of recording one compilation's combinations."""
+
+    def __init__(self, record: ModuleCombosRecord, manager: sl.SourceManager) -> None:
+        self._record = record
+        self._manager = manager
+        self._modules: dict[tuple[int, int], ModuleKey | None] = {}  # definition location -> module key
+        self._combinations: dict[tuple[ModuleKey, tuple], int] = {}
+        self._current: Combination | None = None
+        self._prefix = ""
+        self._generates: dict[str, bool] = {}  # body-relative path of each generate block seen in the current body -> whether it is uninstantiated
+        self._symbol: object | None = None  # the symbol whose expressions come next
+        self._scope: str | None = None  # its generate scope, worked out when an expression asks
+        self._worked_out = False
+
+    def _module_of(self, body: object) -> ModuleKey | None:
+        location = body.definition.location
+        found = (location.buffer.id, location.offset)
+        if found not in self._modules:
+            self._modules[found] = module_key(self._manager, body.definition.syntax)
+        return self._modules[found]
+
+    def _combination_index(self, module: ModuleKey, found: ModuleCombinations, params: tuple) -> tuple[int, bool]:
+        index = self._combinations.get((module, params))
+        if index is not None:
+            return index, False
+        index = len(found.combinations)
+        found.combinations.append(Combination(params))
+        self._combinations[(module, params)] = index
+        return index, True
+
+    def begin_body(self, body: object, params: tuple) -> None:
+        """Start recording the expressions of `body`, the first body of its module and parameters."""
+        module = self._module_of(body)
+        self._current = None
+        self._symbol = None
+        if module is None:
+            return
+        found = self._record.module(module)
+        index, _ = self._combination_index(module, found, params)
+        found.instances[body.hierarchicalPath] = index
+        self._current = found.combinations[index]
+        self._prefix = body.hierarchicalPath
+        self._generates = {}
+
+    def end_body(self) -> None:
+        self._current = None
+        self._symbol = None
+
+    def note_instance(self, body: object, params: tuple) -> None:
+        """An instance whose module and parameters were already walked: it uses that combination."""
+        module = self._module_of(body)
+        if module is None:
+            return
+        found = self._record.module(module)
+        index = self._combinations.get((module, params))
+        if index is not None:
+            found.instances[body.hierarchicalPath] = index
+
+    def observe(self, node: object) -> None:
+        if self._current is None:
+            return
+        if isinstance(node, sl.Symbol):
+            self._symbol = node
+            self._worked_out = False
+            if node.kind == sl.SymbolKind.GenerateBlock:
+                self._generates[self._relative(node.hierarchicalPath)] = bool(node.isUninstantiated)
+            return
+        if not isinstance(node, sl.Expression):
+            return
+        if self._symbol is not None and self._symbol.kind == sl.SymbolKind.Parameter and self._symbol.isOverridden:
+            return  # the value an instantiation gave is written in the instantiating module, which records it
+        if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
+            return
+        node_type = node.type
+        if node_type is None or not node_type.isIntegral:
+            return
+        key = source_key(self._manager, node.sourceRange)
+        if key is None:
+            return
+        entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node))
+        scope = self._scope_of_symbol()
+        if scope is None:
+            return  # in a generate block no instance elaborates: its expressions have no width
+        self._current.add(scope, (key, node.kind == sl.ExpressionKind.NamedValue), entry)
+
+    def _relative(self, path: str) -> str:
+        if path == self._prefix:
+            return ""
+        return path[len(self._prefix) + 1 :] if path.startswith(self._prefix + ".") else path
+
+    def _scope_of_symbol(self) -> str | None:
+        """The innermost generate scope of the symbol being walked, "" when it is in none, None when that scope is not
+        elaborated."""
+        if self._worked_out:
+            return self._scope
+        scope: str | None = ""
+        symbol = self._symbol
+        if self._generates and symbol is not None:
+            path = symbol.hierarchicalPath
+            if not symbol.isScope and symbol.name:
+                path = path.rpartition(".")[0]
+            parts = [part for part in self._relative(path).split(".") if part]
+            while parts:
+                candidate = ".".join(parts)
+                if candidate in self._generates:
+                    scope = None if self._generates[candidate] else candidate
+                    break
+                parts.pop()
+        self._scope, self._worked_out = scope, True
+        return scope

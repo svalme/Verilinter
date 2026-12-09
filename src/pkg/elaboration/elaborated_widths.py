@@ -14,6 +14,7 @@ from pathlib import Path
 import pyslang as sl
 
 from .limit_effects import LimitEffects
+from .module_combos import ModuleCombosRecord
 from .type_origin import TypeOrigin
 
 SpanKey = tuple[str, int, int]
@@ -83,6 +84,8 @@ class ElaboratedWidths:
         # the definitions whose recorded widths that cap left incomplete (the capped ones and those below them that take
         # their parameter values from them), and which expressions among them cannot depend on a parameter
         self.limit_effects = LimitEffects()
+        # the expressions of each module under each parameter combination, when the walk was asked to record them
+        self.combos: ModuleCombosRecord | None = None
 
     def add_expression(
         self,
