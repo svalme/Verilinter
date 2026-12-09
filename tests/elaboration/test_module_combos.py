@@ -63,8 +63,9 @@ def test_one_combination_per_distinct_width_parameter_value(tmp_path: Path) -> N
 def test_widths_follow_the_combination(tmp_path: Path) -> None:
     leaf = module_named(combos_of(write(tmp_path, "p.sv", PARAMETERIZED)), "leaf")
     small, large = sorted(leaf.combinations, key=lambda combination: combination.params)
-    assert widths_of_combination(small) == {2, 4}
-    assert widths_of_combination(large) == {8, 4}
+    # 32 is the parameter `N` itself (an int declared with a value)
+    assert widths_of_combination(small) == {2, 4, 32}
+    assert widths_of_combination(large) == {8, 4, 32}
 
 
 def test_sixty_four_identical_instances_store_one_combination(tmp_path: Path) -> None:
@@ -217,3 +218,37 @@ def test_a_generate_block_no_instance_elaborates_records_nothing(tmp_path: Path)
     assert widths_of_combination(combination) >= {3, 4}
     assert 10 not in widths_of_combination(combination)
     assert all(entry is not None for entries in combination.scopes.values() for entry in entries.values())
+
+
+def test_a_declared_name_with_a_value_has_the_declared_width(tmp_path: Path) -> None:
+    text = (
+        "module m #(parameter int W = 4)();\n"
+        "  logic [W-1:0] v = 0;\n  wire [2:0] n = 3'b101;\n  logic [7:0] no_value;\n  localparam logic [W:0] P = 1;\n"
+        "endmodule\nmodule top; m #(.W(6)) u(); m #(.W(2)) w(); endmodule\n"
+    )
+    path = write(tmp_path, "d.sv", text)
+    found = module_named(combos_of(path), "m")
+    names = {text[key.start : key.end]: key for combination in found.combinations for entries in combination.scopes.values() for key, is_name in entries if is_name}
+    assert {"v", "n", "P"} <= set(names)
+    assert "no_value" not in names
+    widths = {
+        combination.params: {
+            text[key.start : key.end]: entry[0]
+            for entries in combination.scopes.values() for (key, is_name), entry in entries.items()
+            if is_name and entry and text[key.start : key.end] in ("v", "n", "P")
+        }
+        for combination in found.combinations
+    }
+    assert widths[(("W", "6"),)] == {"v": 6, "n": 3, "P": 7}
+    assert widths[(("W", "2"),)] == {"v": 2, "n": 3, "P": 3}
+
+
+def test_the_left_side_of_an_initializer_site_is_found_in_the_record(tmp_path: Path) -> None:
+    path = write(tmp_path, "i.sv", "module m; logic [3:0] a = 4'd1; logic [7:0] b = a; endmodule\n")
+    found = module_named(combos_of(path), "m")
+    recorded = {key for combination in found.combinations for entries in combination.scopes.values() for key in entries}
+    sites = sites_of(path)
+    assert sites
+    for site in sites:
+        left = site.lhs
+        assert any(key.start == left.span[0] and key.end == left.span[1] and is_name == left.is_name for key, is_name in recorded)

@@ -13,6 +13,7 @@ from ..source_keys.keys import ModuleKey, module_key, source_key
 from .module_combos import Combination, ModuleCombinations, ModuleCombosRecord
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
+_DECLARED_KINDS = frozenset({sl.SymbolKind.Variable, sl.SymbolKind.Net, sl.SymbolKind.Parameter})
 
 
 def _constant_of(node: object) -> int | None:
@@ -91,6 +92,8 @@ class ComboRecorder:
             self._worked_out = False
             if node.kind == sl.SymbolKind.GenerateBlock:
                 self._generates[self._relative(node.hierarchicalPath)] = bool(node.isUninstantiated)
+            elif node.kind in _DECLARED_KINDS:
+                self._record_declared(node)
             return
         if not isinstance(node, sl.Expression):
             return
@@ -109,6 +112,22 @@ class ComboRecorder:
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
         self._current.add(scope, (key, node.kind == sl.ExpressionKind.NamedValue), entry)
+
+    def _record_declared(self, symbol: object) -> None:
+        """The width of a variable, net or parameter that is declared with a value (`logic [3:0] x = expr;`): the value
+        is assigned to the declared name, so the name is the left side of the assignment and has the declared type. The
+        name is keyed by the text of the declarator's name, as the site of the assignment keys it."""
+        syntax = symbol.syntax
+        if syntax is None or getattr(syntax, "initializer", None) is None:
+            return
+        symbol_type = symbol.type
+        if symbol_type is None or not symbol_type.isIntegral:
+            return
+        key = source_key(self._manager, syntax.name.range)
+        scope = self._scope_of_symbol()
+        if key is None or scope is None:
+            return
+        self._current.add(scope, (key, True), (symbol_type.bitWidth, bool(symbol_type.isSigned), None))
 
     def _relative(self, path: str) -> str:
         if path == self._prefix:
