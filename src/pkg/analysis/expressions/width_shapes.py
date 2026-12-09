@@ -1,0 +1,153 @@
+"""The recorded shape of an expression whose width a rule judges later, and its plain-data form.
+
+A width-check site keeps the part of an expression that decides its width: where the operands are and how the
+operators between them combine their widths. Operands whose width the compiler states for the whole operand
+(names, selects, concatenations, replications, casts, calls, sized literals) are one `Leaf` that points at a source
+span. Only the operators that take the width of their surroundings need a node of their own. `width_shape_evaluation`
+fills the leaves from an elaborated instance and combines them; this module holds only the data and its payload form.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class ShapeKind(StrEnum):
+    """The kinds of node in a payload, written under `kind`."""
+
+    LEAF = "leaf"
+    WIDTHLESS_LITERAL = "widthless_lit"
+    UNARY = "unary_op"
+    BINARY = "binary_op"
+    CONDITIONAL = "conditional"
+
+
+class UnaryShapeOp(StrEnum):
+    """Unary operators that take the width and signedness of their operand."""
+
+    BIT_NOT = "~"
+    PLUS = "+"
+    MINUS = "-"
+
+
+class BinaryShapeOp(StrEnum):
+    """Binary operators that are sized by their surroundings."""
+
+    ADD = "+"
+    SUB = "-"
+    MUL = "*"
+    DIV = "/"
+    MOD = "%"
+    BIT_AND = "&"
+    BIT_OR = "|"
+    BIT_XOR = "^"
+    BIT_XNOR = "~^"
+    BIT_XNOR_REVERSED = "^~"
+    POWER = "**"
+    SHIFT_LEFT = "<<"
+    SHIFT_RIGHT = ">>"
+    ARITHMETIC_SHIFT_LEFT = "<<<"
+    ARITHMETIC_SHIFT_RIGHT = ">>>"
+
+
+LEFT_OPERAND_ONLY_OPS = frozenset(
+    {
+        BinaryShapeOp.POWER,
+        BinaryShapeOp.SHIFT_LEFT,
+        BinaryShapeOp.SHIFT_RIGHT,
+        BinaryShapeOp.ARITHMETIC_SHIFT_LEFT,
+        BinaryShapeOp.ARITHMETIC_SHIFT_RIGHT,
+    }
+)
+"""Operators whose width and signedness come from the left operand alone; the right operand is self-determined."""
+
+
+@dataclass(frozen=True)
+class Leaf:
+    """An operand whose width the compiler gives for the whole operand, found by its source span."""
+
+    span: tuple[int, int]
+    is_name: bool
+    expanded: bool = False
+
+
+@dataclass(frozen=True)
+class WidthlessLiteral:
+    """An unsized literal (`0`, `5`, `'0`). It has no width of its own; `value` is None when it has no number."""
+
+    value: int | None
+    signed: bool
+
+
+@dataclass(frozen=True)
+class UnaryShape:
+    op: UnaryShapeOp
+    operand: "ExprShape"
+
+
+@dataclass(frozen=True)
+class BinaryShape:
+    op: BinaryShapeOp
+    left: "ExprShape"
+    right: "ExprShape"
+
+
+@dataclass(frozen=True)
+class ConditionalShape:
+    """`condition ? then : otherwise`. The condition does not size the result, so it is not recorded."""
+
+    then: "ExprShape"
+    otherwise: "ExprShape"
+
+
+ExprShape = Leaf | WidthlessLiteral | UnaryShape | BinaryShape | ConditionalShape
+
+MAX_SHAPE_DEPTH = 64
+"""How deeply a shape may nest. A deeper payload is refused, and a deeper shape is unknown when evaluated."""
+
+
+def shape_to_payload(shape: ExprShape, depth: int = 0) -> dict:
+    """Plain data for `shape`, with the keys of the design's site payload. Raises ValueError past the depth limit."""
+    if depth >= MAX_SHAPE_DEPTH:
+        raise ValueError("width shape is nested too deeply")
+    if isinstance(shape, Leaf):
+        return {"kind": ShapeKind.LEAF, "span": list(shape.span), "is_name": shape.is_name, "expanded": shape.expanded}
+    if isinstance(shape, WidthlessLiteral):
+        return {"kind": ShapeKind.WIDTHLESS_LITERAL, "value": shape.value, "signed": shape.signed}
+    if isinstance(shape, UnaryShape):
+        return {"kind": ShapeKind.UNARY, "op": str(shape.op), "operand": shape_to_payload(shape.operand, depth + 1)}
+    if isinstance(shape, BinaryShape):
+        return {
+            "kind": ShapeKind.BINARY,
+            "op": str(shape.op),
+            "left": shape_to_payload(shape.left, depth + 1),
+            "right": shape_to_payload(shape.right, depth + 1),
+        }
+    return {
+        "kind": ShapeKind.CONDITIONAL,
+        "then": shape_to_payload(shape.then, depth + 1),
+        "else": shape_to_payload(shape.otherwise, depth + 1),
+    }
+
+
+def shape_from_payload(payload: dict, depth: int = 0) -> ExprShape:
+    """Rebuild a shape from `shape_to_payload` data. Raises ValueError for an unknown kind, operator or shape."""
+    if depth >= MAX_SHAPE_DEPTH:
+        raise ValueError("width shape payload is nested too deeply")
+    try:
+        kind = ShapeKind(payload["kind"])
+        if kind is ShapeKind.LEAF:
+            start, end = payload["span"]
+            return Leaf((int(start), int(end)), bool(payload["is_name"]), bool(payload.get("expanded", False)))
+        if kind is ShapeKind.WIDTHLESS_LITERAL:
+            value = payload["value"]
+            return WidthlessLiteral(None if value is None else int(value), bool(payload["signed"]))
+        if kind is ShapeKind.UNARY:
+            return UnaryShape(UnaryShapeOp(payload["op"]), shape_from_payload(payload["operand"], depth + 1))
+        if kind is ShapeKind.BINARY:
+            return BinaryShape(
+                BinaryShapeOp(payload["op"]), shape_from_payload(payload["left"], depth + 1), shape_from_payload(payload["right"], depth + 1)
+            )
+        return ConditionalShape(shape_from_payload(payload["then"], depth + 1), shape_from_payload(payload["else"], depth + 1))
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"width shape payload is malformed: {error}") from error

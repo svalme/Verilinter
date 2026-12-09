@@ -1,0 +1,109 @@
+"""The recorded expression shape: its plain-data form and how the leaf widths combine."""
+from __future__ import annotations
+
+import pytest
+
+from src.pkg.analysis.expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
+from src.pkg.analysis.expressions.width_shapes import (
+    BinaryShape,
+    BinaryShapeOp,
+    MAX_SHAPE_DEPTH,
+    ConditionalShape,
+    Leaf,
+    UnaryShape,
+    UnaryShapeOp,
+    WidthlessLiteral,
+    shape_from_payload,
+    shape_to_payload,
+)
+
+WIDE = Leaf((10, 11), True)
+NARROW = Leaf((20, 21), True)
+
+
+def _lookup(widths: dict[tuple[int, int], tuple[int, bool]]):
+    return lambda span, is_name: widths.get(span)
+
+
+def test_every_node_kind_round_trips_through_its_payload() -> None:
+    shape = ConditionalShape(
+        BinaryShape(BinaryShapeOp.ADD, WIDE, UnaryShape(UnaryShapeOp.MINUS, NARROW)),
+        WidthlessLiteral(5, True),
+    )
+    assert shape_from_payload(shape_to_payload(shape)) == shape
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"kind": "no_such_kind"},
+        {"kind": "binary_op", "op": "??", "left": {}, "right": {}},
+        {"kind": "leaf", "span": [1]},
+        {},
+    ],
+)
+def test_a_malformed_payload_is_refused(payload: dict) -> None:
+    with pytest.raises(ValueError):
+        shape_from_payload(payload)
+
+
+def test_a_binary_operator_takes_the_wider_operand_and_needs_both_signed() -> None:
+    lookup = _lookup({(10, 11): (8, True), (20, 21): (4, False)})
+    assert evaluate_shape(BinaryShape(BinaryShapeOp.ADD, WIDE, NARROW), lookup) == ShapeWidth(8, False)
+
+
+def test_a_shift_takes_only_the_left_operand() -> None:
+    lookup = _lookup({(10, 11): (4, True), (20, 21): (16, False)})
+    assert evaluate_shape(BinaryShape(BinaryShapeOp.SHIFT_LEFT, WIDE, NARROW), lookup) == ShapeWidth(4, True)
+    assert evaluate_shape(BinaryShape(BinaryShapeOp.POWER, WIDE, NARROW), lookup) == ShapeWidth(4, True)
+
+
+def test_a_literal_without_width_does_not_widen_a_sized_operand() -> None:
+    lookup = _lookup({(10, 11): (8, False)})
+    result = evaluate_shape(BinaryShape(BinaryShapeOp.ADD, WIDE, WidthlessLiteral(1, True)), lookup)
+    assert result == ShapeWidth(8, False)
+
+
+def test_a_conditional_with_a_literal_branch_has_a_lower_bound_and_no_width() -> None:
+    lookup = _lookup({(10, 11): (8, False)})
+    result = evaluate_shape(ConditionalShape(WIDE, WidthlessLiteral(0, True)), lookup)
+    assert result == ShapeWidth(None, False, lower_bound=8)
+
+
+def test_a_conditional_with_two_sized_branches_takes_the_wider() -> None:
+    lookup = _lookup({(10, 11): (8, False), (20, 21): (12, False)})
+    assert evaluate_shape(ConditionalShape(WIDE, NARROW), lookup) == ShapeWidth(12, False)
+
+
+def test_a_negated_literal_keeps_its_number_with_the_sign_flipped() -> None:
+    result = evaluate_shape(UnaryShape(UnaryShapeOp.MINUS, WidthlessLiteral(5, True)), _lookup({}))
+    assert result == ShapeWidth(None, True, value=-5)
+
+
+def test_an_unknown_leaf_makes_every_enclosing_result_unknown() -> None:
+    lookup = _lookup({(10, 11): (8, False)})
+    assert evaluate_shape(NARROW, lookup) is None
+    assert evaluate_shape(BinaryShape(BinaryShapeOp.ADD, WIDE, NARROW), lookup) is None
+    assert evaluate_shape(ConditionalShape(WIDE, NARROW), lookup) is None
+    assert evaluate_shape(UnaryShape(UnaryShapeOp.BIT_NOT, NARROW), lookup) is None
+
+
+def _nested(depth: int):
+    shape = WIDE
+    for _ in range(depth):
+        shape = UnaryShape(UnaryShapeOp.PLUS, shape)
+    return shape
+
+
+def test_a_shape_nested_past_the_limit_is_unknown_and_its_payload_is_refused() -> None:
+    lookup = _lookup({(10, 11): (8, False)})
+    assert evaluate_shape(_nested(10), lookup) == ShapeWidth(8, False)
+    too_deep = _nested(MAX_SHAPE_DEPTH + 1)
+    assert evaluate_shape(too_deep, lookup) is None
+    with pytest.raises(ValueError):
+        shape_to_payload(too_deep)
+    payload = {"kind": "leaf", "span": [1, 2], "is_name": True}
+    for _ in range(MAX_SHAPE_DEPTH + 1):
+        payload = {"kind": "unary_op", "op": "+", "operand": payload}
+    with pytest.raises(ValueError):
+        shape_from_payload(payload)
