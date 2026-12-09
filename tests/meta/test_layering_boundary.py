@@ -18,7 +18,7 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg"
 
 # Folders that import nothing else of this package. A dependency on one cannot form a cycle and points down by construction, so
 # it is not listed below; the test checks that each of them stays a leaf.
-LEAF_FOLDERS = frozenset({"caching", "vocabulary"})
+LEAF_FOLDERS = frozenset({"caching", "source_keys", "vocabulary"})
 
 # Dependencies between top-level folders (`(root)` is the modules directly in `src/pkg`). A folder that imports another
 # appears here; no folder cycle remains. A new pair is new debt.

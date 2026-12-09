@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ...parser.source_keys import SourcePosition, source_position
+from ...source_keys.keys import SourcePosition, source_position
 from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expression
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ..expressions.width_shape_builder import build_shape, leaf_for_range

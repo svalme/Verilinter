@@ -9,7 +9,7 @@ import pyslang as sl
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.expressions.width_shapes import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
-from src.pkg.parser.source_keys import source_key
+from src.pkg.source_keys.keys import source_key
 from src.pkg.workers import lint_single_tree
 
 

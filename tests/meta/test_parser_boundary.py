@@ -22,7 +22,8 @@ ANALYSIS_ROOT = PKG_ROOT / "analysis"
 ELABORATION_ROOT = PKG_ROOT / "elaboration"
 CLASSIFIERS_ROOT = PKG_ROOT / "classifiers"
 SYNTAX_READING_ROOTS = (PARSER_ROOT, ANALYSIS_ROOT, CLASSIFIERS_ROOT)
-PYSLANG_READING_ROOTS = (PARSER_ROOT, ELABORATION_ROOT, CLASSIFIERS_ROOT)
+SOURCE_KEYS_ROOT = PKG_ROOT / "source_keys"
+PYSLANG_READING_ROOTS = (PARSER_ROOT, ELABORATION_ROOT, CLASSIFIERS_ROOT, SOURCE_KEYS_ROOT)
 
 # Attributes other code may read directly off a vnode's `.raw` node.
 ALLOWED_RAW_ATTRIBUTES = {"kind"}
@@ -37,7 +38,7 @@ def _modules_outside_parser() -> list[Path]:
 
 
 def _modules_outside_pyslang() -> list[Path]:
-    """The modules that may not import pyslang directly: everything outside parser, elaboration and classifiers."""
+    """The modules that may not import pyslang directly: everything outside parser, elaboration, classifiers and source_keys."""
     return sorted(p for p in SRC_ROOT.rglob("*.py") if not any(root in p.parents for root in PYSLANG_READING_ROOTS))
 
 

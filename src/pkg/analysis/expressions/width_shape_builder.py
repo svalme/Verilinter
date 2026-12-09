@@ -1,7 +1,7 @@
 """Build the `ExprShape` of an expression from its syntax, with no scope and no compilation.
 
 A name, select, concatenation, replication, cast, call or sized literal is one leaf, found by the key of its source text
-(`parser/source_keys.py`). An operator that takes the width of its surroundings becomes a node over the shapes of its
+(`source_keys/keys.py`). An operator that takes the width of its surroundings becomes a node over the shapes of its
 operands, and an unsized literal becomes a `WidthlessLiteral`. Parentheses are removed. Anything that cannot be keyed
 (text written across two macro uses, macro nesting too deep) makes the whole shape None, which is the unknown result:
 no part of the answer is guessed.
@@ -9,7 +9,7 @@ no part of the answer is guessed.
 from __future__ import annotations
 
 from ...parser.node_access import kind_of
-from ...parser.source_keys import source_key
+from ...source_keys.keys import source_key
 from ...parser.syntax import conditional_arms, constant_integer_value, literal_width_and_signed, unwrap_parentheses
 from ...parser.syntax_kinds import (
     ADD_EXPRESSION_KIND,
