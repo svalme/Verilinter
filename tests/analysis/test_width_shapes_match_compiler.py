@@ -62,7 +62,7 @@ _PAIRS = list(itertools.product(_OPERANDS, repeat=2))
 @pytest.mark.parametrize("left,right", _PAIRS)
 def test_binary_operator_matches_the_compiler(op: BinaryShapeOp, left: str, right: str) -> None:
     shape = BinaryShape(op, _leaf(left), _leaf(right))
-    result = evaluate_shape(shape, _lookup)
+    result = evaluate_shape(shape, lambda leaf: _lookup(leaf.span, leaf.is_name))
     assert result is not None
     assert (result.width, result.signed) == _compiler_view(f"{left} {op} {right}")
 
@@ -70,13 +70,13 @@ def test_binary_operator_matches_the_compiler(op: BinaryShapeOp, left: str, righ
 @pytest.mark.parametrize("op", list(UnaryShapeOp))
 @pytest.mark.parametrize("operand", list(_OPERANDS))
 def test_unary_operator_matches_the_compiler(op: UnaryShapeOp, operand: str) -> None:
-    result = evaluate_shape(UnaryShape(op, _leaf(operand)), _lookup)
+    result = evaluate_shape(UnaryShape(op, _leaf(operand)), lambda leaf: _lookup(leaf.span, leaf.is_name))
     assert result is not None
     assert (result.width, result.signed) == _compiler_view(f"{op}{operand}")
 
 
 @pytest.mark.parametrize("then,otherwise", _PAIRS)
 def test_conditional_matches_the_compiler(then: str, otherwise: str) -> None:
-    result = evaluate_shape(ConditionalShape(_leaf(then), _leaf(otherwise)), _lookup)
+    result = evaluate_shape(ConditionalShape(_leaf(then), _leaf(otherwise)), lambda leaf: _lookup(leaf.span, leaf.is_name))
     assert result is not None
     assert (result.width, result.signed) == _compiler_view(f"c ? {then} : {otherwise}")

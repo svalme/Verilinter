@@ -61,6 +61,17 @@ LEFT_OPERAND_ONLY_OPS = frozenset(
 )
 """Operators whose width and signedness come from the left operand alone; the right operand is self-determined."""
 
+CONTEXT_DETERMINED_OPS = frozenset(
+    {
+        BinaryShapeOp.ADD,
+        BinaryShapeOp.SUB,
+        BinaryShapeOp.MUL,
+        BinaryShapeOp.SHIFT_LEFT,
+        BinaryShapeOp.ARITHMETIC_SHIFT_LEFT,
+    }
+)
+"""Operators whose result can need more bits than its operands, so a target wider than the operands is sized on purpose."""
+
 
 @dataclass(frozen=True)
 class Leaf:

@@ -22,7 +22,7 @@ NARROW = Leaf("f.sv", (20, 21), True)
 
 
 def _lookup(widths: dict[tuple[int, int], tuple[int, bool]]):
-    return lambda span, is_name: widths.get(span)
+    return lambda leaf: widths.get(leaf.span)
 
 
 def test_every_node_kind_round_trips_through_its_payload() -> None:

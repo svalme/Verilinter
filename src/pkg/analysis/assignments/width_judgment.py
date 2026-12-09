@@ -1,0 +1,106 @@
+"""Judges one assignment width site against the widths of one elaborated instance.
+
+A site (`width_sites.AssignmentWidthSite`) records the shape of both sides of an assignment. This module takes the facts of one
+instance (the width, signedness and constant of each leaf there) and says whether the assignment loses bits or changes
+signedness. It reads no syntax tree and no scope, falls back on no estimate and no declared default: a leaf the instance has no
+fact for makes the answer unknown, and the caller skips the site in that instance.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from ...semantic.expr_type import ExprType, WidthDetermination
+from ...semantic.models.assignment_record import AssignmentKind
+from ..expressions.width_shape_constants import is_non_negative_constant
+from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
+from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ExprShape, Leaf
+from .width_sites import AssignmentWidthSite
+
+
+@dataclass(frozen=True)
+class LeafFact:
+    """What one instance says of one leaf: its width, its signedness and its compile-time value when it has one."""
+
+    width: int
+    signed: bool
+    constant: int | None = None
+
+
+LeafFacts = Callable[[Leaf], LeafFact | None]
+"""Answers the fact of a leaf in one instance, or None when the instance has none (the leaf is unresolved there)."""
+
+
+@dataclass(frozen=True)
+class AssignmentJudgment:
+    """The verdict of one site in one instance. `width` is `(target width, value width)` when the width rules report,
+    with the value's lower bound as its width when its own width is unknown. `signedness` is `(target signed, value
+    signed)` when the signedness rule reports. Neither set means the assignment is fine in this instance."""
+
+    width: tuple[int, int] | None = None
+    signedness: tuple[bool, bool] | None = None
+
+    @property
+    def truncates(self) -> bool:
+        """True when the value is wider than the target: the lossy direction of a width mismatch."""
+        return self.width is not None and self.width[1] > self.width[0]
+
+
+def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJudgment | None:
+    """The verdict of `site` in the instance behind `facts`, or None when a leaf of either side is unknown there."""
+    if site.lhs is None or site.rhs is None:
+        return None
+    target = _shape_width(site.lhs, facts)
+    value = _shape_width(site.rhs, facts)
+    if target is None or target.width is None or value is None:
+        return None
+    return AssignmentJudgment(_width_verdict(site, target, value), _signedness_verdict(site, target, value, facts))
+
+
+def _shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
+    def leaf_width(leaf: Leaf) -> tuple[int, bool] | None:
+        fact = facts(leaf)
+        return None if fact is None else (fact.width, fact.signed)
+
+    return evaluate_shape(shape, leaf_width)
+
+
+def _width_verdict(site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth) -> tuple[int, int] | None:
+    target_width = target.width
+    if value.width is None:
+        # no width, but a known floor (a conditional with an unsized arm) still loses the bits past the target
+        floor = ExprType(lower_bound=value.lower_bound)
+        return (target_width, value.lower_bound) if floor.exceeds(target_width) else None
+    if site.kind is AssignmentKind.COMPOUND:
+        # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
+        return (target_width, value.width) if value.width > target_width else None
+    intentional_extension = value.width < target_width and site.has_explicit_signedness_cast
+    determination = WidthDetermination.of(_grows_with_context(site.rhs))
+    if ExprType(value.width, value.signed, determination).differs_from(target_width) and not intentional_extension:
+        return (target_width, value.width)
+    return None
+
+
+def _grows_with_context(shape: ExprShape | None) -> bool:
+    """True when the outermost operator is one whose result can outgrow its operands (`+`, `-`, `*`, a left shift)."""
+    return isinstance(shape, BinaryShape) and shape.op in CONTEXT_DETERMINED_OPS
+
+
+def _signedness_verdict(
+    site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth, facts: LeafFacts
+) -> tuple[bool, bool] | None:
+    if site.kind is AssignmentKind.COMPOUND or site.has_explicit_signedness_cast or site.is_sign_neutral:
+        return None
+    if target.signed == value.signed:
+        return None
+    if value.signed and not target.signed and is_non_negative_constant(site.rhs, _constant_of(facts)):
+        return None  # a signed value that is a non-negative constant reads the same in an unsigned target
+    return (target.signed, value.signed)
+
+
+def _constant_of(facts: LeafFacts) -> Callable[[Leaf], int | None]:
+    def constant(leaf: Leaf) -> int | None:
+        fact = facts(leaf)
+        return None if fact is None else fact.constant
+
+    return constant

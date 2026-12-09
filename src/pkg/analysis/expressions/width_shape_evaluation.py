@@ -37,8 +37,8 @@ class ShapeWidth:
     value: int | None = None
 
 
-LeafLookup = Callable[[tuple[int, int], bool], tuple[int, bool] | None]
-"""Answers `(width, signed)` for a leaf's span and `is_name`, or None when the instance has no such width."""
+LeafLookup = Callable[[Leaf], tuple[int, bool] | None]
+"""Answers `(width, signed)` for a leaf (its file, span, `is_name` and call site), or None when the instance has no such width."""
 
 
 def evaluate_shape(shape: ExprShape, lookup: LeafLookup, depth: int = 0) -> ShapeWidth | None:
@@ -46,7 +46,7 @@ def evaluate_shape(shape: ExprShape, lookup: LeafLookup, depth: int = 0) -> Shap
     if depth >= MAX_SHAPE_DEPTH:
         return None
     if isinstance(shape, Leaf):
-        found = lookup(shape.span, shape.is_name)
+        found = lookup(shape)
         return None if found is None else ShapeWidth(found[0], found[1])
     if isinstance(shape, WidthlessLiteral):
         return ShapeWidth(None, shape.signed, value=shape.value)
