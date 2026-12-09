@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ...source_keys.keys import ModuleKey, SourceKey, SourcePosition, source_position
+from ...source_keys.keys import ModuleKey, SourceKey, SourcePosition, assignment_anchor, source_position
 from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expression
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ..expressions.width_shape_builder import build_shape, leaf_for_range
@@ -40,9 +40,9 @@ class AssignmentWidthSite:
     is_sign_neutral: bool
 
     @property
-    def order(self) -> tuple[str, int, tuple[str, int, int], str]:
+    def order(self) -> tuple[str, int, tuple[str, int, int, int], str]:
         """Where the site sorts among the sites of one file, so their order does not depend on the walk."""
-        return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0), str(self.kind))
+        return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0, 0), str(self.kind))
 
     def to_payload(self) -> dict:
         return {
@@ -72,7 +72,7 @@ class AssignmentWidthSite:
                     int(line),
                     int(column),
                     int(offset),
-                    None if origin is None else (str(origin[0]), int(origin[1]), int(origin[2])),
+                    None if origin is None else (str(origin[0]), int(origin[1]), int(origin[2]), int(origin[3])),
                 ),
                 None if module is None else module_from_payload(module),
                 AssignmentKind(payload["kind"]),
@@ -120,7 +120,7 @@ def assignment_width_site(
     """The site of `record`, or None when the construct has no position (it was not written in a file)."""
     if record.rhs is None:
         return None
-    position = source_position(manager, record.node.sourceRange)
+    position = source_position(manager, record.node.sourceRange, assignment_anchor(record.node))
     if position is None:
         return None
     return AssignmentWidthSite(

@@ -49,7 +49,7 @@ class SourcePosition:
     line: int
     column: int
     offset: int
-    origin: tuple[str, int, int] | None = None
+    origin: tuple[str, int, int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -100,8 +100,14 @@ def source_key(manager: sl.SourceManager, source_range: sl.SourceRange) -> Sourc
     return SourceKey(origin_path, start_origin.offset, end_origin.offset, (call_path, start_call.offset))
 
 
-def source_position(manager: sl.SourceManager, source_range: sl.SourceRange) -> SourcePosition | None:
-    """The position of the first character of `source_range`, or None when it has none."""
+def source_position(
+    manager: sl.SourceManager, source_range: sl.SourceRange, anchor: sl.SourceLocation | None = None
+) -> SourcePosition | None:
+    """The position of the first character of `source_range`, or None when it has none.
+
+    For text a macro wrote, `origin` is where the text was written: the range (or its start when the start and end were
+    written apart), and the place where the macro body wrote `anchor` (a token that tells the construct from the others
+    one macro use writes, such as an assignment's operator). Two constructs written from the same text have one origin."""
     start = source_range.start
     if start == sl.SourceLocation.NoLocation:
         return None
@@ -110,10 +116,12 @@ def source_position(manager: sl.SourceManager, source_range: sl.SourceRange) -> 
     if manager.isMacroLoc(start):
         key = source_key(manager, source_range)
         if key is not None:
-            origin = (key.path, key.start, key.end)
-        else:  # a start and an end written apart: the start alone names it
+            path, first, last = key.path, key.start, key.end
+        else:
             written = _origin(manager, start)
-            origin = (normal_path(manager.getFileName(written)), written.offset, written.offset)
+            path, first, last = normal_path(manager.getFileName(written)), written.offset, written.offset
+        anchored = first if anchor is None else _origin(manager, anchor).offset
+        origin = (path, first, last, anchored)
     return SourcePosition(
         normal_path(manager.getFileName(call)),
         manager.getLineNumber(call),
@@ -121,6 +129,16 @@ def source_position(manager: sl.SourceManager, source_range: sl.SourceRange) -> 
         call.offset,
         origin,
     )
+
+
+def assignment_anchor(node: object) -> sl.SourceLocation | None:
+    """The location of the `=` or `<=` or `op=` token of an assignment node (an assignment expression, or a declarator
+    with an initializer), the token that tells it from the other assignments one macro use writes; None when it has none."""
+    token = getattr(node, "operatorToken", None)
+    if token is None:
+        initializer = getattr(node, "initializer", None)
+        token = getattr(initializer, "equals", None)
+    return None if token is None else token.location
 
 
 def module_key(manager: sl.SourceManager, declaration: object) -> ModuleKey | None:

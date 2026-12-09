@@ -72,3 +72,30 @@ def test_a_module_written_by_a_macro_is_keyed_by_the_macro_use(tmp_path: Path) -
     (site,) = sites_of(write(tmp_path, "made.sv", text))
     assert site.module.name == "made"
     assert site.module.key.call_site is not None
+
+
+LOAD_MACRO = """`define FFL(q, d, load, r, clk) always_ff @(posedge clk) begin if (!clk) q <= (r); else if (load) q <= (d); end
+module m(input logic clk, input logic load, input logic [7:0] dd, output logic [3:0] qq);
+  `FFL(qq, dd, load, 4'd0, clk)
+endmodule
+"""
+
+
+def test_assignments_a_macro_writes_after_the_same_argument_differ_by_their_operator(tmp_path: Path) -> None:
+    sites = sites_of(write(tmp_path, "ffl.sv", LOAD_MACRO))
+    assert len(sites) == 2
+    assert sites[0].position != sites[1].position
+    assert sites[0].lhs == sites[1].lhs
+    assert sites[0].rhs != sites[1].rhs
+
+
+def test_an_outer_macro_that_uses_an_inner_macro_twice_keeps_the_two_sites_apart(tmp_path: Path) -> None:
+    text = (
+        "`define INNER(q, d) assign q = d;\n"
+        "`define M(a, b, x, y) `INNER(a, x) `INNER(b, y)\n"
+        "module m(input logic [7:0] x, input logic [7:0] y, output logic [3:0] a, output logic [3:0] b);\n"
+        "  `M(a, b, x, y)\nendmodule\n"
+    )
+    sites = sites_of(write(tmp_path, "nested.sv", text))
+    assert len(sites) == 2
+    assert sites[0].position != sites[1].position
