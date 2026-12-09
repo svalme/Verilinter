@@ -93,12 +93,18 @@ class _WidthWalker:
     """Ephemeral walk state for populating one `ElaboratedWidths` record from a slang compilation."""
 
     def __init__(
-        self, record: ElaboratedWidths, only_path: str | None = None, combos: ComboRecorder | None = None, keep_expressions: bool = True
+        self,
+        record: ElaboratedWidths,
+        only_path: str | None = None,
+        combos: ComboRecorder | None = None,
+        keep_expressions: bool = True,
+        only_modules: frozenset[str] | None = None,
     ) -> None:
         self._record = record
         self._keep_expressions = keep_expressions  # False: the expressions go to `combos` only, not to the record itself
         self._combos = combos  # records the expressions of each module under each parameter combination, when asked
         self._only_path = only_path  # when set, only the expressions of this file are recorded
+        self._only_modules = only_modules  # when set, the body of any other module is not walked
         self._buffer_paths: dict[object, str] = {}
 
     def _walk(
@@ -148,6 +154,8 @@ class _WidthWalker:
             body, depth = pending.pop()
             if depth >= _MAX_INSTANCE_DEPTH:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
+            if self._only_modules is not None and body.definition.name not in self._only_modules:
+                continue
             key, is_new = _first_of_its_kind(seen, body, flow)
             if not is_new:
                 if self._combos is not None:
@@ -341,6 +349,8 @@ def build_from_trees(
     with_combos: bool = False,
     wanted: Wanted | None = None,
     watch_hierarchical: bool = False,
+    only_modules: frozenset[str] | None = None,
+    facts_cache: dict | None = None,
 ) -> ElaboratedWidths:
     """Elaborate trees that share one source manager and record every expression. A tree may be added to
     several compilations, so a package parsed once serves every file compiled against it. With `only_path`
@@ -348,7 +358,9 @@ def build_from_trees(
     walk does not enter one: an instance lies in a scope, never inside an expression or a statement. With
     `with_combos` the record also holds `combos`: the expressions of each module under each distinct combination of its
     width-affecting parameters (it needs the expressions to be walked). With `wanted` (the expressions a reader looks
-    up, by module) the combinations hold those only and the record itself holds no expression."""
+    up, by module) the combinations hold those only and the record itself holds no expression. With `only_modules` the
+    bodies of other modules are not walked and slang's diagnostics are not collected: the caller wants the combinations of
+    those modules alone, and the other modules are compiled only so that an instance of them resolves."""
     if with_combos and not with_expressions:
         raise ValueError("combinations are made of expressions: with_combos needs with_expressions")
     record = ElaboratedWidths()
@@ -357,12 +369,13 @@ def build_from_trees(
     for tree in trees:
         compilation.addSyntaxTree(tree)
         record.file_count += 1
-    record.error_count = sum(1 for d in compilation.getAllDiagnostics() if d.isError())
+    if only_modules is None:
+        record.error_count = sum(1 for d in compilation.getAllDiagnostics() if d.isError())
     manager = compilation.sourceManager
     root = compilation.getRoot()
-    flow = ParameterFlow.from_compilation(compilation, root)
+    flow = ParameterFlow.from_compilation(compilation, root, facts_cache)
     if with_combos:
         record.combos = ModuleCombosRecord()
     recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical) if record.combos is not None else None
-    _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None)._walk(root, manager, flow, with_connections, with_expressions)
+    _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules)._walk(root, manager, flow, with_connections, with_expressions)
     return record

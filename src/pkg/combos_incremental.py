@@ -82,8 +82,9 @@ def single_file_edit(
     compile_files = _compile_files(changed, facts, declared_in, paths, profiles)
     manager, bag, trees = parse_set([paths[path] for path in compile_files], include_dirs, defines)
     runs: list[ModuleCombosRecord] = []
+    facts_cache: dict = {}  # the trees are shared by every round, so each definition is read once
     for tops, overrides in _rounds(changed, old_by_file):
-        record = build_from_trees(trees, pinned_bag(defines, tops, overrides), with_combos=True, wanted=wanted, watch_hierarchical=True).combos
+        record = build_from_trees(trees, pinned_bag(defines, tops, overrides), with_combos=True, wanted=wanted, watch_hierarchical=True, only_modules=frozenset(tops), facts_cache=facts_cache).combos
         if record is None or record.saw_hierarchical_reference:
             return None
         runs.append(record)
