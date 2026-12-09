@@ -1,0 +1,99 @@
+"""Keys that name a piece of source text the same way in a syntax tree and in a compilation of it.
+
+A piece of text outside any macro is named by its file and its start and end offsets. Text written by a macro has no
+position of its own: each expansion is a fresh buffer, so an offset inside it differs between compilations. Such text is
+named by where it came from instead. Its call site is the outermost macro use in the user's file, and its origin is the
+place its tokens were written (the macro body, or the argument as the user wrote it, however deeply the macros nest).
+The call site tells two uses of one macro apart. Neither number depends on a buffer, so a syntax tree and a compilation
+of the same files give the same key.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+import pyslang as sl
+
+@lru_cache(maxsize=8192)
+def _normal_text(path: str) -> str:
+    # realpath, so one file has one name however it was reached (a link, a path relative to the working directory)
+    return os.path.normcase(os.path.realpath(path))
+
+
+def normal_path(path: str | Path) -> str:
+    """The one name of a source file, however it was reached."""
+    return _normal_text(str(path))
+
+
+@dataclass(frozen=True)
+class SourceKey:
+    """The key of a piece of source text. `call_site` is None for text that no macro wrote."""
+
+    path: str
+    start: int
+    end: int
+    call_site: tuple[str, int] | None = None
+
+
+@dataclass(frozen=True)
+class SourcePosition:
+    """Where a construct is, for a site: the file, line, column and offset of its first character. For text that a macro
+    wrote this is the macro use in the user's file."""
+
+    path: str
+    line: int
+    column: int
+    offset: int
+
+
+def _call_site(manager: sl.SourceManager, location: sl.SourceLocation) -> sl.SourceLocation:
+    """The macro use in a file that the text at `location` comes from. Each step goes to the use that wrote the macro, so
+    the walk ends at the first location that is in a file."""
+    while manager.isMacroLoc(location):
+        location = manager.getExpansionLoc(location)
+    return location
+
+
+def _origin(manager: sl.SourceManager, location: sl.SourceLocation) -> sl.SourceLocation:
+    """The place in a file where the text at `location` was first written. Each step goes to where the token before the
+    expansion was written, so the walk ends at the first location that is in a file."""
+    while manager.isMacroLoc(location):
+        location = manager.getOriginalLoc(location)
+    return location
+
+
+def source_key(manager: sl.SourceManager, source_range: sl.SourceRange) -> SourceKey | None:
+    """The key of the text in `source_range`, or None when it has none: no location, a start and an end written by
+    different macro uses or in different files."""
+    start, end = source_range.start, source_range.end
+    if start == sl.SourceLocation.NoLocation or end == sl.SourceLocation.NoLocation:
+        return None
+    if not manager.isMacroLoc(start) and not manager.isMacroLoc(end):
+        path = normal_path(manager.getFileName(start))
+        if normal_path(manager.getFileName(end)) != path:
+            return None
+        return SourceKey(path, start.offset, end.offset)
+    start_call, end_call = _call_site(manager, start), _call_site(manager, end)
+    start_origin, end_origin = _origin(manager, start), _origin(manager, end)
+    call_path = normal_path(manager.getFileName(start_call))
+    origin_path = normal_path(manager.getFileName(start_origin))
+    if (
+        start_call.offset != end_call.offset
+        or normal_path(manager.getFileName(end_call)) != call_path
+        or normal_path(manager.getFileName(end_origin)) != origin_path
+    ):
+        return None
+    return SourceKey(origin_path, start_origin.offset, end_origin.offset, (call_path, start_call.offset))
+
+
+def source_position(manager: sl.SourceManager, source_range: sl.SourceRange) -> SourcePosition | None:
+    """The position of the first character of `source_range`, or None when it has none."""
+    start = source_range.start
+    if start == sl.SourceLocation.NoLocation:
+        return None
+    call = _call_site(manager, start)
+    return SourcePosition(
+        normal_path(manager.getFileName(call)), manager.getLineNumber(call), manager.getColumnNumber(call), call.offset
+    )

@@ -30,7 +30,8 @@ _EXPRESSION_KINDS = (sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.E
 
 def _leaf(name: str) -> Leaf:
     # The span stands for the operand's position; the lookup below is keyed by the same pair.
-    return Leaf((list(_OPERANDS).index(name), list(_OPERANDS).index(name) + 1), True)
+    index = list(_OPERANDS).index(name)
+    return Leaf("f.sv", (index, index + 1), True)
 
 
 def _lookup(span: tuple[int, int], is_name: bool) -> tuple[int, bool] | None:

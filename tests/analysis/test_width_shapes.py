@@ -17,8 +17,8 @@ from src.pkg.analysis.expressions.width_shapes import (
     shape_to_payload,
 )
 
-WIDE = Leaf((10, 11), True)
-NARROW = Leaf((20, 21), True)
+WIDE = Leaf("f.sv", (10, 11), True)
+NARROW = Leaf("f.sv", (20, 21), True)
 
 
 def _lookup(widths: dict[tuple[int, int], tuple[int, bool]]):
@@ -33,12 +33,19 @@ def test_every_node_kind_round_trips_through_its_payload() -> None:
     assert shape_from_payload(shape_to_payload(shape)) == shape
 
 
+def test_a_macro_written_leaf_keeps_its_call_site_through_the_payload() -> None:
+    leaf = Leaf("m.svh", (12, 13), True, call_site=("f.sv", 217))
+    assert leaf.expanded
+    assert not WIDE.expanded
+    assert shape_from_payload(shape_to_payload(leaf)) == leaf
+
+
 @pytest.mark.parametrize(
     "payload",
     [
         {"kind": "no_such_kind"},
         {"kind": "binary_op", "op": "??", "left": {}, "right": {}},
-        {"kind": "leaf", "span": [1]},
+        {"kind": "leaf", "path": "f.sv", "span": [1], "is_name": True, "call_site": None},
         {},
     ],
 )
@@ -102,7 +109,7 @@ def test_a_shape_nested_past_the_limit_is_unknown_and_its_payload_is_refused() -
     assert evaluate_shape(too_deep, lookup) is None
     with pytest.raises(ValueError):
         shape_to_payload(too_deep)
-    payload = {"kind": "leaf", "span": [1, 2], "is_name": True}
+    payload = {"kind": "leaf", "path": "f.sv", "span": [1, 2], "is_name": True, "call_site": None}
     for _ in range(MAX_SHAPE_DEPTH + 1):
         payload = {"kind": "unary_op", "op": "+", "operand": payload}
     with pytest.raises(ValueError):

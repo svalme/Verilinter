@@ -585,10 +585,10 @@ SHIFT_EXPRESSION_KINDS = {
 }
 DIVIDE_EXPRESSION_KIND = _syntax_kind("DivideExpression")
 MOD_EXPRESSION_KIND = _syntax_kind("ModExpression")
+ADD_EXPRESSION_KIND = _syntax_kind("AddExpression")
+SUBTRACT_EXPRESSION_KIND = _syntax_kind("SubtractExpression")
 ADD_SUBTRACT_EXPRESSION_KINDS = {
-    kind
-    for kind in (_syntax_kind("AddExpression"), _syntax_kind("SubtractExpression"))
-    if kind is not None
+    kind for kind in (ADD_EXPRESSION_KIND, SUBTRACT_EXPRESSION_KIND) if kind is not None
 }
 MULTIPLY_EXPRESSION_KIND = _syntax_kind("MultiplyExpression")
 UNARY_MINUS_EXPRESSION_KIND = _syntax_kind("UnaryMinusExpression")
@@ -786,6 +786,7 @@ __all__ = [
     "POSTDECREMENT_EXPRESSION_KIND",
     "PREDECREMENT_EXPRESSION_KIND",
     "ADD_EXPRESSION_KIND",
+    "ADD_EXPRESSION_KIND",
     "ADD_SUBTRACT_EXPRESSION_KINDS",
     "ALIAS_STATEMENT_KIND",
     "ALWAYS_BLOCK_KIND",
@@ -982,6 +983,7 @@ __all__ = [
     "SCOPED_NAME_KIND",
     "SEQUENCE_DECLARATION_KIND",
     "SHIFT_EXPRESSION_KINDS",
+    "SUBTRACT_EXPRESSION_KIND",
     "SIMPLE_ASSIGNMENT_KINDS",
     "SIMPLE_PROPERTY_EXPR_KIND",
     "SIMPLE_RANGE_SELECT_KIND",

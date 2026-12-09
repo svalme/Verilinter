@@ -64,11 +64,22 @@ LEFT_OPERAND_ONLY_OPS = frozenset(
 
 @dataclass(frozen=True)
 class Leaf:
-    """An operand whose width the compiler gives for the whole operand, found by its source span."""
+    """An operand whose width the compiler gives for the whole operand, found by its source span.
 
+    `path` and `span` are the file and the start and end offsets of the operand. For an operand written by a macro they
+    are the file and offsets of its origin (the macro body, or the argument as the user wrote it), and `call_site` is the
+    file and offset of the outermost macro use; the pair tells two uses of one macro apart. `call_site` is None for text
+    that no macro wrote.
+    """
+
+    path: str
     span: tuple[int, int]
     is_name: bool
-    expanded: bool = False
+    call_site: tuple[str, int] | None = None
+
+    @property
+    def expanded(self) -> bool:
+        return self.call_site is not None
 
 
 @dataclass(frozen=True)
@@ -102,7 +113,7 @@ class ConditionalShape:
 
 ExprShape = Leaf | WidthlessLiteral | UnaryShape | BinaryShape | ConditionalShape
 
-MAX_SHAPE_DEPTH = 64
+MAX_SHAPE_DEPTH = 256
 """How deeply a shape may nest. A deeper payload is refused, and a deeper shape is unknown when evaluated."""
 
 
@@ -111,7 +122,13 @@ def shape_to_payload(shape: ExprShape, depth: int = 0) -> dict:
     if depth >= MAX_SHAPE_DEPTH:
         raise ValueError("width shape is nested too deeply")
     if isinstance(shape, Leaf):
-        return {"kind": ShapeKind.LEAF, "span": list(shape.span), "is_name": shape.is_name, "expanded": shape.expanded}
+        return {
+            "kind": ShapeKind.LEAF,
+            "path": shape.path,
+            "span": list(shape.span),
+            "is_name": shape.is_name,
+            "call_site": None if shape.call_site is None else list(shape.call_site),
+        }
     if isinstance(shape, WidthlessLiteral):
         return {"kind": ShapeKind.WIDTHLESS_LITERAL, "value": shape.value, "signed": shape.signed}
     if isinstance(shape, UnaryShape):
@@ -138,7 +155,13 @@ def shape_from_payload(payload: dict, depth: int = 0) -> ExprShape:
         kind = ShapeKind(payload["kind"])
         if kind is ShapeKind.LEAF:
             start, end = payload["span"]
-            return Leaf((int(start), int(end)), bool(payload["is_name"]), bool(payload.get("expanded", False)))
+            call_site = payload["call_site"]
+            return Leaf(
+                str(payload["path"]),
+                (int(start), int(end)),
+                bool(payload["is_name"]),
+                None if call_site is None else (str(call_site[0]), int(call_site[1])),
+            )
         if kind is ShapeKind.WIDTHLESS_LITERAL:
             value = payload["value"]
             return WidthlessLiteral(None if value is None else int(value), bool(payload["signed"]))

@@ -10,6 +10,7 @@ from .elaboration.limit_diagnostics import limit_diagnostics
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal.traversal_guard import collect_truncations
 from .rules.register_rules import rule_runner, symbol_rule_runner
+from .rules.width_and_signedness.site_collector import WidthSiteCollector
 from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.models import InstanceRecord
 from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state
@@ -68,6 +69,7 @@ class WorkerResult:
     instantiations: list[InstanceRecord]
     header_dependencies: list[dict[str, str]] = field(default_factory=list)
     truncations: list[dict[str, Any]] = field(default_factory=list)
+    width_sites: list[dict[str, Any]] = field(default_factory=list)  # the width-check sites of the file, judged later
 
 
 def lint_single_tree(
@@ -81,6 +83,7 @@ def lint_single_tree(
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     width_record: Any = None,
+    collect_width_sites: bool = False,
 ) -> WorkerResult:
     _Walker = get_override("Walker", Walker)
     _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
@@ -93,8 +96,12 @@ def lint_single_tree(
     walker = _Walker(dispatch)
     ast_diagnostics: list[dict[str, Any]] = []
 
+    site_collector = WidthSiteCollector() if collect_width_sites else None
+
     def on_node(vnode: object, node_ctx: object) -> None:
         ast_diagnostics.extend(_rule_runner.check(vnode, node_ctx, rule_selection))
+        if site_collector is not None:
+            site_collector.observe(vnode, node_ctx)
 
     symbol_table.set_current_file(file_name)
     symbol_table.set_current_file_default_nettype_none(default_nettype_none)
@@ -139,6 +146,7 @@ def lint_single_tree(
         instantiations=list(symbol_table.instantiations),
         header_dependencies=header_dependencies or [],
         truncations=truncations,
+        width_sites=[] if site_collector is None else site_collector.payloads(),
     )
 
 
@@ -195,6 +203,7 @@ def _lint_single_file(
         symbol_rule_runner_inst=symbol_rule_runner_inst,
         module_ports=module_ports,
         width_record=width_record,
+        collect_width_sites=width_inputs is not None and not width_inputs.skipped,
     )
 
 
@@ -275,6 +284,7 @@ def worker_result_from_payload(payload: dict[str, Any]) -> WorkerResult:
         ],
         header_dependencies=list(payload.get("header_dependencies", [])),
         truncations=list(payload.get("truncations", [])),
+        width_sites=list(payload.get("width_sites", [])),
     )
 
 
