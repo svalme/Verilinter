@@ -1,14 +1,13 @@
 """The single-file fast path: elaborate only the files that changed and keep every other stored slice.
 
 Entered only when every changed file is a plain module file whose fingerprint (everything but the bodies of its
-procedural blocks, continuous assignments and declarations) is unchanged, no module of it has a type parameter and
-no header changed. Then the instances
-of its modules and the parameter values reaching them are the stored ones, so they are replayed: one generated top module
-instantiates each changed module once for each of its stored combinations with those parameter values (`replay_wrapper.py`),
-and it is compiled with the changed files, the packages and other non-module files, and the files that declare the modules
-the changed files instantiate. Anything
-the replay cannot reproduce (a stored combination that does not come back, a module name that appears or disappears,
-an expression that names something through a hierarchy) returns None, and the caller elaborates the whole run.
+procedural blocks, continuous assignments and declarations) is unchanged and no header changed. Then the instances of its
+modules and the parameter values reaching them are the stored ones, so they are replayed: one generated top module
+instantiates each changed module once for each of its stored combinations with those parameter values
+(`replay_wrapper.py`). It is compiled with the changed files, the packages and other non-module files, and every file that
+declares a module instantiated below the changed files. Anything the replay cannot reproduce returns None, and the caller
+elaborates the whole run: a type parameter whose type has no plain spelling, a stored combination that does not come
+back, a module name that appears or disappears, an expression that names something through a hierarchy.
 """
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ from .analysis_store import AnalysisStore
 from .elaboration.combos_slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
 from .elaboration.interface_profile import FileProfile, profile_of
 from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
-from .elaboration.replay_wrapper import REPLAY_TOP, Request, replay_tree
+from .elaboration.replay_wrapper import REPLAY_TOP, Request, plain_type_spelling, replay_tree
 from .elaboration.width_walker import build_from_trees, parse_set, top_bag
 from .source_keys.keys import ModuleKey, normal_path
 from .store.elaboration_slices import SliceToStore, StoredSlice
@@ -85,14 +84,20 @@ def single_file_edit(
     profiles = {path: profile_of(tree.root) for path, tree in zip(changed, changed_trees)}
     if any(
         not profiles[path].eligible
-        or profiles[path].has_type_parameter
         or profiles[path].fingerprint != facts[path].get("fingerprint")
         for path in changed
     ):
         return None
+    requests = _requests(changed, old_by_file)
+    type_parameters = {pair for path in changed for pair in profiles[path].type_parameters}
+    if any(
+        (module, name) in type_parameters and not plain_type_spelling(value)
+        for module, params in requests
+        for name, value in params
+    ):
+        return None  # a type that the generated module cannot write back: elaborate whole
     compile_files = _compile_files(changed, facts, declared_in, paths, profiles)
     manager, _, trees = parse_set([paths[path] for path in compile_files], include_dirs, defines)
-    requests = _requests(changed, old_by_file)
     bag = top_bag(defines, [REPLAY_TOP])
     types = {(module, name): type_name for path in changed for module, name, type_name in profiles[path].named_parameter_types}
     imports = list(dict.fromkeys(text for path in changed for text in profiles[path].imports))

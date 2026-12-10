@@ -36,6 +36,13 @@ def replay_source(
     return "\n".join(lines) + "\n"
 
 
+def plain_type_spelling(text: str) -> bool:
+    """Whether a type written as `text` means the same where the generated module gives it: a built-in type with ranges, or
+    a name inside a package. A spelling with a dot (an alias of a parameter of another module), a brace (a struct or an enum
+    written out) or a quote is not one."""
+    return bool(text) and all(char.isalnum() or char in "_$:[] " for char in text)
+
+
 def _given(type_name: str | None, value: str) -> str:
     return value if type_name is None else f"{type_name}'({value})"
 

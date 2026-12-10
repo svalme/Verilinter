@@ -148,16 +148,6 @@ def test_an_edit_that_names_a_signal_through_the_hierarchy_is_elaborated_whole(t
     assert run(store, paths).tier is ElaborationTier.WHOLE_SET
 
 
-def test_a_module_with_a_type_parameter_is_never_replayed(tmp_path: Path) -> None:
-    typed = "module typed #(parameter type T = logic [3:0])(input T a, output logic [3:0] c);\n  assign c = a;\nendmodule\n"
-    top = "module top2; logic [3:0] a, c; typed #(.T(logic [3:0])) u(.a(a), .c(c)); endmodule\n"
-    paths = make(tmp_path / "work", {"typed.sv": typed, "top2.sv": top})
-    store = AnalysisStore(tmp_path / "s.sqlite")
-    run(store, paths)
-    write(tmp_path / "work", "typed.sv", typed.replace("assign c = a;", "assign c = ~a;"))
-    assert run(store, paths).tier is ElaborationTier.WHOLE_SET
-
-
 def test_a_parameter_without_a_declared_type_keeps_the_type_of_the_value_it_was_given(tmp_path: Path) -> None:
     mod = "module flag #(parameter X = 1)(output logic [3:0] c);\n  assign c = {X, 3'b0};\nendmodule\n"
     top = "module top4; logic [3:0] c; flag #(.X(1'b1)) u(.c(c)); endmodule\n"

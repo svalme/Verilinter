@@ -38,7 +38,7 @@ class FileProfile:
     eligible: bool  # the file holds module declarations and nothing else
     fingerprint: str  # hash of the file's text without the bodies above
     instantiated: tuple[str, ...]  # the module types its modules instantiate, sorted
-    has_type_parameter: bool = False  # a module declares `parameter type`: its stored values are not text a replay can give
+    type_parameters: tuple[tuple[str, str], ...] = ()  # (module, parameter) of every `parameter type`
     named_parameter_types: tuple[tuple[str, str, str], ...] = ()  # (module, parameter, type name) of parameters declared with a named type
     declared: tuple[str, ...] = ()  # the modules the file declares, sorted
     imports: tuple[str, ...] = ()  # the package imports the file writes, as text: the names a parameter's type may come through
@@ -48,7 +48,7 @@ class FileProfile:
 class _Scan:
     parts: list[str] = field(default_factory=list)
     instantiated: set[str] = field(default_factory=set)
-    has_type_parameter: bool = False
+    type_parameters: list[tuple[str, str]] = field(default_factory=list)
     named_parameter_types: list[tuple[str, str, str]] = field(default_factory=list)
     imports: list[str] = field(default_factory=list)
     declared: set[str] = field(default_factory=set)
@@ -64,7 +64,7 @@ def profile_of(root: object) -> FileProfile:
         if not _emit(member, scan):
             eligible = False  # nested too deeply to be read whole: an edit may hide below the limit
     digest = hashlib.sha256("".join(scan.parts).encode("utf-8")).hexdigest()
-    return FileProfile(eligible, digest, tuple(sorted(scan.instantiated)), scan.has_type_parameter, tuple(scan.named_parameter_types), tuple(sorted(scan.declared)), tuple(dict.fromkeys(scan.imports)))
+    return FileProfile(eligible, digest, tuple(sorted(scan.instantiated)), tuple(scan.type_parameters), tuple(scan.named_parameter_types), tuple(sorted(scan.declared)), tuple(dict.fromkeys(scan.imports)))
 
 
 def _emit(node: object, scan: _Scan, depth: int = 0) -> bool:
@@ -77,7 +77,7 @@ def _emit(node: object, scan: _Scan, depth: int = 0) -> bool:
     if node.kind == sl.SyntaxKind.HierarchyInstantiation:
         scan.instantiated.add(node.type.rawText)
     elif node.kind == sl.SyntaxKind.TypeParameterDeclaration:
-        scan.has_type_parameter = True
+        scan.type_parameters.extend((scan.module, str(declarator.name.valueText)) for declarator in node.declarators)
     elif node.kind == sl.SyntaxKind.PackageImportDeclaration:
         scan.imports.append(str(node).strip())
     elif node.kind == sl.SyntaxKind.ParameterDeclaration and node.type.kind == sl.SyntaxKind.NamedType:

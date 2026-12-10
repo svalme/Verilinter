@@ -59,6 +59,13 @@ def top_bag(defines: list[str] | None, tops: Iterable[str]) -> "sl.Bag":
     return bag
 
 
+def type_spelling(parameter: object) -> str:
+    """The text of the type a type parameter holds, as an instantiation can give it back: the name or spelling slang prints,
+    or, when that names another parameter (`parent.T`), the type that parameter holds."""
+    text = str(parameter.targetType.type)
+    return str(parameter.targetType.type.canonicalType) if "." in text else text
+
+
 def _body_key(body: object, flow: ParameterFlow) -> tuple:
     """What an instance body's expressions depend on: its module and its width-affecting parameter values (and types)."""
     definition = body.definition
@@ -67,7 +74,7 @@ def _body_key(body: object, flow: ParameterFlow) -> tuple:
     parameters = tuple(
         (
             parameter.name,
-            str(parameter.targetType.type) if parameter.kind == sl.SymbolKind.TypeParameter else str(parameter.value),
+            type_spelling(parameter) if parameter.kind == sl.SymbolKind.TypeParameter else str(parameter.value),
         )
         for parameter in body.parameters
         if parameter.name in width_params
