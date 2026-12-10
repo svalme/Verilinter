@@ -139,13 +139,28 @@ def test_two_body_edits_in_one_run_are_both_applied(tmp_path: Path) -> None:
     assert rows(store) == rows(fresh)
 
 
-def test_an_edit_that_names_a_signal_through_the_hierarchy_is_elaborated_whole(tmp_path: Path) -> None:
+def test_a_name_that_goes_down_into_a_child_is_replayed(tmp_path: Path) -> None:
     text = MID.replace("assign o = k;", "assign o = u.t[0] ? k : 4'd0;")
     paths = make(tmp_path / "work")
     store = AnalysisStore(tmp_path / "s.sqlite")
     run(store, paths)
     write(tmp_path / "work", "mid.sv", text)
-    assert run(store, paths).tier is ElaborationTier.WHOLE_SET
+    assert run(store, paths).tier is ElaborationTier.SINGLE_FILE  # `u.t` is a signal of a child, whose size the pinned parameters give
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)
+
+
+def test_a_name_that_goes_up_to_an_enclosing_module_takes_the_whole_run(tmp_path: Path) -> None:
+    text = MID.replace("assign o = k;", "assign o = top.c8;")
+    paths = make(tmp_path / "work")
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "mid.sv", text)
+    assert run(store, paths).tier is ElaborationTier.WHOLE_SET  # the value depends on the instance around `mid`
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)
 
 
 def test_a_parameter_without_a_declared_type_keeps_the_type_of_the_value_it_was_given(tmp_path: Path) -> None:

@@ -322,6 +322,27 @@ class _WidthWalker:
         self._record.add_expression(key, node_type.bitWidth, bool(node_type.isSigned), origin)
 
 
+_SET_INDEPENDENT_ERRORS = (sl.Diags.MissingTimeScale, sl.Diags.UnknownModule, sl.Diags.UnknownPackage)
+
+
+def _errors_in(compilation: "sl.Compilation", manager: sl.SourceManager, paths: frozenset[str]) -> int:
+    """The compile errors located in the files `paths` (by normal path). Where slang cannot resolve a name it drops the
+    expression that holds it, so a record built without such an error is complete for those files. A missing time scale is
+    not counted: whether it is reported depends on which of the other files are compiled with the watched ones. An unknown
+    module or package is not counted either: no file of the set declares it, so the whole run reports it too and the
+    instance has no body whose expressions could be lost."""
+    count = 0
+    for diagnostic in compilation.getSemanticDiagnostics():
+        if not diagnostic.isError() or diagnostic.code in _SET_INDEPENDENT_ERRORS:
+            continue
+        location = diagnostic.location
+        if manager.isMacroLoc(location):
+            location = manager.getFullyOriginalLoc(location)
+        if _normal_path(manager.getFileName(location)) in paths:
+            count += 1
+    return count
+
+
 def parse_set(
     paths: Iterable[str | Path], include_dirs: list[str] | None = None, defines: list[str] | None = None
 ) -> tuple[sl.SourceManager, "sl.Bag", list]:
@@ -359,6 +380,7 @@ def build_from_trees(
     watch_hierarchical: bool = False,
     only_modules: frozenset[str] | None = None,
     pass_through: frozenset[str] = frozenset(),
+    watch_errors: frozenset[str] | None = None,
 ) -> ElaboratedWidths:
     """Elaborate trees that share one source manager and record every expression. A tree may be added to
     several compilations, so a package parsed once serves every file compiled against it. With `only_path`
@@ -369,7 +391,9 @@ def build_from_trees(
     up, by module) the combinations hold those only and the record itself holds no expression. With `only_modules` the
     bodies of other modules are not walked and slang's diagnostics are not collected: the caller wants the combinations of
     those modules alone, and the other modules are compiled only so that an instance of them resolves. A module of
-    `pass_through` is entered to find the instances in it and records nothing."""
+    `pass_through` is entered to find the instances in it and records nothing. With `watch_errors` (files, by normal path)
+    the combinations record also says how many compile errors lie in those files, and with `watch_hierarchical` whether an
+    expression names something outside the instance that holds it."""
     if with_combos and not with_expressions:
         raise ValueError("combinations are made of expressions: with_combos needs with_expressions")
     record = ElaboratedWidths()
@@ -387,4 +411,6 @@ def build_from_trees(
         record.combos = ModuleCombosRecord()
     recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical) if record.combos is not None else None
     _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules, pass_through=pass_through)._walk(root, manager, flow, with_connections, with_expressions)
+    if watch_errors is not None and record.combos is not None:
+        record.combos.watched_errors = _errors_in(compilation, manager, watch_errors)
     return record

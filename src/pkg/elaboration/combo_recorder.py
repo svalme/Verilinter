@@ -58,6 +58,12 @@ class ComboRecorder:
         self._scope: str | None = None  # its generate scope, worked out when an expression asks
         self._worked_out = False
 
+    def _outside_body(self, node: object) -> bool:
+        """Whether a hierarchical name reaches something outside the instance being recorded. A name that goes down into
+        the instance's own children has the value its pinned parameters give it; one that goes up or across depends on
+        the instances around it."""
+        return not node.symbol.hierarchicalPath.startswith(self._prefix + ".")
+
     def _module_of(self, body: object) -> ModuleKey | None:
         location = body.definition.location
         found = (location.buffer.id, location.offset)
@@ -116,8 +122,8 @@ class ComboRecorder:
             return
         if not isinstance(node, sl.Expression):
             return
-        if self._watch and node.hasHierarchicalReference:
-            self._record.saw_hierarchical_reference = True
+        if self._watch and node.kind == sl.ExpressionKind.HierarchicalValue and self._outside_body(node):
+            self._record.saw_outward_reference = True
         if self._symbol is not None and self._symbol.kind == sl.SymbolKind.Parameter and self._symbol.isOverridden:
             return  # the value an instantiation gave is written in the instantiating module, which records it
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:

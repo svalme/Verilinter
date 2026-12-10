@@ -7,7 +7,8 @@ instantiates each changed module once for each of its stored combinations with t
 (`replay_wrapper.py`). It is compiled with the changed files, the packages and other non-module files, and every file that
 declares a module instantiated below the changed files. Anything the replay cannot reproduce returns None, and the caller
 elaborates the whole run: a type parameter whose type has no plain spelling, a stored combination that does not come
-back, a module name that appears or disappears, an expression that names something through a hierarchy.
+back, a module name that appears or disappears, a name that reaches outside its instance, a compile error in a changed
+file.
 """
 from __future__ import annotations
 
@@ -109,11 +110,12 @@ def single_file_edit(
         with_combos=True,
         wanted=wanted,
         watch_hierarchical=True,
+        watch_errors=frozenset(changed),
         only_modules=frozenset(module for module, _ in requests),
         pass_through=frozenset([REPLAY_TOP]),
     )
     fresh = built.combos
-    if fresh is None or fresh.saw_hierarchical_reference:
+    if fresh is None or fresh.saw_outward_reference or fresh.watched_errors:
         return None
     merged = _merge(old, old_by_file, fresh, set(changed))
     if merged is None:
