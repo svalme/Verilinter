@@ -115,6 +115,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('parser/traversal/preorder.py', 'while pending'): (Reason.WORKLIST, 1),
     ('parser/traversal/traversal_guard.py', 'while stack'): (Reason.WORKLIST, 1),
     ('combos_incremental.py', 'while queue'): (Reason.WORKLIST, 1),
+    ('combos_incremental.py', 'for range(1, depth_of(old) + 1)'): (Reason.STRUCTURE, 1),
     ('prescans.py', 'while True'): (Reason.SCALAR, 1),
     ('resolvers/hierarchical_resolver.py', 'while scope is not None and seen.first_time(scope)'): (Reason.VISITED_ONCE, 1),
     ('resolvers/hierarchical_resolver.py', 'while pending'): (Reason.WORKLIST, 1),

@@ -42,6 +42,7 @@ class FileProfile:
     named_parameter_types: tuple[tuple[str, str, str], ...] = ()  # (module, parameter, type name) of parameters declared with a named type
     declared: tuple[str, ...] = ()  # the modules the file declares, sorted
     imports: tuple[str, ...] = ()  # the package imports the file writes, as text: the names a parameter's type may come through
+    parameters: tuple[tuple[str, str], ...] = ()  # (module, parameter) of every parameter that is not local, value or type
 
 
 @dataclass
@@ -51,6 +52,7 @@ class _Scan:
     type_parameters: list[tuple[str, str]] = field(default_factory=list)
     named_parameter_types: list[tuple[str, str, str]] = field(default_factory=list)
     imports: list[str] = field(default_factory=list)
+    parameters: list[tuple[str, str]] = field(default_factory=list)
     declared: set[str] = field(default_factory=set)
     module: str = ""
 
@@ -64,7 +66,7 @@ def profile_of(root: object) -> FileProfile:
         if not _emit(member, scan):
             eligible = False  # nested too deeply to be read whole: an edit may hide below the limit
     digest = hashlib.sha256("".join(scan.parts).encode("utf-8")).hexdigest()
-    return FileProfile(eligible, digest, tuple(sorted(scan.instantiated)), tuple(scan.type_parameters), tuple(scan.named_parameter_types), tuple(sorted(scan.declared)), tuple(dict.fromkeys(scan.imports)))
+    return FileProfile(eligible, digest, tuple(sorted(scan.instantiated)), tuple(scan.type_parameters), tuple(scan.named_parameter_types), tuple(sorted(scan.declared)), tuple(dict.fromkeys(scan.imports)), tuple(scan.parameters))
 
 
 def _emit(node: object, scan: _Scan, depth: int = 0) -> bool:
@@ -78,11 +80,15 @@ def _emit(node: object, scan: _Scan, depth: int = 0) -> bool:
         scan.instantiated.add(node.type.rawText)
     elif node.kind == sl.SyntaxKind.TypeParameterDeclaration:
         scan.type_parameters.extend((scan.module, str(declarator.name.valueText)) for declarator in node.declarators)
+        scan.parameters.extend((scan.module, str(declarator.name.valueText)) for declarator in node.declarators)
     elif node.kind == sl.SyntaxKind.PackageImportDeclaration:
         scan.imports.append(str(node).strip())
-    elif node.kind == sl.SyntaxKind.ParameterDeclaration and node.type.kind == sl.SyntaxKind.NamedType:
-        type_name = str(node.type).strip()
-        scan.named_parameter_types.extend((scan.module, str(declarator.name.valueText), type_name) for declarator in node.declarators)
+    elif node.kind == sl.SyntaxKind.ParameterDeclaration:
+        if node.keyword.kind != sl.TokenKind.LocalParamKeyword:
+            scan.parameters.extend((scan.module, str(declarator.name.valueText)) for declarator in node.declarators)
+        if node.type.kind == sl.SyntaxKind.NamedType:
+            type_name = str(node.type).strip()
+            scan.named_parameter_types.extend((scan.module, str(declarator.name.valueText), type_name) for declarator in node.declarators)
     enclosing = scan.module
     if node.kind == sl.SyntaxKind.ModuleDeclaration:
         scan.module = str(node.header.name.valueText)

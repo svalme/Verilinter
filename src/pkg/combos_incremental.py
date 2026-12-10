@@ -20,6 +20,7 @@ from .analysis_store import AnalysisStore
 from .elaboration.combos_slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
 from .elaboration.interface_profile import FileProfile, profile_of
 from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
+from .combos_promotion import PROMOTION_MAX_SHARE, Promotion, depth_of, plan, takes_a_value_the_record_lacks
 from .elaboration.replay_wrapper import REPLAY_TOP, Request, plain_type_spelling, replay_tree
 from .elaboration.width_walker import build_from_trees, parse_set, top_bag
 from .source_keys.keys import ModuleKey, normal_path
@@ -99,26 +100,15 @@ def single_file_edit(
         for name, value in params
     ):
         return None  # a type that the generated module cannot write back: elaborate whole
-    compile_files = _compile_files(changed, facts, declared_in, paths, profiles)
-    manager, _, trees = parse_set([paths[path] for path in compile_files], include_dirs, defines)
-    bag = top_bag(defines, [REPLAY_TOP])
-    types = {(module, name): type_name for path in changed for module, name, type_name in profiles[path].named_parameter_types}
-    imports = list(dict.fromkeys(text for path in changed for text in profiles[path].imports))
-    trees.append(replay_tree(requests, manager, bag, types, imports))
-    built = build_from_trees(
-        trees,
-        bag,
-        with_connections=False,
-        with_combos=True,
-        wanted=wanted,
-        watch_hierarchical=True,
-        watch_errors=frozenset(changed),
-        only_modules=frozenset(module for module, _ in requests),
-        pass_through=frozenset([REPLAY_TOP]),
-    )
-    fresh = built.combos
-    if fresh is None or fresh.saw_outward_reference or fresh.watched_errors:
+    replayed = _replay(requests, changed, profiles, facts, declared_in, paths, include_dirs, defines, wanted)
+    if replayed is None:
         return None
+    fresh, compile_files = replayed
+    if fresh.saw_outward_reference or fresh.watched_errors:
+        promoted = _promoted_replay(old, old_by_file, changed, profiles, facts, declared_in, paths, include_dirs, defines, wanted)
+        if promoted is None:
+            return None
+        fresh, compile_files = promoted
     merged = _merge(old, old_by_file, fresh, set(changed))
     if merged is None:
         return None
@@ -140,6 +130,84 @@ def single_file_edit(
             "declared": list(profiles[path].declared),
         }
     return IncrementalResult(merged, slices, {**meta, "files": new_facts}, len(compile_files))
+
+
+def _replay(
+    requests: list[Request],
+    changed: list[str],
+    profiles: dict[str, FileProfile],
+    facts: dict,
+    declared_in: dict[str, str],
+    paths: dict[str, Path],
+    include_dirs: list[str] | None,
+    defines: list[str] | None,
+    wanted: Wanted | None,
+    promotion: Promotion | None = None,
+) -> tuple[ModuleCombosRecord, list[str]] | None:
+    """Compile the changed files, what they need and the generated top, and walk the changed modules. With a promotion the
+    top instantiates the ancestors, and the modules between them and the changed ones are walked through. The combinations
+    that came back and the number of the files compiled; None when the walk left nothing."""
+    extra = [] if promotion is None else promotion.files
+    roots = [*changed, *extra]
+    compile_files = _compile_files(roots, facts, declared_in, paths, profiles)
+    if promotion is not None and len(compile_files) > PROMOTION_MAX_SHARE * len(paths):
+        return None
+    manager, _, trees = parse_set([paths[path] for path in compile_files], include_dirs, defines)
+    bag = top_bag(defines, [REPLAY_TOP])
+    types = {(module, name): type_name for path in roots for module, name, type_name in profiles[path].named_parameter_types}
+    imports = list(dict.fromkeys(text for path in roots for text in profiles[path].imports))
+    trees.append(replay_tree(promotion.requests if promotion is not None else requests, manager, bag, types, imports))
+    built = build_from_trees(
+        trees,
+        bag,
+        with_connections=False,
+        with_combos=True,
+        wanted=wanted,
+        watch_hierarchical=True,
+        watch_errors=frozenset(changed),
+        only_modules=frozenset(module for module, _ in requests),
+        pass_through=frozenset([REPLAY_TOP]) | (promotion.pass_through if promotion is not None else frozenset()),
+        promoted=promotion is not None,
+    )
+    return None if built.combos is None else (built.combos, compile_files)
+
+
+def _promoted_replay(
+    old: ModuleCombosRecord,
+    old_by_file: dict[str, dict[ModuleKey, ModuleCombinations]],
+    changed: list[str],
+    profiles: dict[str, FileProfile],
+    facts: dict,
+    declared_in: dict[str, str],
+    paths: dict[str, Path],
+    include_dirs: list[str] | None,
+    defines: list[str] | None,
+    wanted: Wanted | None,
+) -> tuple[ModuleCombosRecord, list[str]] | None:
+    """Replay the changed modules below their enclosing instances, one level higher each time the compile still sees a
+    name that leaves what was replayed, until the names stay inside, nothing is above, or the compile would cover most of
+    the set. None when any of those stops it, or when two instances of a module that names outside itself have other
+    widths with the same parameters (the record holds one answer for each)."""
+    requests = _requests(changed, old_by_file)
+    for level in range(1, depth_of(old) + 1):  # no instance has more levels above it than its path has parts
+        promotion = plan(old, old_by_file, changed, level)
+        if promotion is None:
+            return None
+        unread = [path for path in promotion.files if path not in profiles]
+        if unread:
+            _, _, trees = parse_set([paths[path] for path in unread], include_dirs, defines)
+            profiles = {**profiles, **{path: profile_of(tree.root) for path, tree in zip(unread, trees)}}
+        if takes_a_value_the_record_lacks(promotion, profiles, declared_in):
+            return None
+        replayed = _replay(requests, changed, profiles, facts, declared_in, paths, include_dirs, defines, wanted, promotion)
+        if replayed is None:
+            return None
+        fresh, compile_files = replayed
+        if fresh.ancestor_collision:
+            return None
+        if not fresh.saw_outward_reference and not fresh.watched_errors:
+            return fresh, compile_files
+    return None
 
 
 def _compile_files(

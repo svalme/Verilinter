@@ -104,8 +104,10 @@ class _WidthWalker:
         keep_expressions: bool = True,
         only_modules: frozenset[str] | None = None,
         pass_through: frozenset[str] = frozenset(),
+        compare_duplicates: bool = False,
     ) -> None:
         self._record = record
+        self._compare_duplicates = compare_duplicates  # read a later body of a module that names outside itself, to compare it
         self._keep_expressions = keep_expressions  # False: the expressions go to `combos` only, not to the record itself
         self._combos = combos  # records the expressions of each module under each parameter combination, when asked
         self._only_path = only_path  # when set, only the expressions of this file are recorded
@@ -168,6 +170,9 @@ class _WidthWalker:
             if not is_new:
                 if self._combos is not None:
                     self._combos.note_instance(body, key[3])
+                    if self._compare_duplicates and self._combos.begin_shadow(body, key[3]):
+                        body.visit(callback(depth, True, body.definition.name))
+                        self._combos.end_body()
                 continue  # the same module with the same width-affecting parameters records the same expressions again
             module = key[:3]
             if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
@@ -395,6 +400,7 @@ def build_from_trees(
     only_modules: frozenset[str] | None = None,
     pass_through: frozenset[str] = frozenset(),
     watch_errors: frozenset[str] | None = None,
+    promoted: bool = False,
 ) -> ElaboratedWidths:
     """Elaborate trees that share one source manager and record every expression. A tree may be added to
     several compilations, so a package parsed once serves every file compiled against it. With `only_path`
@@ -407,7 +413,9 @@ def build_from_trees(
     those modules alone, and the other modules are compiled only so that an instance of them resolves. A module of
     `pass_through` is entered to find the instances in it and records nothing. With `watch_errors` (files, by normal path)
     the combinations record also says how many compile errors lie in those files, and with `watch_hierarchical` whether an
-    expression names something outside the instance that holds it."""
+    expression names something outside the instance that holds it. With `promoted` the modules are replayed below an
+    ancestor of theirs: a name is outside only when it leaves the ancestor's instance, and a later body of a module that
+    names something outside itself is read to compare it with the first (`ancestor_collision` of the combinations)."""
     if with_combos and not with_expressions:
         raise ValueError("combinations are made of expressions: with_combos needs with_expressions")
     record = ElaboratedWidths()
@@ -423,8 +431,8 @@ def build_from_trees(
     flow = ParameterFlow.from_compilation(compilation, root)
     if with_combos:
         record.combos = ModuleCombosRecord()
-    recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical) if record.combos is not None else None
-    _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules, pass_through=pass_through)._walk(root, manager, flow, with_connections, with_expressions)
+    recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical, promoted) if record.combos is not None else None
+    _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules, pass_through=pass_through, compare_duplicates=promoted)._walk(root, manager, flow, with_connections, with_expressions)
     if watch_errors is not None and record.combos is not None:
         record.combos.watched_errors = _errors_in(compilation, manager, watch_errors)
     return record

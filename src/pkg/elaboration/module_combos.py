@@ -60,6 +60,9 @@ class ModuleCombosRecord:
         self.modules: dict[ModuleKey, ModuleCombinations] = {}
         self.saw_outward_reference = False  # set when asked to watch: an expression names something outside its own instance
         self.watched_errors = 0  # set when asked to watch: compile errors located in the watched files
+        # set when asked to compare: a module that names something outside its own instance had, with the same parameters,
+        # other widths in another instance of the replay (the record holds one answer for each module and parameters)
+        self.ancestor_collision = False
 
     def module(self, key: ModuleKey) -> ModuleCombinations:
         return self.modules.setdefault(key, ModuleCombinations())

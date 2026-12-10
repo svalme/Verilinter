@@ -43,10 +43,20 @@ class ComboRecorder:
     """Ephemeral state of recording one compilation's combinations."""
 
     def __init__(
-        self, record: ModuleCombosRecord, manager: sl.SourceManager, wanted: Wanted | None = None, watch_hierarchical: bool = False
+        self,
+        record: ModuleCombosRecord,
+        manager: sl.SourceManager,
+        wanted: Wanted | None = None,
+        watch_hierarchical: bool = False,
+        promoted: bool = False,
     ) -> None:
         self._record = record
         self._watch = watch_hierarchical
+        self._promoted = promoted  # the modules are replayed below an ancestor: a name may go up to the ancestor's instance
+        self._boundary = ""  # the instance path below which a name stays inside what is replayed
+        self._key: tuple[ModuleKey, tuple] | None = None
+        self._uses_outside: set[tuple[ModuleKey, tuple]] = set()  # modules and parameters whose body names something outside it
+        self._shadow: Combination | None = None  # when a later body of a known module is read only to compare it
         self._wanted = wanted  # the expressions to record for each module; None records every one
         self._keep: set[ExpressionKey] | None = None  # those of the module being walked
         self._manager = manager
@@ -63,7 +73,7 @@ class ComboRecorder:
         """Whether a hierarchical name reaches something outside the instance being recorded. A name that goes down into
         the instance's own children has the value its pinned parameters give it; one that goes up or across depends on
         the instances around it."""
-        return not node.symbol.hierarchicalPath.startswith(self._prefix + ".")
+        return not node.symbol.hierarchicalPath.startswith(self._boundary + ".")
 
     def _module_of(self, body: object) -> ModuleKey | None:
         location = body.definition.location
@@ -93,8 +103,28 @@ class ComboRecorder:
         index, _ = self._combination_index(module, found, params)
         found.instances[body.hierarchicalPath] = index
         self._current = found.combinations[index]
+        self._start(body, module, params)
+
+    def _start(self, body: object, module: ModuleKey, params: tuple) -> None:
         self._prefix = body.hierarchicalPath
+        # the replayed ancestor is `<top>.<instance>`: a name that stays inside it has the value its pinned parameters give
+        self._boundary = ".".join(self._prefix.split(".")[:2]) if self._promoted else self._prefix
+        self._key = (module, params)
         self._generates = {}
+
+    def begin_shadow(self, body: object, params: tuple) -> bool:
+        """Read a later body of a module that names something outside its own instance, to compare it with the first one.
+        False when the module names nothing outside itself: its bodies cannot differ, and the body is not read."""
+        module = self._module_of(body)
+        index = self._combinations.get((module, params)) if module is not None else None
+        if index is None or (module, params) not in self._uses_outside:
+            return False
+        self._keep = None if self._wanted is None else self._wanted.get(module, set())
+        self._shadow = Combination(params)
+        self._current = self._shadow
+        self._symbol = None
+        self._start(body, module, params)
+        return True
 
     def mark_limited(self, body: object) -> None:
         """The walk reached its cap on the module of `body`, the first body walked of it: its combinations are incomplete.
@@ -124,6 +154,12 @@ class ComboRecorder:
         body.visit(mark)
 
     def end_body(self) -> None:
+        if self._shadow is not None and self._key is not None:
+            module, params = self._key
+            first = self._record.module(module).combinations[self._combinations[(module, params)]]
+            if first.scopes != self._shadow.scopes:
+                self._record.ancestor_collision = True
+            self._shadow = None
         self._current = None
         self._symbol = None
 
@@ -150,8 +186,11 @@ class ComboRecorder:
             return
         if not isinstance(node, sl.Expression):
             return
-        if self._watch and node.kind == sl.ExpressionKind.HierarchicalValue and self._outside_body(node):
-            self._record.saw_outward_reference = True
+        if self._watch and node.kind == sl.ExpressionKind.HierarchicalValue:
+            if self._outside_body(node):
+                self._record.saw_outward_reference = True
+            if self._key is not None and not node.symbol.hierarchicalPath.startswith(self._prefix + "."):
+                self._uses_outside.add(self._key)
         if self._symbol is not None and self._symbol.kind == sl.SymbolKind.Parameter and self._symbol.isOverridden:
             return  # the value an instantiation gave is written in the instantiating module, which records it
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
