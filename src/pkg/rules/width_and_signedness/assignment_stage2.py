@@ -102,6 +102,6 @@ def _verdicts(site: AssignmentWidthSite, found: ModuleCombinations, leaves: list
         for scope in scopes_holding(combination, leaves):
             judgment = judge_assignment(site, facts_of(combination, scope))
             if judgment is not None and not width_known:
-                judgment = replace(judgment, width=None)
+                judgment = replace(judgment, width=None, capacity=None)
             verdicts.append(InstanceVerdict(combination.params, scope, tuple(sorted(users.get(index, ()))), judgment))
     return verdicts

@@ -105,7 +105,7 @@ The `message` of the finding is the rule's own text in every format.
 
 #### Findings that name instances
 
-A width rule that judges a construct in each instance of its module (`ASSIGNMENT_WIDTH_MISMATCH`, `ASSIGNMENT_TRUNCATION`, `ASSIGNMENT_SIGNEDNESS_MISMATCH`) gives one finding for the construct. The instances where it fails are in a separate field, so the `message` stays the rule's own text:
+A width rule that judges a construct in each instance of its module (`ASSIGNMENT_WIDTH_MISMATCH`, `ASSIGNMENT_TRUNCATION`, `ASSIGNMENT_SIGNEDNESS_MISMATCH`, `ARITHMETIC_RESULT_TRUNCATION`) gives one finding for the construct. The instances where it fails are in a separate field, so the `message` stays the rule's own text:
 
 - `text` appends `(N=8 in top.u1, top.u2; N=4 in top.u3)` to the line: the parameter values that differ between instances, and the instances that have them. It names at most 3 combinations of values, and at most 3 instances for each, and then says how many more there are. A module with no parameter that changes a width is written as `(in top.u1)`.
 - `json` adds an `instances` list to the finding. Each entry has `parameters` (name to value) and `instances` (the hierarchical paths).

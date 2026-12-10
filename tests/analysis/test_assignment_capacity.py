@@ -201,3 +201,9 @@ endmodule"""
     (outcome,) = [o for o in judge_text_assignments({"case.sv": text + "\n"}, [result]).outcomes if o.site.position.line == 2]
     failing = outcome.failing(AssignmentRule.ARITHMETIC_TRUNCATION)
     assert [dict(v.params) for v in failing] == [{"W": "4"}]
+
+
+def test_a_floor_reaches_a_sum_nested_in_a_bitwise_operand() -> None:
+    nested = _op(BinaryShapeOp.ADD, A, WidthlessLiteral(1, True))
+    assert _cap(_op(BinaryShapeOp.BIT_AND, nested, B), floor=True) == 8
+    assert _cap(_op(BinaryShapeOp.BIT_AND, nested, B)) is None

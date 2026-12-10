@@ -164,8 +164,9 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
         "    f = x;\n"
         "  endfunction\n"
         "endpackage\n"
-        "module m_buf(input logic [7:0] a, output logic [3:0] y);\n"
-        "  assign y = a * a;\n"
+        "module m_buf(input logic [1:0] i, output logic [7:0] y);\n"
+        "  logic [7:0] mem [0:15];\n"
+        "  assign y = mem[i];\n"
         "endmodule\n",
         encoding="utf-8",
     )
@@ -183,7 +184,7 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
     assert set(caches) >= {"p_buf", "m_buf"}
     assert all(not cache.closed for cache in caches.values())
     # Post-walk RuleRunner.run can still read and populate container caches.
-    selection = RuleSelection(enabled_codes=frozenset({"ARITHMETIC_RESULT_TRUNCATION"}))
+    selection = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
     diags = rule_runner.run(walker.results, selection)
     assert len(diags) >= 1
 
@@ -271,7 +272,7 @@ def test_package_uses_node_cache_for_assignment_records_and_width_mismatch(tmp_p
     selection = RuleSelection(
         enabled_codes=frozenset({
             "ARRAY_INDEX_WIDTH_TOO_NARROW",
-            "ARITHMETIC_RESULT_TRUNCATION",
+            "NO_SELF_ASSIGNMENT",
             "COMPARISON_WIDTH_MISMATCH",
         })
     )

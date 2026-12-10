@@ -108,6 +108,7 @@ from .syntax_and_structure.one_module_per_file import OneModulePerFileRule
 from .naming_and_style.module_filename_mismatch import ModuleFilenameMismatchRule
 from .arrays_and_indexing.array_index_width_too_narrow import ArrayIndexWidthTooNarrowRule
 from .width_and_signedness.assignment_stage2_rules import (
+    ArithmeticResultTruncationStage2Rule,
     AssignmentSignednessMismatchStage2Rule,
     AssignmentTruncationStage2Rule,
     AssignmentWidthMismatchStage2Rule,
@@ -136,7 +137,6 @@ from .width_and_signedness.comparison_always_constant import ComparisonAlwaysCon
 from .width_and_signedness.comparison_signedness_mismatch import ComparisonSignednessMismatchRule
 from .operators_and_expressions.self_comparison import SelfComparisonRule
 from .width_and_signedness.shift_amount_out_of_range import ShiftAmountOutOfRangeRule
-from .width_and_signedness.arithmetic_result_truncation import ArithmeticResultTruncationRule
 from .width_and_signedness.no_comparison_width_mismatch import ComparisonWidthMismatchRule
 from .operators_and_expressions.division_by_zero_constant import DivisionByZeroConstantRule
 from .arrays_and_indexing.constant_index_out_of_range import ConstantIndexOutOfRangeRule
@@ -326,7 +326,6 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     ComparisonSignednessMismatchRule,
     SelfComparisonRule,
     ShiftAmountOutOfRangeRule,
-    ArithmeticResultTruncationRule,
     ComparisonWidthMismatchRule,
     DivisionByZeroConstantRule,
     ConstantIndexOutOfRangeRule,
@@ -374,6 +373,7 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     AssignmentWidthMismatchStage2Rule,
     AssignmentSignednessMismatchStage2Rule,
     AssignmentTruncationStage2Rule,
+    ArithmeticResultTruncationStage2Rule,
     DuplicateModuleDefinitionRule,
     UndefinedModuleRule,
     CircularModuleInstantiationRule,

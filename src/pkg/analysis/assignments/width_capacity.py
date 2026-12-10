@@ -13,6 +13,7 @@ only add to it.
 """
 from __future__ import annotations
 
+import operator
 from collections.abc import Callable
 
 from ..expressions.width_shape_evaluation import LeafLookup, evaluate_shape
@@ -48,17 +49,34 @@ def evaluate_capacity(shape: ExprShape, widths: LeafLookup, constants: ConstantO
         return None
     if isinstance(shape, UnaryShape):
         return evaluate_capacity(shape.operand, widths, constants, floor, depth + 1)
+    skips_literals = floor  # in floor mode an unsized literal operand of a sum, a product or a conditional adds nothing
     if isinstance(shape, ConditionalShape):
-        return _widest(_conditional_branches(shape), widths, constants, floor, depth + 1)
-    if shape.op in _SUM_OPS:
-        return _widest(_spine(shape, _SUM_OPS), widths, constants, floor, depth + 1)
-    if shape.op is BinaryShapeOp.MUL:
-        return _product(_spine(shape, frozenset({BinaryShapeOp.MUL})), widths, constants, floor, depth + 1)
-    if shape.op in _BITWISE_OPS:
-        return _bitwise(shape, widths, constants, floor, depth + 1)
-    # a shift, a power, a division or a remainder is one operand of the sum: its width in its own right
-    result = evaluate_shape(shape, widths, depth)
-    return None if result is None else result.width
+        operands, combine = _conditional_branches(shape), max
+    elif shape.op in _SUM_OPS:
+        operands, combine = _spine(shape, _SUM_OPS), max
+    elif shape.op is BinaryShapeOp.MUL:
+        operands, combine = _spine(shape, frozenset({BinaryShapeOp.MUL})), operator.add
+    elif shape.op in _BITWISE_OPS:
+        # a constant operand adapts to the other operand and to the target, so its declared width does not bound the result
+        if _is_named_constant(shape.left, constants) or _is_named_constant(shape.right, constants):
+            return None
+        operands, combine = [shape.left, shape.right], max
+        skips_literals = False  # an unsized literal beside a bitwise operator is not a floor: it makes the result unknown
+    else:
+        # a shift, a power, a division or a remainder is one operand of the sum: its width in its own right
+        result = evaluate_shape(shape, widths, depth)
+        return None if result is None else result.width
+    # the operands' capacities joined by `combine` (the widest for a sum, a conditional or a bitwise operator, the total for a
+    # product). An unknown operand makes the result unknown; with `floor` an unsized literal operand adds nothing.
+    joined: int | None = None
+    for operand in operands:
+        if skips_literals and isinstance(operand, WidthlessLiteral):
+            continue
+        width = evaluate_capacity(operand, widths, constants, floor, depth + 1)
+        if width is None:
+            return None
+        joined = width if joined is None else combine(joined, width)
+    return joined
 
 
 def evaluate_simple_width(shape: ExprShape, widths: LeafLookup, depth: int = 0) -> int | None:
@@ -113,44 +131,5 @@ def _conditional_branches(shape: ConditionalShape) -> list[ExprShape]:
     return branches
 
 
-def _counted(operands: list[ExprShape], floor: bool) -> list[ExprShape]:
-    return [operand for operand in operands if not (floor and isinstance(operand, WidthlessLiteral))]
-
-
-def _widest(operands: list[ExprShape], widths: LeafLookup, constants: ConstantOf, floor: bool, depth: int) -> int | None:
-    if depth >= MAX_SHAPE_DEPTH:
-        return None
-    best: int | None = None
-    for operand in _counted(operands, floor):
-        width = evaluate_capacity(operand, widths, constants, floor, depth + 1)
-        if width is None:
-            return None
-        best = width if best is None else max(best, width)
-    return best
-
-
-def _product(operands: list[ExprShape], widths: LeafLookup, constants: ConstantOf, floor: bool, depth: int) -> int | None:
-    if depth >= MAX_SHAPE_DEPTH:
-        return None
-    total: int | None = None
-    for operand in _counted(operands, floor):
-        width = evaluate_capacity(operand, widths, constants, floor, depth + 1)
-        if width is None:
-            return None
-        total = width if total is None else total + width
-    return total
-
-
 def _is_named_constant(shape: ExprShape, constants: ConstantOf) -> bool:
     return isinstance(shape, Leaf) and shape.is_name and constants(shape) is not None
-
-
-def _bitwise(shape: BinaryShape, widths: LeafLookup, constants: ConstantOf, floor: bool, depth: int) -> int | None:
-    if depth >= MAX_SHAPE_DEPTH:
-        return None
-    # a constant operand adapts to the other operand and to the target, so its declared width does not bound the result
-    if _is_named_constant(shape.left, constants) or _is_named_constant(shape.right, constants):
-        return None
-    left = evaluate_capacity(shape.left, widths, constants, floor, depth + 1)
-    right = evaluate_capacity(shape.right, widths, constants, floor, depth + 1)
-    return None if left is None or right is None else max(left, right)

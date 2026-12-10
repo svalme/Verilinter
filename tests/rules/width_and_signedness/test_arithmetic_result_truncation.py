@@ -1,35 +1,19 @@
-from src.pkg.parser.parse import parse_text
 import pytest
 
-from src.pkg.walk.context import Context
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.walker import Walker
-from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.register_rules import rule_runner
-from src.pkg.rules.width_and_signedness.arithmetic_result_truncation import ArithmeticResultTruncationRule
-
-
-from tests.support.parse_diagnostics import assert_no_parse_errors
+from src.pkg.rules.width_and_signedness.assignment_stage2_rules import ArithmeticResultTruncationStage2Rule
+from tests.support.assignment_width_helpers import _diagnostics as _assignment_diagnostics
 
 
 def _diagnostics(code: str) -> list[dict]:
-    symbol_table = SymbolTable()
-    ctx = Context(scope=symbol_table.global_scope)
-    walker = Walker(dispatch)
-
-    tree = parse_text(code)
-    assert_no_parse_errors("tests/rules/width_and_signedness/test_arithmetic_result_truncation.py", tree)
-    walker.walk(tree.root, tree, ctx, symbol_table)
-
-    return [d for d in rule_runner.run(walker.results) if d["code"] == "ARITHMETIC_RESULT_TRUNCATION"]
+    return _assignment_diagnostics(code, "ARITHMETIC_RESULT_TRUNCATION")
 
 
 class TestArithmeticResultTruncationRule:
     @pytest.fixture
-    def rule(self) -> ArithmeticResultTruncationRule:
-        return ArithmeticResultTruncationRule()
+    def rule(self) -> ArithmeticResultTruncationStage2Rule:
+        return ArithmeticResultTruncationStage2Rule()
 
-    def test_rule_has_correct_code(self, rule: ArithmeticResultTruncationRule) -> None:
+    def test_rule_has_correct_code(self, rule: ArithmeticResultTruncationStage2Rule) -> None:
         assert rule.code == "ARITHMETIC_RESULT_TRUNCATION"
 
     def test_flags_multiply_result_wider_than_target(self) -> None:

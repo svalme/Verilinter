@@ -130,7 +130,7 @@ graph TD
         SUM_CONCAT --> NO_MISMATCH
         LIT_WIDTH --> NO_MISMATCH
 
-        OUT_TGT --> ARITH_TRUNC["arithmetic_result_truncation.py"]
+        OUT_TGT --> ARITH_TRUNC["assignment_stage2_rules.py"]
         NAT_WIDTH --> ARITH_TRUNC
 
         EXPR_ENGINE --> SHIFT_RANGE["shift_amount_out_of_range.py"]
@@ -154,8 +154,8 @@ flowchart TD
 
     TargetWidth --> CheckRHS{"Is RHS a direct arithmetic op (+, -, *)?"}
     
-    CheckRHS -- Yes --> ArithFlow["arithmetic_result_truncation.py"]
-    ArithFlow --> NatWidth["natural_expression_width_and_signed(rhs)"]
+    CheckRHS -- Yes --> ArithFlow["assignment_stage2_rules.py"]
+    ArithFlow --> NatWidth["evaluate_capacity(rhs shape)"]
     NatWidth --> CheckNat{"Target Width < Natural Width?"}
     CheckNat -- Yes --> ReportArith["Flag ARITHMETIC_RESULT_TRUNCATION<br/>(e.g., 8-bit wire = 8-bit * 8-bit)"]
     CheckNat -- No --> ArithOk(["No Truncation"])
