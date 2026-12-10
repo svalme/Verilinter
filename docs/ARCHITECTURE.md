@@ -133,7 +133,7 @@ graph TD
         OUT_TGT --> ARITH_TRUNC["assignment_stage2_rules.py"]
         NAT_WIDTH --> ARITH_TRUNC
 
-        EXPR_ENGINE --> SHIFT_RANGE["shift_amount_out_of_range.py"]
+        EXPR_ENGINE --> SHIFT_RANGE["shift_stage2_rules.py"]
 
         SYM_OBJ --> CONST_INDEX["constant_index_out_of_range.py"]
         CALC_SLICE --> CONST_INDEX

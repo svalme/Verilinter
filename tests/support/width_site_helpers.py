@@ -8,6 +8,7 @@ import pyslang as sl
 
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.comparisons.comparison_sites import ComparisonWidthSite
+from src.pkg.analysis.shifts.shift_sites import ShiftWidthSite
 from src.pkg.analysis.expressions.width_shapes import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
 from src.pkg.source_keys.keys import source_key
@@ -71,3 +72,10 @@ def compiled_keys(paths: list[Path], include_dirs: list[str] | None = None) -> s
 
 def leaf_key(leaf: Leaf) -> tuple:
     return (leaf.path, leaf.span, leaf.call_site)
+
+
+def shift_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[ShiftWidthSite]:
+    """The shift sites of one file (the other families are not collected)."""
+    tree = parse_file(path, include_dirs=include_dirs)
+    result = lint_single_tree(str(path), tree, collect_shift_sites=True)
+    return [ShiftWidthSite.from_payload(payload) for payload in result.width_sites]

@@ -312,3 +312,21 @@ endmodule
 module top #(parameter [3:0] N = 5)(output logic [3:0] o);
   assign o = N >> 4;
 endmodule
+
+// breadth: reports | A shift amount that is in range at the parameter's default is out of range in an instance that overrides it.
+// pair: instance-value-decides
+module child #(parameter SH = 2)(input wire [3:0] a, output wire [3:0] o);
+  assign o = a << SH;
+endmodule
+module top(input wire [3:0] a, output wire [3:0] o);
+  child #(.SH(5)) u (.a(a), .o(o));
+endmodule
+
+// breadth: clean | A shift amount that is out of range at the parameter's default is in range in the only instance that overrides it.
+// pair: instance-value-decides
+module child #(parameter SH = 9)(input wire [3:0] a, output wire [3:0] o);
+  assign o = a << SH;
+endmodule
+module top(input wire [3:0] a, output wire [3:0] o);
+  child #(.SH(2)) u (.a(a), .o(o));
+endmodule

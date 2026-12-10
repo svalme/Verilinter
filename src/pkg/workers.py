@@ -85,6 +85,7 @@ def lint_single_tree(
     width_record: Any = None,
     collect_width_sites: bool = False,
     collect_comparison_sites: bool = False,
+    collect_shift_sites: bool = False,
 ) -> WorkerResult:
     _Walker = get_override("Walker", Walker)
     _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
@@ -98,8 +99,8 @@ def lint_single_tree(
     ast_diagnostics: list[dict[str, Any]] = []
 
     site_collector = (
-        WidthSiteCollector(assignments=collect_width_sites, comparisons=collect_comparison_sites)
-        if collect_width_sites or collect_comparison_sites
+        WidthSiteCollector(assignments=collect_width_sites, comparisons=collect_comparison_sites, shifts=collect_shift_sites)
+        if collect_width_sites or collect_comparison_sites or collect_shift_sites
         else None
     )
 
@@ -209,6 +210,7 @@ def _lint_single_file(
         module_ports=module_ports,
         width_record=width_record,
         collect_width_sites=width_inputs is not None and width_inputs.collect_sites,
+        collect_shift_sites=width_inputs is not None and width_inputs.collect_sites,
     )
 
 

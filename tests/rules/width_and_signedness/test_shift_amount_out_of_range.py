@@ -1,35 +1,19 @@
-from src.pkg.parser.parse import parse_text
 import pytest
 
-from src.pkg.walk.context import Context
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.walker import Walker
-from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.register_rules import rule_runner
-from src.pkg.rules.width_and_signedness.shift_amount_out_of_range import ShiftAmountOutOfRangeRule
-
-
-from tests.support.parse_diagnostics import assert_no_parse_errors
+from src.pkg.rules.width_and_signedness.shift_stage2_rules import ShiftAmountOutOfRangeStage2Rule
+from tests.support.assignment_width_helpers import _diagnostics as _run
 
 
 def _diagnostics(code: str) -> list[dict]:
-    symbol_table = SymbolTable()
-    ctx = Context(scope=symbol_table.global_scope)
-    walker = Walker(dispatch)
-
-    tree = parse_text(code)
-    assert_no_parse_errors("tests/rules/width_and_signedness/test_shift_amount_out_of_range.py", tree)
-    walker.walk(tree.root, tree, ctx, symbol_table)
-
-    return [d for d in rule_runner.run(walker.results) if d["code"] == "SHIFT_AMOUNT_OUT_OF_RANGE"]
+    return _run(code, "SHIFT_AMOUNT_OUT_OF_RANGE")
 
 
 class TestShiftAmountOutOfRangeRule:
     @pytest.fixture
-    def rule(self) -> ShiftAmountOutOfRangeRule:
-        return ShiftAmountOutOfRangeRule()
+    def rule(self) -> ShiftAmountOutOfRangeStage2Rule:
+        return ShiftAmountOutOfRangeStage2Rule()
 
-    def test_rule_has_correct_code(self, rule: ShiftAmountOutOfRangeRule) -> None:
+    def test_rule_has_correct_code(self, rule: ShiftAmountOutOfRangeStage2Rule) -> None:
         assert rule.code == "SHIFT_AMOUNT_OUT_OF_RANGE"
 
     def test_flags_shift_amount_equal_to_width(self) -> None:

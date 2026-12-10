@@ -368,7 +368,7 @@ class TestRunRuleSelection:
                 assert root is tree.root
                 assert getattr(symbol_table, "current_file", None) == tree.path
                 assert on_node is not None
-                on_node(type("FakeVNode", (), {"location": {"line": 1, "col": 1, "file": tree.path}})(), object())
+                on_node(type("FakeVNode", (), {"raw": None, "location": {"line": 1, "col": 1, "file": tree.path}})(), object())
 
         def fake_rule_check(
             vnode: object,
@@ -424,7 +424,7 @@ class TestRunRuleSelection:
                 assert root is tree.root
                 assert getattr(symbol_table, "current_file", None) == tree.path
                 assert on_node is not None
-                on_node(type("FakeVNode", (), {"location": {"line": 1, "col": 1, "file": tree.path}})(), object())
+                on_node(type("FakeVNode", (), {"raw": None, "location": {"line": 1, "col": 1, "file": tree.path}})(), object())
 
         def fake_rule_check(
             vnode: object,

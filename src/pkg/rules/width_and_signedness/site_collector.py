@@ -1,12 +1,15 @@
-"""Collects the width-check sites of one file during its walk (assignments, and comparisons when asked), to be judged against
+"""Collects the width-check sites of one file during its walk (assignments, and comparisons and shifts when asked), to be judged against
 the elaborated design."""
 from __future__ import annotations
 
 from ...analysis.assignments.assignment_records import assignment_record
 from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
+from ...analysis.shifts.shift_sites import ShiftWidthSite
+from ...parser.syntax import is_shift_expression
 from ...source_keys.keys import ModuleKey, module_key
 from .comparison_site_collection import comparison_width_site
+from .shift_site_collection import shift_width_site
 
 
 class WidthSiteCollector:
@@ -14,14 +17,17 @@ class WidthSiteCollector:
 
     The walk calls `observe` for each node. A node that is not a site adds nothing, and the record of an assignment
     is the one the rules already read from the module cache, so the collector does no walk of its own. Comparison sites
-    are collected only when `comparisons` is set, so a run that no comparison rule judges pays nothing for them.
+    are collected only when `comparisons` is set, and shift sites only when `shifts` is set, so a run that no such rule judges pays
+    nothing for them.
     """
 
-    def __init__(self, assignments: bool = True, comparisons: bool = False) -> None:
+    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False) -> None:
         self._assignments = assignments
         self._comparisons = comparisons
+        self._shifts = shifts
         self._sites: list[AssignmentWidthSite] = []
         self._comparison_sites: list[ComparisonWidthSite] = []
+        self._shift_sites: list[ShiftWidthSite] = []
         self._frame: object | None = None  # the module frame of the last site, and the key of its module
         self._module: ModuleKey | None = None
 
@@ -39,6 +45,12 @@ class WidthSiteCollector:
             comparison = comparison_width_site(vnode, ctx, manager, self._module_of(ctx, manager))
             if comparison is not None:
                 self._comparison_sites.append(comparison)
+                return
+        if self._shifts and is_shift_expression(vnode.raw):
+            manager = vnode.tree.sourceManager
+            shift = shift_width_site(vnode, manager, self._module_of(ctx, manager))
+            if shift is not None:
+                self._shift_sites.append(shift)
 
     def _module_of(self, ctx: object, manager: object) -> ModuleKey | None:
         frame = ctx.module_frame
@@ -49,8 +61,9 @@ class WidthSiteCollector:
         return self._module
 
     def payloads(self) -> list[dict]:
-        """The sites as plain data, assignments first, each family sorted by position so the order does not depend on the
+        """The sites as plain data, assignments, comparisons, then shifts, each family sorted by position so the order does not depend on the
         walk."""
         payloads = [site.to_payload() for site in sorted(self._sites, key=lambda site: site.order)]
         payloads.extend(site.to_payload() for site in sorted(self._comparison_sites, key=lambda site: site.order))
+        payloads.extend(site.to_payload() for site in sorted(self._shift_sites, key=lambda site: site.order))
         return payloads

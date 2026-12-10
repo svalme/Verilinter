@@ -29,6 +29,7 @@ from .assignment_records import assignment_view
 class WidthSiteFamily(StrEnum):
     ASSIGNMENT = "assignment"
     COMPARISON = "comparison"
+    SHIFT = "shift"
 
 
 @dataclass(frozen=True)

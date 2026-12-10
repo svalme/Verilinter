@@ -113,6 +113,7 @@ from .width_and_signedness.assignment_stage2_rules import (
     AssignmentTruncationStage2Rule,
     AssignmentWidthMismatchStage2Rule,
 )
+from .width_and_signedness.shift_stage2_rules import ShiftAmountOutOfRangeStage2Rule
 from .width_and_signedness.literal_width_overflow import LiteralWidthOverflowRule
 from .width_and_signedness.explicit_xz_literal import ExplicitXZLiteralRule
 from .conditional_and_case_statements.casex_casez_wildcard_case_item import CasexCasezWildcardCaseItemRule
@@ -136,7 +137,6 @@ from .naming_and_style.system_task_name_shadowing import SystemTaskNameShadowing
 from .width_and_signedness.comparison_always_constant import ComparisonAlwaysConstantRule
 from .width_and_signedness.comparison_signedness_mismatch import ComparisonSignednessMismatchRule
 from .operators_and_expressions.self_comparison import SelfComparisonRule
-from .width_and_signedness.shift_amount_out_of_range import ShiftAmountOutOfRangeRule
 from .width_and_signedness.no_comparison_width_mismatch import ComparisonWidthMismatchRule
 from .operators_and_expressions.division_by_zero_constant import DivisionByZeroConstantRule
 from .arrays_and_indexing.constant_index_out_of_range import ConstantIndexOutOfRangeRule
@@ -325,7 +325,6 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     ComparisonAlwaysConstantRule,
     ComparisonSignednessMismatchRule,
     SelfComparisonRule,
-    ShiftAmountOutOfRangeRule,
     ComparisonWidthMismatchRule,
     DivisionByZeroConstantRule,
     ConstantIndexOutOfRangeRule,
@@ -374,6 +373,7 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     AssignmentSignednessMismatchStage2Rule,
     AssignmentTruncationStage2Rule,
     ArithmeticResultTruncationStage2Rule,
+    ShiftAmountOutOfRangeStage2Rule,
     DuplicateModuleDefinitionRule,
     UndefinedModuleRule,
     CircularModuleInstantiationRule,

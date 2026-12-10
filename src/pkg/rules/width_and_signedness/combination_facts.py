@@ -10,10 +10,11 @@ from collections.abc import Callable
 
 from ...analysis.assignments.width_judgment import LeafFact
 from ...analysis.assignments.width_sites import AssignmentWidthSite
+from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.expressions.width_shapes import Leaf
 from ...elaboration.combos_slices import Wanted
-from ...elaboration.module_combos import Combination, ExpressionKey
+from ...elaboration.module_combos import Combination, ExpressionKey, ModuleCombinations
 from ...source_keys.keys import SourceKey
 
 
@@ -22,8 +23,9 @@ def leaf_key(leaf: Leaf) -> ExpressionKey:
     return SourceKey(leaf.path, leaf.span[0], leaf.span[1], leaf.call_site), leaf.is_name
 
 
-def wanted_of(sites: list[AssignmentWidthSite]) -> Wanted:
-    """The expressions Stage 2 looks up, by module: the leaves of both sides of every site in a module."""
+def wanted_of(sites: list[AssignmentWidthSite], shifts: list[ShiftWidthSite] = ()) -> Wanted:
+    """The expressions Stage 2 looks up, by module: the leaves of both sides of every assignment site and of the operand and
+    the amount of every shift site in a module."""
     wanted: Wanted = {}
     for site in sites:
         if site.module is None:
@@ -31,7 +33,21 @@ def wanted_of(sites: list[AssignmentWidthSite]) -> Wanted:
         keys = wanted.setdefault(site.module, set())
         for shape in (site.lhs, site.rhs, site.capacity_rhs):
             keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
+    for shift in shifts:
+        if shift.module is None:
+            continue
+        keys = wanted.setdefault(shift.module, set())
+        for shape in (shift.operand, shift.amount):
+            keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
     return wanted
+
+
+def users_of_combinations(found: ModuleCombinations) -> dict[int, list[str]]:
+    """The instance paths that use each combination of a module, by the index of the combination."""
+    users: dict[int, list[str]] = {}
+    for path, index in found.instances.items():
+        users.setdefault(index, []).append(path)
+    return users
 
 
 def scopes_holding(combination: Combination, leaves: list[Leaf]) -> list[str]:

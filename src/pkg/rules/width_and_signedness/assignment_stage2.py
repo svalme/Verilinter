@@ -16,7 +16,7 @@ from ...analysis.assignments.width_judgment import AssignmentJudgment, judge_ass
 from ...analysis.assignments.width_sites import AssignmentWidthSite, WidthSiteFamily
 from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
-from .combination_facts import facts_of, leaf_key, scopes_holding
+from .combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 class SiteStatus(StrEnum):
@@ -91,9 +91,7 @@ def judge_sites(sites: Iterable[AssignmentWidthSite], record: ModuleCombosRecord
 
 
 def _verdicts(site: AssignmentWidthSite, found: ModuleCombinations, leaves: list) -> list[InstanceVerdict]:
-    users: dict[int, list[str]] = {}
-    for path, index in found.instances.items():
-        users.setdefault(index, []).append(path)
+    users = users_of_combinations(found)
     # a module the walk's cap left incomplete has the widths of the bodies walked: they stand for the bodies not walked only
     # for an expression that cannot depend on a parameter. The sign is the language's whatever the parameters are.
     width_known = not found.limited or all(leaf_key(leaf) in found.parameter_free for leaf in leaves)

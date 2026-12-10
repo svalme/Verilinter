@@ -308,7 +308,7 @@ class TestRunReportsSignalAndFileRules:
                     type(
                         "FakeVNode",
                         (),
-                        {"location": {"line": 1, "col": 1, "file": tree.path}},
+                        {"raw": None, "location": {"line": 1, "col": 1, "file": tree.path}},
                     )(),
                     object(),
                 )
