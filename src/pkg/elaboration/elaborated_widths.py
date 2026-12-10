@@ -87,6 +87,17 @@ class ElaboratedWidths:
         # the expressions of each module under each parameter combination, when the walk was asked to record them
         self.combos: ModuleCombosRecord | None = None
 
+    def connections_only(self) -> "ElaboratedWidths":
+        """The record that a walk of the port connections alone makes: the same connections, counts and walk limits, and no
+        expression, array size or parameter-free mark (those come from walking the expressions)."""
+        kept = ElaboratedWidths()
+        kept._connections = self._connections
+        kept.file_count = self.file_count
+        kept.error_count = self.error_count
+        kept.limited_modules = self.limited_modules
+        kept.limit_effects = self.limit_effects.without_parameter_free()
+        return kept
+
     def add_expression(
         self,
         key: tuple[SpanKey, bool],

@@ -15,6 +15,7 @@ from pathlib import Path
 from .analysis_store import AnalysisStore
 from .combos_incremental import file_facts, single_file_edit
 from .elaboration.combos_slices import Wanted, decode_slice, encode_slice, modules_by_file
+from .elaboration.elaborated_widths import ElaboratedWidths
 from .elaboration.module_combos import ModuleCombosRecord
 from .elaboration.interface_profile import FileProfile, profile_of
 from .elaboration.width_walker import build_from_trees, parse_set
@@ -36,6 +37,7 @@ class CombosResult:
     compilations: int
     rows_written: int
     files_compiled: int = 0
+    widths: ElaboratedWidths | None = None  # the port connections of the same compilation, when a whole-set run made them
 
 
 def combos_for_set(
@@ -51,7 +53,8 @@ def combos_for_set(
     """The combinations of `paths`. `file_hashes` maps each file path to its content hash and `wanted` names the
     expressions a reader looks up (all of them when None). Uses `store` when given."""
     if store is None:
-        return CombosResult(_whole_run(paths, include_dirs, defines, wanted)[0], ElaborationTier.WHOLE_SET, 1, 0, len(paths))
+        widths, _ = _whole_run(paths, include_dirs, defines, wanted)
+        return _whole_result(widths, wanted, 0, len(paths))
     set_id, input_key = elaboration_keys(file_hashes, header_dependencies, include_dirs, defines)
     headers = sorted(header_dependencies, key=lambda item: json.dumps(item, sort_keys=True))
     try:
@@ -65,22 +68,29 @@ def combos_for_set(
             if edit is not None:
                 written = store.store_elaboration_slices(set_id=set_id, input_key=input_key, meta=edit.meta, slices=edit.slices)
                 return CombosResult(edit.record, ElaborationTier.SINGLE_FILE, 1, written, edit.compiled_files)
-        record, profiles = _whole_run(paths, include_dirs, defines, wanted)
-        written = _write(store, set_id, input_key, record, file_hashes, wanted, profiles, headers)
+        widths, profiles = _whole_run(paths, include_dirs, defines, wanted)
+        written = _write(store, set_id, input_key, widths.combos, file_hashes, wanted, profiles, headers)
     except sqlite3.Error:
-        return CombosResult(_whole_run(paths, include_dirs, defines, wanted)[0], ElaborationTier.WHOLE_SET, 1, 0, len(paths))
-    return CombosResult(record, ElaborationTier.WHOLE_SET, 1, written, len(paths))
+        widths, _ = _whole_run(paths, include_dirs, defines, wanted)
+        return _whole_result(widths, wanted, 0, len(paths))
+    return _whole_result(widths, wanted, written, len(paths))
+
+
+def _whole_result(widths: ElaboratedWidths, wanted: Wanted | None, written: int, files: int) -> CombosResult:
+    """The result of a whole-set run. Its connections go with it only when a reader's `wanted` expressions kept the record
+    free of expressions: the record of the connections alone holds none."""
+    assert widths.combos is not None
+    return CombosResult(widths.combos, ElaborationTier.WHOLE_SET, 1, written, files, widths.connections_only() if wanted is not None else None)
 
 
 def _whole_run(
     paths: list[Path], include_dirs: list[str] | None, defines: list[str] | None, wanted: Wanted | None = None
-) -> tuple[ModuleCombosRecord, dict[str, FileProfile]]:
-    """Every file compiled once, and the profile of each file."""
+) -> tuple[ElaboratedWidths, dict[str, FileProfile]]:
+    """Every file compiled once: the record of the compilation (port connections and combinations), and the profile of each
+    file."""
     manager, bag, trees = parse_set(paths, include_dirs, defines)
     profiles = {normal_path(path): profile_of(tree.root) for path, tree in zip(paths, trees)}
-    combos = build_from_trees(trees, bag, with_combos=True, wanted=wanted).combos
-    assert combos is not None
-    return combos, profiles
+    return build_from_trees(trees, bag, with_combos=True, wanted=wanted), profiles
 
 
 def _read(store: AnalysisStore, set_id: str, input_key: str) -> ModuleCombosRecord | None:

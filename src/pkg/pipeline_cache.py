@@ -141,11 +141,18 @@ def load_or_build_elaborated_widths(
     include_dirs: list[str] | None,
     defines: list[str] | None,
     use_cache: bool,
+    known: ElaboratedWidths | None = None,
 ) -> ElaboratedWidths:
     """The elaborated widths of the file set: the stored record when no input changed, else built now and stored.
-    The record holds the port connections only: the walk rules read the expressions from the record of their own file."""
+    The record holds the port connections only: the walk rules read the expressions from the record of their own file.
+    `known` is the record of a compilation of this same set that was made for the combinations: it is used and stored in
+    place of compiling the set again."""
+
+    def build() -> ElaboratedWidths:
+        return known if known is not None else build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
+
     if store is None or len(file_records) != len(paths):
-        return build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
+        return build()
     set_id, input_key = elaboration_keys(
         {record["file_path"]: record["file_hash"] for record in file_records},
         [dependency for result in results for dependency in result.header_dependencies],
@@ -160,11 +167,11 @@ def load_or_build_elaborated_widths(
                 return from_payload(payload)
             except ValueError:
                 pass
-        widths = build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
+        widths = build()
         store.store_cached_elaboration(set_id=set_id, input_key=input_key, payload=to_payload(widths))
     except sqlite3.Error as exc:
         warn_store_unavailable(store.path, exc)
-    return widths if widths is not None else build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
+    return widths if widths is not None else build()
 
 
 def record_analysis_run(

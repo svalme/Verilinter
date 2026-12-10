@@ -56,6 +56,13 @@ class LimitEffects:
     def __bool__(self) -> bool:
         return bool(self._modules)
 
+    def without_parameter_free(self) -> "LimitEffects":
+        """The same affected definitions and none of the expressions marked parameter-free."""
+        kept = LimitEffects()
+        kept._extents = self._extents
+        kept._modules = self._modules
+        return kept
+
     def add_affected(self, name: str, path: str, start: int, end: int) -> None:
         self._modules.add(name)
         extent = (start, end)
