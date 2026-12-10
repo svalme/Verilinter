@@ -68,3 +68,33 @@ def test_the_findings_of_a_stored_run_equal_those_of_the_first(tmp_path: Path) -
     second = [d for d in _run(path, store_path=store).diagnostics if d["code"] == CODE]
 
     assert first == second and len(first) == 1
+
+
+MACRO_DESIGN = """`define COPY(dst, src) assign dst = src;
+module top(input logic [7:0] a, output logic [3:0] y);
+  `COPY(y, a)
+endmodule
+"""
+
+
+def test_a_finding_in_a_macro_body_sits_at_the_use_and_names_the_macro_body(tmp_path: Path) -> None:
+    path = tmp_path / "design.sv"
+    path.write_text(MACRO_DESIGN, encoding="utf-8")
+    findings = [d for d in _run(path, use_cache=False).diagnostics if d["code"] == CODE]
+
+    assert len(findings) == 1
+    assert findings[0]["line"] == 3
+    expansion = findings[0]["expansion"]
+    assert expansion["macro"] == "COPY"
+    assert expansion["line"] == 1
+
+
+def test_a_stored_finding_in_a_macro_body_keeps_its_expansion(tmp_path: Path) -> None:
+    path = tmp_path / "design.sv"
+    path.write_text(MACRO_DESIGN, encoding="utf-8")
+    store = tmp_path / "store.sqlite"
+    first = [d for d in _run(path, store_path=store).diagnostics if d["code"] == CODE]
+    again = [d for d in _run(path, store_path=store).diagnostics if d["code"] == CODE]
+
+    assert again == first
+    assert "expansion" in again[0]

@@ -133,7 +133,7 @@ def plan_width_records(
     width_key = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
     if judge_assignments:
         # a stored result that holds the sites differs from one that does not
-        width_key = [*(width_key or []), "assignment_sites", 2]  # the second form names a package-qualified name as one name
+        width_key = [*(width_key or []), "assignment_sites", 3]  # form 2 names a package-qualified name as one name; form 3 adds the macro body place
     return WidthPlan(
         width_inputs=width_inputs,
         width_key=width_key,

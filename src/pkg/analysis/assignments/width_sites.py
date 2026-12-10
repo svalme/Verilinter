@@ -52,6 +52,7 @@ class AssignmentWidthSite:
             "family": WidthSiteFamily.ASSIGNMENT,
             "loc": [self.position.path, self.position.line, self.position.column, self.position.offset],
             "origin": None if self.position.origin is None else list(self.position.origin),
+            "expansion": None if self.position.expansion is None else list(self.position.expansion),
             "module": None if self.module is None else module_to_payload(self.module),
             "kind": str(self.kind),
             "lhs": None if self.lhs is None else shape_to_payload(self.lhs),
@@ -69,6 +70,7 @@ class AssignmentWidthSite:
                 raise ValueError("not an assignment site")
             path, line, column, offset = payload["loc"]
             origin, module = payload["origin"], payload["module"]
+            expansion = payload.get("expansion")
             lhs, rhs = payload["lhs"], payload["rhs"]
             return cls(
                 SourcePosition(
@@ -77,6 +79,7 @@ class AssignmentWidthSite:
                     int(column),
                     int(offset),
                     None if origin is None else (str(origin[0]), int(origin[1]), int(origin[2]), int(origin[3])),
+                    None if expansion is None else (str(expansion[0]), str(expansion[1]), int(expansion[2]), int(expansion[3])),
                 ),
                 None if module is None else module_from_payload(module),
                 AssignmentKind(payload["kind"]),

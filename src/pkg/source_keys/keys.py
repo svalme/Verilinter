@@ -50,6 +50,7 @@ class SourcePosition:
     column: int
     offset: int
     origin: tuple[str, int, int, int] | None = None
+    expansion: tuple[str, str, int, int] | None = None  # the macro, and the file, line and column of its body text
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,16 @@ def source_position(
         return None
     call = _call_site(manager, start)
     origin = None
+    expansion = None
     if manager.isMacroLoc(start):
+        placed = anchor if anchor is not None and manager.isMacroLoc(anchor) else start
+        body = manager.getOriginalLoc(placed)
+        expansion = (
+            str(manager.getMacroName(placed)),
+            normal_path(manager.getFileName(body)),
+            manager.getLineNumber(body),
+            manager.getColumnNumber(body),
+        )
         key = source_key(manager, source_range)
         if key is not None:
             path, first, last = key.path, key.start, key.end
@@ -128,6 +138,7 @@ def source_position(
         manager.getColumnNumber(call),
         call.offset,
         origin,
+        expansion,
     )
 
 

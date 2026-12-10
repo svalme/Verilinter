@@ -46,14 +46,27 @@ class _AssignmentStage2Rule(BaseSymbolRule):
             if not failing:
                 continue
             diagnostic = self._finding(outcome, judgments.file_of(outcome.site.position.path))
-            merged = found.setdefault((diagnostic["file"], diagnostic["line"], diagnostic["col"]), diagnostic)
+            body = diagnostic.get("expansion", {})
+            where = (
+                diagnostic["file"],
+                diagnostic["line"],
+                diagnostic["col"],
+                body.get("file", ""),
+                body.get("line", 0),
+                body.get("col", 0),
+            )
+            merged = found.setdefault(where, diagnostic)
             entries = [_instance_entry(verdict) for verdict in failing]
             merged["instances"].extend(entry for entry in entries if entry not in merged["instances"])
         return list(found.values())
 
     def _finding(self, outcome: SiteOutcome, file: str) -> dict[str, Any]:
         position = outcome.site.position
-        diagnostic = self.report_at({"file": file, "line": position.line, "col": position.column})
+        location: dict[str, Any] = {"file": file, "line": position.line, "col": position.column}
+        if position.expansion is not None:
+            macro, body_file, body_line, body_col = position.expansion
+            location["expansion"] = {"macro": macro, "file": body_file, "line": body_line, "col": body_col}
+        diagnostic = self.report_at(location)
         diagnostic["instances"] = []
         return diagnostic
 
