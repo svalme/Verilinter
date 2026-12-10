@@ -322,14 +322,19 @@ class _WidthWalker:
         self._record.add_expression(key, node_type.bitWidth, bool(node_type.isSigned), origin)
 
 
-_SET_INDEPENDENT_ERRORS = (sl.Diags.MissingTimeScale, sl.Diags.UnknownModule, sl.Diags.UnknownPackage)
+_SET_INDEPENDENT_ERRORS = (
+    sl.Diags.MissingTimeScale,
+    sl.Diags.UnknownModule,
+    sl.Diags.UnknownPackage,
+    sl.Diags.UnknownClassOrPackage,
+)
 
 
 def _errors_in(compilation: "sl.Compilation", manager: sl.SourceManager, paths: frozenset[str]) -> int:
     """The compile errors located in the files `paths` (by normal path). Where slang cannot resolve a name it drops the
     expression that holds it, so a record built without such an error is complete for those files. A missing time scale is
     not counted: whether it is reported depends on which of the other files are compiled with the watched ones. An unknown
-    module or package is not counted either: no file of the set declares it, so the whole run reports it too and the
+    module, package or class is not counted either: no file of the set declares it, so the whole run reports it too and the
     instance has no body whose expressions could be lost."""
     count = 0
     for diagnostic in compilation.getSemanticDiagnostics():

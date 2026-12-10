@@ -151,6 +151,19 @@ def test_a_name_that_goes_down_into_a_child_is_replayed(tmp_path: Path) -> None:
     assert rows(store) == rows(fresh)
 
 
+def test_a_type_from_a_package_that_no_file_declares_does_not_stop_the_fast_path(tmp_path: Path) -> None:
+    mod = "module ext #(parameter int W = 4)(input absent_pkg::cfg_t cfg, output logic [W-1:0] c);\n  assign c = '0;\nendmodule\n"
+    top = "module top11; logic [5:0] c; ext #(.W(6)) u(.cfg('0), .c(c)); endmodule\n"
+    paths = make(tmp_path / "work", {"ext.sv": mod, "top11.sv": top})
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "ext.sv", mod.replace("'0;", "'1;"))
+    assert run(store, paths).tier is ElaborationTier.SINGLE_FILE  # the whole run reports the same missing package
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)
+
+
 def test_a_name_that_goes_up_to_an_enclosing_module_takes_the_whole_run(tmp_path: Path) -> None:
     text = MID.replace("assign o = k;", "assign o = top.c8;")
     paths = make(tmp_path / "work")
