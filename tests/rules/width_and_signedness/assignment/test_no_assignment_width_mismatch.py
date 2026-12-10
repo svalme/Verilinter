@@ -484,21 +484,6 @@ class TestConcatenatedAssignmentTarget:
         )
         assert len(mismatch_diags) == 2
 
-    def test_concatenation_target_index_selector_width_mismatch(self) -> None:
-        diagnostics = _diagnostics(
-            """
-            module top;
-              logic [31:0] array [5];
-              bit [1:0] wr_addr;
-              wire [31:0] b;
-              wire [63:0] val;
-              assign {array[wr_addr], b} = val;
-            endmodule
-            """,
-            "ASSIGNMENT_WIDTH_MISMATCH",
-        )
-        assert len(diagnostics) == 1
-
     def test_concatenation_target_does_not_flag_signedness_mismatch(self) -> None:
         diagnostics = _diagnostics(
             """
@@ -537,24 +522,6 @@ class TestConcatenatedAssignmentTarget:
             "ASSIGNMENT_WIDTH_MISMATCH",
         )
         assert len(diagnostics) == 1
-
-    def test_parameterized_unpacked_dimension_index_selector_width_mismatch(self) -> None:
-        diagnostics = _diagnostics(
-            """
-            module top;
-              localparam DEPTH = 16;
-              reg [7:0] mem [0:DEPTH-1];
-              reg [1:0] idx;
-              wire [7:0] val;
-              always @(*) begin
-                mem[idx] = val;
-              end
-            endmodule
-            """,
-            "ASSIGNMENT_WIDTH_MISMATCH",
-        )
-        assert len(diagnostics) == 1
-
 
 class TestUntypedParameterRightHandSide:
     def test_untyped_localparam_assigned_to_a_register_is_not_a_mismatch(self) -> None:

@@ -1,0 +1,67 @@
+// Breadth test suite for ARRAY_INDEX_WIDTH_TOO_NARROW
+// Category: arrays_and_indexing
+//
+// Tests an unpacked array whose index has fewer bits than the dimension needs, contrasting with an index that
+// is wide enough, an array of one element, and an array whose size a parameter sets.
+
+// breadth: reports | A two-bit index cannot reach all sixteen elements of the array.
+// pair: index-covers-dimension
+module narrow_index_read (
+    input  logic [1:0] idx,
+    output logic [7:0] y
+);
+  logic [7:0] mem [0:15];
+  assign y = mem[idx];
+endmodule
+
+// breadth: clean | A four-bit index reaches all sixteen elements.
+// pair: index-covers-dimension
+module wide_enough_index_read (
+    input  logic [3:0] idx,
+    output logic [7:0] y
+);
+  logic [7:0] mem [0:15];
+  assign y = mem[idx];
+endmodule
+
+// breadth: reports | An element written through a two-bit index of a sixteen-element array.
+// pair: index-on-target
+module narrow_index_write (
+    input  logic [1:0] idx,
+    input  logic [7:0] d
+);
+  logic [7:0] mem [0:15];
+  always_comb mem[idx] = d;
+endmodule
+
+// breadth: clean | The same write through a four-bit index.
+// pair: index-on-target
+module wide_enough_index_write (
+    input  logic [3:0] idx,
+    input  logic [7:0] d
+);
+  logic [7:0] mem [0:15];
+  always_comb mem[idx] = d;
+endmodule
+
+// breadth: reports | The array size comes from a parameter; the two-bit index is too narrow for it.
+// pair: parameter-sized-dimension
+module parameter_sized_narrow (
+    input  logic [1:0] idx,
+    output logic [7:0] y
+);
+  localparam int DEPTH = 16;
+  logic [7:0] mem [0:DEPTH-1];
+  assign y = mem[idx];
+endmodule
+
+// breadth: clean | The parameter gives four elements, which a two-bit index covers.
+// pair: parameter-sized-dimension
+module parameter_sized_covered (
+    input  logic [1:0] idx,
+    output logic [7:0] y
+);
+  localparam int DEPTH = 4;
+  logic [7:0] mem [0:DEPTH-1];
+  assign y = mem[idx];
+endmodule

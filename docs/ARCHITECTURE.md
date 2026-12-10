@@ -125,7 +125,7 @@ graph TD
     end
 
     subgraph RuleConsumers ["Rule Implementations"]
-        OUT_TGT --> NO_MISMATCH["no_assignment_width_mismatch.py"]
+        OUT_TGT --> NO_MISMATCH["assignment_stage2_rules.py"]
         OUT_RHS --> NO_MISMATCH
         SUM_CONCAT --> NO_MISMATCH
         LIT_WIDTH --> NO_MISMATCH
@@ -160,7 +160,7 @@ flowchart TD
     CheckNat -- Yes --> ReportArith["Flag ARITHMETIC_RESULT_TRUNCATION<br/>(e.g., 8-bit wire = 8-bit * 8-bit)"]
     CheckNat -- No --> ArithOk(["No Truncation"])
 
-    CheckRHS -- No --> SimpleFlow["no_assignment_width_mismatch.py"]
+    CheckRHS -- No --> SimpleFlow["assignment_stage2_rules.py"]
     SimpleFlow --> SimpleWidth["simple_expression_width_and_signed(rhs)"]
     SimpleWidth --> FoundWidth{"RHS width resolvable?"}
     FoundWidth -- No --> Skip

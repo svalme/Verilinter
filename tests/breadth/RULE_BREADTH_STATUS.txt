@@ -1,6 +1,7 @@
 # Whether each rule has a breadth file: `<RULE_CODE> yes` when tests/breadth/<folder>/<RULE_CODE>.sv exists, `no` when it does not.
 # tests/meta/test_breadth_coverage.py checks every line against the files and requires every registered rule to be listed once.
 # A `no` only ever becomes `yes`: a new rule is listed as `yes` together with its breadth file, never as `no`.
+ARRAY_INDEX_WIDTH_TOO_NARROW yes
 CONSTANT_INDEX_OUT_OF_RANGE yes
 INDEXED_PART_SELECT_WIDTH yes
 NO_ASSOCIATIVE_ARRAY yes

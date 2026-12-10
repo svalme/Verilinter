@@ -270,7 +270,7 @@ def test_package_uses_node_cache_for_assignment_records_and_width_mismatch(tmp_p
 
     selection = RuleSelection(
         enabled_codes=frozenset({
-            "ASSIGNMENT_WIDTH_MISMATCH",
+            "ARRAY_INDEX_WIDTH_TOO_NARROW",
             "ARITHMETIC_RESULT_TRUNCATION",
             "COMPARISON_WIDTH_MISMATCH",
         })

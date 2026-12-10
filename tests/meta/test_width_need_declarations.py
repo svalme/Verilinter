@@ -22,7 +22,7 @@ pytestmark = pytest.mark.meta
 
 FILE_WIDTH_RULES = {
     "ARITHMETIC_RESULT_TRUNCATION",
-    "ASSIGNMENT_WIDTH_MISMATCH",  # the array-index check
+    "ARRAY_INDEX_WIDTH_TOO_NARROW",
     "COMPARISON_ALWAYS_CONSTANT",
     "COMPARISON_SIGNEDNESS_MISMATCH",
     "COMPARISON_WIDTH_MISMATCH",
@@ -54,7 +54,8 @@ def test_the_rules_that_declare_a_width_need_are_the_ones_audited() -> None:
 def test_every_enabled_rule_gives_both_records_and_a_selection_without_a_width_rule_gives_none() -> None:
     assert _need(None) == (True, True)
     assert _need(RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"}))) == (False, False)
-    assert _need(RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))) == (True, False)
+    assert _need(RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))) == (True, False)
+    assert _need(RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))) == (False, False)
     assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))) == (False, True)
     assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_SIGNEDNESS_MISMATCH"}))) == (False, False)
 
@@ -80,13 +81,13 @@ def test_a_width_read_through_a_skipped_record_stops_the_analysis() -> None:
 
 
 def test_a_rule_that_reads_widths_without_declaring_it_is_found_when_it_runs_alone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    rule = next(r for r in rule_runner.rules_for(None) if r.code == "ASSIGNMENT_WIDTH_MISMATCH")
+    rule = next(r for r in rule_runner.rules_for(None) if r.code == "ARRAY_INDEX_WIDTH_TOO_NARROW")
     monkeypatch.setattr(type(rule), "needs_file_widths", False)
     path = tmp_path / "a.sv"
     path.write_bytes(b"module top(input logic [1:0] i, output logic [7:0] y);\n  logic [7:0] mem [0:15];\n  assign y = mem[i];\nendmodule\n")
 
     with pytest.raises(UndeclaredRecordRead):
-        analyze([path], jobs=1, use_cache=False, rule_selection=RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"})))
+        analyze([path], jobs=1, use_cache=False, rule_selection=RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"})))
 
 
 def _breadth_files() -> list[Path]:

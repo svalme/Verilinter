@@ -10,7 +10,8 @@ from tests.pipeline.test_pass_counts import _write
 from tests.support.pass_counting import count_calls
 
 RECORD_COUNTS = ["file_width_record.py:file_width_record", "width_walker.py:build_from_trees"]
-FILE_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
+FILE_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
+ASSIGNMENT_RULE = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
 CONNECTION_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))
 NAMING_RULE = RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"}))
 
@@ -29,8 +30,14 @@ def test_a_selection_without_a_width_rule_builds_neither_record(tmp_path: Path) 
 def test_a_rule_that_reads_the_widths_of_its_file_builds_one_record_per_file_and_no_whole_set_record(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=FILE_WIDTH_RULE)
 
-    # the one extra compilation judges the assignment sites against the set; it makes no connection record for the run
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 5}
+
+
+def test_an_assignment_rule_compiles_the_set_once_to_judge_its_sites(tmp_path: Path) -> None:
+    counts = _counts(tmp_path, rule_selection=ASSIGNMENT_RULE)
+
+    # no record of a file, and the one compilation of the set that judges the assignment sites; it makes no connection record for the run
+    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 1}
 
 
 def test_a_rule_that_reads_the_widths_of_the_connections_builds_the_whole_set_record_only(tmp_path: Path) -> None:
@@ -90,7 +97,7 @@ def test_a_width_rule_alone_gives_the_findings_it_gives_with_every_rule_on(tmp_p
     path = tmp_path / "w.sv"
     path.write_bytes(WIDTH_DESIGN.encode("utf-8"))
 
-    alone = analyze([path], jobs=1, use_cache=False, rule_selection=FILE_WIDTH_RULE)
+    alone = analyze([path], jobs=1, use_cache=False, rule_selection=ASSIGNMENT_RULE)
     everything = analyze([path], jobs=1, use_cache=False)
 
     assert _findings(alone, "ASSIGNMENT_WIDTH_MISMATCH") == _findings(everything, "ASSIGNMENT_WIDTH_MISMATCH") != []
@@ -100,11 +107,11 @@ def test_a_result_stored_without_a_width_record_is_not_read_by_a_run_that_needs_
     path = tmp_path / "w.sv"
     path.write_bytes(WIDTH_DESIGN.encode("utf-8"))
     store = tmp_path / "store.sqlite"
-    cold = analyze([path], jobs=1, use_cache=False, rule_selection=FILE_WIDTH_RULE)
+    cold = analyze([path], jobs=1, use_cache=False, rule_selection=ASSIGNMENT_RULE)
 
     analyze([path], jobs=1, store_path=store, rule_selection=NAMING_RULE)
-    first = analyze([path], jobs=1, store_path=store, rule_selection=FILE_WIDTH_RULE)
-    second = analyze([path], jobs=1, store_path=store, rule_selection=FILE_WIDTH_RULE)
+    first = analyze([path], jobs=1, store_path=store, rule_selection=ASSIGNMENT_RULE)
+    second = analyze([path], jobs=1, store_path=store, rule_selection=ASSIGNMENT_RULE)
 
     assert first.cache_stats == {"hits": 0, "misses": 1}
     assert second.cache_stats == {"hits": 1, "misses": 0}

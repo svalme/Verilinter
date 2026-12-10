@@ -1,3 +1,4 @@
+"""An index narrower than the unpacked array it selects from needs."""
 from typing import TYPE_CHECKING
 
 from ...vocabulary.findings.claim import Claim
@@ -20,10 +21,9 @@ from ...resolvers.expression_type_resolver import expression_type_resolver_of
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 from ..name_lookup import named_symbol
-from .operand import target_width
 from ...caching.tags import cache_tag
 
-_WIDTH_MISMATCH_TAG = cache_tag("width_mismatch", __name__)
+_INDEX_TOO_NARROW_TAG = cache_tag("array_index_too_narrow", __name__)
 
 if TYPE_CHECKING:
     from ...walk.context import Context
@@ -130,15 +130,15 @@ def _check_selects(node: object, scope: object, ctx: "Context", tree: object) ->
 def _index_width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
     """`(bits the array needs, bits the index has)` for the first index of an assignment's target or right side that is too
     narrow for the unpacked array it selects from, else `None`. The width of the assignment itself is Stage 2's
-    (`assignment_stage2_rules.py`); only the array-index check reads the declared symbols here."""
+    (`assignment_stage2_rules.py`); this rule is the array-index check."""
     module_cache = extract_module_cache(ctx)
     cache_node = getattr(vnode, "raw", vnode)
-    cached = node_cache_get(module_cache, _WIDTH_MISMATCH_TAG, cache_node)
+    cached = node_cache_get(module_cache, _INDEX_TOO_NARROW_TAG, cache_node)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
 
     def _store(res: tuple[int, int] | None) -> tuple[int, int] | None:
-        node_cache_put(module_cache, _WIDTH_MISMATCH_TAG, cache_node, res)
+        node_cache_put(module_cache, _INDEX_TOO_NARROW_TAG, cache_node, res)
         return res
 
     lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)
@@ -151,15 +151,16 @@ def _index_width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] |
     return _store(_check_selects(right, scope, ctx, vnode.tree))
 
 
-class NoAssignmentWidthMismatchRule(Rule):
-    """The array-index part of `ASSIGNMENT_WIDTH_MISMATCH`. The width of the right side against the target is reported
-    by the Stage 2 rule of the same code."""
+class ArrayIndexWidthTooNarrowRule(Rule):
+    """A bit-select index of an assignment (its target or its right side) that has fewer bits than the unpacked array
+    dimension it selects from needs, in some elaborated instance. The elements the index cannot reach are never read or
+    written through it."""
 
-    code = "ASSIGNMENT_WIDTH_MISMATCH"
+    code = "ARRAY_INDEX_WIDTH_TOO_NARROW"
     needs_file_widths = True
     claim = Claim.RISK
     skip_in_inactive_generate_branch = True
-    message = "Assignment right-hand side width does not match its target's declared width"
+    message = "Array index is narrower than the array dimension needs"
     category = RuleCategory.RTL_CORRECTNESS
     default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)

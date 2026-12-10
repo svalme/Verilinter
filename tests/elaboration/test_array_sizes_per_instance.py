@@ -29,9 +29,9 @@ FIXED_LINE = 7
 def _lines(tmp_path: Path, instances: str) -> list[int]:
     path = tmp_path / "t.sv"
     path.write_bytes((SOURCE % instances).encode("utf-8"))
-    selection = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
+    selection = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
     result = analyze([path], jobs=1, use_cache=False, rule_selection=selection)
-    return sorted(d["line"] for d in result.diagnostics if d["code"] == "ASSIGNMENT_WIDTH_MISMATCH")
+    return sorted(d["line"] for d in result.diagnostics if d["code"] == "ARRAY_INDEX_WIDTH_TOO_NARROW")
 
 
 def test_an_override_that_makes_the_array_small_enough_for_the_index_is_not_reported(tmp_path: Path) -> None:

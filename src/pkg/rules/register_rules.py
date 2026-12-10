@@ -106,7 +106,7 @@ from .simulation_vs_synthesis.missing_timescale_directive import MissingTimescal
 from .parameters_and_generate_logic.missing_generate_block_label import MissingGenerateBlockLabelRule
 from .syntax_and_structure.one_module_per_file import OneModulePerFileRule
 from .naming_and_style.module_filename_mismatch import ModuleFilenameMismatchRule
-from .width_and_signedness.no_assignment_width_mismatch import NoAssignmentWidthMismatchRule
+from .arrays_and_indexing.array_index_width_too_narrow import ArrayIndexWidthTooNarrowRule
 from .width_and_signedness.assignment_stage2_rules import (
     AssignmentSignednessMismatchStage2Rule,
     AssignmentTruncationStage2Rule,
@@ -301,7 +301,7 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     MissingGenerateBlockLabelRule,
     OneModulePerFileRule,
     ModuleFilenameMismatchRule,
-    NoAssignmentWidthMismatchRule,
+    ArrayIndexWidthTooNarrowRule,
     LiteralWidthOverflowRule,
     ExplicitXZLiteralRule,
     CasexCasezWildcardCaseItemRule,

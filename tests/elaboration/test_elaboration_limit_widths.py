@@ -296,9 +296,9 @@ endmodule
 
 def _index_lines(path: Path, text: str = INDEX_TREE) -> list[int]:
     path.write_bytes(text.encode("utf-8"))
-    selection = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
+    selection = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
     result = analyze([path], jobs=1, use_cache=False, rule_selection=selection)
-    return sorted(d["line"] for d in result.diagnostics if d["code"] == "ASSIGNMENT_WIDTH_MISMATCH")
+    return sorted(d["line"] for d in result.diagnostics if d["code"] == "ARRAY_INDEX_WIDTH_TOO_NARROW")
 
 
 def test_an_index_into_an_array_sized_by_a_parameter_is_not_judged_where_the_walk_stopped_but_a_fixed_array_is(
