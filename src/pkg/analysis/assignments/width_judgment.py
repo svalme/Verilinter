@@ -14,7 +14,8 @@ from ...semantic.expr_type import ExprType, WidthDetermination
 from ...semantic.models.assignment_record import AssignmentKind
 from ..expressions.width_shape_constants import is_non_negative_constant
 from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
-from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ExprShape, Leaf
+from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
+from .width_capacity import evaluate_capacity, evaluate_simple_width
 from .width_sites import AssignmentWidthSite
 
 
@@ -42,6 +43,7 @@ class AssignmentJudgment:
 
     width: tuple[int, int] | None = None
     signedness: tuple[bool, bool] | None = None
+    capacity: tuple[int, int] | None = None  # (target width, arithmetic capacity of the value) when the capacity exceeds both
 
     @property
     def truncates(self) -> bool:
@@ -57,7 +59,11 @@ def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJ
     value = _shape_width(site.rhs, facts)
     if target is None or target.width is None or value is None:
         return None
-    return AssignmentJudgment(_width_verdict(site, target, value), _signedness_verdict(site, target, value, facts))
+    return AssignmentJudgment(
+        _width_verdict(site, target, value),
+        _signedness_verdict(site, target, value, facts),
+        _capacity_verdict(site, target, value, facts),
+    )
 
 
 def _shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
@@ -84,6 +90,32 @@ def _width_verdict(site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWi
     if ExprType(value.width, value.signed, determination).differs_from(target_width) and not intentional_extension:
         return (target_width, value.width)
     return None
+
+
+def _capacity_verdict(
+    site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth, facts: LeafFacts
+) -> tuple[int, int] | None:
+    """`(target width, capacity)` when the arithmetic capacity of the right side exceeds the target and the width of the value
+    transferred. A value that is no wider than its own capacity is an ordinary transfer, which the width rules judge."""
+    shape = site.capacity_shape
+    if site.kind is AssignmentKind.COMPOUND or shape is None:
+        return None
+
+    def widths(leaf: Leaf) -> tuple[int | None, bool] | None:
+        fact = facts(leaf)
+        return None if fact is None else (fact.width, fact.signed)
+
+    constants = _constant_of(facts)
+    capacity = evaluate_capacity(shape, widths, constants)
+    if capacity is None:
+        capacity = evaluate_capacity(shape, widths, constants, floor=True)
+    # the width of the value transferred, or the floor of it (a conditional with an unsized literal arm)
+    transferred = evaluate_simple_width(shape, widths)
+    if transferred is None and isinstance(shape, ConditionalShape):
+        transferred = value.lower_bound
+    if capacity is None or (transferred is not None and capacity <= transferred):
+        return None
+    return (target.width, capacity) if capacity > target.width else None
 
 
 def _grows_with_context(shape: ExprShape | None) -> bool:

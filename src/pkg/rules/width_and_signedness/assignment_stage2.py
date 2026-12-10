@@ -52,17 +52,20 @@ class SiteOutcome:
 
 
 class AssignmentRule(StrEnum):
-    """The three rules that read one judgment."""
+    """The rules that read one judgment."""
 
     WIDTH_MISMATCH = "ASSIGNMENT_WIDTH_MISMATCH"
     SIGNEDNESS_MISMATCH = "ASSIGNMENT_SIGNEDNESS_MISMATCH"
     TRUNCATION = "ASSIGNMENT_TRUNCATION"
+    ARITHMETIC_TRUNCATION = "ARITHMETIC_RESULT_TRUNCATION"
 
     def reports(self, judgment: AssignmentJudgment) -> bool:
         if self is AssignmentRule.WIDTH_MISMATCH:
             return judgment.width is not None
         if self is AssignmentRule.TRUNCATION:
             return judgment.truncates
+        if self is AssignmentRule.ARITHMETIC_TRUNCATION:
+            return judgment.capacity is not None
         return judgment.signedness is not None
 
 
@@ -73,7 +76,7 @@ def judge_site(site: AssignmentWidthSite, record: ModuleCombosRecord) -> SiteOut
     found = record.modules.get(site.module)
     if found is None:
         return SiteOutcome(site, SiteStatus.DEAD)
-    leaves = leaves_of(site.lhs) + leaves_of(site.rhs)
+    leaves = leaves_of(site.lhs) + leaves_of(site.rhs) + leaves_of(site.capacity_rhs)
     verdicts = _verdicts(site, found, leaves)
     return SiteOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 

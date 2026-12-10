@@ -21,7 +21,7 @@ from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expre
 from ...parser.syntax_kinds import SHIFT_ASSIGNMENT_KINDS
 from ...parser.node_access import kind_of
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
-from ..expressions.width_shape_builder import build_shape, leaf_for_range
+from ..expressions.width_shape_builder import build_shape, build_shape_with_capacity, leaf_for_range
 from ..expressions.width_shapes import ExprShape, shape_from_payload, shape_to_payload
 from .assignment_records import assignment_view
 
@@ -43,6 +43,14 @@ class AssignmentWidthSite:
     has_explicit_signedness_cast: bool
     is_sign_neutral: bool
     lhs_is_concatenation: bool = False  # a concatenation has no declared signedness, so there is none to compare
+    capacity_differs: bool = False  # the right side holds a signedness cast: `capacity_rhs` is its shape without the casts
+    capacity_rhs: ExprShape | None = None  # None with `capacity_differs` set means that shape is unknown
+
+    @property
+    def capacity_shape(self) -> ExprShape | None:
+        """The shape of the right side as arithmetic capacity reads it: a signedness cast around a product leaves the
+        product's bits as they are."""
+        return self.capacity_rhs if self.capacity_differs else self.rhs
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int], str]:
@@ -60,6 +68,8 @@ class AssignmentWidthSite:
             "has_explicit_signedness_cast": self.has_explicit_signedness_cast,
             "is_sign_neutral": self.is_sign_neutral,
             "lhs_is_concatenation": self.lhs_is_concatenation,
+            "capacity_differs": self.capacity_differs,
+            "capacity_rhs": None if self.capacity_rhs is None else shape_to_payload(self.capacity_rhs),
         }
 
     @classmethod
@@ -70,6 +80,7 @@ class AssignmentWidthSite:
                 raise ValueError("not an assignment site")
             module = payload["module"]
             lhs, rhs = payload["lhs"], payload["rhs"]
+            capacity = payload.get("capacity_rhs")
             return cls(
                 position_from_payload(payload),
                 None if module is None else module_from_payload(module),
@@ -79,6 +90,8 @@ class AssignmentWidthSite:
                 bool(payload["has_explicit_signedness_cast"]),
                 bool(payload["is_sign_neutral"]),
                 bool(payload.get("lhs_is_concatenation", False)),
+                bool(payload.get("capacity_differs", False)),
+                None if capacity is None else shape_from_payload(capacity),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"assignment width site payload is malformed: {error}") from error
@@ -102,14 +115,17 @@ def assignment_width_site(
     position = source_position(manager, record.node.sourceRange, assignment_anchor(record.node))
     if position is None:
         return None
+    rhs, capacity_rhs, capacity_differs = build_shape_with_capacity(record.rhs, manager)
     return AssignmentWidthSite(
         position=position,
         module=module,
         kind=record.kind,
         lhs=_left_shape(record, manager),
-        rhs=build_shape(record.rhs, manager),
+        rhs=rhs,
         has_explicit_signedness_cast=has_explicit_signedness_cast(record.rhs),
         is_sign_neutral=is_sign_neutral_expression(record.rhs),
         lhs_is_concatenation=len(record.targets) > 1,
+        capacity_differs=capacity_differs,
+        capacity_rhs=capacity_rhs,
     )
 

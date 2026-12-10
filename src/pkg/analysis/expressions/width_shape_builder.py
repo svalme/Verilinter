@@ -12,7 +12,13 @@ from dataclasses import replace
 
 from ...parser.node_access import kind_of
 from ...source_keys.keys import source_key
-from ...parser.syntax import conditional_arms, constant_integer_value, literal_width_and_signed, unwrap_parentheses
+from ...parser.syntax import (
+    conditional_arms,
+    constant_integer_value,
+    literal_width_and_signed,
+    signedness_cast,
+    unwrap_parentheses,
+)
 from ...parser.syntax_kinds import (
     ADD_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_LEFT_EXPRESSION_KIND,
@@ -85,25 +91,47 @@ def _is_one_name(expr: object, kind: object) -> bool:
     return kind == SCOPED_NAME_KIND and kind_of(getattr(expr, "separator", None)) == DOUBLE_COLON_TOKEN_KIND
 
 
-def build_shape(expr: object, manager: object, depth: int = 0) -> ExprShape | None:
+def build_shape(expr: object, manager: object) -> ExprShape | None:
     """The shape of `expr`, or None when any part of it is unknown. `manager` is the source manager of the syntax tree."""
+    return _build(expr, manager, 0, False, None)
+
+
+def build_shape_with_capacity(expr: object, manager: object) -> tuple[ExprShape | None, ExprShape | None, bool]:
+    """`(shape, capacity shape, differs)` of `expr`. A signedness cast (`$signed(x)`, `unsigned'(x)`) changes the sign and
+    leaves the width and the bits as they are, so for arithmetic capacity a cast around a product still holds the whole
+    product. The capacity shape is the shape with every such cast removed, built only when the expression holds one
+    (`differs`); otherwise it is None and the shape serves for both."""
+    seen: list[bool] = []
+    shape = _build(expr, manager, 0, False, seen)
+    if not seen:
+        return shape, None, False
+    return shape, _build(expr, manager, 0, True, None), True
+
+
+def _build(expr: object, manager: object, depth: int, through_casts: bool, seen_casts: list[bool] | None) -> ExprShape | None:
     if expr is None or depth >= MAX_SHAPE_DEPTH:
         return None
     expr = unwrap_parentheses(expr)
+    cast = signedness_cast(expr)
+    if cast is not None:
+        if through_casts:
+            return _build(cast[0], manager, depth + 1, True, None)
+        if seen_casts is not None:
+            seen_casts.append(True)
     kind = kind_of(expr)
     binary_op = _BINARY_OPS.get(kind)
     if binary_op is not None:
-        left = build_shape(expr.left, manager, depth + 1)
-        right = build_shape(expr.right, manager, depth + 1)
+        left = _build(expr.left, manager, depth + 1, through_casts, seen_casts)
+        right = _build(expr.right, manager, depth + 1, through_casts, seen_casts)
         return None if left is None or right is None else BinaryShape(binary_op, left, right)
     unary_op = _UNARY_OPS.get(kind)
     if unary_op is not None:
-        operand = build_shape(expr.operand, manager, depth + 1)
+        operand = _build(expr.operand, manager, depth + 1, through_casts, seen_casts)
         return None if operand is None else UnaryShape(unary_op, operand)
     arms = conditional_arms(expr)
     if arms is not None:
-        then = build_shape(arms[0], manager, depth + 1)
-        otherwise = build_shape(arms[1], manager, depth + 1)
+        then = _build(arms[0], manager, depth + 1, through_casts, seen_casts)
+        otherwise = _build(arms[1], manager, depth + 1, through_casts, seen_casts)
         return None if then is None or otherwise is None else ConditionalShape(then, otherwise)
     literal = literal_width_and_signed(expr)
     if literal is not None and literal[0] is None:

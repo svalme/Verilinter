@@ -29,7 +29,7 @@ def wanted_of(sites: list[AssignmentWidthSite]) -> Wanted:
         if site.module is None:
             continue
         keys = wanted.setdefault(site.module, set())
-        for shape in (site.lhs, site.rhs):
+        for shape in (site.lhs, site.rhs, site.capacity_rhs):
             keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
     return wanted
 
