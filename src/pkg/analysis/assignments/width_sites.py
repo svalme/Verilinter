@@ -17,6 +17,8 @@ from enum import StrEnum
 
 from ...source_keys.keys import ModuleKey, SourceKey, SourcePosition, assignment_anchor, source_position
 from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expression
+from ...parser.syntax_kinds import SHIFT_ASSIGNMENT_KINDS
+from ...parser.node_access import kind_of
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ..expressions.width_shape_builder import build_shape, leaf_for_range
 from ..expressions.width_shapes import ExprShape, shape_from_payload, shape_to_payload
@@ -38,6 +40,7 @@ class AssignmentWidthSite:
     rhs: ExprShape | None
     has_explicit_signedness_cast: bool
     is_sign_neutral: bool
+    lhs_is_concatenation: bool = False  # a concatenation has no declared signedness, so there is none to compare
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int], str]:
@@ -55,6 +58,7 @@ class AssignmentWidthSite:
             "rhs": None if self.rhs is None else shape_to_payload(self.rhs),
             "has_explicit_signedness_cast": self.has_explicit_signedness_cast,
             "is_sign_neutral": self.is_sign_neutral,
+            "lhs_is_concatenation": self.lhs_is_concatenation,
         }
 
     @classmethod
@@ -80,6 +84,7 @@ class AssignmentWidthSite:
                 None if rhs is None else shape_from_payload(rhs),
                 bool(payload["has_explicit_signedness_cast"]),
                 bool(payload["is_sign_neutral"]),
+                bool(payload.get("lhs_is_concatenation", False)),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"assignment width site payload is malformed: {error}") from error
@@ -120,6 +125,8 @@ def assignment_width_site(
     """The site of `record`, or None when the construct has no position (it was not written in a file)."""
     if record.rhs is None:
         return None
+    if kind_of(record.node) in SHIFT_ASSIGNMENT_KINDS:
+        return None  # the amount of a shift is self-determined: nothing transfers from it to the target
     position = source_position(manager, record.node.sourceRange, assignment_anchor(record.node))
     if position is None:
         return None
@@ -131,5 +138,6 @@ def assignment_width_site(
         rhs=build_shape(record.rhs, manager),
         has_explicit_signedness_cast=has_explicit_signedness_cast(record.rhs),
         is_sign_neutral=is_sign_neutral_expression(record.rhs),
+        lhs_is_concatenation=len(record.targets) > 1,
     )
 

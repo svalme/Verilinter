@@ -35,6 +35,7 @@ class WidthInputs:
     package_files: PackageInputs
     run_id: str
     skipped: bool = False  # no enabled rule needs the record: the worker builds none
+    collect_sites: bool = False  # the worker also collects the assignment width sites that Stage 2 judges
 
 
 class _PackageSet:

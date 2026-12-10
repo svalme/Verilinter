@@ -22,7 +22,9 @@ from ...parser.syntax_kinds import (
     BINARY_XNOR_EXPRESSION_KIND,
     BINARY_XOR_EXPRESSION_KIND,
     DIVIDE_EXPRESSION_KIND,
+    DOUBLE_COLON_TOKEN_KIND,
     IDENTIFIER_NAME_KIND,
+    SCOPED_NAME_KIND,
     STRING_LITERAL_EXPRESSION_KIND,
     LOGICAL_SHIFT_LEFT_EXPRESSION_KIND,
     LOGICAL_SHIFT_RIGHT_EXPRESSION_KIND,
@@ -75,6 +77,14 @@ def leaf_for_range(source_range: object, is_name: bool, manager: object) -> Leaf
     return None if key is None else Leaf(key.path, (key.start, key.end), is_name, key.call_site)
 
 
+def _is_one_name(expr: object, kind: object) -> bool:
+    """True for a bare name and for a name qualified with a package (`pk::NAME`): the compiler has one named value over
+    the whole text. A member access (`a.b`) is not one: its named value is the base."""
+    if kind == IDENTIFIER_NAME_KIND:
+        return True
+    return kind == SCOPED_NAME_KIND and kind_of(getattr(expr, "separator", None)) == DOUBLE_COLON_TOKEN_KIND
+
+
 def build_shape(expr: object, manager: object, depth: int = 0) -> ExprShape | None:
     """The shape of `expr`, or None when any part of it is unknown. `manager` is the source manager of the syntax tree."""
     if expr is None or depth >= MAX_SHAPE_DEPTH:
@@ -98,5 +108,5 @@ def build_shape(expr: object, manager: object, depth: int = 0) -> ExprShape | No
     literal = literal_width_and_signed(expr)
     if literal is not None and literal[0] is None:
         return WidthlessLiteral(constant_integer_value(expr), bool(literal[1]))
-    leaf = leaf_for_range(expr.sourceRange, kind == IDENTIFIER_NAME_KIND, manager)
+    leaf = leaf_for_range(expr.sourceRange, _is_one_name(expr, kind), manager)
     return replace(leaf, is_string=True) if leaf is not None and kind == STRING_LITERAL_EXPRESSION_KIND else leaf

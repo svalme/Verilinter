@@ -127,11 +127,10 @@ def _check_selects(node: object, scope: object, ctx: "Context", tree: object) ->
     return None
 
 
-def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
-    """Return `(lhs_width, rhs_width)` when a simple assignment's recoverable
-    right-hand-side width is known and differs from its target's declared
-    width, else `None`.
-    """
+def _index_width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
+    """`(bits the array needs, bits the index has)` for the first index of an assignment's target or right side that is too
+    narrow for the unpacked array it selects from, else `None`. The width of the assignment itself is Stage 2's
+    (`assignment_stage2_rules.py`); only the array-index check reads the declared symbols here."""
     module_cache = extract_module_cache(ctx)
     cache_node = getattr(vnode, "raw", vnode)
     cached = node_cache_get(module_cache, _WIDTH_MISMATCH_TAG, cache_node)
@@ -143,67 +142,19 @@ def _width_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[int, int] | None:
         return res
 
     lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)
-    compound = lhs_symbol is None
-    if compound:
-        lhs_symbol, right = compound_assignment_target_and_rhs(ctx, vnode)
-    lhs_width = target_width(lhs_symbol, ctx.scope(), vnode.tree, cache=ctx) if lhs_symbol is not None else None
-    if lhs_symbol is None or right is None or lhs_width is None:
-        return _store(None)
-
-    typed = expression_type_resolver_of(ctx.scope(), cache=ctx).type_of(
-        ctx.scope(), right, vnode.tree, simple_expression_width_and_signed
-    )
-    rhs_width, rhs_signed = typed.width_and_signed
-    if not isinstance(rhs_width, int):
-        # no width, but a known floor (a conditional with a widthless literal arm) still loses the bits past the target
-        return _store((lhs_width, typed.type.lower_bound) if typed.type.exceeds(lhs_width) else None)
-
-    rhs_type = ExprType(rhs_width, rhs_signed, WidthDetermination.of(is_context_determined_expression(right)))
-    intentional_extension = rhs_width < lhs_width and has_explicit_signedness_cast(right)
-    if compound:
-        # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
-        return _store((lhs_width, rhs_width) if rhs_width > lhs_width else None)
-    if rhs_type.differs_from(lhs_width) and not intentional_extension:
-        return _store((lhs_width, rhs_width))
-
-    # Check for index selector width mismatch in indexed array expressions
     scope = getattr(ctx, "scope", lambda: None)()
-    if scope is not None:
-        lhs_mismatch = _check_target_selectors(lhs_symbol, ctx, vnode.tree)
-        if lhs_mismatch is not None:
-            return _store(lhs_mismatch)
-
-        rhs_mismatch = _check_selects(right, scope, ctx, vnode.tree)
-        if rhs_mismatch is not None:
-            return _store(rhs_mismatch)
-
-    return _store(None)
-
-
-def _signedness_mismatch(vnode: BaseVNode, ctx: "Context") -> tuple[bool, bool] | None:
-    """Sign-mismatch sibling of `_width_mismatch`, same recoverability limits."""
-    lhs_symbol, right = assignment_target_and_rhs(ctx, vnode)
-    if lhs_symbol is None or right is None or lhs_symbol.is_signed is None:
-        return None
-
-    if has_explicit_signedness_cast(right) or is_sign_neutral_expression(right):
-        return None
-
-    rhs_signed = expression_type_resolver_of(ctx.scope(), cache=ctx).width_and_signed(
-        ctx.scope(), right, vnode.tree, simple_expression_width_and_signed
-    )[1]
-    if rhs_signed is None:
-        return None
-
-    if bool(lhs_symbol.is_signed) != bool(rhs_signed):
-        # a signed value that is a non-negative constant reads the same in an unsigned target
-        if rhs_signed and not lhs_symbol.is_signed and has_only_non_negative_constant_values(right, ctx.scope()):
-            return None
-        return bool(lhs_symbol.is_signed), bool(rhs_signed)
-    return None
+    if lhs_symbol is None or right is None or scope is None:
+        return _store(None)
+    lhs_mismatch = _check_target_selectors(lhs_symbol, ctx, vnode.tree)
+    if lhs_mismatch is not None:
+        return _store(lhs_mismatch)
+    return _store(_check_selects(right, scope, ctx, vnode.tree))
 
 
 class NoAssignmentWidthMismatchRule(Rule):
+    """The array-index part of `ASSIGNMENT_WIDTH_MISMATCH`. The width of the right side against the target is reported
+    by the Stage 2 rule of the same code."""
+
     code = "ASSIGNMENT_WIDTH_MISMATCH"
     needs_file_widths = True
     claim = Claim.RISK
@@ -214,43 +165,4 @@ class NoAssignmentWidthMismatchRule(Rule):
     target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        return _width_mismatch(vnode, ctx) is not None
-
-
-class NoAssignmentSignednessMismatchRule(Rule):
-    code = "ASSIGNMENT_SIGNEDNESS_MISMATCH"
-    needs_file_widths = True
-    claim = Claim.RISK
-    skip_in_inactive_generate_branch = True
-    message = "Assignment right-hand side signedness does not match its target's declared signedness"
-    category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
-    target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)
-
-    def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        return _signedness_mismatch(vnode, ctx) is not None
-
-
-class NoAssignmentTruncationRule(Rule):
-    """Narrower, direction-specific sibling of `ASSIGNMENT_WIDTH_MISMATCH`:
-    fires only when the right-hand side is wider than the target, the lossy
-    (data-dropping) direction of a width mismatch, as opposed to a safe
-    zero/sign-extending narrower-to-wider assignment. Always co-fires with
-    `ASSIGNMENT_WIDTH_MISMATCH` on the same construct -- see `overlaps_with`
-    and the matching regression case in `tests/rules/overlap/test_rule_overlap_harness.py`.
-    """
-
-    code = "ASSIGNMENT_TRUNCATION"
-
-    needs_file_widths = True
-    claim = Claim.RISK
-    skip_in_inactive_generate_branch = True
-    message = "Assignment right-hand side is wider than its target, causing implicit truncation"
-    category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
-    overlaps_with = ("ASSIGNMENT_WIDTH_MISMATCH",)
-    target_node_types = (BinaryExpressionNode, DeclaratorNode, ImplicitAnsiPortNode)
-
-    def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        widths = _width_mismatch(vnode, ctx)
-        return widths is not None and widths[1] > widths[0]
+        return _index_width_mismatch(vnode, ctx) is not None

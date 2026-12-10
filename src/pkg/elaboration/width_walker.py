@@ -214,6 +214,8 @@ class _WidthWalker:
                 continue  # a definition written by a macro has no span of its own
             self._record.limit_effects.add_affected(definition.name, path, extent.start.offset, extent.end.offset)
             body = first_bodies.get(key)
+            if self._combos is not None and body is not None:
+                self._combos.mark_limited(body)
             if with_expressions and body is not None and (self._only_path is None or path == self._only_path):
                 self._mark_parameter_free_expressions(body, manager)
 
@@ -358,6 +360,13 @@ def parse_set(
             source_manager.addUserDirectories(directory)
     bag = _options_bag(defines)
     return source_manager, bag, [sl.SyntaxTree.fromFile(str(path), source_manager, options=bag) for path in paths]
+
+
+def parse_texts(sources: dict[str, str]) -> tuple["sl.Bag", list]:
+    """Parse in-memory sources (name -> text) under one source manager."""
+    manager = sl.SourceManager()
+    bag = _options_bag(None)
+    return bag, [sl.SyntaxTree.fromText(text, manager, name=name, options=bag) for name, text in sources.items()]
 
 
 def build_elaborated_widths(

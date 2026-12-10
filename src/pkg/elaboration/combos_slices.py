@@ -44,6 +44,10 @@ def encode_slice(modules: dict[ModuleKey, ModuleCombinations], wanted: Wanted | 
                 "combos": [_combination_payload(combination, paths, keep) for combination in sorted(found.combinations, key=lambda item: item.params)],
             }
         )
+        if found.limited:
+            chosen = sorted((item for item in found.parameter_free if keep is None or item in keep), key=lambda item: (_key_order(item[0]), item[1]))
+            encoded_modules[-1]["limited"] = True
+            encoded_modules[-1]["free"] = [[*_key_payload(source, paths), is_name] for source, is_name in chosen]
     hashed = json.dumps({"paths": sorted(paths, key=paths.get), "modules": encoded_modules}, separators=(",", ":"))
     slice_hash = hashlib.sha256(hashed.encode("utf-8")).hexdigest()
     for key, encoded in zip(sorted(modules, key=_module_order), encoded_modules):
@@ -74,6 +78,9 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                 found.combinations.append(combination)
             for path, params in item["instances"].items():
                 found.instances[str(path)] = index_of[tuple((str(n), str(v)) for n, v in params)]
+            found.limited = bool(item.get("limited", False))
+            for *free_parts, is_name in item.get("free", []):
+                found.parameter_free.add((_key_from_payload(free_parts, paths), bool(is_name)))
             modules[ModuleKey(str(name), _key_from_payload(key, paths))] = found
         return modules
     except (KeyError, TypeError, ValueError, IndexError) as error:

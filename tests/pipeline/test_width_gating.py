@@ -29,7 +29,8 @@ def test_a_selection_without_a_width_rule_builds_neither_record(tmp_path: Path) 
 def test_a_rule_that_reads_the_widths_of_its_file_builds_one_record_per_file_and_no_whole_set_record(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=FILE_WIDTH_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 5}
+    # the one extra compilation judges the assignment sites against the set; it makes no connection record for the run
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
 
 
 def test_a_rule_that_reads_the_widths_of_the_connections_builds_the_whole_set_record_only(tmp_path: Path) -> None:
@@ -53,10 +54,11 @@ def test_a_selection_that_names_the_elaboration_limit_builds_both_records_becaus
     assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
 
 
-def test_the_profile_without_a_connection_width_rule_leaves_the_whole_set_record_out(tmp_path: Path) -> None:
+def test_the_profile_without_a_connection_width_rule_compiles_the_set_once_for_the_assignment_rules(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_profile="legacy_verilog")
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 5}
+    # the five files, and the one compilation of the set that the assignment rules judge their sites against
+    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
 
 
 def test_the_connection_report_builds_the_whole_set_record_whatever_rules_are_on(tmp_path: Path) -> None:

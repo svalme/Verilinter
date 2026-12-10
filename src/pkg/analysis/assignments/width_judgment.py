@@ -96,6 +96,8 @@ def _signedness_verdict(
 ) -> tuple[bool, bool] | None:
     if site.kind is AssignmentKind.COMPOUND or site.has_explicit_signedness_cast or site.is_sign_neutral:
         return None
+    if site.lhs_is_concatenation:
+        return None  # a concatenation takes no declared signedness
     if target.signed == value.signed:
         return None
     if value.signed and not target.signed and is_non_negative_constant(site.rhs, _constant_of(facts)):

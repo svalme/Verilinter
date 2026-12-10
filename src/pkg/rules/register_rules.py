@@ -106,9 +106,11 @@ from .simulation_vs_synthesis.missing_timescale_directive import MissingTimescal
 from .parameters_and_generate_logic.missing_generate_block_label import MissingGenerateBlockLabelRule
 from .syntax_and_structure.one_module_per_file import OneModulePerFileRule
 from .naming_and_style.module_filename_mismatch import ModuleFilenameMismatchRule
-from .width_and_signedness.no_assignment_width_mismatch import (
-    NoAssignmentWidthMismatchRule,
-    NoAssignmentSignednessMismatchRule,
+from .width_and_signedness.no_assignment_width_mismatch import NoAssignmentWidthMismatchRule
+from .width_and_signedness.assignment_stage2_rules import (
+    AssignmentSignednessMismatchStage2Rule,
+    AssignmentTruncationStage2Rule,
+    AssignmentWidthMismatchStage2Rule,
 )
 from .width_and_signedness.literal_width_overflow import LiteralWidthOverflowRule
 from .width_and_signedness.explicit_xz_literal import ExplicitXZLiteralRule
@@ -130,7 +132,6 @@ from .naming_and_style.reset_signal_naming import ResetSignalNamingRule
 from .naming_and_style.clock_signal_naming import ClockSignalNamingRule
 from .naming_and_style.instance_name_prefix import InstanceNamePrefixRule
 from .naming_and_style.system_task_name_shadowing import SystemTaskNameShadowingRule
-from .width_and_signedness.no_assignment_width_mismatch import NoAssignmentTruncationRule
 from .width_and_signedness.comparison_always_constant import ComparisonAlwaysConstantRule
 from .width_and_signedness.comparison_signedness_mismatch import ComparisonSignednessMismatchRule
 from .operators_and_expressions.self_comparison import SelfComparisonRule
@@ -301,8 +302,6 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     OneModulePerFileRule,
     ModuleFilenameMismatchRule,
     NoAssignmentWidthMismatchRule,
-    NoAssignmentSignednessMismatchRule,
-    NoAssignmentTruncationRule,
     LiteralWidthOverflowRule,
     ExplicitXZLiteralRule,
     CasexCasezWildcardCaseItemRule,
@@ -372,6 +371,9 @@ SYMBOL_RULE_CLASSES: tuple[type[Any], ...] = (
 )
 
 MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
+    AssignmentWidthMismatchStage2Rule,
+    AssignmentSignednessMismatchStage2Rule,
+    AssignmentTruncationStage2Rule,
     DuplicateModuleDefinitionRule,
     UndefinedModuleRule,
     CircularModuleInstantiationRule,

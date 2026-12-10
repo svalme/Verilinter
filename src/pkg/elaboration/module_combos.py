@@ -46,6 +46,11 @@ class ModuleCombinations:
 
     combinations: list[Combination] = field(default_factory=list)
     instances: dict[str, int] = field(default_factory=dict)  # instance path -> index of its combination
+    # The walk reached its cap on the bodies of this module (or of a module it takes its parameter values from), so the
+    # combinations are those it walked and no more. The expressions among them whose width cannot depend on a parameter
+    # are `parameter_free`: their width is the same in the bodies that were not walked.
+    limited: bool = False
+    parameter_free: set[ExpressionKey] = field(default_factory=set)
 
 
 class ModuleCombosRecord:

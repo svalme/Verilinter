@@ -203,7 +203,7 @@ def _lint_single_file(
         symbol_rule_runner_inst=symbol_rule_runner_inst,
         module_ports=module_ports,
         width_record=width_record,
-        collect_width_sites=width_inputs is not None and not width_inputs.skipped,
+        collect_width_sites=width_inputs is not None and width_inputs.collect_sites,
     )
 
 

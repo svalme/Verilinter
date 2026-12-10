@@ -1,23 +1,10 @@
 import pytest
 
-from src.pkg.parser.parse import parse_text
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.context import Context
-from src.pkg.walk.walker import Walker
-from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.register_rules import rule_runner
-
-from tests.support.parse_diagnostics import assert_no_parse_errors
+from tests.support.lint_harness import run_inline_lint_case
 
 
 def _codes(code: str) -> list[str]:
-    symbol_table = SymbolTable()
-    ctx = Context(scope=symbol_table.global_scope)
-    walker = Walker(dispatch)
-    tree = parse_text(code)
-    assert_no_parse_errors("tests/rules/width_and_signedness/test_inactive_generate_branch.py", tree)
-    walker.walk(tree.root, tree, ctx, symbol_table)
-    return [d["code"] for d in rule_runner.run(walker.results)]
+    return [str(d["code"]) for d in run_inline_lint_case({"top.sv": code}).diagnostics]
 
 
 _TEMPLATE = """
@@ -46,9 +33,10 @@ class TestInactiveGenerateBranch:
         body = "if (W == 1) begin : a assign narrow = 4'd0; end else begin : b assign narrow = wide; end"
         assert _truncations(body) == 0
 
-    def test_unevaluable_condition_keeps_branch_checked(self) -> None:
+    def test_condition_that_does_not_compile_elaborates_no_branch(self) -> None:
+        # slang elaborates neither branch when the condition names an undeclared identifier, so no instance has the site
         body = "if (EXTERNAL == 2) begin : g assign narrow = wide; end"
-        assert _truncations(body) == 1
+        assert _truncations(body) == 0
 
     def test_nested_dead_branch_is_skipped(self) -> None:
         body = "if (W == 1) begin : a if (W == 3) begin : b assign narrow = wide; end end"

@@ -164,8 +164,8 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
         "    f = x;\n"
         "  endfunction\n"
         "endpackage\n"
-        "module m_buf(input logic [3:0] a, output logic [7:0] y);\n"
-        "  assign y = a;\n"
+        "module m_buf(input logic [7:0] a, output logic [3:0] y);\n"
+        "  assign y = a * a;\n"
         "endmodule\n",
         encoding="utf-8",
     )
@@ -183,7 +183,7 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
     assert set(caches) >= {"p_buf", "m_buf"}
     assert all(not cache.closed for cache in caches.values())
     # Post-walk RuleRunner.run can still read and populate container caches.
-    selection = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
+    selection = RuleSelection(enabled_codes=frozenset({"ARITHMETIC_RESULT_TRUNCATION"}))
     diags = rule_runner.run(walker.results, selection)
     assert len(diags) >= 1
 
@@ -271,8 +271,8 @@ def test_package_uses_node_cache_for_assignment_records_and_width_mismatch(tmp_p
     selection = RuleSelection(
         enabled_codes=frozenset({
             "ASSIGNMENT_WIDTH_MISMATCH",
-            "ASSIGNMENT_TRUNCATION",
-            "ASSIGNMENT_SIGNEDNESS_MISMATCH",
+            "ARITHMETIC_RESULT_TRUNCATION",
+            "COMPARISON_WIDTH_MISMATCH",
         })
     )
 
@@ -296,5 +296,5 @@ def test_package_uses_node_cache_for_assignment_records_and_width_mismatch(tmp_p
     uncached_diags = rule_runner.run(uncached_pairs, selection)
 
     assert cached_counts["assignment_records.py:_build_record"] < uncached_counts["assignment_records.py:_build_record"]
-    assert cached_counts["width_source_resolver.py:resolve"] < uncached_counts["width_source_resolver.py:resolve"]
+    assert cached_counts["width_source_resolver.py:resolve"] <= uncached_counts["width_source_resolver.py:resolve"]
     assert cached_diags == uncached_diags

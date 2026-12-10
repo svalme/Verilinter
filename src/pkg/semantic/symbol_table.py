@@ -8,6 +8,7 @@ from .driver_registry import DriverRegistry
 from .hierarchy_registry import HierarchyRegistry
 from .package_resolver import PackageResolver
 from .scope import Scope
+from .stage2_records import Stage2Records
 from .symbol import Symbol
 from .walk_metadata import WalkMetadata
 from ..vocabulary.symbols.scope_kind import ScopeKind
@@ -47,6 +48,7 @@ class SymbolTable:
         self.hierarchy: HierarchyRegistry = hierarchy if hierarchy is not None else HierarchyRegistry()
         self.drivers: DriverRegistry = drivers if drivers is not None else DriverRegistry()
         self.walk: WalkMetadata = walk if walk is not None else WalkMetadata()
+        self.stage2: Stage2Records = Stage2Records()
 
     # ------------------------------------------------------------------
     # Hierarchy sub-registry forwarding

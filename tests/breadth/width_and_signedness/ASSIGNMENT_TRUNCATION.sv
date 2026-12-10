@@ -177,18 +177,16 @@ module top #(parameter W = 4)(input wire [W-1:0] d, output wire o);
 endmodule
 
 // breadth: reports | A plain name wider than the target.
-// pair: plain-versus-arithmetic
 module top(input wire [7:0] a, b, output wire [3:0] o);
   assign o = b;
 endmodule
 
-// breadth: clean | An addition of wide operands into a narrow target belongs to ARITHMETIC_RESULT_TRUNCATION, which reports it.
-// pair: plain-versus-arithmetic
+// breadth: reports | An addition of wide operands into a narrow target is computed at the width of its widest operand and loses bits at the target; ARITHMETIC_RESULT_TRUNCATION reports the same assignment.
 module top(input wire [7:0] a, b, output wire [3:0] o);
   assign o = a + b;
 endmodule
 
-// breadth: clean | A bitwise expression of wide operands is also left to ARITHMETIC_RESULT_TRUNCATION.
+// breadth: reports | A bitwise expression of wide operands is computed at their width and loses bits at the target.
 module top(input wire [7:0] a, b, output wire [3:0] o);
   assign o = a & b;
 endmodule
@@ -343,7 +341,7 @@ module top(input wire c, input wire [7:0] d, output wire [3:0] o);
   assign o = c ? d : '0;
 endmodule
 
-// breadth: gap | A bitwise operation with an unsized literal has no width of its own, but its variable operand is already wider than the target, so the upper bits are lost whatever the literal is; no rule reports it (`a & b` of two sized operands is reported).
+// breadth: reports | A bitwise operation with an unsized literal has no width of its own, but its variable operand is already wider than the target, so the upper bits are lost whatever the literal is.
 module top(input wire [7:0] a, output wire [3:0] o);
   assign o = a & 1;
 endmodule

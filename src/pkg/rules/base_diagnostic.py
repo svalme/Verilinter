@@ -31,6 +31,9 @@ class BaseDiagnostic(ABC):
     # record without saying so stops the analysis with `UndeclaredRecordRead` when the record was not built.
     needs_file_widths: bool = False
     needs_connection_widths: bool = False
+    # `needs_assignment_judgments` for the verdicts of the assignment width sites in every instance of the file set
+    # (Stage 2): the workers collect the sites and the run judges them once the whole set is known.
+    needs_assignment_judgments: bool = False
     # Purely declarative cross-reference: other rule codes that can plausibly
     # co-fire with (or need to be suppressed relative to) this one on the same
     # symbol/construct. Has no runtime effect -- runners still just concatenate

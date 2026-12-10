@@ -22,6 +22,26 @@ from .semantic.symbol_table import SymbolTable
 from .vocabulary.findings.severity import Severity
 
 
+_INLINE_COMBINATIONS = 3  # the combinations of parameter values a finding names before it says how many more
+_INLINE_INSTANCES = 3  # the instance paths named for one combination
+
+
+def _instances_text(instances: list[dict[str, Any]]) -> str:
+    """The instances a finding applies to, as `N=8 in top.u1, top.u2; N=4 in top.u3; and 2 more`. An empty
+    parameter set is written as the instances alone."""
+    parts: list[str] = []
+    for entry in instances[:_INLINE_COMBINATIONS]:
+        parameters = ", ".join(f"{name}={value}" for name, value in entry["parameters"].items())
+        paths = entry["instances"]
+        shown = ", ".join(paths[:_INLINE_INSTANCES])
+        if len(paths) > _INLINE_INSTANCES:
+            shown += f" and {len(paths) - _INLINE_INSTANCES} more"
+        parts.append(f"{parameters} in {shown}" if parameters else f"in {shown}")
+    if len(instances) > _INLINE_COMBINATIONS:
+        parts.append(f"and {len(instances) - _INLINE_COMBINATIONS} more")
+    return "; ".join(parts)
+
+
 def format_text(diagnostics: list[Diagnostic]) -> str:
     if not diagnostics:
         return "No issues found.\n"
@@ -34,6 +54,8 @@ def format_text(diagnostics: list[Diagnostic]) -> str:
             f"{file_prefix}{diagnostic['line']}:{diagnostic['col']} - "
             f"[{diagnostic['code']}] [{severity}] {diagnostic['message']}"
         )
+        if diagnostic.get("instances"):
+            text += f" ({_instances_text(diagnostic['instances'])})"
         expansion = diagnostic.get("expansion")
         if expansion:
             text += (
@@ -108,6 +130,7 @@ def format_sarif(diagnostics: list[Diagnostic]) -> str:
                 "category": diagnostic.get("category"),
                 "severity": diagnostic.get("severity"),
                 "confidence": diagnostic.get("confidence"),
+                **({"instances": diagnostic["instances"]} if diagnostic.get("instances") else {}),
             },
         }
         if diagnostic.get("file"):

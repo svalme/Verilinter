@@ -58,7 +58,7 @@ module top(output logic signed [3:0] s);
   assign s = 4'd5;
 endmodule
 
-// breadth: reports | A signed sized literal assigned to an unsigned target is reported.
+// breadth: clean | A signed sized literal whose value is not negative reads the same in an unsigned target.
 module top(output logic [3:0] u);
   assign u = 4'sd5;
 endmodule
@@ -185,10 +185,18 @@ module top(output logic [7:0] u);
   assign u = BASE;
 endmodule
 
-// breadth: reports | A parameter that an instance can override may become negative, so a signed `parameter integer` assigned to an unsigned target is reported.
-// pair: fixed-constant
+// breadth: clean | A signed `parameter integer` that every instance gives a value that is not negative reads the same in an unsigned target.
 module top #(parameter integer BASE = 16)(output logic [7:0] u);
   assign u = BASE;
+endmodule
+
+// breadth: reports | A signed `parameter integer` that an instance overrides with a negative value does not read the same in an unsigned target, so it is reported in that instance.
+// pair: fixed-constant
+module child #(parameter integer BASE = 16)(output logic [7:0] u);
+  assign u = BASE;
+endmodule
+module top(output logic [7:0] u);
+  child #(.BASE(-1)) c (.u(u));
 endmodule
 
 // breadth: clean | The keyword cast `signed'(x)` states the signedness the author wants, as `$signed` does, so an unsigned operand assigned through it to a signed target is not a mismatch.

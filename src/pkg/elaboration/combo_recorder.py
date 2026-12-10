@@ -11,6 +11,7 @@ import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
 from .combos_slices import Wanted
+from .limit_effects import parameter_free
 from .module_combos import Combination, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from .symbol_origin import origin_of
 from .type_origin import TypeOrigin
@@ -94,6 +95,33 @@ class ComboRecorder:
         self._current = found.combinations[index]
         self._prefix = body.hierarchicalPath
         self._generates = {}
+
+    def mark_limited(self, body: object) -> None:
+        """The walk reached its cap on the module of `body`, the first body walked of it: its combinations are incomplete.
+        The expressions of that body whose width cannot depend on a parameter keep their width in every body."""
+        module = self._module_of(body)
+        if module is None:
+            return
+        found = self._record.module(module)
+        found.limited = True
+        keep = None if self._wanted is None else self._wanted.get(module, set())
+        first = [True]
+
+        def mark(node: object) -> object:
+            if isinstance(node, sl.Symbol) and node.kind == sl.SymbolKind.InstanceBody:
+                if first[0]:
+                    first[0] = False
+                    return None
+                return sl.VisitAction.Skip  # a nested body is read for its own module
+            if isinstance(node, sl.Expression) and node.type is not None and node.type.isIntegral and parameter_free(node):
+                key = source_key(self._manager, node.sourceRange)
+                if key is not None:
+                    item = (key, node.kind == sl.ExpressionKind.NamedValue)
+                    if keep is None or item in keep:
+                        found.parameter_free.add(item)
+            return None
+
+        body.visit(mark)
 
     def end_body(self) -> None:
         self._current = None

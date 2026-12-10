@@ -9,14 +9,14 @@ declared default.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from ...analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
 from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
-from .combination_facts import facts_of, scopes_holding
+from .combination_facts import facts_of, leaf_key, scopes_holding
 
 
 class SiteStatus(StrEnum):
@@ -78,6 +78,11 @@ def judge_site(site: AssignmentWidthSite, record: ModuleCombosRecord) -> SiteOut
     return SiteOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 
 
+def sites_of_payloads(payloads: Iterable[dict]) -> list[AssignmentWidthSite]:
+    """The sites the workers collected, from their stored form."""
+    return [AssignmentWidthSite.from_payload(payload) for payload in payloads]
+
+
 def judge_sites(sites: Iterable[AssignmentWidthSite], record: ModuleCombosRecord) -> list[SiteOutcome]:
     return [judge_site(site, record) for site in sites]
 
@@ -86,9 +91,14 @@ def _verdicts(site: AssignmentWidthSite, found: ModuleCombinations, leaves: list
     users: dict[int, list[str]] = {}
     for path, index in found.instances.items():
         users.setdefault(index, []).append(path)
+    # a module the walk's cap left incomplete has the widths of the bodies walked: they stand for the bodies not walked only
+    # for an expression that cannot depend on a parameter. The sign is the language's whatever the parameters are.
+    width_known = not found.limited or all(leaf_key(leaf) in found.parameter_free for leaf in leaves)
     verdicts = []
     for index, combination in sorted(enumerate(found.combinations), key=lambda item: item[1].params):
         for scope in scopes_holding(combination, leaves):
             judgment = judge_assignment(site, facts_of(combination, scope))
+            if judgment is not None and not width_known:
+                judgment = replace(judgment, width=None)
             verdicts.append(InstanceVerdict(combination.params, scope, tuple(sorted(users.get(index, ()))), judgment))
     return verdicts

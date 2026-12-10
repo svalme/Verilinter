@@ -11,7 +11,7 @@ from .analysis_store import FileHashCache
 from .elaboration.file_width_record import WidthInputs
 from .prescans import file_fingerprint
 from .rules.profiles import rule_selection_for_profile
-from .rules.records_needed import records_needed
+from .rules.records_needed import assignment_judgments_needed, records_needed
 from .vocabulary.findings.rule_selection import RuleSelection
 from .store.keys import pyslang_version
 from .vocabulary.findings.profile import RuleProfile
@@ -25,6 +25,8 @@ class WidthPlan:
     width_key: list[Any] | None
     build_connection_widths: bool
     connection_widths_skipped: bool
+    judge_assignments: bool = False
+    judgments_skipped: bool = False
 
 
 def collect_paths(raw: list[str], exclude: list[str] | None = None) -> list[Path]:
@@ -110,6 +112,9 @@ def plan_width_records(
     )
     build_file_widths = elaborated_widths and need_file_widths
     build_connection_widths = elaborated_widths and need_connection_widths
+    judge_assignments = elaborated_widths and assignment_judgments_needed(
+        resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst
+    )
 
     # The files a file's width record compiles with the file: every package file, by content.
     width_packages = (
@@ -121,16 +126,21 @@ def plan_width_records(
         else None
     )
     width_inputs = (
-        WidthInputs(width_packages, uuid.uuid4().hex)
+        WidthInputs(width_packages, uuid.uuid4().hex, collect_sites=judge_assignments)
         if width_packages is not None
-        else (WidthInputs((), uuid.uuid4().hex, skipped=True) if elaborated_widths else None)
+        else (WidthInputs((), uuid.uuid4().hex, skipped=True, collect_sites=judge_assignments) if elaborated_widths else None)
     )
     width_key = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
+    if judge_assignments:
+        # a stored result that holds the sites differs from one that does not
+        width_key = [*(width_key or []), "assignment_sites", 2]  # the second form names a package-qualified name as one name
     return WidthPlan(
         width_inputs=width_inputs,
         width_key=width_key,
         build_connection_widths=build_connection_widths,
         connection_widths_skipped=elaborated_widths and not build_connection_widths,
+        judge_assignments=judge_assignments,
+        judgments_skipped=elaborated_widths and not judge_assignments,
     )
 
 

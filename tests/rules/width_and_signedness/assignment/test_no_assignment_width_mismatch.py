@@ -1,7 +1,10 @@
 """ASSIGNMENT_WIDTH_MISMATCH and ASSIGNMENT_SIGNEDNESS_MISMATCH."""
 import pytest
 from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.width_and_signedness.no_assignment_width_mismatch import NoAssignmentWidthMismatchRule, NoAssignmentSignednessMismatchRule
+from src.pkg.rules.width_and_signedness.assignment_stage2_rules import (
+    AssignmentSignednessMismatchStage2Rule as NoAssignmentSignednessMismatchRule,
+    AssignmentWidthMismatchStage2Rule as NoAssignmentWidthMismatchRule,
+)
 from tests.support.assignment_width_helpers import _diagnostics
 
 
@@ -212,13 +215,8 @@ class TestNoAssignmentWidthMismatchRule:
 
         assert len(diagnostics) == 1
 
-    def test_does_not_flag_mismatch_hidden_behind_arithmetic_expression(self) -> None:
-        # Documents a known limitation, not a claim of coverage:
-        # `simple_expression_width_and_signed` only resolves an identifier,
-        # a literal, a select, or a concatenation/replication of those -- an
-        # arithmetic RHS like `a + b` isn't recognized at all, so its width
-        # is unrecoverable and the real mismatch below (8-bit sum into a
-        # 4-bit target) goes silently undetected.
+    def test_flags_mismatch_behind_arithmetic_expression(self) -> None:
+        # The width of the sum is the compiler's, so an 8-bit sum into a 4-bit target is reported.
         diagnostics = _diagnostics(
             """
             module top;
@@ -231,7 +229,7 @@ class TestNoAssignmentWidthMismatchRule:
             "ASSIGNMENT_WIDTH_MISMATCH",
         )
 
-        assert diagnostics == []
+        assert len(diagnostics) == 1
 
     def test_flags_declarator_initializer_width_mismatch(self) -> None:
         diagnostics = _diagnostics(
@@ -519,13 +517,26 @@ class TestConcatenatedAssignmentTarget:
         diagnostics = _diagnostics(
             """
             module top;
+              reg [3:0] a;
+              always @(*) {a, unknown_member} = 8'h0;
+            endmodule
+            """,
+            "ASSIGNMENT_WIDTH_MISMATCH",
+        )
+        assert diagnostics == []
+
+    def test_concatenation_target_with_an_implicit_net_is_one_bit_wider(self) -> None:
+        # a continuous assignment declares an undeclared target name as a one-bit net, so the target is five bits wide
+        diagnostics = _diagnostics(
+            """
+            module top;
               wire [3:0] a;
               assign {a, unknown_member} = 8'h0;
             endmodule
             """,
             "ASSIGNMENT_WIDTH_MISMATCH",
         )
-        assert diagnostics == []
+        assert len(diagnostics) == 1
 
     def test_parameterized_unpacked_dimension_index_selector_width_mismatch(self) -> None:
         diagnostics = _diagnostics(

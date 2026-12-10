@@ -11,6 +11,7 @@ from .diagnostics import sort_diagnostics
 from .elaboration.limit_diagnostics import whole_set_limit_diagnostics
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.parse import extract_parse_diagnostics
+from .pipeline_assignments import judge_assignments, judge_text_assignments
 from .pipeline_cache import (
     load_cached_worker_results,
     load_or_build_elaborated_widths,
@@ -107,6 +108,7 @@ class LintPipeline:
         selection: RuleSelection | None = None,
         jobs: int = 1,
         width_records: dict[str, Any] | None = None,
+        assignment_sources: dict[str, str] | None = None,
     ) -> AnalysisResult:
         if jobs != 1:
             raise NotImplementedError("In-memory tree linting only supports sequential execution")
@@ -151,6 +153,7 @@ class LintPipeline:
                     symbol_rule_runner_inst=self._symbol_rule_runner,
                     module_ports=module_ports,
                     width_record=(width_records or {}).get(file_name),
+                    collect_width_sites=assignment_sources is not None,
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(
@@ -168,6 +171,8 @@ class LintPipeline:
 
         # Phase 4: Cross-file symbol table aggregation
         cross_file_symbol_table = build_cross_file_symbol_table(worker_results)
+        if assignment_sources is not None:
+            cross_file_symbol_table.stage2.assignments = judge_text_assignments(assignment_sources, worker_results)
         cross_file_symbol_table.recursion_check = make_recursion_check(lambda: [tree for _, tree in file_inputs])
 
         # Phase 5: Cross-file module rules
@@ -275,9 +280,21 @@ class LintPipeline:
         results = [cached.results_by_path[str(path)] for path in paths]
         diagnostics, truncations = collect_worker_outputs(results)
 
+        judgments = (
+            judge_assignments(store, paths, results, hash_cache, include_dirs, normalized_defines, use_cache)
+            if width_plan.judge_assignments
+            else None
+        )
         widths = (
             load_or_build_elaborated_widths(
-                store, paths, cached.file_records, results, include_dirs, normalized_defines, use_cache
+                store,
+                paths,
+                cached.file_records,
+                results,
+                include_dirs,
+                normalized_defines,
+                use_cache,
+                known=None if judgments is None else judgments.widths,
             )
             if width_plan.build_connection_widths
             else None
@@ -287,6 +304,8 @@ class LintPipeline:
         cross_file_symbol_table = build_cross_file_symbol_table(
             results, widths, widths_skipped=width_plan.connection_widths_skipped
         )
+        cross_file_symbol_table.stage2.assignments = judgments
+        cross_file_symbol_table.stage2.assignments_skipped = width_plan.judgments_skipped
         cross_file_symbol_table.recursion_check = make_path_recursion_check(paths, include_dirs, normalized_defines)
         diagnostics.extend(active_module_runner.run(cross_file_symbol_table, resolved_selection))
         diagnostics, suppressed_by_baseline = finalize_diagnostics(

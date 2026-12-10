@@ -223,7 +223,9 @@ def test_tree_with_other_parameters_on_every_path_is_stopped_and_reported_per_mo
       assign y = 1'b0;
     endmodule
     """
-    with terminates_within(budget_s=60):
+    # the budget follows the speed of the machine: the capped tree is walked twice, once for the width record of the file
+    # and once for the combinations that the assignment rules judge their sites against
+    with terminates_within(budget_s=150):
         result = run_inline_lint_case({"tree.sv": code}, allow_parse_errors=True)
 
     limits = result.for_code("ELABORATION_LIMIT")

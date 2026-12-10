@@ -1,7 +1,7 @@
 """ASSIGNMENT_TRUNCATION."""
 import pytest
 from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.width_and_signedness.no_assignment_width_mismatch import NoAssignmentTruncationRule
+from src.pkg.rules.width_and_signedness.assignment_stage2_rules import AssignmentTruncationStage2Rule as NoAssignmentTruncationRule
 from tests.support.assignment_width_helpers import _diagnostics
 
 
@@ -141,7 +141,7 @@ class TestNoAssignmentTruncationRule:
             """
             module top;
               logic [7:0][2:0] sel_n;
-              genvar i;
+              localparam int i = 1;
               assign sel_n[i] = 2'b10;
             endmodule
             """,
@@ -154,7 +154,7 @@ class TestNoAssignmentTruncationRule:
             """
             module top;
               logic [7:0][2:0] sel_n;
-              genvar i;
+              localparam int i = 1;
               assign sel_n[i] = 4'b1010;
             endmodule
             """,
@@ -231,7 +231,7 @@ class TestNoAssignmentTruncationRule:
             """
             module top;
               reg [7:0] mem [0:255];
-              genvar i;
+              localparam int i = 1;
               assign mem[i] = 4'h5;
             endmodule
             """,

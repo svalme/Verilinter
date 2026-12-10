@@ -81,6 +81,8 @@ def single_file_edit(
         return None
     declared_in = {name: path for path, item in facts.items() for name in item["declared"]}
     old_by_file = modules_by_file(old)
+    if any(found.limited for path in changed for found in old_by_file.get(path, {}).values()):
+        return None  # the walk reached its cap in a changed module: the stored combinations are not all of them
     _, _, changed_trees = parse_set([paths[path] for path in changed], include_dirs, defines)
     profiles = {path: profile_of(tree.root) for path, tree in zip(changed, changed_trees)}
     if any(

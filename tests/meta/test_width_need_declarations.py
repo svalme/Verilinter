@@ -22,15 +22,14 @@ pytestmark = pytest.mark.meta
 
 FILE_WIDTH_RULES = {
     "ARITHMETIC_RESULT_TRUNCATION",
-    "ASSIGNMENT_SIGNEDNESS_MISMATCH",
-    "ASSIGNMENT_TRUNCATION",
-    "ASSIGNMENT_WIDTH_MISMATCH",
+    "ASSIGNMENT_WIDTH_MISMATCH",  # the array-index check
     "COMPARISON_ALWAYS_CONSTANT",
     "COMPARISON_SIGNEDNESS_MISMATCH",
     "COMPARISON_WIDTH_MISMATCH",
     "FULL_PARALLEL_CASE_NOT_HELD",
     "SHIFT_AMOUNT_OUT_OF_RANGE",
 }
+ASSIGNMENT_JUDGMENT_RULES = {"ASSIGNMENT_SIGNEDNESS_MISMATCH", "ASSIGNMENT_TRUNCATION", "ASSIGNMENT_WIDTH_MISMATCH"}
 CONNECTION_WIDTH_RULES = {"PORT_CONNECTION_WIDTH_MISMATCH", "PORT_CONNECTION_WIDTH_UNKNOWN"}
 
 
@@ -47,6 +46,7 @@ def test_the_rules_that_declare_a_width_need_are_the_ones_audited() -> None:
     declared_connection = {rule.code for rule in _all_rules() if rule.needs_connection_widths}
 
     assert declared_file == FILE_WIDTH_RULES
+    assert {rule.code for rule in _all_rules() if rule.needs_assignment_judgments} == ASSIGNMENT_JUDGMENT_RULES
     assert declared_connection == CONNECTION_WIDTH_RULES
     assert declared_file.isdisjoint(declared_connection)
 
@@ -83,7 +83,7 @@ def test_a_rule_that_reads_widths_without_declaring_it_is_found_when_it_runs_alo
     rule = next(r for r in rule_runner.rules_for(None) if r.code == "ASSIGNMENT_WIDTH_MISMATCH")
     monkeypatch.setattr(type(rule), "needs_file_widths", False)
     path = tmp_path / "a.sv"
-    path.write_bytes(b"module top(input logic [3:0] a, output logic [7:0] y);\n  assign y = a;\nendmodule\n")
+    path.write_bytes(b"module top(input logic [1:0] i, output logic [7:0] y);\n  logic [7:0] mem [0:15];\n  assign y = mem[i];\nendmodule\n")
 
     with pytest.raises(UndeclaredRecordRead):
         analyze([path], jobs=1, use_cache=False, rule_selection=RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"})))
