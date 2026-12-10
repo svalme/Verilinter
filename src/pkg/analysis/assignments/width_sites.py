@@ -15,7 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ...source_keys.keys import ModuleKey, SourceKey, SourcePosition, assignment_anchor, source_position
+from ...source_keys.keys import ModuleKey, SourcePosition, assignment_anchor, source_position
+from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expression
 from ...parser.syntax_kinds import SHIFT_ASSIGNMENT_KINDS
 from ...parser.node_access import kind_of
@@ -27,6 +28,7 @@ from .assignment_records import assignment_view
 
 class WidthSiteFamily(StrEnum):
     ASSIGNMENT = "assignment"
+    COMPARISON = "comparison"
 
 
 @dataclass(frozen=True)
@@ -50,9 +52,7 @@ class AssignmentWidthSite:
     def to_payload(self) -> dict:
         return {
             "family": WidthSiteFamily.ASSIGNMENT,
-            "loc": [self.position.path, self.position.line, self.position.column, self.position.offset],
-            "origin": None if self.position.origin is None else list(self.position.origin),
-            "expansion": None if self.position.expansion is None else list(self.position.expansion),
+            **position_to_payload(self.position),
             "module": None if self.module is None else module_to_payload(self.module),
             "kind": str(self.kind),
             "lhs": None if self.lhs is None else shape_to_payload(self.lhs),
@@ -68,19 +68,10 @@ class AssignmentWidthSite:
         try:
             if WidthSiteFamily(payload["family"]) is not WidthSiteFamily.ASSIGNMENT:
                 raise ValueError("not an assignment site")
-            path, line, column, offset = payload["loc"]
-            origin, module = payload["origin"], payload["module"]
-            expansion = payload.get("expansion")
+            module = payload["module"]
             lhs, rhs = payload["lhs"], payload["rhs"]
             return cls(
-                SourcePosition(
-                    str(path),
-                    int(line),
-                    int(column),
-                    int(offset),
-                    None if origin is None else (str(origin[0]), int(origin[1]), int(origin[2]), int(origin[3])),
-                    None if expansion is None else (str(expansion[0]), str(expansion[1]), int(expansion[2]), int(expansion[3])),
-                ),
+                position_from_payload(payload),
                 None if module is None else module_from_payload(module),
                 AssignmentKind(payload["kind"]),
                 None if lhs is None else shape_from_payload(lhs),
@@ -91,28 +82,6 @@ class AssignmentWidthSite:
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"assignment width site payload is malformed: {error}") from error
-
-
-def module_to_payload(module: ModuleKey) -> dict:
-    key = module.key
-    return {
-        "name": module.name,
-        "path": key.path,
-        "span": [key.start, key.end],
-        "call_site": None if key.call_site is None else list(key.call_site),
-    }
-
-
-def module_from_payload(payload: dict) -> ModuleKey:
-    start, end = payload["span"]
-    call_site = payload["call_site"]
-    key = SourceKey(
-        str(payload["path"]),
-        int(start),
-        int(end),
-        None if call_site is None else (str(call_site[0]), int(call_site[1])),
-    )
-    return ModuleKey(str(payload["name"]), key)
 
 
 def _left_shape(record: AssignmentRecord, manager: object) -> ExprShape | None:

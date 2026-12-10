@@ -8,11 +8,11 @@ from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import comparison_operands
 from src.pkg.rules.width_and_signedness.operand import (
-    OperandKind,
     classify_operand,
     selectors_into_element_bits,
 )
 from src.pkg.semantic.symbol_table import SymbolTable
+from src.pkg.vocabulary.expressions.operand_kind import OperandKind
 from src.pkg.walk.context import Context
 from src.pkg.walk.walker import Walker
 from tests.support.lint_harness import run_inline_lint_case

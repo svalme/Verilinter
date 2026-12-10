@@ -10,7 +10,7 @@ A type that one folder alone uses stays in that folder with its logic, and a typ
 behavior stays with the behavior. Import a type from the module that defines it; this package re-exports nothing, so a name
 has one import path.
 
-Two folders group the types by what they describe. Each has an `__init__.py` with no code.
+Three folders group the types by what they describe. Each has an `__init__.py` with no code.
 
 Each type below is listed with who produces it and who stores or reads it.
 
@@ -32,6 +32,12 @@ Each type below is listed with who produces it and who stores or reads it.
 - `rule_selection.RuleSelection`: optional filter over rule codes, categories and profiles. Built by the configuration,
   profiles and tests; hashed into cache and run-history keys by `store/` and matched against rule metadata by
   `rules/rule_selection.allows_rule`.
+
+`expressions/`: what the analysis records about the operands of an expression.
+
+- `operand_kind.OperandKind`: whether a comparison operand is a literal, a named constant, a width-bounded value or a
+  computed one. Produced by `rules/width_and_signedness/operand.py` (`classify_operand`); stored on the comparison width
+  sites of `analysis/comparisons/`; read by the comparison rules.
 
 `symbols/`: what the analysis records about declared names, scopes and instances.
 

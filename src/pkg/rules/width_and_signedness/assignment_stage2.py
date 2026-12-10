@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from ...analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
-from ...analysis.assignments.width_sites import AssignmentWidthSite
+from ...analysis.assignments.width_sites import AssignmentWidthSite, WidthSiteFamily
 from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
 from .combination_facts import facts_of, leaf_key, scopes_holding
@@ -79,8 +79,8 @@ def judge_site(site: AssignmentWidthSite, record: ModuleCombosRecord) -> SiteOut
 
 
 def sites_of_payloads(payloads: Iterable[dict]) -> list[AssignmentWidthSite]:
-    """The sites the workers collected, from their stored form."""
-    return [AssignmentWidthSite.from_payload(payload) for payload in payloads]
+    """The assignment sites the workers collected, from their stored form. Sites of another family are not read here."""
+    return [AssignmentWidthSite.from_payload(payload) for payload in payloads if payload["family"] == WidthSiteFamily.ASSIGNMENT]
 
 
 def judge_sites(sites: Iterable[AssignmentWidthSite], record: ModuleCombosRecord) -> list[SiteOutcome]:

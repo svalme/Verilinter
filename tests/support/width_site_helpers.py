@@ -7,6 +7,7 @@ from pathlib import Path
 import pyslang as sl
 
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
+from src.pkg.analysis.comparisons.comparison_sites import ComparisonWidthSite
 from src.pkg.analysis.expressions.width_shapes import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
 from src.pkg.source_keys.keys import source_key
@@ -23,6 +24,13 @@ def sites_of(path: Path, include_dirs: list[str] | None = None, collect: bool = 
     tree = parse_file(path, include_dirs=include_dirs)
     result = lint_single_tree(str(path), tree, collect_width_sites=collect)
     return [AssignmentWidthSite.from_payload(payload) for payload in result.width_sites]
+
+
+def comparison_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[ComparisonWidthSite]:
+    """The comparison sites of one file (the assignment sites are not collected)."""
+    tree = parse_file(path, include_dirs=include_dirs)
+    result = lint_single_tree(str(path), tree, collect_comparison_sites=True)
+    return [ComparisonWidthSite.from_payload(payload) for payload in result.width_sites]
 
 
 def leaves_of(shape: ExprShape | None) -> list[Leaf]:

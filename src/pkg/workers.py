@@ -84,6 +84,7 @@ def lint_single_tree(
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     width_record: Any = None,
     collect_width_sites: bool = False,
+    collect_comparison_sites: bool = False,
 ) -> WorkerResult:
     _Walker = get_override("Walker", Walker)
     _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
@@ -96,7 +97,11 @@ def lint_single_tree(
     walker = _Walker(dispatch)
     ast_diagnostics: list[dict[str, Any]] = []
 
-    site_collector = WidthSiteCollector() if collect_width_sites else None
+    site_collector = (
+        WidthSiteCollector(assignments=collect_width_sites, comparisons=collect_comparison_sites)
+        if collect_width_sites or collect_comparison_sites
+        else None
+    )
 
     def on_node(vnode: object, node_ctx: object) -> None:
         ast_diagnostics.extend(_rule_runner.check(vnode, node_ctx, rule_selection))

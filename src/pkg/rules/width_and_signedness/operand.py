@@ -5,13 +5,15 @@ and the decisions disagreed. `classify_operand` answers once; a rule asks the `O
 """
 from __future__ import annotations
 
-from enum import StrEnum
 from functools import cached_property
 from typing import Sequence
 
+from ...analysis.comparisons.comparison_sites import ComparisonOperand
+from ...analysis.expressions.width_shapes import ExprShape
 from ...parser.syntax import constant_integer_value, identifier_name, is_width_bounded_operand, unwrap_parentheses
 from ...analysis.expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from ...analysis.expressions.width_estimators import natural_expression_width_and_signed
+from ...vocabulary.expressions.operand_kind import OperandKind
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
@@ -20,13 +22,6 @@ from ...resolvers.expression_type_resolver import FixedEstimate, TypedExpression
 from ..name_lookup import named_symbol
 
 _OPERAND_CACHE_TAG = cache_tag("classified_operand", __name__)
-
-
-class OperandKind(StrEnum):
-    LITERAL = "literal"  # a number the parser can fold (`4'd3`, `-1`)
-    CONSTANT_SYMBOL = "constant_symbol"  # a parameter or enum member: its value, not a declared range, fixes its behavior
-    WIDTH_BOUNDED = "width_bounded"  # a name, select or concatenation: a value limited to its declared width
-    COMPUTED = "computed"  # any other expression; it is evaluated at the context width and can exceed its operands' width
 
 
 class Operand:
@@ -84,14 +79,18 @@ class Operand:
         return self.is_constant_symbol and self.origin in (TypeOrigin.WRITTEN, TypeOrigin.LANGUAGE_DEFAULT)
 
     @property
-    def has_fixed_non_negative_value(self) -> bool:
-        """A localparam or enum member whose value is known and not negative: an instance cannot change it and it
-        reads the same signed or unsigned, so its declared sign changes nothing."""
+    def is_fixed_constant(self) -> bool:
+        """A localparam or enum member: a constant that no instance can override."""
         symbol = self._symbol
         if symbol is None or not self.is_constant_symbol:
             return False
-        fixed = bool(getattr(symbol, "is_localparam", False)) or getattr(symbol, "kind", None) is SymbolKind.ENUM_MEMBER
-        if not fixed:
+        return bool(getattr(symbol, "is_localparam", False)) or getattr(symbol, "kind", None) is SymbolKind.ENUM_MEMBER
+
+    @property
+    def has_fixed_non_negative_value(self) -> bool:
+        """A localparam or enum member whose value is known and not negative: an instance cannot change it and it
+        reads the same signed or unsigned, so its declared sign changes nothing."""
+        if not self.is_fixed_constant:
             return False
         value = evaluate_constant_expression(self._expr, scope=self._scope)
         return isinstance(value, int) and value >= 0
@@ -103,6 +102,16 @@ class Operand:
     @property
     def signed(self) -> bool | None:
         return self._natural[1]
+
+    def as_site_operand(self, shape: ExprShape | None, is_non_negative_loop_variable: bool) -> ComparisonOperand:
+        """The part of a comparison site that this operand contributes: `shape` is its recorded shape."""
+        return ComparisonOperand(
+            shape,
+            self.kind,
+            self.value if self.is_literal else None,
+            self.is_fixed_constant,
+            is_non_negative_loop_variable,
+        )
 
     @property
     def is_literal(self) -> bool:
