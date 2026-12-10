@@ -240,25 +240,14 @@ class ParameterFlow:
         self._solve()
 
     @classmethod
-    def from_compilation(
-        cls, compilation: sl.Compilation, scope: object, facts_cache: dict[DefinitionKey, _DefinitionFacts] | None = None
-    ) -> "ParameterFlow":
-        """The analysis of every definition of `compilation`. `scope` is where a child module is looked up by name.
-        `facts_cache` holds the reading of each definition's syntax, so compilations that share their syntax trees read each
-        definition once."""
+    def from_compilation(cls, compilation: sl.Compilation, scope: object) -> "ParameterFlow":
+        """The analysis of every definition of `compilation`. `scope` is where a child module is looked up by name."""
         facts: dict[DefinitionKey, _DefinitionFacts] = {}
         definitions: dict[DefinitionKey, object] = {}
         for definition in compilation.getDefinitions():
             syntax = getattr(definition, "syntax", None)
             if syntax is not None:
-                key = definition_key(definition)
-                if facts_cache is None or key not in facts_cache:
-                    read = _definition_facts(syntax)
-                    if facts_cache is not None:
-                        facts_cache[key] = read
-                else:
-                    read = facts_cache[key]
-                facts[key] = read
+                facts[definition_key(definition)] = _definition_facts(syntax)
                 definitions[definition_key(definition)] = definition
         found: dict[str, DefinitionKey | None] = {}
 

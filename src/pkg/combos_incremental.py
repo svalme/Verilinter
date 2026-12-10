@@ -3,9 +3,10 @@
 Entered only when every changed file is a plain module file whose fingerprint (everything but the bodies of its
 procedural blocks, continuous assignments and declarations) is unchanged, no module of it has a type parameter and
 no header changed. Then the instances
-of its modules and the parameter values reaching them are the stored ones, so they are replayed: each stored combination
-of each changed module is compiled as the one top module with those parameter values, together with the changed files,
-the packages and other non-module files, and the files that declare the modules the changed files instantiate. Anything
+of its modules and the parameter values reaching them are the stored ones, so they are replayed: one generated top module
+instantiates each changed module once for each of its stored combinations with those parameter values (`replay_wrapper.py`),
+and it is compiled with the changed files, the packages and other non-module files, and the files that declare the modules
+the changed files instantiate. Anything
 the replay cannot reproduce (a stored combination that does not come back, a module name that appears or disappears,
 an expression that names something through a hierarchy) returns None, and the caller elaborates the whole run.
 """
@@ -19,7 +20,8 @@ from .analysis_store import AnalysisStore
 from .elaboration.combos_slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
 from .elaboration.interface_profile import FileProfile, profile_of
 from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
-from .elaboration.width_walker import build_from_trees, parse_set, pinned_bag
+from .elaboration.replay_wrapper import REPLAY_TOP, Request, replay_tree
+from .elaboration.width_walker import build_from_trees, parse_set, top_bag
 from .source_keys.keys import ModuleKey, normal_path
 from .store.elaboration_slices import SliceToStore, StoredSlice
 
@@ -33,9 +35,16 @@ class IncrementalResult:
 
 
 def file_facts(path_hashes: dict[str, str], profiles: dict[str, FileProfile]) -> dict[str, dict[str, Any]]:
-    """The per-file part of a set's stored facts: content hash, fingerprint and whether the file is a plain module file."""
+    """The per-file part of a set's stored facts: content hash, fingerprint, whether the file is a plain module file and
+    the module types it instantiates (the replay compiles everything below the changed files)."""
     return {
-        path: {"hash": digest, "fingerprint": profiles[path].fingerprint, "eligible": profiles[path].eligible}
+        path: {
+            "hash": digest,
+            "fingerprint": profiles[path].fingerprint,
+            "eligible": profiles[path].eligible,
+            "instantiated": list(profiles[path].instantiated),
+            "declared": list(profiles[path].declared),
+        }
         for path, digest in path_hashes.items()
     }
 
@@ -62,13 +71,15 @@ def single_file_edit(
     stored = store.load_elaboration_slices(set_id=set_id)
     if not changed or stored is None or any(not facts[path].get("eligible") for path in changed):
         return None
+    if any("instantiated" not in item or "declared" not in item for item in facts.values()):
+        return None  # stored before the instantiations were kept: elaborate whole once, which stores them
     try:
         old = ModuleCombosRecord()
         for item in stored.values():
             old.modules.update(decode_slice(item.payload))
     except ValueError:
         return None
-    declared_in = {key.name: declaring_file(key) for key in old.modules}
+    declared_in = {name: path for path, item in facts.items() for name in item["declared"]}
     old_by_file = modules_by_file(old)
     _, _, changed_trees = parse_set([paths[path] for path in changed], include_dirs, defines)
     profiles = {path: profile_of(tree.root) for path, tree in zip(changed, changed_trees)}
@@ -80,15 +91,25 @@ def single_file_edit(
     ):
         return None
     compile_files = _compile_files(changed, facts, declared_in, paths, profiles)
-    manager, bag, trees = parse_set([paths[path] for path in compile_files], include_dirs, defines)
-    runs: list[ModuleCombosRecord] = []
-    facts_cache: dict = {}  # the trees are shared by every round, so each definition is read once
-    for tops, overrides in _rounds(changed, old_by_file):
-        record = build_from_trees(trees, pinned_bag(defines, tops, overrides), with_combos=True, wanted=wanted, watch_hierarchical=True, only_modules=frozenset(tops), facts_cache=facts_cache).combos
-        if record is None or record.saw_hierarchical_reference:
-            return None
-        runs.append(record)
-    fresh = _union(runs)
+    manager, _, trees = parse_set([paths[path] for path in compile_files], include_dirs, defines)
+    requests = _requests(changed, old_by_file)
+    bag = top_bag(defines, [REPLAY_TOP])
+    types = {(module, name): type_name for path in changed for module, name, type_name in profiles[path].named_parameter_types}
+    imports = list(dict.fromkeys(text for path in changed for text in profiles[path].imports))
+    trees.append(replay_tree(requests, manager, bag, types, imports))
+    built = build_from_trees(
+        trees,
+        bag,
+        with_connections=False,
+        with_combos=True,
+        wanted=wanted,
+        watch_hierarchical=True,
+        only_modules=frozenset(module for module, _ in requests),
+        pass_through=frozenset([REPLAY_TOP]),
+    )
+    fresh = built.combos
+    if fresh is None or fresh.saw_hierarchical_reference:
+        return None
     merged = _merge(old, old_by_file, fresh, set(changed))
     if merged is None:
         return None
@@ -102,56 +123,43 @@ def single_file_edit(
             slices[file] = SliceToStore(kept.file_hash, kept.slice_hash, kept.payload)
     new_facts = {path: dict(item) for path, item in facts.items()}
     for path in changed:
-        new_facts[path] = {"hash": path_hashes[path], "fingerprint": profiles[path].fingerprint, "eligible": True}
+        new_facts[path] = {
+            "hash": path_hashes[path],
+            "fingerprint": profiles[path].fingerprint,
+            "eligible": True,
+            "instantiated": list(profiles[path].instantiated),
+            "declared": list(profiles[path].declared),
+        }
     return IncrementalResult(merged, slices, {**meta, "files": new_facts}, len(compile_files))
 
 
 def _compile_files(
     changed: list[str], facts: dict, declared_in: dict[str, str], paths: dict[str, Path], profiles: dict[str, FileProfile]
 ) -> list[str]:
-    """The files to compile: the changed ones, every file that is not a plain module file, and the files that declare the
-    modules the changed files instantiate."""
+    """The files to compile: the changed ones, every file that is not a plain module file, and every file that declares a
+    module instantiated below them, at any depth. A module whose children are not all compiled has parameters that look
+    width-affecting only because the analysis cannot see where they go."""
     wanted = set(changed) | {path for path, item in facts.items() if not item.get("eligible")}
-    for path in changed:
-        for name in profiles[path].instantiated:
-            if name in declared_in:
-                wanted.add(declared_in[name])
+    queue = sorted(wanted)
+    while queue:
+        path = queue.pop()
+        names = profiles[path].instantiated if path in profiles else facts[path]["instantiated"]
+        for name in names:
+            file = declared_in.get(name)
+            if file is not None and file not in wanted:
+                wanted.add(file)
+                queue.append(file)
     return sorted(wanted & set(paths))
 
 
-def _rounds(
-    changed: list[str], old_by_file: dict[str, dict[ModuleKey, ModuleCombinations]]
-) -> list[tuple[list[str], dict[str, str]]]:
-    """The compilations to make, each as (tops, parameter values). A parameter value is given by name to every top that has
-    the parameter, so two combinations share a compilation only when they agree on every parameter name they have in
-    common."""
-    rounds: list[tuple[list[str], dict[str, str]]] = []
+def _requests(changed: list[str], old_by_file: dict[str, dict[ModuleKey, ModuleCombinations]]) -> list[Request]:
+    """The stored combinations of the changed modules, each once: the instances the replay makes."""
+    found: list[Request] = []
     for path in changed:
-        for key, found in old_by_file.get(path, {}).items():
-            for params in sorted({combination.params for combination in found.combinations}):
-                for tops, overrides in rounds:
-                    if key.name not in tops and all(overrides.get(name, value) == value for name, value in params):
-                        break
-                else:
-                    tops, overrides = [], {}
-                    rounds.append((tops, overrides))
-                tops.append(key.name)
-                overrides.update(params)
-    return rounds
-
-
-def _union(runs: list[ModuleCombosRecord]) -> ModuleCombosRecord:
-    """The combinations of every run, by module and parameters (a combination reached twice has the same entries)."""
-    union = ModuleCombosRecord()
-    seen: set[tuple[ModuleKey, tuple]] = set()
-    for record in runs:
-        for key, found in record.modules.items():
-            target = union.module(key)
-            for combination in found.combinations:
-                if (key, combination.params) not in seen:
-                    seen.add((key, combination.params))
-                    target.combinations.append(combination)
-    return union
+        for key, stored in old_by_file.get(path, {}).items():
+            for params in sorted({combination.params for combination in stored.combinations}):
+                found.append((key.name, params))
+    return found
 
 
 def _merge(

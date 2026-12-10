@@ -132,7 +132,7 @@ def test_two_body_edits_in_one_run_are_both_applied(tmp_path: Path) -> None:
     run(store, paths)
     write(tmp_path / "work", "child.sv", CHILD.replace("always_comb t = a;", "always_comb t = ~a;"))
     write(tmp_path / "work", "mid.sv", MID.replace("assign o = k;", "assign o = ~k;"))
-    result = run(store, paths)  # the stored value is the number `1`, which the override converts to the enum
+    result = run(store, paths)
     assert result.tier is ElaborationTier.SINGLE_FILE
     fresh = AnalysisStore(tmp_path / "fresh.sqlite")
     run(fresh, paths)
@@ -158,7 +158,49 @@ def test_a_module_with_a_type_parameter_is_never_replayed(tmp_path: Path) -> Non
     assert run(store, paths).tier is ElaborationTier.WHOLE_SET
 
 
-def test_a_module_with_an_enum_parameter_is_replayed(tmp_path: Path) -> None:
+def test_a_parameter_without_a_declared_type_keeps_the_type_of_the_value_it_was_given(tmp_path: Path) -> None:
+    mod = "module flag #(parameter X = 1)(output logic [3:0] c);\n  assign c = {X, 3'b0};\nendmodule\n"
+    top = "module top4; logic [3:0] c; flag #(.X(1'b1)) u(.c(c)); endmodule\n"
+    paths = make(tmp_path / "work", {"flag.sv": mod, "top4.sv": top})
+    store = AnalysisStore(tmp_path / "incremental.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "flag.sv", mod.replace("3'b0", "3'b1"))
+    result = run(store, paths)  # the value `1'b1` makes X one bit wide: a replay that converted it to an integer would not
+    assert result.tier is ElaborationTier.SINGLE_FILE
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)
+
+
+def test_a_module_instantiated_only_in_a_generate_branch_that_is_off_is_still_compiled(tmp_path: Path) -> None:
+    unused = "module gx;\nendmodule\n"
+    mod = "module mx #(parameter ON = 0)(input logic a);\n  if (ON) begin : b\n    gx u();\n  end\n  logic [3:0] t;\n  always_comb t = {3'b0, a};\nendmodule\n"
+    root = "module rx;\n  mx u(.a(1'b0));\nendmodule\n"
+    paths = make(tmp_path / "work", {"gx.sv": unused, "mx.sv": mod, "rx.sv": root})
+    store = AnalysisStore(tmp_path / "incremental.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "mx.sv", mod.replace("3'b0", "3'b1"))
+    result = run(store, paths)  # `gx` was never elaborated, so it has no stored combination, but its parameters flow from `mx`
+    assert result.tier is ElaborationTier.SINGLE_FILE
+    assert result.files_compiled == 2
+
+
+def test_a_module_with_an_enum_parameter_named_by_package_is_replayed(tmp_path: Path) -> None:
+    pkg = "package pk; typedef enum int {RA, RB} mode_e; endpackage\n"
+    mod = "module en #(parameter pk::mode_e MODE = pk::RA, parameter int W = 4)(output logic [W-1:0] c);\n  assign c = MODE == pk::RB ? '1 : '0;\nendmodule\n"
+    top = "module top5; logic [5:0] c; en #(.MODE(pk::RB), .W(6)) u(.c(c)); endmodule\n"
+    paths = make(tmp_path / "work", {"pk.sv": pkg, "en.sv": mod, "top5.sv": top})
+    store = AnalysisStore(tmp_path / "incremental.sqlite")
+    run(store, paths)
+    write(tmp_path / "work", "en.sv", mod.replace("'1 : '0", "'0 : '1"))
+    result = run(store, paths)  # the stored value is the number `1`, given back as a cast to the parameter's named type
+    assert result.tier is ElaborationTier.SINGLE_FILE
+    fresh = AnalysisStore(tmp_path / "fresh.sqlite")
+    run(fresh, paths)
+    assert rows(store) == rows(fresh)
+
+
+def test_a_module_with_an_enum_parameter_named_through_an_import_is_replayed(tmp_path: Path) -> None:
     pkg = "package pk; typedef enum int {RA, RB} mode_e; endpackage\n"
     mod = "module en import pk::*; #(parameter mode_e MODE = RA, parameter int W = 4)(output logic [W-1:0] c);\n  assign c = MODE == RB ? '1 : '0;\nendmodule\n"
     top = "module top3; logic [5:0] c; en #(.MODE(pk::RB), .W(6)) u(.c(c)); endmodule\n"
@@ -166,7 +208,7 @@ def test_a_module_with_an_enum_parameter_is_replayed(tmp_path: Path) -> None:
     store = AnalysisStore(tmp_path / "incremental.sqlite")
     run(store, paths)
     write(tmp_path / "work", "en.sv", mod.replace("'1 : '0", "'0 : '1"))
-    result = run(store, paths)  # the stored value is the number `1`, which the override converts to the enum
+    result = run(store, paths)  # the type is named through the module's own import, which the generated top repeats
     assert result.tier is ElaborationTier.SINGLE_FILE
     fresh = AnalysisStore(tmp_path / "fresh.sqlite")
     run(fresh, paths)
