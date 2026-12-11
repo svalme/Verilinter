@@ -14,3 +14,4 @@ class ConstantUnknownReason(StrEnum):
     DEAD_BRANCH = "dead_branch"  # the code sits in a generate branch that no instance elaborates
     LIMIT_REACHED = "limit_reached"  # the instance limit was reached before this instance was built
     UNRESOLVED = "unresolved"  # a name the analysis could not resolve (a type parameter, a hierarchical name)
+    CONFLICTING = "conflicting"  # two places gave one expression different answers (a generate-loop variable, a function body)

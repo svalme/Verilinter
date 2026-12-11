@@ -6,7 +6,7 @@ import pytest
 from src.pkg.elaboration.constants.unknown_reason import ConstantUnknownReason
 
 
-def test_the_reasons_are_the_six_causes_named_in_the_design() -> None:
+def test_the_reasons_are_the_causes_named_in_the_design() -> None:
     assert {reason.name for reason in ConstantUnknownReason} == {
         "NO_INSTANCE",
         "NOT_CONSTANT",
@@ -14,6 +14,7 @@ def test_the_reasons_are_the_six_causes_named_in_the_design() -> None:
         "DEAD_BRANCH",
         "LIMIT_REACHED",
         "UNRESOLVED",
+        "CONFLICTING",
     }
 
 
