@@ -80,12 +80,7 @@ def test_cached_and_uncached_type_of_and_classify_operand_match_on_every_node(tm
         op_first = classify_operand(scope, raw, tree, cache=shared_cache)
         op_second = classify_operand(scope, raw, tree, cache=shared_cache)
         assert op_first is op_second
-        assert (op_first.kind, op_first.value, op_first.width, op_first.signed) == (
-            op_plain.kind,
-            op_plain.value,
-            op_plain.width,
-            op_plain.signed,
-        )
+        assert (op_first.kind, op_first.value) == (op_plain.kind, op_plain.value)
 
 
 def test_the_estimator_is_called_once_for_each_type_asked(tmp_path: Path) -> None:
@@ -123,7 +118,6 @@ def test_cached_operand_and_type_entries_create_no_reference_cycle_on_module_cac
     del sentinel
 
     operand = classify_operand(scope, raw, tree, cache=shared_cache)
-    _ = operand.width
     ExpressionTypeResolver(cache=shared_cache).type_of(scope, raw, tree)
     del operand
 

@@ -82,13 +82,6 @@ def test_a_literal_carries_its_value() -> None:
     assert right.value == -7
 
 
-def test_width_and_signedness_come_from_the_declaration() -> None:
-    left, right = _operands("r == s")
-
-    assert (left.width, left.signed) == (4, False)
-    assert (right.width, right.signed) == (4, True)
-
-
 def test_selectors_after_the_unpacked_dimensions_index_the_element_bits() -> None:
     class Symbol:
         unpacked_dimensions = [("0", "3")]

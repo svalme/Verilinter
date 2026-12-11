@@ -5,14 +5,12 @@ and the decisions disagreed. `classify_operand` answers once; a rule asks the `O
 """
 from __future__ import annotations
 
-from functools import cached_property
 from typing import Sequence
 
 from ...analysis.comparisons.comparison_sites import ComparisonOperand
 from ...analysis.expressions.width_shapes import ExprShape
 from ...parser.syntax import constant_integer_value, identifier_name, is_width_bounded_operand, unwrap_parentheses
-from ...analysis.expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
-from ...analysis.expressions.width_estimators import natural_expression_width_and_signed
+from ...analysis.expressions.constant_evaluation import evaluate_constant_text_expression
 from ...vocabulary.expressions.operand_kind import OperandKind
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
@@ -24,30 +22,12 @@ _OPERAND_CACHE_TAG = cache_tag("classified_operand", __name__)
 
 
 class Operand:
-    """An expression operand with its kind, folded value, and natural width and signedness.
+    """An expression operand with its kind and folded value."""
 
-    Width and signedness are computed on first use because many comparisons are decided from the kind alone.
-    """
-
-    def __init__(
-        self,
-        scope: object,
-        expr: object,
-        tree: object,
-        kind: OperandKind,
-        value: int | None,
-        symbol: object = None,
-    ) -> None:
+    def __init__(self, kind: OperandKind, value: int | None, symbol: object = None) -> None:
         self._symbol = symbol
-        self._scope = scope
-        self._expr = expr
-        self._tree = tree
         self.kind = kind
         self.value = value  # set for LITERAL
-
-    @cached_property
-    def _natural(self) -> tuple[int | None, bool | None]:
-        return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
 
     @property
     def is_fixed_constant(self) -> bool:
@@ -56,23 +36,6 @@ class Operand:
         if symbol is None or not self.is_constant_symbol:
             return False
         return bool(getattr(symbol, "is_localparam", False)) or getattr(symbol, "kind", None) is SymbolKind.ENUM_MEMBER
-
-    @property
-    def has_fixed_non_negative_value(self) -> bool:
-        """A localparam or enum member whose value is known and not negative: an instance cannot change it and it
-        reads the same signed or unsigned, so its declared sign changes nothing."""
-        if not self.is_fixed_constant:
-            return False
-        value = evaluate_constant_expression(self._expr, scope=self._scope)
-        return isinstance(value, int) and value >= 0
-
-    @property
-    def width(self) -> int | None:
-        return self._natural[0]
-
-    @property
-    def signed(self) -> bool | None:
-        return self._natural[1]
 
     def as_site_operand(self, shape: ExprShape | None, is_non_negative_loop_variable: bool) -> ComparisonOperand:
         """The part of a comparison site that this operand contributes: `shape` is its recorded shape."""
@@ -103,7 +66,7 @@ def classify_operand(
     tree: object = None,
     cache: object | None = None,
 ) -> Operand:
-    """The kind, folded value and natural width of an expression operand, classified once per scope and tree."""
+    """The kind and folded value of an expression operand, classified once per scope and tree."""
     module_cache = extract_module_cache(cache) if cache is not None else None
     bucket: list[tuple[object, object, Operand]] | None = None
     if module_cache is not None:
@@ -120,15 +83,15 @@ def classify_operand(
     inner = unwrap_parentheses(expr)
     value = constant_integer_value(inner)
     if value is not None:
-        operand = Operand(scope, expr, tree, OperandKind.LITERAL, value)
+        operand = Operand(OperandKind.LITERAL, value)
     else:
         name = identifier_name(inner)
         symbol = named_symbol(scope, name)
         if symbol is not None and symbol.is_compile_time_constant:
-            operand = Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, symbol)
+            operand = Operand(OperandKind.CONSTANT_SYMBOL, None, symbol)
         else:
             kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
-            operand = Operand(scope, expr, tree, kind, None)
+            operand = Operand(kind, None)
 
     if bucket is not None:
         bucket.append((scope, tree, operand))
