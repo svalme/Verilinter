@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import enclosing_case_statement, has_default_case_item, is_endcase_token
+from ...parser.syntax import enclosing_case_statement, is_endcase_token
+from ...constructs.case_statement import case_statement_view
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -29,4 +30,5 @@ class NoDefaultCaseStatementRule(Rule):
         if case_statement is None:
             return False
 
-        return not has_default_case_item(case_statement.raw)
+        case = case_statement_view(case_statement.raw)
+        return case is not None and not case.has_default

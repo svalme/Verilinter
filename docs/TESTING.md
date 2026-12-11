@@ -228,7 +228,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_WAND_WOR` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
 | `REDECLARED_VARIABLE` | `declarations_and_types` | 3 | 3 | 0 | 0 | 1 |
 | `UNDECLARED_VARIABLE` | `declarations_and_types` | 8 | 8 | 1 | 0 | 4 |
-| `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 4 | 6 | 0 | 0 | 4 |
+| `MISSING_DEFAULT_ON_STATE_CASE` | `fsms` | 5 | 7 | 0 | 0 | 5 |
 | `MISSING_STATE_REGISTER_RESET` | `fsms` | 7 | 9 | 3 | 0 | 7 |
 | `ONE_HOT_ENCODING_VIOLATION` | `fsms` | 4 | 6 | 0 | 0 | 4 |
 | `NO_ALWAYS_LATCH` | `latches` | 4 | 2 | 0 | 0 | 1 |
@@ -333,7 +333,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 614 | 182 |
+| (no category tag) | 615 | 182 |
 
 <!-- END BREADTH COVERAGE -->
 

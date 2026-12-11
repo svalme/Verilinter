@@ -3,8 +3,9 @@ from typing import TYPE_CHECKING
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import enclosing_case_statement, has_default_case_item, is_endcase_token
+from ...parser.syntax import enclosing_case_statement, is_endcase_token
 from ...analysis.structures.fsm import is_state_register_case
+from ...constructs.case_statement import case_statement_view
 from ...parser.types import Token
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -42,4 +43,5 @@ class MissingDefaultOnStateCaseRule(Rule):
         if not is_state_register_case(case_statement.raw, ctx):
             return False
 
-        return not has_default_case_item(case_statement.raw)
+        case = case_statement_view(case_statement.raw)
+        return case is not None and not case.has_default

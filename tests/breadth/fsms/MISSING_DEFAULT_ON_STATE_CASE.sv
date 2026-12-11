@@ -285,3 +285,63 @@ module non_state_case_in_sequential_block (
     endcase
   end
 endmodule
+
+// breadth: reports | One-process FSM written as a casez on the state variable, missing default branch, is reported.
+// pair: p5
+module casez_state_fsm_missing_default (
+    input  wire clk,
+    input  wire rst_n,
+    output reg  out_val
+);
+  reg [1:0] state;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      state   <= 2'b00;
+      out_val <= 1'b0;
+    end else begin
+      casez (state)
+        2'b0?: begin
+          state   <= 2'b10;
+          out_val <= 1'b0;
+        end
+        2'b1?: begin
+          state   <= 2'b00;
+          out_val <= 1'b1;
+        end
+      endcase
+    end
+  end
+endmodule
+
+// breadth: clean | One-process FSM written as a casez on the state variable with default branch is not reported.
+// pair: p5
+module casez_state_fsm_with_default (
+    input  wire clk,
+    input  wire rst_n,
+    output reg  out_val
+);
+  reg [1:0] state;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      state   <= 2'b00;
+      out_val <= 1'b0;
+    end else begin
+      casez (state)
+        2'b0?: begin
+          state   <= 2'b10;
+          out_val <= 1'b0;
+        end
+        2'b1?: begin
+          state   <= 2'b00;
+          out_val <= 1'b1;
+        end
+        default: begin
+          state   <= 2'b00;
+          out_val <= 1'b0;
+        end
+      endcase
+    end
+  end
+endmodule
