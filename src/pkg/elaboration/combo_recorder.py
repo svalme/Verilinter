@@ -27,16 +27,19 @@ _GENERATE_KINDS = frozenset({sl.SymbolKind.GenerateBlock, sl.SymbolKind.Generate
 _CONDITION_PARENTS = frozenset({sl.SyntaxKind.ElseClause, sl.SyntaxKind.StandardCaseItem, sl.SyntaxKind.DefaultCaseItem})
 
 
-def _constant_of(node: object) -> int | None:
+def _constant_of(node: object, context: object | None) -> int | None:
     """The compile-time integer value of an expression in this body, or None when it has none or has an x or z digit.
-    A name that stands for a parameter or an enum member has the value the compiler gave that symbol in this instance. The
-    compiler keeps a value on any other expression only when something evaluated it, so for those the answer is what it
-    kept, and None when it kept none."""
+    A name that stands for a parameter or an enum member has the value the compiler gave that symbol in this instance. Any
+    other expression has the value the compiler kept, and when it kept none the value is worked out here: the compiler
+    keeps a value only on an expression something evaluated, and what evaluates it differs between a compilation of the
+    whole set and the replay of one file, so the kept value alone would depend on which one made the record."""
     if node.kind == sl.ExpressionKind.NamedValue:
         symbol = node.symbol
         value = symbol.value if symbol.kind in _CONSTANT_SYMBOL_KINDS else None
     else:
         value = node.constant
+        if value is None and context is not None:
+            value = node.eval(sl.EvalContext(context))  # an expression that is not constant has no value: the result is unset
     return integer_of(value)
 
 
@@ -70,6 +73,8 @@ class ComboRecorder:
         self._symbol: object | None = None  # the symbol whose expressions come next
         self._scope: str | None = None  # its generate scope, worked out when an expression asks
         self._worked_out = False
+        self._context: object | None = None
+        self._context_for: object | None = None
 
     def _outside_body(self, node: object) -> bool:
         """Whether a hierarchical name reaches something outside the instance being recorded. A name that goes down into
@@ -218,11 +223,21 @@ class ComboRecorder:
         if self._keep is not None and (key, is_name) not in self._keep:
             return
         from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
-        entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node), from_value)
+        entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node, self._context_of_symbol()), from_value)
         scope = self._scope_of_symbol()
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
         self._current.add(scope, (key, is_name), entry)
+
+    def _context_of_symbol(self) -> object:
+        symbol = self._symbol
+        if symbol is None:
+            return None
+        if self._context_for is not symbol:
+            scope = symbol if symbol.isScope else symbol.parentScope
+            self._context = sl.ASTContext(scope, sl.LookupLocation.max) if scope is not None else None
+            self._context_for = symbol
+        return self._context
 
     def _record_default(self, parameter: object) -> None:
         """The operands of the default of a parameter that an instantiation overrode: slang binds the value it was given and
