@@ -1,31 +1,11 @@
-from src.pkg.parser.parse import parse_text
 import pytest
 
-from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.register_rules import rule_runner
-from src.pkg.rules.width_and_signedness.no_comparison_width_mismatch import (
-    ComparisonWidthMismatchRule,
-)
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.context import Context
-from src.pkg.walk.walker import Walker
-from tests.support.parse_diagnostics import assert_no_parse_errors
+from src.pkg.rules.width_and_signedness.comparison_stage2_rules import ComparisonWidthMismatchStage2Rule as ComparisonWidthMismatchRule
+from tests.support.assignment_width_helpers import _diagnostics as _run
 
 
 def _diagnostics(code: str) -> list[dict]:
-    symbol_table = SymbolTable()
-    ctx = Context(scope=symbol_table.global_scope)
-    walker = Walker(dispatch)
-
-    tree = parse_text(code)
-    assert_no_parse_errors(
-        "tests/rules/width_and_signedness/test_no_comparison_width_mismatch.py", tree
-    )
-    walker.walk(tree.root, tree, ctx, symbol_table)
-
-    return [
-        d for d in rule_runner.run(walker.results) if d["code"] == "COMPARISON_WIDTH_MISMATCH"
-    ]
+    return _run(code, "COMPARISON_WIDTH_MISMATCH")
 
 
 class TestComparisonWidthMismatchRule:
@@ -319,7 +299,7 @@ endmodule
 
 
 class TestNamedTypeElements:
-    def test_element_of_an_array_of_a_named_type_has_no_known_width(self) -> None:
+    def test_element_of_an_array_of_a_named_type_has_the_width_of_the_named_type(self) -> None:
         code = """
 module t #(parameter int unsigned NumOut = 4, parameter int unsigned NumInp = 2);
   typedef logic [1:0] sel_t;
@@ -328,9 +308,10 @@ module t #(parameter int unsigned NumOut = 4, parameter int unsigned NumInp = 2)
   assign flag = sel[0] < NumOut;
 endmodule
 """
-        assert _diagnostics(code) == []
+        # the element is 2 bits (the named type), not the width of the whole array, and the parameter has its declared 32 bits
+        assert len(_diagnostics(code)) == 1
 
-    def test_element_of_an_unpacked_array_of_a_named_type_has_no_known_width(self) -> None:
+    def test_element_of_an_unpacked_array_of_a_named_type_has_the_width_of_the_named_type(self) -> None:
         code = """
 module t #(parameter int unsigned NumOut = 4);
   typedef logic [1:0] sel_t;
@@ -339,7 +320,8 @@ module t #(parameter int unsigned NumOut = 4);
   assign flag = sel[0] < NumOut;
 endmodule
 """
-        assert _diagnostics(code) == []
+        # the element is 2 bits (the named type), not the width of the whole array, and the parameter has its declared 32 bits
+        assert len(_diagnostics(code)) == 1
 
     def test_array_of_a_declared_vector_keeps_its_element_width(self) -> None:
         code = """

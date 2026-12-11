@@ -134,10 +134,12 @@ from .naming_and_style.reset_signal_naming import ResetSignalNamingRule
 from .naming_and_style.clock_signal_naming import ClockSignalNamingRule
 from .naming_and_style.instance_name_prefix import InstanceNamePrefixRule
 from .naming_and_style.system_task_name_shadowing import SystemTaskNameShadowingRule
-from .width_and_signedness.comparison_always_constant import ComparisonAlwaysConstantRule
-from .width_and_signedness.comparison_signedness_mismatch import ComparisonSignednessMismatchRule
+from .width_and_signedness.comparison_stage2_rules import (
+    ComparisonAlwaysConstantStage2Rule,
+    ComparisonSignednessMismatchStage2Rule,
+    ComparisonWidthMismatchStage2Rule,
+)
 from .operators_and_expressions.self_comparison import SelfComparisonRule
-from .width_and_signedness.no_comparison_width_mismatch import ComparisonWidthMismatchRule
 from .operators_and_expressions.division_by_zero_constant import DivisionByZeroConstantRule
 from .arrays_and_indexing.constant_index_out_of_range import ConstantIndexOutOfRangeRule
 from .arrays_and_indexing.indexed_part_select_width import IndexedPartSelectWidthRule
@@ -321,10 +323,7 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     ClockSignalNamingRule,
     InstanceNamePrefixRule,
     SystemTaskNameShadowingRule,
-    ComparisonAlwaysConstantRule,
-    ComparisonSignednessMismatchRule,
     SelfComparisonRule,
-    ComparisonWidthMismatchRule,
     DivisionByZeroConstantRule,
     ConstantIndexOutOfRangeRule,
     IndexedPartSelectWidthRule,
@@ -373,6 +372,9 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     AssignmentTruncationStage2Rule,
     ArithmeticResultTruncationStage2Rule,
     ShiftAmountOutOfRangeStage2Rule,
+    ComparisonWidthMismatchStage2Rule,
+    ComparisonSignednessMismatchStage2Rule,
+    ComparisonAlwaysConstantStage2Rule,
     FullParallelCaseNotHeldRule,
     DuplicateModuleDefinitionRule,
     UndefinedModuleRule,

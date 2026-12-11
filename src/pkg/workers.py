@@ -216,6 +216,7 @@ def _lint_single_file(
         collect_width_sites=width_inputs is not None and width_inputs.collect_sites,
         collect_shift_sites=width_inputs is not None and width_inputs.collect_sites,
         collect_case_sites=width_inputs is not None and width_inputs.collect_sites,
+        collect_comparison_sites=width_inputs is not None and width_inputs.collect_sites,
     )
 
 

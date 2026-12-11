@@ -7,7 +7,7 @@ from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
-from ...parser.syntax import is_case_statement
+from ...parser.syntax import comparison_operands, is_case_statement
 from ...parser.syntax import is_shift_expression
 from ...source_keys.keys import ModuleKey, module_key
 from ..conditional_and_case_statements.case_site_collection import case_width_site
@@ -45,7 +45,7 @@ class WidthSiteCollector:
                 if site is not None:
                     self._sites.append(site)
                 return
-        if self._comparisons:
+        if self._comparisons and comparison_operands(vnode.raw) is not None:
             manager = vnode.tree.sourceManager
             comparison = comparison_width_site(vnode, ctx, manager, self._module_of(ctx, manager))
             if comparison is not None:

@@ -11,6 +11,11 @@ from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
 from .rules.width_and_signedness.combination_facts import wanted_of
 from .rules.conditional_and_case_statements.case_stage2 import CaseOutcome, case_sites_of_payloads, judge_case_sites
+from .rules.width_and_signedness.comparison_stage2 import (
+    ComparisonOutcome,
+    comparison_sites_of_payloads,
+    judge_comparison_sites,
+)
 from .rules.width_and_signedness.shift_stage2 import ShiftOutcome, judge_shift_sites, shift_sites_of_payloads
 from .source_keys.keys import normal_path
 from .workers import WorkerResult
@@ -18,7 +23,7 @@ from .workers import WorkerResult
 
 @dataclass(frozen=True)
 class AssignmentJudgments:
-    """The outcomes of the width sites of a file set (the assignments, the shifts and the cases), and the user's spelling of each file
+    """The outcomes of the width sites of a file set (the assignments, the shifts, the cases and the comparisons), and the user's spelling of each file
     path (a site names its file by the normalized path)."""
 
     outcomes: list[SiteOutcome]
@@ -26,23 +31,58 @@ class AssignmentJudgments:
     widths: ElaboratedWidths | None = None  # the port connections of the compilation that made the combinations
     shift_outcomes: list[ShiftOutcome] = field(default_factory=list)
     case_outcomes: list[CaseOutcome] = field(default_factory=list)
+    comparison_outcomes: list[ComparisonOutcome] = field(default_factory=list)
 
     def file_of(self, site_path: str) -> str:
         return self.paths.get(site_path, site_path)
 
 
+@dataclass(frozen=True)
+class _FamilySites:
+    """The sites of every family the workers collected."""
+
+    assignments: list
+    shifts: list
+    cases: list
+    comparisons: list
+
+    @classmethod
+    def of(cls, results: list[WorkerResult]) -> "_FamilySites":
+        payloads = [payload for result in results for payload in result.width_sites]
+        return cls(
+            sites_of_payloads(payloads),
+            shift_sites_of_payloads(payloads),
+            case_sites_of_payloads(payloads),
+            comparison_sites_of_payloads(payloads),
+        )
+
+    @property
+    def empty(self) -> bool:
+        return not (self.assignments or self.shifts or self.cases or self.comparisons)
+
+    def wanted(self):
+        return wanted_of(self.assignments, self.shifts, self.cases, self.comparisons)
+
+    def judge(self, record, spelled: dict[str, str], widths: ElaboratedWidths | None) -> "AssignmentJudgments":
+        return AssignmentJudgments(
+            judge_sites(self.assignments, record),
+            spelled,
+            widths,
+            judge_shift_sites(self.shifts, record),
+            judge_case_sites(self.cases, record),
+            judge_comparison_sites(self.comparisons, record),
+        )
+
+
 def judge_text_assignments(sources: dict[str, str], results: list[WorkerResult]) -> AssignmentJudgments:
     """The same judgment for in-memory sources (name -> text), as the tests that run a snippet through the walk need."""
     spelled = {normal_path(name): name for name in sources}
-    payloads = [payload for result in results for payload in result.width_sites]
-    sites, shifts, cases = sites_of_payloads(payloads), shift_sites_of_payloads(payloads), case_sites_of_payloads(payloads)
-    if not sites and not shifts and not cases:
+    found = _FamilySites.of(results)
+    if found.empty:
         return AssignmentJudgments([], spelled)
     bag, trees = parse_texts(sources)
-    combos = build_from_trees(trees, bag, with_combos=True, wanted=wanted_of(sites, shifts, cases)).combos
-    return AssignmentJudgments(
-        judge_sites(sites, combos), spelled, None, judge_shift_sites(shifts, combos), judge_case_sites(cases, combos)
-    )
+    combos = build_from_trees(trees, bag, with_combos=True, wanted=found.wanted()).combos
+    return found.judge(combos, spelled, None)
 
 
 def judge_assignments(
@@ -56,14 +96,10 @@ def judge_assignments(
 ) -> AssignmentJudgments:
     """Judge the sites the workers collected against the combinations of the whole set."""
     spelled = {normal_path(path): str(path) for path in paths}
-    payloads = [payload for result in results for payload in result.width_sites]
-    sites, shifts, cases = sites_of_payloads(payloads), shift_sites_of_payloads(payloads), case_sites_of_payloads(payloads)
-    if not sites and not shifts and not cases:
+    found = _FamilySites.of(results)
+    if found.empty:
         return AssignmentJudgments([], spelled)
     hashes = {str(path): hash_cache.sha256(path) for path in paths}
     headers = [dependency for result in results for dependency in result.header_dependencies]
-    combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, wanted_of(sites, shifts, cases), use_cache)
-    return AssignmentJudgments(
-        judge_sites(sites, combos.record), spelled, combos.widths, judge_shift_sites(shifts, combos.record),
-        judge_case_sites(cases, combos.record),
-    )
+    combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, found.wanted(), use_cache)
+    return found.judge(combos.record, spelled, combos.widths)

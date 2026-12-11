@@ -11,6 +11,7 @@ from collections.abc import Callable
 from ...analysis.assignments.width_judgment import LeafFact
 from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
+from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.expressions.width_shapes import Leaf
@@ -25,10 +26,13 @@ def leaf_key(leaf: Leaf) -> ExpressionKey:
 
 
 def wanted_of(
-    sites: list[AssignmentWidthSite], shifts: list[ShiftWidthSite] = (), cases: list[CaseWidthSite] = ()
+    sites: list[AssignmentWidthSite],
+    shifts: list[ShiftWidthSite] = (),
+    cases: list[CaseWidthSite] = (),
+    comparisons: list[ComparisonWidthSite] = (),
 ) -> Wanted:
     """The expressions Stage 2 looks up, by module: the leaves of both sides of every assignment site and of the operand and
-    the amount of every shift site and the selector of every case site in a module."""
+    the amount of every shift site and the selector of every case site and the operands of every comparison site in a module."""
     wanted: Wanted = {}
     for site in sites:
         if site.module is None:
@@ -42,6 +46,12 @@ def wanted_of(
         keys = wanted.setdefault(shift.module, set())
         for shape in (shift.operand, shift.amount):
             keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
+    for comparison in comparisons:
+        if comparison.module is None:
+            continue
+        keys = wanted.setdefault(comparison.module, set())
+        for operand in (comparison.left, comparison.right):
+            keys.update(leaf_key(leaf) for leaf in leaves_of(operand.shape))
     for case in cases:
         if case.module is None or case.selector is None:
             continue

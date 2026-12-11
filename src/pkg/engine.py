@@ -156,6 +156,7 @@ class LintPipeline:
                     collect_width_sites=assignment_sources is not None,
                     collect_shift_sites=assignment_sources is not None,
                     collect_case_sites=assignment_sources is not None,
+                    collect_comparison_sites=assignment_sources is not None,
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(

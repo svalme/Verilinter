@@ -421,3 +421,21 @@ endpackage
 module top(input logic [11:0] a, output logic o);
   assign o = a == pk::WIDE;
 endmodule
+
+// breadth: reports | The operands of a comparison have equal widths at the parameter's default and different widths in an instance that overrides it.
+// pair: instance-width-decides
+module child #(parameter N = 4)(input wire [N-1:0] a, input wire [3:0] b, output wire o);
+  assign o = (a == b);
+endmodule
+module top(input wire [7:0] a, input wire [3:0] b, output wire o);
+  child #(.N(8)) u (.a(a), .b(b), .o(o));
+endmodule
+
+// breadth: clean | The operands differ in width at the parameter's default and are equal in the only instance that overrides it.
+// pair: instance-width-decides
+module child #(parameter N = 8)(input wire [N-1:0] a, input wire [3:0] b, output wire o);
+  assign o = (a == b);
+endmodule
+module top(input wire [3:0] a, input wire [3:0] b, output wire o);
+  child #(.N(4)) u (.a(a), .b(b), .o(o));
+endmodule

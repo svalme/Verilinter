@@ -96,6 +96,7 @@ module top(input wire [3:0] ua, input wire signed [3:0] sa, output wire o, p);
 endmodule
 
 // breadth: clean | A negative unsized literal compared with an unsigned operand is out of the unsigned operand's range and is reported by COMPARISON_WIDTH_MISMATCH on purpose.
+// pair: negative-literal-form
 module top(input wire [3:0] ua, output wire o);
   assign o = ua < -1;
 endmodule
@@ -223,7 +224,8 @@ module top(input wire signed [3:0] sa, output wire o);
   assign o = sa == 4'd5;
 endmodule
 
-// breadth: gap | A negative signed literal against an unsigned operand mixes signedness; no rule reports it.
+// breadth: reports | A negative signed sized literal against an unsigned operand mixes signedness: the literal is read as an unsigned value in the relational comparison.
+// pair: negative-literal-form
 module top(input wire [3:0] ua, output wire o);
   assign o = ua < -4'sd1;
 endmodule
