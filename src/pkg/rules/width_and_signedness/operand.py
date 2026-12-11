@@ -160,32 +160,13 @@ def selectors_into_element_bits(symbol: object, selectors: Sequence[object]) -> 
     return selectors[len(getattr(symbol, "unpacked_dimensions", ())):]
 
 
-def _written_references(target: object) -> list[object]:
-    """The syntax node written for each part of an assignment target that is not itself a concatenation."""
-    references: list[object] = []
-    pending = [target]
-    while pending:
-        current = pending.pop()
-        if getattr(current, "is_concatenated", False):
-            pending.extend(getattr(current, "elements", ()))
-            continue
-        reference = getattr(current, "reference", None)
-        if reference is not None:
-            references.append(reference)
-    return references
-
-
 def target_width(target: object, scope: object, tree: object, cache: object | None = None) -> int | None:
     """The width of the written reference of an assignment: the resolver's width for it (slang knows the element of a
     typedef'd array, which the symbol's own declaration does not), else the width the target's symbol gives."""
     declared = getattr(target, "bit_width", None)
     reference = getattr(target, "reference", None)
     if reference is None or getattr(target, "is_concatenated", False):
-        # a concatenated target has the sum of the declared widths of its parts, unless one of them lies where the walk
-        # did not establish widths: the sum would stand for bodies nobody walked
-        resolver = expression_type_resolver_of(scope, cache=cache)
-        if any(resolver.is_limit_affected(part, tree) for part in _written_references(target)):
-            return None
+        # a concatenated target has the sum of the declared widths of its parts
         return declared if isinstance(declared, int) else None
     width, _signed = expression_type_resolver_of(scope, cache=cache).width_and_signed(
         scope, reference, tree, FixedEstimate(declared, None)

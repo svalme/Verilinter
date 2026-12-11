@@ -1,4 +1,4 @@
-"""Cached-versus-uncached equivalence and lazy-estimator behavior for `ExpressionTypeResolver` and `WidthSourceResolver`."""
+"""Cached-versus-uncached equivalence and the single estimator call of `ExpressionTypeResolver`."""
 from __future__ import annotations
 
 import gc
@@ -9,12 +9,11 @@ from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_file
 from src.pkg.analysis.expressions.width_estimators import natural_expression_width_and_signed, simple_expression_width_and_signed
 from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver
-from src.pkg.resolvers.width_source_resolver import WidthSource, WidthSourceResolver
+from src.pkg.resolvers.expression_type_resolver import WidthSource
 from src.pkg.rules.width_and_signedness.operand import classify_operand
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
 from src.pkg.walk.walker import Walker
-from tests.support.resolver_width_record import file_width_record
 
 DESIGN = """
 `define PICK_A a
@@ -51,7 +50,6 @@ def _walk_design(tmp_path: Path, source: str = DESIGN) -> tuple[object, object, 
     tree = parse_file(path)
     table = SymbolTable()
     table.set_current_file(str(path))
-    table.record = file_width_record(path)  # the record a resolver reads when a test gives it one
     collected: list[tuple[object, object]] = []
 
     def on_node(vnode: object, ctx: object) -> None:
@@ -68,8 +66,8 @@ def test_cached_and_uncached_type_of_and_classify_operand_match_on_every_node(tm
     shared_cache: dict[object, object] = {}
 
     for raw, scope in collected:
-        plain_resolver = ExpressionTypeResolver(_table.record)
-        cached_resolver = ExpressionTypeResolver(_table.record, cache=shared_cache)
+        plain_resolver = ExpressionTypeResolver()
+        cached_resolver = ExpressionTypeResolver(cache=shared_cache)
         for estimator in (simple_expression_width_and_signed, natural_expression_width_and_signed):
             for operand_of_op in (False, True):
                 plain = plain_resolver.type_of(scope, raw, tree, estimator, operand_of_operator=operand_of_op)
@@ -90,67 +88,26 @@ def test_cached_and_uncached_type_of_and_classify_operand_match_on_every_node(tm
         )
 
 
-def test_elaborated_self_determined_expression_skips_estimator_while_operator_and_fallback_call_it_once(
-    tmp_path: Path,
-) -> None:
-    tree, table, collected = _walk_design(tmp_path)
+def test_the_estimator_is_called_once_for_each_type_asked(tmp_path: Path) -> None:
+    tree, _table, collected = _walk_design(tmp_path)
 
-    def find_last(snippet: str, kind: str | None = None) -> tuple[object, object]:
-        matches = [
-            (raw, scope)
-            for raw, scope in collected
-            if str(raw).strip() == snippet and (kind is None or raw.kind.name == kind)
-        ]
+    def find_last(snippet: str, kind: str) -> tuple[object, object]:
+        matches = [(raw, scope) for raw, scope in collected if str(raw).strip() == snippet and raw.kind.name == kind]
         assert matches, (snippet, kind)
         return matches[-1]
 
-    # Self-determined elaborated expressions: estimator is never invoked.
-    for snippet, kind in (
-        ("a[3:0]", "IdentifierSelectName"),
-        ("{c4, c4}", "ConcatenationExpression"),
-        ("8'(c4)", "CastExpression"),
-        ("E1", "IdentifierName"),
-        ("T", "IdentifierName"),
-    ):
+    for snippet, kind in (("a[3:0]", "IdentifierSelectName"), ("a + u", "AddExpression"), ("8'(c4)", "CastExpression")):
         raw, scope = find_last(snippet, kind)
         calls = 0
 
         def spy(s: object, e: object, t: object) -> tuple[int | None, bool | None]:
             nonlocal calls
             calls += 1
-            return simple_expression_width_and_signed(s, e, t)
-
-        typed = ExpressionTypeResolver(table.record).type_of(scope, raw, tree, spy)
-        assert typed.source is WidthSource.ELABORATED, (snippet, kind, typed)
-        assert calls == 0, (snippet, calls)
-
-    # Operator expression (`a + u`), FROM_VALUE parameter (`N`), and macro (`PICK_A`): estimator runs once.
-    for snippet, kind in (("a + u", "AddExpression"), ("N", "IdentifierName")):
-        raw, scope = find_last(snippet, kind)
-        calls = 0
-
-        def spy_needed(s: object, e: object, t: object) -> tuple[int | None, bool | None]:
-            nonlocal calls
-            calls += 1
             return natural_expression_width_and_signed(s, e, t)
 
-        ExpressionTypeResolver(table.record).type_of(scope, raw, tree, spy_needed)
+        typed = ExpressionTypeResolver().type_of(scope, raw, tree, spy)
+        assert typed.source in (WidthSource.ESTIMATOR_DEFAULTS, WidthSource.UNKNOWN)
         assert calls == 1, (snippet, calls)
-
-
-def test_width_source_resolver_default_still_populates_estimator_fields(tmp_path: Path) -> None:
-    tree, table, collected = _walk_design(tmp_path)
-    raw, scope = [(r, s) for r, s in collected if str(r).strip() == "a[3:0]"][-1]
-
-    with_est = WidthSourceResolver(table.record).resolve(scope, raw, tree)
-    without_est = WidthSourceResolver(table.record).resolve(scope, raw, tree, need_estimator=False)
-
-    assert with_est.source is WidthSource.ELABORATED
-    assert with_est.width == 4
-    assert with_est.estimator_width == 4
-    assert without_est.source is WidthSource.ELABORATED
-    assert without_est.width == 4
-    assert without_est.estimator_width is None
 
 
 def test_cached_operand_and_type_entries_create_no_reference_cycle_on_module_cache(tmp_path: Path) -> None:
@@ -167,7 +124,7 @@ def test_cached_operand_and_type_entries_create_no_reference_cycle_on_module_cac
 
     operand = classify_operand(scope, raw, tree, cache=shared_cache)
     _ = operand.width
-    ExpressionTypeResolver(_table.record, cache=shared_cache).type_of(scope, raw, tree)
+    ExpressionTypeResolver(cache=shared_cache).type_of(scope, raw, tree)
     del operand
 
     was_enabled = gc.isenabled()
