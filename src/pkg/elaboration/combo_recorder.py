@@ -11,7 +11,7 @@ import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
 from .combos_slices import Wanted
-from .constants.generate_conditions import condition_entries, integer_of
+from .constants.generate_conditions import condition_entries, default_entries, integer_of
 from .limit_effects import parameter_free
 from .module_combos import Combination, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from .symbol_origin import origin_of
@@ -194,6 +194,8 @@ class ComboRecorder:
                 self._record_generate_condition(node)
             elif node.kind in _DECLARED_KINDS:
                 self._record_declared(node)
+                if node.kind == sl.SymbolKind.Parameter and node.isOverridden:
+                    self._record_default(node)
             return
         if not isinstance(node, sl.Expression):
             return
@@ -221,6 +223,16 @@ class ComboRecorder:
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
         self._current.add(scope, (key, is_name), entry)
+
+    def _record_default(self, parameter: object) -> None:
+        """The operands of the default of a parameter that an instantiation overrode: slang binds the value it was given and
+        never the default, so they are recorded from the syntax (see `generate_conditions.py`)."""
+        scope = self._scope_of_symbol()
+        if scope is None:
+            return
+        for key, entry in default_entries(parameter, self._manager):
+            if self._keep is None or key in self._keep:
+                self._current.add(scope, key, entry)
 
     def _record_generate_condition(self, block: object) -> None:
         """The operands of the condition or the bounds of the generate construct that made `block`. slang keeps no expression

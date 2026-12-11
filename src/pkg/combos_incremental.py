@@ -20,6 +20,7 @@ from .analysis_store import AnalysisStore
 from .elaboration.combos_slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
 from .elaboration.interface_profile import EditKind, FileProfile, edit_kind, profile_of
 from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
+from .combos_structure import merge_descendants, representative_paths, stored_paths_of_requests
 from .combos_promotion import PROMOTION_MAX_SHARE, Promotion, depth_of, plan, takes_a_value_the_record_lacks
 from .elaboration.replay_wrapper import REPLAY_TOP, Request, plain_type_spelling, replay_tree
 from .elaboration.width_walker import build_from_trees, parse_set, top_bag
@@ -87,12 +88,12 @@ def single_file_edit(
         return None  # the walk reached its cap in a changed module: the stored combinations are not all of them
     _, _, changed_trees = parse_set([paths[path] for path in changed], include_dirs, defines)
     profiles = {path: profile_of(tree.root) for path, tree in zip(changed, changed_trees)}
-    if any(
-        not profiles[path].eligible
-        or edit_kind(profiles[path], facts[path].get("fingerprint"), facts[path].get("interface")) is not EditKind.BODY
-        for path in changed
-    ):
+    kinds = {path: edit_kind(profiles[path], facts[path].get("fingerprint"), facts[path].get("interface")) for path in changed}
+    if any(not profiles[path].eligible or kind is EditKind.INTERFACE for path, kind in kinds.items()):
         return None
+    structural = any(kind is EditKind.STRUCTURE for kind in kinds.values())  # the instances below the changed modules may differ
+    if structural and any(set(profiles[path].instantiated) != set(facts[path]["instantiated"]) for path in changed):
+        return None  # a module type is instantiated that was not (or no longer is): which modules are tops may change
     requests = _requests(changed, old_by_file)
     type_parameters = {pair for path in changed for pair in profiles[path].type_parameters}
     if any(
@@ -101,10 +102,12 @@ def single_file_edit(
         for name, value in params
     ):
         return None  # a type that the generated module cannot write back: elaborate whole
-    replayed = _replay(requests, changed, profiles, facts, declared_in, paths, include_dirs, defines, wanted)
+    replayed = _replay(requests, changed, profiles, facts, declared_in, paths, include_dirs, defines, wanted, descendants=structural)
     if replayed is None:
         return None
     fresh, compile_files = replayed
+    if structural and (fresh.saw_outward_reference or fresh.watched_errors):
+        return None  # a name that leaves an instance, or an error: the whole run (the promoted replay records the changed modules only)
     if fresh.saw_outward_reference or fresh.watched_errors:
         promoted = _promoted_replay(old, old_by_file, changed, profiles, facts, declared_in, paths, include_dirs, defines, wanted)
         if promoted is None:
@@ -113,9 +116,15 @@ def single_file_edit(
     merged = _merge(old, old_by_file, fresh, set(changed))
     if merged is None:
         return None
+    touched: set[str] = set()
+    if structural:
+        roots = representative_paths(old, stored_paths_of_requests(old, old_by_file, changed, requests))
+        touched = None if roots is None else merge_descendants(merged, fresh, set(changed), roots)
+        if touched is None:
+            return None
     slices: dict[str, SliceToStore] = {}
     for file, modules in modules_by_file(merged).items():
-        if file in changed:
+        if file in changed or file in touched:
             payload, slice_hash = encode_slice(modules, wanted)
             slices[file] = SliceToStore(path_hashes[file], slice_hash, payload)
         else:
@@ -145,6 +154,7 @@ def _replay(
     defines: list[str] | None,
     wanted: Wanted | None,
     promotion: Promotion | None = None,
+    descendants: bool = False,
 ) -> tuple[ModuleCombosRecord, list[str]] | None:
     """Compile the changed files, what they need and the generated top, and walk the changed modules. With a promotion the
     top instantiates the ancestors, and the modules between them and the changed ones are walked through. The combinations
@@ -167,11 +177,16 @@ def _replay(
         wanted=wanted,
         watch_hierarchical=True,
         watch_errors=frozenset(changed),
-        only_modules=frozenset(module for module, _ in requests),
+        only_modules=frozenset(module for module, _ in requests) | (_declared_in(compile_files, facts, profiles) if descendants else frozenset()),
         pass_through=frozenset([REPLAY_TOP]) | (promotion.pass_through if promotion is not None else frozenset()),
         promoted=promotion is not None,
     )
     return None if built.combos is None else (built.combos, compile_files)
+
+
+def _declared_in(files: list[str], facts: dict, profiles: dict[str, FileProfile]) -> frozenset[str]:
+    """The modules the files declare: a replay below the changed modules walks any of them that an instance reaches."""
+    return frozenset(name for path in files for name in (profiles[path].declared if path in profiles else facts[path]["declared"]))
 
 
 def _promoted_replay(

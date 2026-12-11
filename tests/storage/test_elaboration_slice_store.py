@@ -35,10 +35,17 @@ def test_the_meta_is_not_answered_for_other_inputs(tmp_path: Path) -> None:
 def test_a_write_replaces_only_the_rows_whose_slice_changed(tmp_path: Path) -> None:
     store = AnalysisStore(tmp_path / "s.sqlite")
     put(store, {"a.sv": slice_of("fa", "sa"), "b.sv": slice_of("fb", "sb")})
-    assert put(store, {"a.sv": slice_of("fa", "sa", "same hashes: left alone"), "b.sv": slice_of("fb", "sb2")}, "k2") == 1
+    assert put(store, {"a.sv": slice_of("fa", "sa"), "b.sv": slice_of("fb", "sb2")}, "k2") == 1
     found = store.load_elaboration_slices(set_id="set")
-    assert found["a.sv"].payload["note"] == ""
     assert found["b.sv"].slice_hash == "sb2"
+
+
+def test_a_slice_with_the_same_hashes_and_other_content_is_rewritten(tmp_path: Path) -> None:
+    """The slice hash does not cover the instances: a row whose instances changed keeps its hash and must still be stored."""
+    store = AnalysisStore(tmp_path / "s.sqlite")
+    put(store, {"a.sv": slice_of("fa", "sa")})
+    assert put(store, {"a.sv": slice_of("fa", "sa", "other instances")}, "k2") == 1
+    assert store.load_elaboration_slices(set_id="set")["a.sv"].payload["note"] == "other instances"
 
 
 def test_a_changed_file_hash_with_the_same_slice_rewrites_the_row(tmp_path: Path) -> None:

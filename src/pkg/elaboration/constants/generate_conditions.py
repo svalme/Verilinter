@@ -1,4 +1,5 @@
-"""The operands of a generate condition or loop bound, as entries of the combination they are evaluated in.
+"""The operands of a generate condition, a loop bound or the default of an overridden parameter, as entries of the combination
+they are evaluated in.
 
 slang evaluates the condition of a generate `if`, the selector of a generate `case` and the bounds of a generate `for` when
 it builds the block, and keeps no expression for them, so the walk of a body never sees them. A comparison written there
@@ -7,6 +8,11 @@ for the operands that a site can name by their text: a bare name that stands for
 a sized literal. Any other operand (a select, a call, a concatenation) gets no entry, which is what it had before.
 
 The entries belong to the scope that holds the generate construct, not to the blocks it makes.
+
+A parameter that an instantiation overrides has the value it was given for its initializer, and the default written in its
+declaration is never bound, so its operands are built here too (`default_entries`). Without them a combination would hold the
+operands of a default when the instance walked first took the default and not when it overrode it, and the replay of a stored
+combination (which gives every parameter its value) would not match the whole run.
 """
 from __future__ import annotations
 
@@ -103,6 +109,22 @@ def condition_entries(symbol: object, manager: sl.SourceManager) -> list[tuple[t
     loop_variable = None
     if symbol.kind == sl.SymbolKind.GenerateBlockArray and symbol.syntax is not None:
         loop_variable = str(symbol.syntax.identifier.valueText)
+    return _entries_of(condition_expressions(symbol), symbol.parentScope, loop_variable, manager)
+
+
+def default_entries(parameter: object, manager: sl.SourceManager) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
+    """The keys and entries of the operands of the default value written in the declaration of `parameter`."""
+    syntax = parameter.syntax
+    initializer = getattr(syntax, "initializer", None)
+    expression = getattr(initializer, "expr", None)
+    if expression is None:
+        return []
+    return _entries_of([expression], parameter.parentScope, None, manager)
+
+
+def _entries_of(
+    expressions: list[object], scope: object, loop_variable: str | None, manager: sl.SourceManager
+) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
     found: list[tuple[tuple[SourceKey, bool], ExpressionEntry]] = []
 
     def visit(node: object) -> None:
@@ -111,10 +133,14 @@ def condition_entries(symbol: object, manager: sl.SourceManager) -> list[tuple[t
             parent = node.parent
             if parent is not None and parent.kind in (sl.SyntaxKind.ScopedName, sl.SyntaxKind.InvocationExpression):
                 return  # `pkg::K` and the name of a called function are not bare names
-            entry = _name_entry(str(node.identifier.valueText), symbol.parentScope, loop_variable)
+            entry = _name_entry(str(node.identifier.valueText), scope, loop_variable)
             is_name = True
         elif kind == sl.SyntaxKind.IntegerVectorExpression:
             entry = _literal_entry(node)
+            is_name = False
+        elif kind == sl.SyntaxKind.IntegerLiteralExpression:
+            digits = str(node.literal.valueText).replace("_", "")
+            entry = (32, True, int(digits), False) if digits.isdigit() else None  # an unsized decimal literal is a signed 32-bit integer
             is_name = False
         else:
             return
@@ -123,7 +149,7 @@ def condition_entries(symbol: object, manager: sl.SourceManager) -> list[tuple[t
             found.append(((key, is_name), entry))
 
     # the syntax of one expression is a finite tree: no node is reached twice
-    pending = list(reversed(condition_expressions(symbol)))
+    pending = list(reversed(expressions))
     while pending:
         node = pending.pop()
         visit(node)

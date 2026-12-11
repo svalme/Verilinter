@@ -261,9 +261,12 @@ Columns:
 - `PRIMARY KEY (set_id, file_path)`
 
 Purpose:
-- keep what an elaboration found for one file apart from the other files, so a write replaces only the rows whose slice changed and a file with no change is not rewritten
+- keep what an elaboration found for one file apart from the other files, so a write replaces only the rows whose slice changed and a file with no change is not rewritten (a row whose hashes are unchanged and whose instances changed is written again)
 - a row that cannot be read makes the whole set count as missing
-- when only files whose fingerprint is unchanged have a new content hash, elaborate those files alone and keep every other row; when anything else changed, elaborate the whole set
+- when only files whose fingerprint is unchanged have a new content hash (a body edit), elaborate those files alone and keep every other row
+- when a changed file's module headers and non-ANSI port declarations are unchanged and something else of its structure changed (a value passed to a child, an override, an instance of a module type the file already instantiated, a generate condition, a body function), elaborate the changed modules with the modules below them, replace the instances below the stored instances of the changed modules and keep every other row; the rows of the modules below that were touched are written again
+- when anything else changed (a port, a parameter or a default; a module type that the file now instantiates or no longer does, because the modules that are tops may change; a package, a header or a define; a new or removed file; a name that leaves an instance), elaborate the whole set
+- a module that has instances below it and is also instantiated outside what an edit replaces takes the whole run: the whole run records the instances below only one instance of a module for each set of parameters, the first it walks, and the stored record does not say which
 
 ### `analysis_runs`
 

@@ -99,8 +99,9 @@ class ElaborationSliceStore:
         return found
 
     def store(self, *, set_id: str, input_key: str, meta: dict[str, Any], slices: dict[str, SliceToStore]) -> int:
-        """Store a set and return the number of file rows written. A row whose slice hash and file hash are unchanged
-        is left as it is, and a row of a file no longer in `slices` is removed. A set stored for other inputs keeps no
+        """Store a set and return the number of file rows written. A row whose file hash, slice hash and stored slice are
+        unchanged is left as it is (the slice hash does not cover the instances, so a row whose instances changed is
+        written again with the same slice hash), and a row of a file no longer in `slices` is removed. A set stored for other inputs keeps no
         slice that is not in `slices`, and its unchanged slices are kept."""
         written = 0
         with self._connection.transaction() as conn:
@@ -114,15 +115,16 @@ class ElaborationSliceStore:
                 (set_id, input_key, utc_now_iso(), json.dumps(meta, separators=(",", ":"))),
             )
             known = {
-                str(row["file_path"]): (str(row["file_hash"]), str(row["slice_hash"]))
+                str(row["file_path"]): (str(row["file_hash"]), str(row["slice_hash"]), str(row["slice_json"]))
                 for row in conn.execute(
-                    "SELECT file_path, file_hash, slice_hash FROM cached_elaboration_files WHERE set_id = ?", (set_id,)
+                    "SELECT file_path, file_hash, slice_hash, slice_json FROM cached_elaboration_files WHERE set_id = ?", (set_id,)
                 )
             }
             for path in sorted(set(known) - set(slices)):
                 conn.execute("DELETE FROM cached_elaboration_files WHERE set_id = ? AND file_path = ?", (set_id, path))
             for path, item in sorted(slices.items()):
-                if known.get(path) == (item.file_hash, item.slice_hash):
+                text = json.dumps(item.payload, separators=(",", ":"))
+                if known.get(path) == (item.file_hash, item.slice_hash, text):
                     continue
                 conn.execute(
                     """
@@ -131,7 +133,7 @@ class ElaborationSliceStore:
                     ON CONFLICT(set_id, file_path) DO UPDATE SET
                         file_hash = excluded.file_hash, slice_hash = excluded.slice_hash, slice_json = excluded.slice_json
                     """,
-                    (set_id, path, item.file_hash, item.slice_hash, json.dumps(item.payload, separators=(",", ":"))),
+                    (set_id, path, item.file_hash, item.slice_hash, text),
                 )
                 written += 1
         return written

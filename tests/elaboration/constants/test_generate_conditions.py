@@ -151,3 +151,48 @@ def test_a_hex_literal_and_a_literal_with_an_unknown_digit_in_a_generate_conditi
 
     assert entries[":8'hF3"] == (8, False, 243, False)
     assert entries[":4'b1x0"] == (4, False, None, False)  # it has a size and no value
+
+
+def test_an_unsized_decimal_literal_in_a_generate_condition_is_a_signed_32_bit_integer(tmp_path: Path) -> None:
+    text = IF_GENERATE.replace("P == 8'd3", "P < 3")
+
+    (entries,) = _entries(tmp_path, text, "gc")
+
+    assert entries[":3"] == (32, True, 3, False)
+
+
+DEFAULTED = """module df #(parameter int D = 8, parameter bit K = (D > 4))(output logic y);
+  assign y = K;
+endmodule
+module top(output logic y);
+  df #(.D(6), .K(1'b1)) u (.y(y));
+endmodule
+"""
+
+
+def test_the_default_of_an_overridden_parameter_is_recorded_from_its_syntax(tmp_path: Path) -> None:
+    (entries,) = _entries(tmp_path, DEFAULTED, "df")
+
+    assert entries[":D"][2] == 6  # the value this instance gave D, in the default `D > 4` that the instance did not use
+    assert entries[":4"] == (32, True, 4, False)
+
+
+def test_the_default_of_a_parameter_that_is_not_overridden_is_recorded_as_before(tmp_path: Path) -> None:
+    text = DEFAULTED.replace("df #(.D(6), .K(1'b1)) u", "df u")
+
+    (entries,) = _entries(tmp_path, text, "df")
+
+    assert entries[":D"][2] == 8
+    assert entries[":4"] == (32, True, 4, False)
+
+
+def test_the_names_and_literals_of_an_overridden_default_equal_those_the_default_gives(tmp_path: Path) -> None:
+    """The bare names and literals of a default do not depend on whether the instance wrote the parameter. A larger operand
+    (`D > 4`) is recorded when the default is used and not when it is overridden: slang binds the default only then."""
+    (tmp_path / "given").mkdir()
+    (tmp_path / "taken").mkdir()
+    (given,) = _entries(tmp_path / "given", DEFAULTED.replace(".D(6)", ".D(8)"), "df")
+    (taken,) = _entries(tmp_path / "taken", DEFAULTED.replace("df #(.D(6), .K(1'b1)) u", "df u"), "df")
+
+    assert {name: entry for name, entry in given.items() if name in (":D", ":4")} == {name: entry for name, entry in taken.items() if name in (":D", ":4")}
+    assert ":D > 4" in taken and ":D > 4" not in given
