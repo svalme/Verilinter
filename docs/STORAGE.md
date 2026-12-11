@@ -246,7 +246,7 @@ Columns:
 - `set_id TEXT PRIMARY KEY` (hash of the file paths, include directories and defines)
 - `input_key TEXT NOT NULL` (hash of the inputs the slices were made from)
 - `cached_at TEXT NOT NULL`
-- `meta_json TEXT NOT NULL` (facts about the whole set: for each file its content hash, a fingerprint of the file without the bodies of its procedural blocks, continuous assignments and declarations, whether it holds module declarations only, the modules it declares and the module types it instantiates; and the headers the set included)
+- `meta_json TEXT NOT NULL` (facts about the whole set: for each file its content hash, a fingerprint of the file without the bodies of its procedural blocks, continuous assignments and declarations, a second fingerprint of its module headers and non-ANSI port declarations alone (an edit that changes the first and not the second left every port and parameter default as it was), whether it holds module declarations only, the modules it declares and the module types it instantiates; and the headers the set included)
 
 ### `cached_elaboration_files`
 

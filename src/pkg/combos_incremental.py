@@ -18,7 +18,7 @@ from typing import Any
 
 from .analysis_store import AnalysisStore
 from .elaboration.combos_slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
-from .elaboration.interface_profile import FileProfile, profile_of
+from .elaboration.interface_profile import EditKind, FileProfile, edit_kind, profile_of
 from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
 from .combos_promotion import PROMOTION_MAX_SHARE, Promotion, depth_of, plan, takes_a_value_the_record_lacks
 from .elaboration.replay_wrapper import REPLAY_TOP, Request, plain_type_spelling, replay_tree
@@ -42,6 +42,7 @@ def file_facts(path_hashes: dict[str, str], profiles: dict[str, FileProfile]) ->
         path: {
             "hash": digest,
             "fingerprint": profiles[path].fingerprint,
+            "interface": profiles[path].interface,
             "eligible": profiles[path].eligible,
             "instantiated": list(profiles[path].instantiated),
             "declared": list(profiles[path].declared),
@@ -88,7 +89,7 @@ def single_file_edit(
     profiles = {path: profile_of(tree.root) for path, tree in zip(changed, changed_trees)}
     if any(
         not profiles[path].eligible
-        or profiles[path].fingerprint != facts[path].get("fingerprint")
+        or edit_kind(profiles[path], facts[path].get("fingerprint"), facts[path].get("interface")) is not EditKind.BODY
         for path in changed
     ):
         return None
@@ -125,6 +126,7 @@ def single_file_edit(
         new_facts[path] = {
             "hash": path_hashes[path],
             "fingerprint": profiles[path].fingerprint,
+            "interface": profiles[path].interface,
             "eligible": True,
             "instantiated": list(profiles[path].instantiated),
             "declared": list(profiles[path].declared),
