@@ -1,13 +1,16 @@
-"""Collects the width-check sites of one file during its walk (assignments, and comparisons and shifts when asked), to be judged against
+"""Collects the width-check sites of one file during its walk (assignments, and comparisons, shifts and cases when asked), to be judged against
 the elaborated design."""
 from __future__ import annotations
 
 from ...analysis.assignments.assignment_records import assignment_record
 from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
+from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
+from ...parser.syntax import is_case_statement
 from ...parser.syntax import is_shift_expression
 from ...source_keys.keys import ModuleKey, module_key
+from ..conditional_and_case_statements.case_site_collection import case_width_site
 from .comparison_site_collection import comparison_width_site
 from .shift_site_collection import shift_width_site
 
@@ -21,13 +24,15 @@ class WidthSiteCollector:
     nothing for them.
     """
 
-    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False) -> None:
+    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, cases: bool = False) -> None:
         self._assignments = assignments
         self._comparisons = comparisons
         self._shifts = shifts
+        self._cases = cases
         self._sites: list[AssignmentWidthSite] = []
         self._comparison_sites: list[ComparisonWidthSite] = []
         self._shift_sites: list[ShiftWidthSite] = []
+        self._case_sites: list[CaseWidthSite] = []
         self._frame: object | None = None  # the module frame of the last site, and the key of its module
         self._module: ModuleKey | None = None
 
@@ -51,6 +56,11 @@ class WidthSiteCollector:
             shift = shift_width_site(vnode, manager, self._module_of(ctx, manager))
             if shift is not None:
                 self._shift_sites.append(shift)
+        if self._cases and is_case_statement(vnode.raw):
+            manager = vnode.tree.sourceManager
+            case = case_width_site(vnode, manager, self._module_of(ctx, manager))
+            if case is not None:
+                self._case_sites.append(case)
 
     def _module_of(self, ctx: object, manager: object) -> ModuleKey | None:
         frame = ctx.module_frame
@@ -61,9 +71,10 @@ class WidthSiteCollector:
         return self._module
 
     def payloads(self) -> list[dict]:
-        """The sites as plain data, assignments, comparisons, then shifts, each family sorted by position so the order does not depend on the
+        """The sites as plain data, assignments, comparisons, shifts, then cases, each family sorted by position so the order does not depend on the
         walk."""
         payloads = [site.to_payload() for site in sorted(self._sites, key=lambda site: site.order)]
         payloads.extend(site.to_payload() for site in sorted(self._comparison_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._shift_sites, key=lambda site: site.order))
+        payloads.extend(site.to_payload() for site in sorted(self._case_sites, key=lambda site: site.order))
         return payloads

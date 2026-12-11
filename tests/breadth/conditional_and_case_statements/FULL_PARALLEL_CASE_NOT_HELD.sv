@@ -93,3 +93,29 @@ module top(input logic [2:0] a, input logic [2:0] k, output logic [7:0] y);
     3'd0: y = 2;
   endcase
 endmodule
+
+// breadth: reports | A `full_case` case whose items cover every value of the selector at the parameter's default width does not cover them in an instance that widens the selector.
+// pair: instance-selector-width-decides
+module child #(parameter N = 3)(input wire [N-1:0] a, output reg [7:0] y);
+  // synopsys full_case
+  always @* case (a)
+    3'd0, 3'd1, 3'd2, 3'd3: y = 1;
+    3'd4, 3'd5, 3'd6, 3'd7: y = 2;
+  endcase
+endmodule
+module top(input wire [3:0] a, output wire [7:0] y);
+  child #(.N(4)) u (.a(a), .y(y));
+endmodule
+
+// breadth: clean | The same case in the only instance whose selector has the width the items cover.
+// pair: instance-selector-width-decides
+module child #(parameter N = 4)(input wire [N-1:0] a, output reg [7:0] y);
+  // synopsys full_case
+  always @* case (a)
+    3'd0, 3'd1, 3'd2, 3'd3: y = 1;
+    3'd4, 3'd5, 3'd6, 3'd7: y = 2;
+  endcase
+endmodule
+module top(input wire [2:0] a, output wire [7:0] y);
+  child #(.N(3)) u (.a(a), .y(y));
+endmodule

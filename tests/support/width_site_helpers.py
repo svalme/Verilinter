@@ -8,6 +8,7 @@ import pyslang as sl
 
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.comparisons.comparison_sites import ComparisonWidthSite
+from src.pkg.analysis.case_coverage.case_sites import CaseWidthSite
 from src.pkg.analysis.shifts.shift_sites import ShiftWidthSite
 from src.pkg.analysis.expressions.width_shapes import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
@@ -79,3 +80,10 @@ def shift_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[Sh
     tree = parse_file(path, include_dirs=include_dirs)
     result = lint_single_tree(str(path), tree, collect_shift_sites=True)
     return [ShiftWidthSite.from_payload(payload) for payload in result.width_sites]
+
+
+def case_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[CaseWidthSite]:
+    """The case sites of one file (the other families are not collected)."""
+    tree = parse_file(path, include_dirs=include_dirs)
+    result = lint_single_tree(str(path), tree, collect_case_sites=True)
+    return [CaseWidthSite.from_payload(payload) for payload in result.width_sites]

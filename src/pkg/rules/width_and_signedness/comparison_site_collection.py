@@ -10,7 +10,7 @@ from ...analysis.comparisons.comparison_sites import ComparisonOperand, Comparis
 from ...analysis.expressions.width_shape_builder import build_shape
 from ...analysis.structures.loop_variables import is_non_negative_loop_variable
 from ...parser.syntax import comparison_operands
-from ...source_keys.keys import ModuleKey, operator_anchor, source_position
+from ...source_keys.keys import ModuleKey, node_position, operator_anchor
 from .operand import classify_operand
 
 
@@ -32,7 +32,7 @@ def comparison_width_site(vnode: object, ctx: object, manager: object, module: M
         return None
     operator = ComparisonOperator(text)
     anchor = operator_anchor(raw)
-    position = source_position(manager, raw.sourceRange, anchor)
+    position = node_position(manager, raw, anchor)
     if position is None:
         return None
     scope = ctx.scope()

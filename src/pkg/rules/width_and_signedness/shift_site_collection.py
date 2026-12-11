@@ -8,7 +8,7 @@ from __future__ import annotations
 from ...analysis.expressions.width_shape_builder import build_shape
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...parser.syntax import binary_operands, is_shift_expression
-from ...source_keys.keys import ModuleKey, operator_anchor, source_position
+from ...source_keys.keys import ModuleKey, node_position, operator_anchor
 
 
 def shift_width_site(vnode: object, manager: object, module: ModuleKey | None) -> ShiftWidthSite | None:
@@ -24,7 +24,7 @@ def shift_width_site(vnode: object, manager: object, module: ModuleKey | None) -
     if operand is None or amount is None:
         return None
     anchor = operator_anchor(raw)
-    position = source_position(manager, raw.sourceRange, anchor)
+    position = node_position(manager, raw, anchor)
     if position is None:
         return None
     # text no macro wrote: the operator's own offset tells two shifts that start together apart

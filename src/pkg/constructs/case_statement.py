@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from ..parser.syntax import CasePragma, StatementQualifier, case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement
-from ..analysis.structures.case_coverage import case_is_provably_not_full, case_selector_expression, case_statement_pragmas
+from ..analysis.structures.case_coverage import case_item_coverage, case_keyword_token, case_selector_expression, case_statement_pragmas
 from ..analysis.structures.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
 from ..parser.types import SyntaxNode, SyntaxTree
 
@@ -53,10 +53,16 @@ class CaseStatementView:
         """Which of `full_case` and `parallel_case` the line before the case keyword names (a tool pragma)."""
         return case_statement_pragmas(self.node, tree)
 
-    def is_provably_not_full(self, selector_width: int | None) -> bool:
-        """True when no item is `default`, every item is a constant, and the items cover fewer values than a selector of
-        `selector_width` bits can take."""
-        return case_is_provably_not_full(self.node, selector_width)
+    @cached_property
+    def keyword_location(self) -> object | None:
+        """Where the `case`, `casez` or `casex` keyword is written (it tells two cases one macro writes apart)."""
+        token = case_keyword_token(self.node)
+        return None if token is None else token.location
+
+    @cached_property
+    def item_coverage(self) -> tuple[int, int] | None:
+        """`(covered, widest)` of the constant items, or None when there is a `default` or a non-constant item."""
+        return case_item_coverage(self.node)
 
 
 def case_statement_view(raw: object) -> CaseStatementView | None:

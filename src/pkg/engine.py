@@ -155,6 +155,7 @@ class LintPipeline:
                     width_record=(width_records or {}).get(file_name),
                     collect_width_sites=assignment_sources is not None,
                     collect_shift_sites=assignment_sources is not None,
+                    collect_case_sites=assignment_sources is not None,
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(

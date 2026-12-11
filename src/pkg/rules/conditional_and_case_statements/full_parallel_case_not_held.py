@@ -1,52 +1,33 @@
-from typing import TYPE_CHECKING
+"""`FULL_PARALLEL_CASE_NOT_HELD` over the verdicts of Stage 2 (see `width_and_signedness/stage2_width_rule`)."""
+from __future__ import annotations
 
-from ...vocabulary.findings.claim import Claim
+from collections.abc import Iterable
+from typing import Any
+
+from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.profile import RuleProfile
-from ...vocabulary.findings.category import RuleCategory
-from ...constructs.case_statement import case_statement_view
-from ...parser.syntax import CasePragma
-from ...analysis.expressions.width_estimators import simple_expression_width_and_signed
-from ...parser.types import CaseStatementNode
-from ...resolvers.expression_type_resolver import expression_type_resolver_of
-from ...vnodes.base_vnode import BaseVNode
-from ..base_rule import Rule
-
-if TYPE_CHECKING:
-    from ...walk.context import Context
-
-def _pragma_claim_fails(vnode: BaseVNode, ctx: "Context") -> bool:
-    """True when the case carries `full_case` and is provably not full, or carries `parallel_case` and has overlapping
-    items."""
-    case = case_statement_view(vnode.raw)
-    if case is None:
-        return False
-    pragmas = case.pragmas(vnode.tree)
-    if CasePragma.PARALLEL_CASE in pragmas and case.has_overlapping_items:
-        return True
-    if CasePragma.FULL_CASE not in pragmas:
-        return False
-    width, _ = expression_type_resolver_of(ctx.scope(), cache=ctx).width_and_signed(
-        ctx.scope(), case.selector, vnode.tree, simple_expression_width_and_signed
-    )
-    return case.is_provably_not_full(width)
+from ..width_and_signedness.stage2_width_rule import Stage2WidthRule
+from .case_stage2 import CaseVerdict
 
 
-class FullParallelCaseNotHeldRule(Rule):
+class FullParallelCaseNotHeldRule(Stage2WidthRule):
     """Flags a `full_case` or `parallel_case` pragma on a case statement that is provably not full or not parallel.
     The pragma is a tool directive (the standard has no such pragma): it tells a synthesis tool to treat the case as
     covering every value, or as having no overlap, whatever the simulation does. The language accepts the code, and a
     case whose constant items leave a selector value unmatched, or overlap, makes the pragma false, so synthesis and
     simulation can differ. A risk: the code shows the claim does not hold, not that a mismatch happens. The pragma
-    itself is `NO_FULL_PARALLEL_CASE`."""
+    itself is `NO_FULL_PARALLEL_CASE`.
+
+    The overlap half needs no width and is reported once, with no instances. The coverage half is judged in each elaborated
+    instance with the width the compiler gives the selector, and names the failing instances."""
 
     code = "FULL_PARALLEL_CASE_NOT_HELD"
-
-    needs_file_widths = True
-    claim = Claim.RISK
     message = "full_case/parallel_case pragma on a case that is not full or not parallel"
-    category = RuleCategory.RTL_CORRECTNESS
     default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
-    target_node_types = (CaseStatementNode,)
 
-    def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
-        return _pragma_claim_fails(vnode, ctx)
+    def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[CaseVerdict, ...]]]:
+        for outcome in judgments.case_outcomes:
+            if outcome.site.parallel_fails:
+                yield outcome.site.position, ()  # the overlap holds in every instance, so no instance is named
+            elif outcome.failing:
+                yield outcome.site.position, outcome.failing

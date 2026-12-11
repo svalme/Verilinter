@@ -101,6 +101,12 @@ def source_key(manager: sl.SourceManager, source_range: sl.SourceRange) -> Sourc
     return SourceKey(origin_path, start_origin.offset, end_origin.offset, (call_path, start_call.offset))
 
 
+def node_position(manager: sl.SourceManager, node: object, anchor: sl.SourceLocation | None = None) -> SourcePosition | None:
+    """The position of the first character of a syntax node (see `source_position`), so a collector of sites reads the
+    node's range here and not itself."""
+    return source_position(manager, node.sourceRange, anchor)
+
+
 def source_position(
     manager: sl.SourceManager, source_range: sl.SourceRange, anchor: sl.SourceLocation | None = None
 ) -> SourcePosition | None:

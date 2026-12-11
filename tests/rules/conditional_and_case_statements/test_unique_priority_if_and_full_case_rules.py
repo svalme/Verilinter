@@ -3,14 +3,13 @@ ban on the keyword or pragma (NO_UNIQUE_IF, NO_PRIORITY_IF, NO_FULL_PARALLEL_CAS
 report the use that the standard says can issue a violation report, or that makes a pragma false."""
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 import pytest
 
-from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.parser.parse import parse_text
-from src.pkg.rules.register_rules import rule_runner
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.context import Context
-from src.pkg.walk.walker import Walker
+from src.pkg.engine import analyze
+
 
 IF_CODE = "UNIQUE_PRIORITY_IF_WITHOUT_ELSE"
 CASE_CODE = "FULL_PARALLEL_CASE_NOT_HELD"
@@ -18,11 +17,10 @@ MODULE = "module m(input logic [2:0] a, input logic b, input logic [2:0] k, outp
 
 
 def _codes(body: str) -> list[str]:
-    symbol_table = SymbolTable()
-    walker = Walker(dispatch)
-    tree = parse_text(MODULE.format(body=body))
-    walker.walk(tree.root, tree, Context(scope=symbol_table.global_scope), symbol_table)
-    return [d["code"] for d in rule_runner.run(walker.results)]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "case.sv"
+        path.write_bytes(MODULE.format(body=body).encode("utf-8"))
+        return [d["code"] for d in analyze([path], jobs=1, use_cache=False).diagnostics]
 
 
 @pytest.mark.parametrize(

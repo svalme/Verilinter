@@ -179,7 +179,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `CASE_OVERLAPPING_ITEMS` | `conditional_and_case_statements` | 5 | 6 | 1 | 0 | 4 |
 | `CONDITIONAL_CONSTANT_EXPRESSION` | `conditional_and_case_statements` | 6 | 6 | 0 | 0 | 4 |
 | `DEFAULT_CASE` | `conditional_and_case_statements` | 4 | 7 | 0 | 0 | 4 |
-| `FULL_PARALLEL_CASE_NOT_HELD` | `conditional_and_case_statements` | 3 | 6 | 0 | 0 | 2 |
+| `FULL_PARALLEL_CASE_NOT_HELD` | `conditional_and_case_statements` | 4 | 7 | 0 | 0 | 3 |
 | `NO_CASEX_CASEZ` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
 | `NO_CASE_INSIDE` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
 | `NO_DEFAULT_CASE_STATEMENT` | `conditional_and_case_statements` | 5 | 7 | 0 | 0 | 5 |
@@ -333,7 +333,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 610 | 182 |
+| (no category tag) | 611 | 182 |
 
 <!-- END BREADTH COVERAGE -->
 
