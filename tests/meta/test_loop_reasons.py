@@ -75,6 +75,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('classifiers/assignment_triggers.py', 'while stmt is not None and kind_of(stmt) != EXPRESSION_STATEMENT_KIND and seen.first_time(stmt)'): (Reason.VISITED_ONCE, 1),
     ('classifiers/reset_polarity.py', 'while kind_of(expr) in _NEGATION_KINDS and seen.first_time(expr)'): (Reason.VISITED_ONCE, 1),
     ('classifiers/reset_polarity.py', 'while pending'): (Reason.WORKLIST, 1),
+    ('elaboration/constants/declaration.py', 'while pending'): (Reason.WORKLIST, 1),
     ('elaboration/parameter_invariance.py', 'for range(len(dependencies) + 1)'): (Reason.FIXPOINT, 1),
     ('elaboration/parameter_invariance.py', 'for range(bound)'): (Reason.FIXPOINT, 1),
     ('elaboration/parameter_invariance.py', 'for range(len(derived) + 1)'): (Reason.FIXPOINT, 1),

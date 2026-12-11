@@ -81,31 +81,39 @@ def _is_token(node: object) -> bool:
     return isinstance(node, sl.Token)
 
 
-def _declared_parameters(syntax: object) -> tuple[tuple[str, ...], frozenset[str]]:
-    """The overridable parameters of a definition in declaration order, and those that are always width-affecting.
+@dataclass(frozen=True)
+class ParameterDeclarator:
+    """One name declared by a `parameter` or `localparam` of a module definition, in declaration order."""
 
-    The parameter port list decides when there is one; otherwise the parameters declared in the body. A declaration
-    with no keyword continues the keyword before it, and a `localparam` is not overridable."""
+    name: str
+    is_local: bool  # a `localparam`, or a `parameter` in the body of a module that has a parameter port list
+    is_type: bool  # `parameter type T`
+    is_untyped: bool  # no type and no range: its type comes from its value
+    declarator: object  # the syntax node; its `initializer` is None when the declaration gives no default
+
+
+def parameter_declarators(syntax: object) -> tuple[ParameterDeclarator, ...]:
+    """Every parameter and localparam declared in the header and the body of a module definition, in source order.
+
+    A declaration with no keyword continues the keyword before it. With a parameter port list, a `parameter` written in
+    the body is a localparam in the language, so it is marked local; without one it can be overridden. Declarations in
+    nested generate blocks are not listed: they belong to the block."""
     port_list = getattr(getattr(syntax, "header", None), "parameters", None)
-    if port_list is not None:
-        declarations = [d for d in port_list.declarations if not _is_token(d)]
-    else:
-        declarations = [
-            member.parameter
-            for member in getattr(syntax, "members", None) or []
-            if getattr(member, "kind", None) == sl.SyntaxKind.ParameterDeclarationStatement
-        ]
-    overridable: list[str] = []
-    always: set[str] = set()
+    header_declarations = [] if port_list is None else [d for d in port_list.declarations if not _is_token(d)]
+    body_declarations = [
+        member.parameter
+        for member in getattr(syntax, "members", None) or []
+        if getattr(member, "kind", None) == sl.SyntaxKind.ParameterDeclarationStatement
+    ]
+    declarations = [(d, False) for d in header_declarations] + [(d, True) for d in body_declarations]
+    found: list[ParameterDeclarator] = []
     local = False
-    for declaration in declarations:
+    for declaration, in_body in declarations:
         keyword = str(getattr(getattr(declaration, "keyword", None), "valueText", "") or "")
         if keyword == "localparam":
             local = True
         elif keyword == "parameter":
             local = False
-        if local:
-            continue
         is_type = declaration.kind == sl.SyntaxKind.TypeParameterDeclaration
         type_syntax = None if is_type else getattr(declaration, "type", None)
         untyped = (
@@ -116,11 +124,25 @@ def _declared_parameters(syntax: object) -> tuple[tuple[str, ...], frozenset[str
         for declarator in declaration.declarators:
             if _is_token(declarator):
                 continue
-            name = str(declarator.name.valueText)
-            overridable.append(name)
-            if is_type or untyped:
-                always.add(name)
-    return tuple(overridable), frozenset(always)
+            found.append(
+                ParameterDeclarator(
+                    str(declarator.name.valueText), local or (in_body and port_list is not None), is_type, untyped, declarator
+                )
+            )
+    return tuple(found)
+
+
+def _declared_parameters(syntax: object) -> tuple[tuple[str, ...], frozenset[str]]:
+    """The overridable parameters of a definition in declaration order, and those that are always width-affecting
+    (type parameters and untyped parameters). A `localparam` is not overridable."""
+    declared = [d for d in parameter_declarators(syntax) if not d.is_local]
+    return tuple(d.name for d in declared), frozenset(d.name for d in declared if d.is_type or d.is_untyped)
+
+
+def declarator_dependencies(syntax: object) -> dict[str, frozenset[str]]:
+    """For each name declared with an initializer in a module definition (any declarator, not only parameters), the names
+    that initializer reads."""
+    return {name: frozenset(names) for name, names in _definition_facts(syntax).dependencies.items()}
 
 
 def overridable_parameter_names(syntax: object) -> tuple[str, ...]:

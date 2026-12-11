@@ -1,0 +1,27 @@
+"""The reasons a constant has no value."""
+from __future__ import annotations
+
+import pytest
+
+from src.pkg.elaboration.constants.unknown_reason import ConstantUnknownReason
+
+
+def test_the_reasons_are_the_six_causes_named_in_the_design() -> None:
+    assert {reason.name for reason in ConstantUnknownReason} == {
+        "NO_INSTANCE",
+        "NOT_CONSTANT",
+        "UNFOLDABLE",
+        "DEAD_BRANCH",
+        "LIMIT_REACHED",
+        "UNRESOLVED",
+    }
+
+
+def test_a_reason_equals_and_parses_from_its_string() -> None:
+    assert ConstantUnknownReason("no_instance") is ConstantUnknownReason.NO_INSTANCE
+    assert ConstantUnknownReason.NO_INSTANCE == "no_instance"
+
+
+def test_an_unknown_string_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        ConstantUnknownReason("whatever")
