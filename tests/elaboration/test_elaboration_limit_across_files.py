@@ -84,11 +84,11 @@ endmodule
 
 
 def _tree_limits(path: Path, **options) -> list[dict]:
-    result = analyze([path], jobs=1, use_cache=False, **options)
+    result = analyze([path], jobs=1, **{"use_cache": False, **options})
     return [d for d in result.diagnostics if d["code"] == ELABORATION_LIMIT_CODE]
 
 
-def test_a_module_that_reaches_the_cap_is_reported_once_and_only_where_the_whole_set_record_is_built(
+def test_a_module_that_reaches_the_cap_is_reported_once_whichever_rules_are_selected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "tree.sv"
@@ -96,8 +96,21 @@ def test_a_module_that_reaches_the_cap_is_reported_once_and_only_where_the_whole
     judged_only = _tree_limits(path, rule_selection=RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"})))
     both = _tree_limits(path)
 
-    assert judged_only == []  # no record that reports the cap is built for a selection of rules that are judged from the combinations
-    assert len(both) == 1
+    assert len(judged_only) == 1  # a selection of rules judged from the combinations does not skip a capped module silently
+    assert judged_only == both
+
+
+def test_the_warning_of_a_selection_of_judged_rules_comes_back_from_the_store(tmp_path: Path) -> None:
+    path = tmp_path / "tree.sv"
+    path.write_bytes(TREE.encode("utf-8"))
+    store = tmp_path / "store.sqlite"
+    only = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
+
+    first = _tree_limits(path, rule_selection=only, store_path=store, use_cache=True)
+    second = _tree_limits(path, rule_selection=only, store_path=store, use_cache=True)
+
+    assert len(first) == 1
+    assert second == first
 
 
 def test_a_second_run_from_the_store_reports_the_same_warning(tmp_path: Path) -> None:

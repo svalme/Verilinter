@@ -28,7 +28,8 @@ def connection_records_needed(
     """Whether a rule that the selection enables declares `needs_connection_widths` (`BaseDiagnostic`).
 
     The whole-set record is also built when the selection names the elaboration limit, which it reports, and when the
-    connection report is asked for, which reads the widths of every connection."""
+    connection report is asked for, which reads the widths of every connection. A run that judges sites reports the limit
+    from the combinations it builds."""
     if report_kind == "connections":
         return True
     if selection is not None and selection.enabled_codes and ELABORATION_LIMIT_CODE in selection.enabled_codes:

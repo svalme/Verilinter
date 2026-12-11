@@ -257,7 +257,7 @@ Columns:
 - `file_path TEXT NOT NULL`
 - `file_hash TEXT NOT NULL` (content hash of the file the slice was made from)
 - `slice_hash TEXT NOT NULL` (hash of the combinations; it does not cover the instances, so an instance that reuses a known combination does not change it)
-- `slice_json TEXT NOT NULL` (source paths are written once in a table of the slice; a module the walk's cap left incomplete is marked `limited` and lists the expressions whose width cannot depend on a parameter)
+- `slice_json TEXT NOT NULL` (source paths are written once in a table of the slice; a module the walk's cap left incomplete is marked `limited` and lists the expressions whose width cannot depend on a parameter; a module the walk capped itself also keeps where it is declared, which the `ELABORATION_LIMIT` warning is written from)
 - `PRIMARY KEY (set_id, file_path)`
 
 Purpose:

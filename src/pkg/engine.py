@@ -299,8 +299,9 @@ class LintPipeline:
             if width_plan.build_connection_widths
             else None
         )
-        if widths is not None:
-            diagnostics.extend(whole_set_limit_diagnostics(widths, [str(path) for path in paths], diagnostics))
+        limits = widths if widths is not None else judgments
+        if limits is not None:
+            diagnostics.extend(whole_set_limit_diagnostics(limits, [str(path) for path in paths], diagnostics))
         cross_file_symbol_table = build_cross_file_symbol_table(
             results, widths, widths_skipped=width_plan.connection_widths_skipped
         )

@@ -63,6 +63,9 @@ class ModuleCombinations:
     # combinations are those it walked and no more. The expressions among them whose width cannot depend on a parameter
     # are `parameter_free`: their width is the same in the bodies that were not walked.
     limited: bool = False
+    # where the module is declared (normalized path, line, column) when the walk reached its cap on this module itself:
+    # the place of its `ELABORATION_LIMIT` warning
+    capped_at: tuple[str, int, int] | None = None
     parameter_free: set[ExpressionKey] = field(default_factory=set)
 
 
@@ -76,6 +79,11 @@ class ModuleCombosRecord:
         # set when asked to compare: a module that names something outside its own instance had, with the same parameters,
         # other widths in another instance of the replay (the record holds one answer for each module and parameters)
         self.ancestor_collision = False
+
+    @property
+    def limited_modules(self) -> set[tuple[str, str, int, int]]:
+        """The modules the walk capped, as (name, path, line, column): what the cap warning is written from."""
+        return {(key.name, *found.capped_at) for key, found in self.modules.items() if found.capped_at is not None}
 
     def module(self, key: ModuleKey) -> ModuleCombinations:
         return self.modules.setdefault(key, ModuleCombinations())

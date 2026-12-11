@@ -387,7 +387,7 @@ When an input file contains syntax errors or invalid Verilog/SystemVerilog const
 
 ### Elaboration Limit
 
-The whole-set width record is built only when an enabled rule reads the widths of port connections (or the connection report is asked for), so the limit is reported only in such a run: a selection of rules that read no width, or only rules that are judged from the elaborated instances (the assignment, comparison, shift, case and array index rules), reports no `ELABORATION_LIMIT`, unless the selection names `ELABORATION_LIMIT`, which asks for the record. The default selection and every built-in profile enable rules that read widths.
+The warning is reported whenever the walk of the elaborated design runs: for a rule that reads the widths of port connections, for a rule judged from the elaborated instances (the assignment, comparison, shift, case and array index rules), for the connection report, and for a selection that names `ELABORATION_LIMIT`. A selection of rules that read no width runs no walk and reports none.
 
 Widths are recorded by walking the elaborated design once for each distinct parameter assignment of every module. A module that has more than 10000 distinct assignments (for example a module that instantiates itself twice per level with different parameters on every path, which has no end) is walked for its first 10000 assignments only. Verilinter then emits an `ELABORATION_LIMIT` diagnostic with severity `warning` and category `syntax_and_structure` at the module declaration, and the widths recorded inside that module may be incomplete. The run ends.
 

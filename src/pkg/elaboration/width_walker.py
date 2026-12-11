@@ -178,12 +178,10 @@ class _WidthWalker:
             if walked.get(module, 0) >= _MAX_BODIES_PER_MODULE:
                 location = body.definition.location
                 capped.add(definition_key(body.definition))
-                self._record.add_limited_module(
-                    body.definition.name,
-                    self._path_of(location, manager),
-                    manager.getLineNumber(location),
-                    manager.getColumnNumber(location),
-                )
+                where = (self._path_of(location, manager), manager.getLineNumber(location), manager.getColumnNumber(location))
+                self._record.add_limited_module(body.definition.name, *where)
+                if self._combos is not None:
+                    self._combos.mark_capped(body, *where)
                 continue  # a tree whose every path has other parameters has no end; its bodies are not walked further
             walked[module] = walked.get(module, 0) + 1
             walked_definitions.add(definition_key(body.definition))

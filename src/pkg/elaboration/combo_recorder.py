@@ -126,6 +126,12 @@ class ComboRecorder:
         self._start(body, module, params)
         return True
 
+    def mark_capped(self, body: object, path: str, line: int, column: int) -> None:
+        """The walk reached its cap on the module of `body`: keep where the module is declared for the warning."""
+        module = self._module_of(body)
+        if module is not None:
+            self._record.module(module).capped_at = (path, line, column)
+
     def mark_limited(self, body: object) -> None:
         """The walk reached its cap on the module of `body`, the first body walked of it: its combinations are incomplete.
         The expressions of that body whose width cannot depend on a parameter keep their width in every body."""

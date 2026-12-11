@@ -48,6 +48,8 @@ def encode_slice(modules: dict[ModuleKey, ModuleCombinations], wanted: Wanted | 
             chosen = sorted((item for item in found.parameter_free if keep is None or item in keep), key=lambda item: (_key_order(item[0]), item[1]))
             encoded_modules[-1]["limited"] = True
             encoded_modules[-1]["free"] = [[*_key_payload(source, paths), is_name] for source, is_name in chosen]
+        if found.capped_at is not None:
+            encoded_modules[-1]["capped"] = [_index(paths, found.capped_at[0]), found.capped_at[1], found.capped_at[2]]
     hashed = json.dumps({"paths": sorted(paths, key=paths.get), "modules": encoded_modules}, separators=(",", ":"))
     slice_hash = hashlib.sha256(hashed.encode("utf-8")).hexdigest()
     for key, encoded in zip(sorted(modules, key=_module_order), encoded_modules):
@@ -81,6 +83,9 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
             for path, params in item["instances"].items():
                 found.instances[str(path)] = index_of[tuple((str(n), str(v)) for n, v in params)]
             found.limited = bool(item.get("limited", False))
+            if "capped" in item:
+                capped_path, capped_line, capped_column = item["capped"]
+                found.capped_at = (paths[int(capped_path)], int(capped_line), int(capped_column))
             for *free_parts, is_name in item.get("free", []):
                 found.parameter_free.add((_key_from_payload(free_parts, paths), bool(is_name)))
             modules[ModuleKey(str(name), _key_from_payload(key, paths))] = found

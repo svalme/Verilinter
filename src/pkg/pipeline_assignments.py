@@ -34,6 +34,8 @@ class AssignmentJudgments:
     case_outcomes: list[CaseOutcome] = field(default_factory=list)
     comparison_outcomes: list[ComparisonOutcome] = field(default_factory=list)
     index_outcomes: list[IndexOutcome] = field(default_factory=list)
+    # the modules the walk capped, as (name, path, line, column): the `ELABORATION_LIMIT` warnings are written from them
+    limited_modules: frozenset = frozenset()
 
     def file_of(self, site_path: str) -> str:
         return self.paths.get(site_path, site_path)
@@ -76,6 +78,7 @@ class _FamilySites:
             judge_case_sites(self.cases, record),
             judge_comparison_sites(self.comparisons, record),
             judge_index_sites(self.indexes, record),
+            frozenset(record.limited_modules),
         )
 
 
