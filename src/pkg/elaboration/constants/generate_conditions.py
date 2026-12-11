@@ -1,0 +1,131 @@
+"""The operands of a generate condition or loop bound, as entries of the combination they are evaluated in.
+
+slang evaluates the condition of a generate `if`, the selector of a generate `case` and the bounds of a generate `for` when
+it builds the block, and keeps no expression for them, so the walk of a body never sees them. A comparison written there
+(`if (P == 8'd3)`) would then have no stored width, sign or value and no rule could judge it. This module builds the entries
+for the operands that a site can name by their text: a bare name that stands for a parameter, an enum member or a genvar, and
+a sized literal. Any other operand (a select, a call, a concatenation) gets no entry, which is what it had before.
+
+The entries belong to the scope that holds the generate construct, not to the blocks it makes.
+"""
+from __future__ import annotations
+
+import pyslang as sl
+
+from ...source_keys.keys import SourceKey, source_key
+from ..module_combos import ExpressionEntry
+from ..symbol_origin import origin_of
+from ..type_origin import TypeOrigin
+
+_INTEGER_BASES = {"b": 2, "o": 8, "d": 10, "h": 16}
+_GENVAR_WIDTH = 32  # a genvar is an integer: 32 bits, signed
+_CONSTANT_KINDS = frozenset({sl.SymbolKind.Parameter, sl.SymbolKind.EnumValue})
+
+
+def integer_of(value: object) -> int | None:
+    """The integer a constant value holds, or None when it has none or has an x or z digit."""
+    if value is None or value.hasUnknown():
+        return None
+    integer = value.value
+    return int(integer) if isinstance(integer, sl.SVInt) else None
+
+
+def condition_expressions(symbol: object) -> list[object]:
+    """The expressions the generate construct that made `symbol` evaluates, as syntax.
+
+    `symbol` is a generate block or the array of a generate loop. A block of an `if` or `else` has the condition of its `if`;
+    a block of a `case` item has the selector; the array of a loop has its initial value, stop condition and step. The blocks
+    that a loop makes have none: they are the iterations."""
+    syntax = symbol.syntax
+    if syntax is None:
+        return []
+    if symbol.kind == sl.SymbolKind.GenerateBlockArray:
+        if syntax.kind != sl.SyntaxKind.LoopGenerate:
+            return []
+        return [part for part in (syntax.initialExpr, syntax.stopExpr, syntax.iterationExpr) if part is not None]
+    parent = syntax.parent
+    if parent is None:
+        return []
+    if parent.kind == sl.SyntaxKind.ElseClause:
+        parent = parent.parent
+        if parent is None:
+            return []
+    if parent.kind == sl.SyntaxKind.IfGenerate:
+        return [parent.condition]
+    if parent.kind in (sl.SyntaxKind.StandardCaseItem, sl.SyntaxKind.DefaultCaseItem):
+        case = parent.parent
+        if case is not None and case.kind == sl.SyntaxKind.CaseGenerate:
+            return [case.condition]
+    return []
+
+
+def _literal_entry(node: object) -> ExpressionEntry | None:
+    """The entry of a sized based literal such as `8'd3` or `4'sb1010`: its size, its sign and its value."""
+    size, base, digits = str(node.size.valueText), str(node.base.valueText).lower().lstrip("'"), str(node.value.valueText)
+    if not size.isdigit():
+        return None
+    signed = base.startswith("s")  # the base token is `'d`, `'sd`: the `s` comes before the base letter
+    radix = _INTEGER_BASES.get(base[-1:])
+    width = int(size)
+    if radix is None or width == 0:
+        return None
+    try:
+        value: int | None = int(digits.replace("_", ""), radix)
+    except ValueError:
+        value = None  # an x, z or ? digit: it has a width and no value
+    if value is not None:
+        value &= (1 << width) - 1
+        if signed and value >> (width - 1):
+            value -= 1 << width
+    return (width, signed, value, False)
+
+
+def _name_entry(name: str, scope: object, loop_variable: str | None) -> ExpressionEntry | None:
+    """The entry of a bare name: a parameter or enum member with the value this instance gave it, or the genvar of the loop."""
+    if loop_variable is not None and name == loop_variable:
+        return (_GENVAR_WIDTH, True, None, False)  # its value is a different one in each iteration
+    found = scope.lookupName(name)
+    if found is None:
+        return None
+    if found.kind == sl.SymbolKind.Genvar:
+        return (_GENVAR_WIDTH, True, None, False)
+    if found.kind not in _CONSTANT_KINDS:
+        return None
+    declared = found.type
+    if declared is None or not declared.isIntegral:
+        return None
+    from_value = origin_of(found) is TypeOrigin.FROM_VALUE
+    return (declared.bitWidth, bool(declared.isSigned), integer_of(found.value), from_value)
+
+
+def condition_entries(symbol: object, manager: sl.SourceManager) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
+    """The keys and entries of the operands of the generate construct that made `symbol`, in source order."""
+    loop_variable = None
+    if symbol.kind == sl.SymbolKind.GenerateBlockArray and symbol.syntax is not None:
+        loop_variable = str(symbol.syntax.identifier.valueText)
+    found: list[tuple[tuple[SourceKey, bool], ExpressionEntry]] = []
+
+    def visit(node: object) -> None:
+        kind = node.kind
+        if kind == sl.SyntaxKind.IdentifierName:
+            parent = node.parent
+            if parent is not None and parent.kind in (sl.SyntaxKind.ScopedName, sl.SyntaxKind.InvocationExpression):
+                return  # `pkg::K` and the name of a called function are not bare names
+            entry = _name_entry(str(node.identifier.valueText), symbol.parentScope, loop_variable)
+            is_name = True
+        elif kind == sl.SyntaxKind.IntegerVectorExpression:
+            entry = _literal_entry(node)
+            is_name = False
+        else:
+            return
+        key = source_key(manager, node.sourceRange)
+        if entry is not None and key is not None:
+            found.append(((key, is_name), entry))
+
+    # the syntax of one expression is a finite tree: no node is reached twice
+    pending = list(reversed(condition_expressions(symbol)))
+    while pending:
+        node = pending.pop()
+        visit(node)
+        pending.extend(reversed([child for child in node if isinstance(child, sl.SyntaxNode)]))
+    return found

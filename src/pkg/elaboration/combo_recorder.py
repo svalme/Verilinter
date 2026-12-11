@@ -11,6 +11,7 @@ import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
 from .combos_slices import Wanted
+from .constants.generate_conditions import condition_entries, integer_of
 from .limit_effects import parameter_free
 from .module_combos import Combination, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from .symbol_origin import origin_of
@@ -21,6 +22,9 @@ _DECLARED_KINDS = frozenset({sl.SymbolKind.Variable, sl.SymbolKind.Net, sl.Symbo
 
 
 _CONSTANT_SYMBOL_KINDS = frozenset({sl.SymbolKind.Parameter, sl.SymbolKind.EnumValue})
+_GENERATE_KINDS = frozenset({sl.SymbolKind.GenerateBlock, sl.SymbolKind.GenerateBlockArray})
+# the syntax a generate block sits under inside its construct: the `else` of an `if`, a `case` item
+_CONDITION_PARENTS = frozenset({sl.SyntaxKind.ElseClause, sl.SyntaxKind.StandardCaseItem, sl.SyntaxKind.DefaultCaseItem})
 
 
 def _constant_of(node: object) -> int | None:
@@ -33,10 +37,7 @@ def _constant_of(node: object) -> int | None:
         value = symbol.value if symbol.kind in _CONSTANT_SYMBOL_KINDS else None
     else:
         value = node.constant
-    if value is None or value.hasUnknown():
-        return None
-    integer = value.value
-    return int(integer) if isinstance(integer, sl.SVInt) else None
+    return integer_of(value)
 
 
 class ComboRecorder:
@@ -65,6 +66,7 @@ class ComboRecorder:
         self._current: Combination | None = None
         self._prefix = ""
         self._generates: dict[str, bool] = {}  # body-relative path of each generate block seen in the current body -> whether it is uninstantiated
+        self._conditions_seen: set[tuple] = set()  # the generate constructs of the current body whose operands are recorded
         self._symbol: object | None = None  # the symbol whose expressions come next
         self._scope: str | None = None  # its generate scope, worked out when an expression asks
         self._worked_out = False
@@ -111,6 +113,7 @@ class ComboRecorder:
         self._boundary = ".".join(self._prefix.split(".")[:2]) if self._promoted else self._prefix
         self._key = (module, params)
         self._generates = {}
+        self._conditions_seen = set()
 
     def begin_shadow(self, body: object, params: tuple) -> bool:
         """Read a later body of a module that names something outside its own instance, to compare it with the first one.
@@ -187,6 +190,8 @@ class ComboRecorder:
             self._worked_out = False
             if node.kind == sl.SymbolKind.GenerateBlock:
                 self._generates[self._relative(node.hierarchicalPath)] = bool(node.isUninstantiated)
+            if node.kind in _GENERATE_KINDS:
+                self._record_generate_condition(node)
             elif node.kind in _DECLARED_KINDS:
                 self._record_declared(node)
             return
@@ -216,6 +221,31 @@ class ComboRecorder:
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
         self._current.add(scope, (key, is_name), entry)
+
+    def _record_generate_condition(self, block: object) -> None:
+        """The operands of the condition or the bounds of the generate construct that made `block`. slang keeps no expression
+        for them, so they are recorded from the syntax, in the scope that holds the construct. The blocks of one `if`, `else`
+        or `case` share their construct: it is recorded once."""
+        if self._current is None or block.syntax is None:
+            return
+        construct = block.syntax if block.kind == sl.SymbolKind.GenerateBlockArray else block.syntax.parent
+        if construct is not None and construct.kind in _CONDITION_PARENTS:
+            construct = construct.parent
+        seen_key = source_key(self._manager, construct.sourceRange) if construct is not None else None
+        if seen_key is None or seen_key in self._conditions_seen:
+            return
+        self._conditions_seen.add(seen_key)
+        scope = self._scope_enclosing(block)
+        if scope is None:
+            return
+        for key, entry in condition_entries(block, self._manager):
+            if self._keep is None or key in self._keep:
+                self._current.add(scope, key, entry)
+
+    def _scope_enclosing(self, block: object) -> str | None:
+        """The generate scope that holds the construct `block` belongs to, "" when it is in none, None when that scope is
+        not elaborated."""
+        return self._innermost_generate([part for part in self._relative(block.hierarchicalPath).split(".") if part][:-1])
 
     def note_array(self, key: tuple[str, int, int], sizes: tuple[int, ...]) -> None:
         """The unpacked dimension sizes of the array declared at `key` in the body being walked."""
@@ -254,12 +284,16 @@ class ComboRecorder:
             path = symbol.hierarchicalPath
             if not symbol.isScope and symbol.name:
                 path = path.rpartition(".")[0]
-            parts = [part for part in self._relative(path).split(".") if part]
-            while parts:
-                candidate = ".".join(parts)
-                if candidate in self._generates:
-                    scope = None if self._generates[candidate] else candidate
-                    break
-                parts.pop()
+            scope = self._innermost_generate([part for part in self._relative(path).split(".") if part])
         self._scope, self._worked_out = scope, True
         return scope
+
+    def _innermost_generate(self, parts: list[str]) -> str | None:
+        """The innermost generate scope among the path `parts` (body-relative, outermost first): "" when none, None when
+        that scope is not elaborated."""
+        while parts:
+            candidate = ".".join(parts)
+            if candidate in self._generates:
+                return None if self._generates[candidate] else candidate
+            parts.pop()
+        return ""

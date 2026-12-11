@@ -332,3 +332,37 @@ module top(input wire [3:0] ua, output wire o);
   localparam int N = 1;
   assign o = ua < N;
 endmodule
+
+// breadth: clean | A generate loop variable that starts at a non-negative constant and is only counted up is never negative, so its bound is not a mismatch (a genvar cannot be written in the loop body).
+// pair: generate-loop-variable
+module top #(parameter int unsigned N = 4)(output logic [3:0] y);
+  for (genvar g = 0; g < N; g++) begin : gen
+    assign y[g] = 1'b1;
+  end
+endmodule
+
+// breadth: reports | The same kind of generate loop variable counted down is not exempt: its bound is compared as an unsigned value, and the genvar is signed.
+// pair: generate-loop-variable
+module top #(parameter int unsigned LOW = 0)(output logic [3:0] y);
+  for (genvar g = 3; g >= LOW; g--) begin : gen
+    assign y[g] = 1'b1;
+  end
+endmodule
+
+// breadth: reports | A generate loop variable that starts at a negative constant can be negative, so its bound is reported.
+// pair: generate-loop-start
+module top #(parameter int unsigned N = 4)(output logic [3:0] y);
+  for (genvar g = -1; g < N; g++) begin : gen
+    if (g >= 0) begin : body
+      assign y[g] = 1'b1;
+    end
+  end
+endmodule
+
+// breadth: clean | The same loop starting at zero is not a mismatch.
+// pair: generate-loop-start
+module top #(parameter int unsigned N = 4)(output logic [3:0] y);
+  for (genvar g = 0; g < N; g++) begin : gen
+    assign y[g] = 1'b1;
+  end
+endmodule

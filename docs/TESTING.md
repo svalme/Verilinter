@@ -315,8 +315,8 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 38 | 20 | 0 | 1 | 15 |
 | `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 16 | 15 | 0 | 0 | 11 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 0 | 17 |
-| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 26 | 24 | 0 | 1 | 19 |
-| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 36 | 31 | 0 | 0 | 26 |
+| `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 28 | 26 | 0 | 1 | 21 |
+| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 37 | 32 | 0 | 0 | 27 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 0 | 1 | 5 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 11 | 8 | 1 | 0 | 5 |
 | `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 0 | 4 |
@@ -333,7 +333,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 615 | 182 |
+| (no category tag) | 618 | 182 |
 
 <!-- END BREADTH COVERAGE -->
 

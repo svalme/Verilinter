@@ -2,7 +2,8 @@
 
 A `for` loop variable that starts at a non-negative constant, is only counted up in the header and is not written in
 the body never holds a negative value, so a signed variable compared with an unsigned operand is read the same either
-way."""
+way. A generate loop variable (a genvar) is the same case: the language does not let a body write it, so only its start
+and its step decide."""
 from __future__ import annotations
 
 from ...parser.syntax import identifier_name, unwrap_parentheses
@@ -11,6 +12,7 @@ from ...parser.syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_KINDS,
     FOR_LOOP_STATEMENT_KIND,
+    LOOP_GENERATE_KIND,
     POSTINCREMENT_EXPRESSION_KIND,
     PREINCREMENT_EXPRESSION_KIND,
     READ_WRITE_UNARY_KINDS,
@@ -73,9 +75,18 @@ def _written_in(body: object, name: str) -> bool:
     return False
 
 
+def _is_non_negative_genvar(loop: object, name: str) -> bool:
+    """True when the generate loop `loop` starts its genvar at a non-negative constant and only counts it up. The body of a
+    generate loop cannot write its genvar, so the body is not read."""
+    start = evaluate_constant_expression(getattr(loop, "initialExpr", None))
+    step = getattr(loop, "iterationExpr", None)
+    return isinstance(start, int) and start >= 0 and step is not None and _counts_up(step, name)
+
+
 def is_non_negative_loop_variable(expr: object) -> bool:
     """True when `expr` names the variable of an enclosing `for` loop that starts at a non-negative constant, is only
-    counted up in the loop header and is not written in the loop body."""
+    counted up in the loop header and is not written in the loop body. The variable of an enclosing generate loop counts
+    the same way."""
     name = identifier_name(unwrap_parentheses(expr))
     if not name:
         return False
@@ -95,5 +106,7 @@ def is_non_negative_loop_variable(expr: object) -> bool:
                     and all(_counts_up(step, name) for step in steps)
                     and not _written_in(getattr(node, "statement", None), name)
                 )
+        if kind_of(node) == LOOP_GENERATE_KIND and str(getattr(getattr(node, "identifier", None), "valueText", "")) == name:
+            return _is_non_negative_genvar(node, name)
         node = getattr(node, "parent", None)
     return False

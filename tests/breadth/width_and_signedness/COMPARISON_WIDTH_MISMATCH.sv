@@ -439,3 +439,23 @@ endmodule
 module top(input wire [3:0] a, input wire [3:0] b, output wire o);
   child #(.N(4)) u (.a(a), .b(b), .o(o));
 endmodule
+
+// breadth: reports | A comparison written in the condition of a generate `if` is judged like one in an `assign`: a 4-bit parameter against an 8-bit literal differs in width.
+// pair: generate-condition
+module top #(parameter logic [3:0] P = 4'd1)(output logic y);
+  if (P == 8'd3) begin : gen
+    assign y = 1'b1;
+  end else begin : alt
+    assign y = 1'b0;
+  end
+endmodule
+
+// breadth: clean | The same generate condition with equal widths is not a mismatch.
+// pair: generate-condition
+module top #(parameter logic [3:0] P = 4'd1)(output logic y);
+  if (P == 4'd3) begin : gen
+    assign y = 1'b1;
+  end else begin : alt
+    assign y = 1'b0;
+  end
+endmodule
