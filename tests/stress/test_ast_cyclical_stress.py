@@ -394,19 +394,17 @@ def test_circular_module_instantiation_deep_chain_immunity() -> None:
         assert diagnostics == []
 
 
-def test_no_assignment_width_mismatch_deep_rhs_selects_immunity() -> None:
-    """Verifies _check_selects terminates without RecursionError on cyclic raw nodes."""
-    from src.pkg.rules.width_and_signedness.no_assignment_width_mismatch import _check_selects
+def test_array_index_site_collection_deep_rhs_selects_immunity() -> None:
+    """Verifies the collection of the selects of a right-hand side terminates on cyclic raw nodes."""
+    from src.pkg.rules.arrays_and_indexing.index_site_collection import _right_selects
 
     cyclic = _build_cyclic_node()
-    mock_ctx = Mock()
     mock_scope = Mock()
     mock_scope.lookup = Mock(return_value=None)
     mock_scope.lookup_hierarchical = Mock(return_value=None)
 
     with terminates_within():
-        mismatch = _check_selects(cyclic, mock_scope, mock_ctx, None)
-        assert mismatch is None
+        assert _right_selects(cyclic, mock_scope, Mock()) == []
 
 
 def test_instance_record_cyclic_generate_signature_immunity() -> None:

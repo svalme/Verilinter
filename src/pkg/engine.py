@@ -184,6 +184,9 @@ class LintPipeline:
         # Phase 6: Diagnostics aggregation
         diagnostics, truncations = collect_worker_outputs(worker_results)
         diagnostics.extend(module_diagnostics)
+        judgments = cross_file_symbol_table.stage2.assignments
+        if judgments is not None:
+            diagnostics.extend(whole_set_limit_diagnostics(judgments, [file_name for file_name, _ in file_inputs], diagnostics))
         diagnostics = sort_diagnostics(diagnostics)
 
         return AnalysisResult(
