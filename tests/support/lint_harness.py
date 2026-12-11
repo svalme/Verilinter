@@ -5,7 +5,6 @@ from pathlib import Path
 import shutil
 import uuid
 
-from src.pkg.elaboration.file_width_record import text_width_records
 from src.pkg.parser.parse import parse_file, parse_text
 from src.pkg.parser.types import SyntaxTree
 
@@ -195,7 +194,6 @@ def _run_walked_files(
     jobs: int = 1,
     allow_parse_errors: bool = False,
     selection: RuleSelection | None = None,
-    width_records: dict | None = None,
     assignment_sources: dict[str, str] | None = None,
 ) -> LintCaseResult:
     """Run already-parsed files through the unified multi-phase LintPipeline.
@@ -217,19 +215,9 @@ def _run_walked_files(
         allow_parse_errors=allow_parse_errors,
         selection=selection,
         jobs=jobs,
-        width_records=width_records,
         assignment_sources=assignment_sources,
     )
     return LintCaseResult(diagnostics=result.diagnostics)
-
-
-def _width_records(texts: dict[str, str]) -> dict | None:
-    """The per-file width records a file run builds, for the same snippets, so a rule that reads slang's widths is
-    tested on the path users get. A snippet slang cannot compile gets none, and the estimator answers."""
-    try:
-        return text_width_records(texts)
-    except RuntimeError:
-        return None
 
 
 def run_inline_lint_case(
@@ -259,7 +247,6 @@ def run_inline_lint_case(
         jobs=jobs,
         allow_parse_errors=allow_parse_errors,
         selection=selection,
-        width_records=_width_records({str(path): contents.strip() + "\n" for path, contents in files.items()}),
         assignment_sources={str(path): contents.strip() + "\n" for path, contents in files.items()},
     )
 
@@ -291,7 +278,6 @@ def run_inline_lint_case_spec(
         jobs=jobs,
         allow_parse_errors=allow_parse_errors,
         selection=selection,
-        width_records=_width_records({str(path): file.contents.strip() + "\n" for path, file in files.items()}),
         assignment_sources={str(path): file.contents.strip() + "\n" for path, file in files.items()},
     )
 

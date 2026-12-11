@@ -74,6 +74,8 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                         combination.scopes.setdefault(scope, {})[(_key_from_payload(key_parts, paths), bool(is_name))] = (
                             None if width is None else (int(width), bool(signed), constant, bool(from_value))
                         )
+                for path, line, column, sizes in combo.get("arrays", []):
+                    combination.arrays[(paths[int(path)], int(line), int(column))] = None if sizes is None else tuple(int(size) for size in sizes)
                 index_of[params] = len(found.combinations)
                 found.combinations.append(combination)
             for path, params in item["instances"].items():
@@ -118,7 +120,8 @@ def _combination_payload(combination: Combination, paths: dict[str, int], keep: 
             continue
         chosen.sort(key=lambda item: (_key_order(item[0][0]), item[0][1]))
         scopes[scope] = [_entry_payload(key, entry, paths) for key, entry in chosen]
-    return {"params": [list(pair) for pair in combination.params], "scopes": scopes}
+    arrays = [[_index(paths, path), line, column, None if sizes is None else list(sizes)] for (path, line, column), sizes in sorted(combination.arrays.items())]
+    return {"params": [list(pair) for pair in combination.params], "scopes": scopes, "arrays": arrays}
 
 
 def _entry_payload(key: ExpressionKey, entry: ExpressionEntry | None, paths: dict[str, int]) -> list:

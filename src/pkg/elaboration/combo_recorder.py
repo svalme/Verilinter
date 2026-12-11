@@ -211,6 +211,11 @@ class ComboRecorder:
             return  # in a generate block no instance elaborates: its expressions have no width
         self._current.add(scope, (key, is_name), entry)
 
+    def note_array(self, key: tuple[str, int, int], sizes: tuple[int, ...]) -> None:
+        """The unpacked dimension sizes of the array declared at `key` in the body being walked."""
+        if self._current is not None:
+            self._current.add_array(key, sizes)
+
     def _record_declared(self, symbol: object) -> None:
         """The width of a variable, net or parameter that is declared with a value (`logic [3:0] x = expr;`): the value
         is assigned to the declared name, so the name is the left side of the assignment and has the declared type. The

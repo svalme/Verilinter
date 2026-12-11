@@ -40,7 +40,6 @@ def test_parsing_and_width_records_do_not_grow_with_modules_in_one_file(tmp_path
     # file parses and per-file / whole-set width record builds depend on the number of files, not modules declared in one
     names = [
         "slang:fromFile",
-        "file_width_record.py:file_width_record",
         "width_walker.py:build_from_trees",
     ]
     four, eight, sixteen = (
@@ -67,7 +66,7 @@ def test_index_independent_generate_loop_walks_instantiated_body_once(tmp_path: 
 
 def test_module_chain_walks_one_body_per_level(tmp_path: Path) -> None:
     # a chain of depth `n` has `n` distinct bodies and `n - 1` links: adding levels adds one recorded instance per level
-    # and two body-key checks per level (one in the per-file width record and one in the whole-set record)
+    # and one body-key check per level in the whole-set record
     names = ["width_walker.py:_body_key", "width_walker.py:_add_instance"]
     four, eight, sixteen = (
         _analyze_counts(tmp_path / f"n{n}", {"chain.sv": module_chain(n)}, names) for n in (4, 8, 16)
@@ -82,8 +81,8 @@ def test_module_chain_walks_one_body_per_level(tmp_path: Path) -> None:
         )
     assert eight["width_walker.py:_add_instance"] - four["width_walker.py:_add_instance"] == 4
     assert sixteen["width_walker.py:_add_instance"] - eight["width_walker.py:_add_instance"] == 8
-    assert eight["width_walker.py:_body_key"] - four["width_walker.py:_body_key"] == 8
-    assert sixteen["width_walker.py:_body_key"] - eight["width_walker.py:_body_key"] == 16
+    assert eight["width_walker.py:_body_key"] - four["width_walker.py:_body_key"] == 4
+    assert sixteen["width_walker.py:_body_key"] - eight["width_walker.py:_body_key"] == 8
 
 
 def test_instances_varying_in_a_non_width_parameter_walk_the_body_once(tmp_path: Path) -> None:

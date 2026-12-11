@@ -215,10 +215,6 @@ class SymbolTable:
     # Scope tree & design-unit registries
     # ------------------------------------------------------------------
 
-    def set_width_record(self, record: object | None) -> None:
-        """Keep the file's width record on the global scope, where the walk rules reach it from any scope."""
-        self.global_scope.width_record = record
-
     def new_scope(
         self,
         kind: str,

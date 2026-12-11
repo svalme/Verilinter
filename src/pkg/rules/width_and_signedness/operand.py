@@ -17,8 +17,7 @@ from ...vocabulary.expressions.operand_kind import OperandKind
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...elaboration.type_origin import TypeOrigin
-from ...resolvers.expression_type_resolver import FixedEstimate, TypedExpression, expression_type_resolver_of
+from ...resolvers.expression_type_resolver import FixedEstimate, expression_type_resolver_of
 from ..name_lookup import named_symbol
 
 _OPERAND_CACHE_TAG = cache_tag("classified_operand", __name__)
@@ -37,11 +36,9 @@ class Operand:
         tree: object,
         kind: OperandKind,
         value: int | None,
-        use_file_widths: bool = False,
         symbol: object = None,
     ) -> None:
         self._symbol = symbol
-        self._use_file_widths = use_file_widths
         self._scope = scope
         self._expr = expr
         self._tree = tree
@@ -49,34 +46,8 @@ class Operand:
         self.value = value  # set for LITERAL
 
     @cached_property
-    def _typed(self) -> TypedExpression | None:
-        if not self._use_file_widths:
-            return None
-        # an operand of a comparison: an operator expression among them is typed with its sibling's type
-        return expression_type_resolver_of(self._scope).type_of(
-            self._scope, self._expr, self._tree, operand_of_operator=True
-        )
-
-    @cached_property
     def _natural(self) -> tuple[int | None, bool | None]:
-        typed = self._typed
-        if typed is not None:
-            return typed.width_and_signed
         return natural_expression_width_and_signed(self._scope, self._expr, self._tree)
-
-    @cached_property
-    def origin(self) -> TypeOrigin | None:
-        """How the type of a named constant came about (written, supplied by the language, taken from its value), or
-        None when the operand is not a constant or the file has no width record."""
-        typed = self._typed
-        return typed.origin if typed is not None else None
-
-    @property
-    def is_checkable_constant(self) -> bool:
-        """A constant whose type was written or supplied by the language: its type bounds its value even through an
-        override, so it can be checked like any typed operand. A constant whose type comes
-        from its value has no declared range to check."""
-        return self.is_constant_symbol and self.origin in (TypeOrigin.WRITTEN, TypeOrigin.LANGUAGE_DEFAULT)
 
     @property
     def is_fixed_constant(self) -> bool:
@@ -130,13 +101,11 @@ def classify_operand(
     scope: object,
     expr: object,
     tree: object = None,
-    use_file_widths: bool = False,
     cache: object | None = None,
 ) -> Operand:
-    """`use_file_widths` makes the operand's width the one slang computed for the file where the file has a
-    record and the expression is self-determined; a rule opts in once its findings were read against it."""
+    """The kind, folded value and natural width of an expression operand, classified once per scope and tree."""
     module_cache = extract_module_cache(cache) if cache is not None else None
-    bucket: list[tuple[object, object, bool, Operand]] | None = None
+    bucket: list[tuple[object, object, Operand]] | None = None
     if module_cache is not None:
         cached = node_cache_get(module_cache, _OPERAND_CACHE_TAG, expr)
         if cached is MISSING:
@@ -144,25 +113,25 @@ def classify_operand(
             node_cache_put(module_cache, _OPERAND_CACHE_TAG, expr, bucket)
         else:
             bucket = cached  # type: ignore[assignment]
-            for sc, tr, ufw, found in bucket:
-                if sc is scope and tr is tree and ufw == use_file_widths:
+            for sc, tr, found in bucket:
+                if sc is scope and tr is tree:
                     return found
 
     inner = unwrap_parentheses(expr)
     value = constant_integer_value(inner)
     if value is not None:
-        operand = Operand(scope, expr, tree, OperandKind.LITERAL, value, use_file_widths)
+        operand = Operand(scope, expr, tree, OperandKind.LITERAL, value)
     else:
         name = identifier_name(inner)
         symbol = named_symbol(scope, name)
         if symbol is not None and symbol.is_compile_time_constant:
-            operand = Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, use_file_widths, symbol)
+            operand = Operand(scope, expr, tree, OperandKind.CONSTANT_SYMBOL, None, symbol)
         else:
             kind = OperandKind.WIDTH_BOUNDED if is_width_bounded_operand(expr) else OperandKind.COMPUTED
-            operand = Operand(scope, expr, tree, kind, None, use_file_widths)
+            operand = Operand(scope, expr, tree, kind, None)
 
     if bucket is not None:
-        bucket.append((scope, tree, use_file_widths, operand))
+        bucket.append((scope, tree, operand))
     return operand
 
 

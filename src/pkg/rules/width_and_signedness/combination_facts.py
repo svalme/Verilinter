@@ -12,6 +12,7 @@ from ...analysis.assignments.width_judgment import LeafFact
 from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
+from ...analysis.indexing.index_sites import IndexWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.expressions.width_shapes import Leaf
@@ -30,6 +31,7 @@ def wanted_of(
     shifts: list[ShiftWidthSite] = (),
     cases: list[CaseWidthSite] = (),
     comparisons: list[ComparisonWidthSite] = (),
+    indexes: list[IndexWidthSite] = (),
 ) -> Wanted:
     """The expressions Stage 2 looks up, by module: the leaves of both sides of every assignment site and of the operand and
     the amount of every shift site and the selector of every case site and the operands of every comparison site in a module."""
@@ -52,6 +54,12 @@ def wanted_of(
         keys = wanted.setdefault(comparison.module, set())
         for operand in (comparison.left, comparison.right):
             keys.update(leaf_key(leaf) for leaf in leaves_of(operand.shape))
+    for index_site in indexes:
+        if index_site.module is None:
+            continue
+        keys = wanted.setdefault(index_site.module, set())
+        for select in index_site.selects:
+            keys.update(leaf_key(leaf) for leaf in leaves_of(select.index))
     for case in cases:
         if case.module is None or case.selector is None:
             continue

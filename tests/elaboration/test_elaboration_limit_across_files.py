@@ -88,15 +88,15 @@ def _tree_limits(path: Path, **options) -> list[dict]:
     return [d for d in result.diagnostics if d["code"] == ELABORATION_LIMIT_CODE]
 
 
-def test_a_module_that_reaches_the_cap_in_its_own_file_and_in_the_whole_set_is_reported_once(
+def test_a_module_that_reaches_the_cap_is_reported_once_and_only_where_the_whole_set_record_is_built(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "tree.sv"
     path.write_bytes(TREE.encode("utf-8"))
-    own_file = _tree_limits(path, rule_selection=RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"})))
+    judged_only = _tree_limits(path, rule_selection=RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"})))
     both = _tree_limits(path)
 
-    assert len(own_file) == 1  # the record of the file alone reaches the cap: the whole-set record is not built here
+    assert judged_only == []  # no record that reports the cap is built for a selection of rules that are judged from the combinations
     assert len(both) == 1
 
 

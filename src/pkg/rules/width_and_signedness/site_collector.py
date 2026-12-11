@@ -6,10 +6,12 @@ from ...analysis.assignments.assignment_records import assignment_record
 from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
+from ...analysis.indexing.index_sites import IndexWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...parser.syntax import comparison_operands, is_case_statement
 from ...parser.syntax import is_shift_expression
 from ...source_keys.keys import ModuleKey, module_key
+from ..arrays_and_indexing.index_site_collection import index_width_site
 from ..conditional_and_case_statements.case_site_collection import case_width_site
 from .comparison_site_collection import comparison_width_site
 from .shift_site_collection import shift_width_site
@@ -24,26 +26,33 @@ class WidthSiteCollector:
     nothing for them.
     """
 
-    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, cases: bool = False) -> None:
+    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, cases: bool = False, indexes: bool = False) -> None:
         self._assignments = assignments
         self._comparisons = comparisons
         self._shifts = shifts
         self._cases = cases
+        self._indexes = indexes
         self._sites: list[AssignmentWidthSite] = []
         self._comparison_sites: list[ComparisonWidthSite] = []
         self._shift_sites: list[ShiftWidthSite] = []
         self._case_sites: list[CaseWidthSite] = []
+        self._index_sites: list[IndexWidthSite] = []
         self._frame: object | None = None  # the module frame of the last site, and the key of its module
         self._module: ModuleKey | None = None
 
     def observe(self, vnode: object, ctx: object) -> None:
-        if self._assignments:
+        if self._assignments or self._indexes:
             record = assignment_record(ctx, vnode)
             if record is not None:
                 manager = vnode.tree.sourceManager
-                site = assignment_width_site(record, manager, self._module_of(ctx, manager))
-                if site is not None:
-                    self._sites.append(site)
+                if self._assignments:
+                    site = assignment_width_site(record, manager, self._module_of(ctx, manager))
+                    if site is not None:
+                        self._sites.append(site)
+                if self._indexes:
+                    indexed = index_width_site(record, ctx, manager, self._module_of(ctx, manager))
+                    if indexed is not None:
+                        self._index_sites.append(indexed)
                 return
         if self._comparisons and comparison_operands(vnode.raw) is not None:
             manager = vnode.tree.sourceManager
@@ -77,4 +86,5 @@ class WidthSiteCollector:
         payloads.extend(site.to_payload() for site in sorted(self._comparison_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._shift_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._case_sites, key=lambda site: site.order))
+        payloads.extend(site.to_payload() for site in sorted(self._index_sites, key=lambda site: site.order))
         return payloads

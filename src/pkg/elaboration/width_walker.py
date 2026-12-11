@@ -291,12 +291,10 @@ class _WidthWalker:
         path = self._path_of(location, manager)
         if not path or (self._only_path is not None and path != self._only_path):
             return
-        self._record.add_array(
-            (path, manager.getLineNumber(location), manager.getColumnNumber(location)),
-            location.offset,
-            names_something(dimensions),
-            tuple(sizes),
-        )
+        key = (path, manager.getLineNumber(location), manager.getColumnNumber(location))
+        self._record.add_array(key, location.offset, names_something(dimensions), tuple(sizes))
+        if self._combos is not None:
+            self._combos.note_array(key, tuple(sizes))
 
     def _expression_key(self, node: sl.Expression, manager: sl.SourceManager) -> tuple[tuple[tuple[str, int, int], bool], object] | None:
         """The record key of an expression (its span and whether it is a name) and its type, or None for one the record

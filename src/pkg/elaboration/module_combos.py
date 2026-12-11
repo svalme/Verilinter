@@ -17,12 +17,25 @@ value (a parameter with no type and no range: an override changes it, so nobody 
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access
 
 
+ArrayKey = tuple[str, int, int]  # the normalized path, line and column of the declarator of an array
+
+
 @dataclass
 class Combination:
     """One distinct assignment of the width-affecting parameters of a module, and the expressions under it."""
 
     params: tuple[tuple[str, str], ...]
     scopes: dict[str, dict[ExpressionKey, ExpressionEntry | None]] = field(default_factory=dict)
+    # the unpacked dimension sizes (outermost first) each array of the module has under this combination; None when two
+    # declarations at one place (a generate loop) gave different sizes
+    arrays: dict[ArrayKey, tuple[int, ...] | None] = field(default_factory=dict)
+
+    def add_array(self, key: ArrayKey, sizes: tuple[int, ...]) -> None:
+        """Record the sizes an array has in this combination. Two answers for one declaration that differ leave None."""
+        if key not in self.arrays:
+            self.arrays[key] = sizes
+        elif self.arrays[key] != sizes:
+            self.arrays[key] = None
 
     def add(self, scope: str, key: ExpressionKey, entry: ExpressionEntry | None) -> None:
         """Record what the expression at `key` is. Two answers for one key in one scope of one combination (a generate

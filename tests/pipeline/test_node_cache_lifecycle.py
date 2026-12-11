@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401, F403
+from src.pkg.analysis.assignments.assignment_records import assignment_record
 from src.pkg.caching.node_cache import NodeCache, extract_module_cache
 from src.pkg.parser.parse import parse_file
 from src.pkg.rules.register_rules import rule_runner
@@ -165,8 +166,7 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
         "  endfunction\n"
         "endpackage\n"
         "module m_buf(input logic [1:0] i, output logic [7:0] y);\n"
-        "  logic [7:0] mem [0:15];\n"
-        "  assign y = mem[i];\n"
+        "  assign y = 8'd300;\n"
         "endmodule\n",
         encoding="utf-8",
     )
@@ -184,7 +184,7 @@ def test_buffered_walk_keeps_container_caches_open_for_post_walk_rules(tmp_path:
     assert set(caches) >= {"p_buf", "m_buf"}
     assert all(not cache.closed for cache in caches.values())
     # Post-walk RuleRunner.run can still read and populate container caches.
-    selection = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
+    selection = RuleSelection(enabled_codes=frozenset({"LITERAL_WIDTH_OVERFLOW"}))
     diags = rule_runner.run(walker.results, selection)
     assert len(diags) >= 1
 
@@ -269,33 +269,20 @@ def test_package_uses_node_cache_for_assignment_records_and_width_mismatch(tmp_p
     assert all(isinstance(extract_module_cache(c), NodeCache) for _, c in pkg_pairs)
     assert all(c.module_frame is None for _, c in pkg_pairs)
 
-    selection = RuleSelection(
-        enabled_codes=frozenset({
-            "ARRAY_INDEX_WIDTH_TOO_NARROW",
-            "NO_SELF_ASSIGNMENT",
-            "COMPARISON_WIDTH_MISMATCH",
-        })
-    )
+    def run_cached() -> list[object]:
+        # each node asks twice, as the rules that read an assignment's record do
+        return [(assignment_record(c, v), assignment_record(c, v)) for v, c in pkg_pairs]
 
-    def run_cached() -> list[dict]:
-        return rule_runner.run(walker.results, selection)
-
-    tracked = [
-        "assignment_records.py:_build_record",
-        "width_source_resolver.py:resolve",
-    ]
+    tracked = ["assignment_records.py:_build_record"]
     cached_counts = count_calls(run_cached, tracked)
-    cached_diags = run_cached()
-    # Second run over the same warm package cache should incur zero new record/width recomputations.
+    # Second run over the same warm package cache should incur zero new record recomputations.
     second_counts = count_calls(run_cached, tracked)
     assert second_counts["assignment_records.py:_build_record"] == 0
-    assert second_counts["width_source_resolver.py:resolve"] == 0
 
-    # Compare against uncached contexts (node_cache=None): diagnostics must match and cached does strictly less work.
-    uncached_pairs = [(v, c.with_node_cache(None)) for v, c in walker.results]
-    uncached_counts = count_calls(lambda: rule_runner.run(uncached_pairs, selection), tracked)
-    uncached_diags = rule_runner.run(uncached_pairs, selection)
+    # Compare against uncached contexts (node_cache=None): cached does strictly less work.
+    uncached_pairs = [(v, c.with_node_cache(None)) for v, c in pkg_pairs]
+    uncached_counts = count_calls(
+        lambda: [(assignment_record(c, v), assignment_record(c, v)) for v, c in uncached_pairs], tracked
+    )
 
     assert cached_counts["assignment_records.py:_build_record"] < uncached_counts["assignment_records.py:_build_record"]
-    assert cached_counts["width_source_resolver.py:resolve"] <= uncached_counts["width_source_resolver.py:resolve"]
-    assert cached_diags == uncached_diags

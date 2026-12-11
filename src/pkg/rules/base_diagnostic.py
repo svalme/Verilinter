@@ -24,12 +24,10 @@ class BaseDiagnostic(ABC):
     # is defined; a further value is added when a rule needs one.
     mechanism: str | None = None
     default_profiles: tuple[RuleProfile, ...] = ()
-    # The width records a rule reads. The engine builds a record only when an enabled rule says it needs it:
-    # `needs_file_widths` for the widths slang gives the expressions of the rule's own file (the record of the file,
-    # read through the expression type resolver), `needs_connection_widths` for the widths of the port connections of
-    # every elaborated instance (the whole-set record, read through the connection records). A rule that reads a
-    # record without saying so stops the analysis with `UndeclaredRecordRead` when the record was not built.
-    needs_file_widths: bool = False
+    # The width record a rule reads. The engine builds the record only when an enabled rule says it needs it:
+    # `needs_connection_widths` for the widths of the port connections of every elaborated instance (the whole-set
+    # record, read through the connection records). A rule that reads it without saying so stops the analysis with
+    # `UndeclaredRecordRead` when the record was not built.
     needs_connection_widths: bool = False
     # `needs_assignment_judgments` for the verdicts of the assignment width sites in every instance of the file set
     # (Stage 2): the workers collect the sites and the run judges them once the whole set is known.

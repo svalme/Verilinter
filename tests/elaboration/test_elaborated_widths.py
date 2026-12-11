@@ -6,7 +6,7 @@ from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
 from src.pkg.elaboration.limit_diagnostics import limit_diagnostics
 from src.pkg.elaboration.width_walker import build_elaborated_widths
-from tests.support.lint_harness import run_inline_lint_case
+from src.pkg.engine import analyze
 from tests.support.termination import terminates_within
 
 
@@ -298,7 +298,7 @@ def test_tree_whose_parameters_differ_on_every_path_stops_at_the_body_cap(tmp_pa
     assert "more than 200 distinct parameter assignments" in limit_diagnostics(record, path)[0]["message"]
 
 
-def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(monkeypatch) -> None:
+def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(tmp_path: Path, monkeypatch) -> None:
     # the same tree as the full-size stress case, with a small cap so the whole run is quick
     monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 200)
     code = """
@@ -313,9 +313,11 @@ def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(monkeypa
       assign y = 1'b0;
     endmodule
     """
-    result = run_inline_lint_case({"tree.sv": code}, allow_parse_errors=True)
+    path = tmp_path / "tree.sv"
+    path.write_bytes(code.encode("utf-8"))
+    result = analyze([path], jobs=1, use_cache=False)
 
-    limits = result.for_code("ELABORATION_LIMIT")
+    limits = [d for d in result.diagnostics if d["code"] == "ELABORATION_LIMIT"]
     assert len(limits) == 1
     assert "'t'" in limits[0]["message"]
     assert "more than 200 distinct" in limits[0]["message"]

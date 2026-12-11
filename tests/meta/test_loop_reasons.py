@@ -126,7 +126,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('rules/combinational_logic/read_before_write_rule.py', 'while changed'): (Reason.FIXPOINT, 1),
     ('rules/combinational_logic/read_before_write_rule.py', 'for range(len(read_sig) + 1)'): (Reason.SCALAR, 1),
     ('rules/connectivity_and_hierarchy/circular_module_instantiation.py', 'while pending'): (Reason.WORKLIST, 1),
-    ('rules/arrays_and_indexing/array_index_width_too_narrow.py', 'while pending'): (Reason.WORKLIST, 2),
+    ('rules/arrays_and_indexing/index_site_collection.py', 'while pending'): (Reason.WORKLIST, 2),
     ('rules/width_and_signedness/operand.py', 'while pending'): (Reason.WORKLIST, 1),
     ('semantic/models/instance_record.py', 'while True'): (Reason.WORKLIST, 1),
     ('semantic/scope.py', 'while current is not None and current not in seen'): (Reason.VISITED_ONCE, 1),

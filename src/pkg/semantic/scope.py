@@ -41,9 +41,6 @@ class Scope:
         self.is_stand_in: bool = False
         # Set once a use of one of its members through a port or instance has been recorded in this file.
         self.has_visible_interface_users: bool = False
-        # On the global scope: the width record slang computed for this file (`elaboration/file_width_record.py`), or
-        # None when the run builds none. A rule reads it through `width_record_of`.
-        self.width_record: object | None = None
 
     def set_parent(self, parent: Scope | None = None) -> None:
         self.parent = parent
@@ -169,47 +166,7 @@ def enclosing_name_owning_scope(scope: Scope) -> Scope:
 
 
 class UndeclaredRecordRead(RuntimeError):
-    """A rule read a width record that the run did not build, because no enabled rule declared that it needs one."""
-
-
-class SkippedWidthRecord:
-    """Stands in for the width record of a file when no enabled rule declares `needs_file_widths`. A read of a width
-    through it stops the analysis with `UndeclaredRecordRead`, so a rule that reads widths without declaring it is
-    found by the first run that enables it alone, and not by findings that quietly come out different."""
-
-    limited_modules: frozenset[tuple[str, str, int, int]] = frozenset()
-
-    def _refuse(self) -> "UndeclaredRecordRead":
-        return UndeclaredRecordRead(
-            "a rule read the elaborated widths of a file, but no enabled rule declares `needs_file_widths = True`, "
-            "so the width record was not built; declare it on the rule that reads widths"
-        )
-
-    def widths_for(self, node: object, tree: object) -> object:
-        raise self._refuse()
-
-    def widths_at(self, path: object, start: int, end: int) -> object:
-        raise self._refuse()
-
-    def is_macro_expansion(self, node: object, tree: object) -> bool:
-        raise self._refuse()
-
-    def is_limit_affected(self, node: object, tree: object) -> bool:
-        raise self._refuse()
-
-    def array_sizes(self, location: object) -> object:
-        raise self._refuse()
-
-
-WIDTH_RECORD_SKIPPED = SkippedWidthRecord()
-
-
-def width_record_of(scope: Scope | None) -> object | None:
-    """The per-file width record held by the global scope above `scope`, or None."""
-    for current in scope_chain(scope):
-        if current.parent is None:
-            return current.width_record
-    return None
+    """A rule read a record or a judgment that the run did not build, because no enabled rule declared that it needs one."""
 
 
 def enclosing_module_scope(scope: Scope | None) -> Scope | None:

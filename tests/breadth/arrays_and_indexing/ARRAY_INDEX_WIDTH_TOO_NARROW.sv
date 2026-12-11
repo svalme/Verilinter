@@ -65,3 +65,23 @@ module parameter_sized_covered (
   logic [7:0] mem [0:DEPTH-1];
   assign y = mem[idx];
 endmodule
+
+// breadth: reports | The array size comes from a parameter whose default a two-bit index covers; an instance that overrides it needs more bits.
+// pair: instance-size-decides
+module child #(parameter int DEPTH = 4)(input logic [1:0] idx, output logic [7:0] y);
+  logic [7:0] mem [0:DEPTH-1];
+  assign y = mem[idx];
+endmodule
+module top(input logic [1:0] idx, output logic [7:0] y);
+  child #(.DEPTH(16)) u (.idx(idx), .y(y));
+endmodule
+
+// breadth: clean | The array size comes from a parameter whose default a two-bit index does not cover; the only instance overrides it with a size the index covers.
+// pair: instance-size-decides
+module child #(parameter int DEPTH = 16)(input logic [1:0] idx, output logic [7:0] y);
+  logic [7:0] mem [0:DEPTH-1];
+  assign y = mem[idx];
+endmodule
+module top(input logic [1:0] idx, output logic [7:0] y);
+  child #(.DEPTH(4)) u (.idx(idx), .y(y));
+endmodule

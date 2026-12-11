@@ -60,9 +60,9 @@ class TestArrayIndexWidthTooNarrowRule:
             module top;
               logic [31:0] array [5];
               bit [1:0] wr_addr;
-              wire [31:0] b;
+              logic [31:0] b;
               wire [63:0] val;
-              assign {array[wr_addr], b} = val;
+              always_comb {array[wr_addr], b} = val;
             endmodule
             """,
             "ARRAY_INDEX_WIDTH_TOO_NARROW",

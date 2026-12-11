@@ -44,19 +44,18 @@ def _counts(root: Path, names: list[str], leaf_instances: int = 2, tops: int = 2
 # The design: a package, a leaf module, a module `mid` with two instances of the leaf and an array of two, and two top
 # modules that each instantiate `mid` (5 files).
 EXPECTED_PASS_COUNTS = {
-    # slang parses of a file: the pre-scans, each worker, the width record of each file and the whole-set record
-    "slang:fromFile": 27,
+    # slang parses of a file: the pre-scans, each worker and the whole-set record
+    "slang:fromFile": 22,
     "slang:fromText": 13,
-    # the whole-set record plus one record per file (the per-file records leave out the port connections)
-    "width_walker.py:build_from_trees": 6,
-    "width_walker.py:_walk": 6,
-    "parameter_invariance.py:from_compilation": 6,
+    # the whole-set record, which judges the sites and holds the port connections
+    "width_walker.py:build_from_trees": 1,
+    "width_walker.py:_walk": 1,
+    "parameter_invariance.py:from_compilation": 1,
     # one body key per instance body asked about, none computed a second time for the same body
-    "width_walker.py:_body_key": 12,
-    "width_walker.py:_first_of_its_kind": 12,
+    "width_walker.py:_body_key": 8,
+    "width_walker.py:_first_of_its_kind": 8,
     # the instances whose connections are recorded: the two tops' `u_m`, and the four instances of `mid`, once
     "width_walker.py:_add_instance": 6,
-    "file_width_record.py:file_width_record": 5,
     "module_ports.py:instantiated_module_names": 5,
 }
 

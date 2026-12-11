@@ -1,4 +1,4 @@
-"""A run builds a width record only for a selection that has a rule reading it, and gives the same findings either way."""
+"""A run compiles the file set only for a selection that has a rule reading it, and gives the same findings either way."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -9,8 +9,8 @@ from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from tests.pipeline.test_pass_counts import _write
 from tests.support.pass_counting import count_calls
 
-RECORD_COUNTS = ["file_width_record.py:file_width_record", "width_walker.py:build_from_trees"]
-FILE_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
+RECORD_COUNTS = ["width_walker.py:build_from_trees"]
+INDEX_RULE = RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))
 ASSIGNMENT_RULE = RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))
 CONNECTION_WIDTH_RULE = RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))
 NAMING_RULE = RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"}))
@@ -21,64 +21,64 @@ def _counts(root: Path, **options) -> dict[str, int]:
     return count_calls(lambda: analyze(paths, jobs=1, use_cache=False, **options), RECORD_COUNTS)
 
 
-def test_a_selection_without_a_width_rule_builds_neither_record(tmp_path: Path) -> None:
+def test_a_selection_without_a_width_rule_compiles_nothing(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=NAMING_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 0}
+    assert counts == {"width_walker.py:build_from_trees": 0}
 
 
-def test_a_rule_that_reads_the_widths_of_its_file_builds_one_record_per_file_and_no_whole_set_record(tmp_path: Path) -> None:
-    counts = _counts(tmp_path, rule_selection=FILE_WIDTH_RULE)
+def test_the_index_rule_compiles_the_set_once_to_judge_its_sites(tmp_path: Path) -> None:
+    counts = _counts(tmp_path, rule_selection=INDEX_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 5}
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
 def test_an_assignment_rule_compiles_the_set_once_to_judge_its_sites(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=ASSIGNMENT_RULE)
 
-    # no record of a file, and the one compilation of the set that judges the assignment sites; it makes no connection record for the run
-    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 1}
+    # the one compilation of the set that judges the assignment sites; it makes no connection record for the run
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
 def test_a_rule_that_reads_the_widths_of_the_connections_builds_the_whole_set_record_only(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=CONNECTION_WIDTH_RULE)
 
-    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 1}
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
-def test_every_rule_builds_both_records(tmp_path: Path) -> None:
+def test_every_rule_compiles_the_set_once_for_the_judgments_and_the_connection_record(tmp_path: Path) -> None:
     counts = _counts(tmp_path)
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
 LIMIT_ONLY = RuleSelection(enabled_codes=frozenset({"ELABORATION_LIMIT"}))
 
 
-def test_a_selection_that_names_the_elaboration_limit_builds_both_records_because_either_can_reach_the_cap(tmp_path: Path) -> None:
+def test_a_selection_that_names_the_elaboration_limit_builds_the_whole_set_record(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=LIMIT_ONLY)
 
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
 def test_the_profile_without_a_connection_width_rule_compiles_the_set_once_for_the_assignment_rules(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_profile="legacy_verilog")
 
-    # the five files, and the one compilation of the set that the assignment rules judge their sites against
-    assert counts == {"file_width_record.py:file_width_record": 5, "width_walker.py:build_from_trees": 6}
+    # the one compilation of the set that the assignment rules judge their sites against
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
 def test_the_connection_report_builds_the_whole_set_record_whatever_rules_are_on(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=NAMING_RULE, report_kind="connections")
 
-    assert counts == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 1}
+    assert counts == {"width_walker.py:build_from_trees": 1}
 
 
 def test_the_work_does_not_grow_with_the_files_when_no_rule_reads_a_width(tmp_path: Path) -> None:
     few = count_calls(lambda: analyze(_write(tmp_path / "few", 1, 1), jobs=1, use_cache=False, rule_selection=NAMING_RULE), RECORD_COUNTS)
     many = count_calls(lambda: analyze(_write(tmp_path / "many", 6, 6), jobs=1, use_cache=False, rule_selection=NAMING_RULE), RECORD_COUNTS)
 
-    assert few == many == {"file_width_record.py:file_width_record": 0, "width_walker.py:build_from_trees": 0}
+    assert few == many == {"width_walker.py:build_from_trees": 0}
 
 
 WIDTH_DESIGN = """
@@ -118,7 +118,7 @@ def test_a_result_stored_without_a_width_record_is_not_read_by_a_run_that_needs_
     assert _findings(first, "ASSIGNMENT_WIDTH_MISMATCH") == _findings(second, "ASSIGNMENT_WIDTH_MISMATCH") == _findings(cold, "ASSIGNMENT_WIDTH_MISMATCH")
 
 
-def test_an_edit_of_a_package_file_does_not_invalidate_files_when_no_rule_reads_a_width(tmp_path: Path) -> None:
+def test_an_edit_of_a_package_file_invalidates_only_that_file_whether_or_not_a_rule_reads_a_width(tmp_path: Path) -> None:
     package = tmp_path / "pkg.sv"
     user = tmp_path / "user.sv"
     package.write_bytes(b"package p; localparam int W = 4; endpackage\n")
@@ -127,10 +127,10 @@ def test_an_edit_of_a_package_file_does_not_invalidate_files_when_no_rule_reads_
     options = {"jobs": 1, "store_path": store}
 
     analyze([package, user], rule_selection=NAMING_RULE, **options)
-    analyze([package, user], rule_selection=FILE_WIDTH_RULE, **options)
+    analyze([package, user], rule_selection=INDEX_RULE, **options)
     package.write_bytes(package.read_bytes() + b"// a comment\n")
     naming = analyze([package, user], rule_selection=NAMING_RULE, **options)
-    widths = analyze([package, user], rule_selection=FILE_WIDTH_RULE, **options)
+    widths = analyze([package, user], rule_selection=INDEX_RULE, **options)
 
     assert naming.cache_stats == {"hits": 1, "misses": 1}  # only the edited package file is analyzed again
-    assert widths.cache_stats == {"hits": 0, "misses": 2}  # a width key holds the package contents: every file is
+    assert widths.cache_stats == {"hits": 1, "misses": 1}  # the sites of a file do not read the package files: the same

@@ -47,15 +47,11 @@ Each file also has a small cache row of its own (same table, keyed by the file's
 
 Within a single analysis run, source files and included headers are hashed at most once per normalized path through a per-run `FileHashCache` (`src/pkg/store/keys.py`) shared across pre-scans, cache lookups, header-dependency capture and cache writes; the memo is discarded when the run ends so edits on disk are always observed on the next run.
 
-### File width record
+### Width sites
 
-Each worker that has no valid cache row compiles its file with the package files and keeps slang's widths for the walk rules (`src/pkg/elaboration/file_width_record.py`). The record is not stored: the file's cached analysis result already reflects it, which is why the package files' contents and the pyslang version are part of the file's key. An edit to a package file therefore refreshes every file's cached result, as a change to a package declaration does. A run that turns off elaborated widths has no such inputs in its key and does not reuse results built with them.
+A worker collects, from the syntax of its file alone, the width sites that the whole-set judgment reads (assignments, comparisons, shifts, case statements and array index selects). The sites are part of the file's cached result, and a run that judges them keys the result by the form of the sites, so a result stored without them is not read by a run that needs them. The widths, signs, constants and array sizes that decide each site come from the elaborated record of the file set, never from the file's key: an edit of a package file changes no cached file result unless the package's exported declarations changed.
 
-A run builds the file width record only when an enabled rule declares that it reads it (`needs_file_widths`), and the
-elaborated width record only when an enabled rule declares `needs_connection_widths`, or the connection report is asked
-for. A selection of naming or style rules therefore stores results whose key carries no width inputs: an edit of a package
-file leaves them valid unless the package's exported declarations changed, and a run that needs the widths never reads them
-(the key of a result made with widths has another shape).
+A run compiles the file set for the judgments only when an enabled rule declares `needs_assignment_judgments`, and builds the elaborated width record for the port connections only when an enabled rule declares `needs_connection_widths`, or the connection report is asked for.
 
 ### Elaborated width record
 

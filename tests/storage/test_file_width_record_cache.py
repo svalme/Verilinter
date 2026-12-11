@@ -1,4 +1,4 @@
-"""A file's cached result is reused only while everything its width record read is unchanged."""
+"""The width findings follow a width that a package function gives, and a file's cached result is reused while its inputs are unchanged."""
 from __future__ import annotations
 
 from pathlib import Path

@@ -107,7 +107,6 @@ class LintPipeline:
         allow_parse_errors: bool = False,
         selection: RuleSelection | None = None,
         jobs: int = 1,
-        width_records: dict[str, Any] | None = None,
         assignment_sources: dict[str, str] | None = None,
     ) -> AnalysisResult:
         if jobs != 1:
@@ -152,11 +151,11 @@ class LintPipeline:
                     rule_runner_inst=self._rule_runner,
                     symbol_rule_runner_inst=self._symbol_rule_runner,
                     module_ports=module_ports,
-                    width_record=(width_records or {}).get(file_name),
                     collect_width_sites=assignment_sources is not None,
                     collect_shift_sites=assignment_sources is not None,
                     collect_case_sites=assignment_sources is not None,
                     collect_comparison_sites=assignment_sources is not None,
+                    collect_index_sites=assignment_sources is not None,
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(
@@ -234,8 +233,6 @@ class LintPipeline:
             module_rule_runner_inst=active_module_runner,
             report_kind=report_kind,
             elaborated_widths=elaborated_widths,
-            package_registry=package_registry,
-            hash_cache=hash_cache,
         )
         fingerprint_for = make_registry_fingerprint(
             package_registry, module_ports, instantiated_by_path, width_plan.width_key
@@ -262,7 +259,7 @@ class LintPipeline:
                 rule_runner_inst=self._rule_runner,
                 symbol_rule_runner_inst=self._symbol_rule_runner,
                 module_ports=module_ports,
-                width_inputs=width_plan.width_inputs,
+                collect_sites=width_plan.judge_assignments,
                 hash_cache=hash_cache,
             )
             if cached.missed_paths

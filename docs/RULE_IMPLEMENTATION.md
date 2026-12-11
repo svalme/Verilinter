@@ -116,7 +116,7 @@ re-export facade):
 - `analysis/expressions/`: `constant_evaluation.py`, `symbol_resolution.py`, `select_widths.py`, `member_selects.py`, `type_widths.py`, `width_estimators.py`, `declarator_widths.py`
 - `analysis/structures/`: `case_patterns.py`, `case_coverage.py`, `generate_branches.py`, `generate_loops.py`, `loops.py`, `loop_variables.py`, `subroutines.py`, `fsm.py` (the structural state-machine model)
 
-Slang compilation (elaborated widths, recursion checks, the file width record) lives in `src/pkg/elaboration/`.
+Slang compilation (elaborated widths, recursion checks) lives in `src/pkg/elaboration/`.
 
 Adding a new helper: put it in the folder of its theme (syntax alone in `parser/`, a scope or a value in
 `analysis/`), in the submodule matching its theme or a new one, import what it needs from the modules that define
@@ -237,11 +237,12 @@ Current categories in use include:
 Profile metadata is descriptive first. Do not add per-rule self-disabling logic;
 selection should stay centralized in runner/config code.
 
-A rule that reads a width record sets, on its class, `needs_file_widths = True` (it reads the widths slang gives the
-expressions of its own file, through the expression type resolver or `classify_operand(..., use_file_widths=True)`) or
-`needs_connection_widths = True` (it reads the widths of the port connections of every elaborated instance, through
-the connection records' `width_views`). Both default to `False`. The engine builds a record only when an enabled rule
-declares it, so a run that selects only naming or style rules compiles nothing with slang. A rule that reads a record
+A rule that reads the widths of the port connections of every elaborated instance sets, on its class,
+`needs_connection_widths = True` (it reads them through the connection records' `width_views`). A rule judged from the
+elaborated instances (the assignment, comparison, shift, case and array index rules) sets `needs_assignment_judgments = True`:
+its sites are collected from the syntax of each file and judged once the whole set is compiled. Both default to `False`.
+The engine builds a record only when an enabled rule declares it, so a run that selects only naming or style rules compiles
+nothing with slang. A rule that reads a record
 without declaring it stops the analysis with `UndeclaredRecordRead` when it is enabled alone; the slow test
 `tests/meta/test_width_need_declarations.py` runs every rule alone on its breadth cases and compares with the run of every
 rule, so a new rule that reads widths is found before it is committed.

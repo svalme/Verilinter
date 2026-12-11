@@ -31,6 +31,7 @@ class WidthSiteFamily(StrEnum):
     COMPARISON = "comparison"
     SHIFT = "shift"
     CASE = "case"
+    INDEX = "index"
 
 
 @dataclass(frozen=True)

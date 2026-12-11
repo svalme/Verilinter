@@ -5,8 +5,6 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
-from .elaboration.file_width_record import WidthInputs, file_width_record
-from .elaboration.limit_diagnostics import limit_diagnostics
 from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
 from .parser.traversal.traversal_guard import collect_truncations
 from .rules.register_rules import rule_runner, symbol_rule_runner
@@ -16,7 +14,6 @@ from .semantic.models import InstanceRecord
 from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state
 from .semantic.module_registry import seed_cross_file_module_ports
 from .semantic.package_registry import seed_cross_file_packages
-from .semantic.scope import WIDTH_RECORD_SKIPPED
 from .semantic.symbol_serialization import symbol_to_dict
 from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
@@ -82,11 +79,11 @@ def lint_single_tree(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
-    width_record: Any = None,
     collect_width_sites: bool = False,
     collect_comparison_sites: bool = False,
     collect_shift_sites: bool = False,
     collect_case_sites: bool = False,
+    collect_index_sites: bool = False,
 ) -> WorkerResult:
     _Walker = get_override("Walker", Walker)
     _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
@@ -103,8 +100,9 @@ def lint_single_tree(
         WidthSiteCollector(assignments=collect_width_sites, comparisons=collect_comparison_sites,
             shifts=collect_shift_sites,
             cases=collect_case_sites,
+            indexes=collect_index_sites,
         )
-        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_case_sites
+        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_case_sites or collect_index_sites
         else None
     )
 
@@ -115,7 +113,6 @@ def lint_single_tree(
 
     symbol_table.set_current_file(file_name)
     symbol_table.set_current_file_default_nettype_none(default_nettype_none)
-    symbol_table.set_width_record(width_record)
     seed_cross_file_packages(symbol_table, package_registry, file_name)
     seed_cross_file_module_ports(symbol_table, module_ports, file_name)
 
@@ -126,8 +123,6 @@ def lint_single_tree(
         release_walk_state(symbol_table)
         diagnostics = ast_diagnostics + _symbol_rule_runner.run(symbol_table, rule_selection)
         truncations = [e.to_dict() for e in trunc_events]
-    if width_record is not None:
-        diagnostics = diagnostics + limit_diagnostics(width_record, file_name)
 
     modules: list[dict[str, Any]] = []
     for name, scopes in symbol_table.modules.items():
@@ -169,7 +164,7 @@ def _lint_single_file(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
-    width_inputs: WidthInputs | None = None,
+    collect_sites: bool = False,
     hash_cache: Any = None,
 ) -> WorkerResult:
     _parse_file = get_override("parse_file", parse_file)
@@ -193,15 +188,6 @@ def _lint_single_file(
             header_dependencies=header_dependencies,
         )
 
-    width_record = None
-    if width_inputs is not None and width_inputs.skipped:
-        width_record = WIDTH_RECORD_SKIPPED
-    elif width_inputs is not None:
-        try:
-            width_record = file_width_record(path, width_inputs, include_dirs, list(defines) if defines else None)
-        except (OSError, RuntimeError):
-            width_record = None  # the estimator answers every width
-
     return lint_single_tree(
         file_name=path,
         tree=tree,
@@ -212,11 +198,11 @@ def _lint_single_file(
         rule_runner_inst=rule_runner_inst,
         symbol_rule_runner_inst=symbol_rule_runner_inst,
         module_ports=module_ports,
-        width_record=width_record,
-        collect_width_sites=width_inputs is not None and width_inputs.collect_sites,
-        collect_shift_sites=width_inputs is not None and width_inputs.collect_sites,
-        collect_case_sites=width_inputs is not None and width_inputs.collect_sites,
-        collect_comparison_sites=width_inputs is not None and width_inputs.collect_sites,
+        collect_width_sites=collect_sites,
+        collect_shift_sites=collect_sites,
+        collect_case_sites=collect_sites,
+        collect_comparison_sites=collect_sites,
+        collect_index_sites=collect_sites,
     )
 
 
@@ -230,7 +216,7 @@ def run_workers(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
-    width_inputs: WidthInputs | None = None,
+    collect_sites: bool = False,
     hash_cache: Any = None,
 ) -> list[WorkerResult]:
     ordered_paths = [str(path) for path in paths]
@@ -246,7 +232,7 @@ def run_workers(
                 rule_runner_inst=rule_runner_inst,
                 symbol_rule_runner_inst=symbol_rule_runner_inst,
                 module_ports=module_ports,
-                width_inputs=width_inputs,
+                collect_sites=collect_sites,
                 hash_cache=hash_cache,
             )
             for path in ordered_paths
@@ -265,7 +251,7 @@ def run_workers(
                     [None] * len(ordered_paths),
                     [None] * len(ordered_paths),
                     [module_ports] * len(ordered_paths),
-                    [width_inputs] * len(ordered_paths),
+                    [collect_sites] * len(ordered_paths),
                 )
             )
     except (OSError, PermissionError):
@@ -277,7 +263,7 @@ def run_workers(
                 package_registry,
                 defines,
                 module_ports=module_ports,
-                width_inputs=width_inputs,
+                collect_sites=collect_sites,
                 hash_cache=hash_cache,
             )
             for path in ordered_paths

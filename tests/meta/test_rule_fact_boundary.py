@@ -35,7 +35,7 @@ READS_SYNTAX_STRUCTURE = {
     "simulation_vs_synthesis/procedural/procedural_assignment_to_initialized_variable.py",
     "unused_and_dead_code/no_unused_parameter.py",
     "unused_and_dead_code/unused_variable_rule.py",
-    "arrays_and_indexing/array_index_width_too_narrow.py",
+    "arrays_and_indexing/index_site_collection.py",
     "width_and_signedness/operand.py",
 }
 

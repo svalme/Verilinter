@@ -1,19 +1,16 @@
 """Pipeline run planning: input file discovery, rule selection normalization, and width-record planning."""
 from __future__ import annotations
 
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .analysis_store import FileHashCache
-from .elaboration.file_width_record import WidthInputs
 from .prescans import file_fingerprint
 from .rules.profiles import rule_selection_for_profile
-from .rules.records_needed import assignment_judgments_needed, records_needed
+from .rules.records_needed import assignment_judgments_needed, connection_records_needed
 from .vocabulary.findings.rule_selection import RuleSelection
-from .store.keys import pyslang_version
 from .vocabulary.findings.profile import RuleProfile
 
 
@@ -21,7 +18,6 @@ from .vocabulary.findings.profile import RuleProfile
 class WidthPlan:
     """Resolved per-file and whole-set elaboration width configuration for one analysis run."""
 
-    width_inputs: WidthInputs | None
     width_key: list[Any] | None
     build_connection_widths: bool
     connection_widths_skipped: bool
@@ -96,46 +92,25 @@ def plan_width_records(
     module_rule_runner_inst: Any,
     report_kind: str | None,
     elaborated_widths: bool,
-    package_registry: dict[str, list[dict[str, Any]]],
-    hash_cache: FileHashCache,
 ) -> WidthPlan:
-    """Decide which width records are needed for the active selection and build their cache inputs."""
-    # The records are built only when an enabled rule declares that it reads them (`needs_file_widths`,
-    # `needs_connection_widths`); the default selection enables every rule and so builds both. A run that leaves a
-    # record out puts a sentinel in its place, so a rule that reads it without declaring it stops the analysis.
-    need_file_widths, need_connection_widths = records_needed(
+    """Decide which whole-set records and judgments an analysis needs for the active selection."""
+    # The whole-set connection record is built only when an enabled rule declares that it reads it
+    # (`needs_connection_widths`); the default selection enables every rule and so builds it. A run that leaves it out puts
+    # a sentinel in its place, so a rule that reads it without declaring it stops the analysis.
+    need_connection_widths = connection_records_needed(
         resolved_selection,
         rule_runner_inst,
         symbol_rule_runner_inst,
         module_rule_runner_inst,
         report_kind,
     )
-    build_file_widths = elaborated_widths and need_file_widths
     build_connection_widths = elaborated_widths and need_connection_widths
     judge_assignments = elaborated_widths and assignment_judgments_needed(
         resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst
     )
-
-    # The files a file's width record compiles with the file: every package file, by content.
-    width_packages = (
-        tuple(
-            (package_file, hash_cache.sha256(Path(package_file)))
-            for package_file in sorted({entry["file"] for entries in package_registry.values() for entry in entries})
-        )
-        if build_file_widths
-        else None
-    )
-    width_inputs = (
-        WidthInputs(width_packages, uuid.uuid4().hex, collect_sites=judge_assignments)
-        if width_packages is not None
-        else (WidthInputs((), uuid.uuid4().hex, skipped=True, collect_sites=judge_assignments) if elaborated_widths else None)
-    )
-    width_key = [pyslang_version(), [list(item) for item in width_packages]] if width_packages is not None else None
-    if judge_assignments:
-        # a stored result that holds the sites differs from one that does not
-        width_key = [*(width_key or []), "assignment_sites", 7]  # form 2 names a package-qualified name as one name; form 3 adds the macro body place; form 4 adds the shape without signedness casts; form 5 adds the shift sites; form 6 adds the case sites; form 7 adds the comparison sites
+    # a stored result that holds the sites differs from one that does not
+    width_key = ["assignment_sites", 8] if judge_assignments else None  # form 2 names a package-qualified name as one name; form 3 adds the macro body place; form 4 adds the shape without signedness casts; form 5 adds the shift sites; form 6 adds the case sites; form 7 adds the comparison sites; form 8 adds the index sites
     return WidthPlan(
-        width_inputs=width_inputs,
         width_key=width_key,
         build_connection_widths=build_connection_widths,
         connection_widths_skipped=elaborated_widths and not build_connection_widths,

@@ -29,7 +29,6 @@ from ..caching.tags import cache_tag
 from ..parser.traversal.iterative_recursion import iterative
 from ..elaboration.type_origin import TypeOrigin
 from ..semantic.expr_type import ExprType, WidthDetermination
-from ..semantic.scope import width_record_of
 from .width_source_resolver import Estimator, ResolvedWidth, WidthSourceResolver, WidthSource
 
 _EXPR_TYPE_CACHE_TAG = cache_tag("expression_type", __name__)
@@ -230,5 +229,5 @@ def _determination(expr: object) -> WidthDetermination:
 
 
 def expression_type_resolver_of(scope: object, cache: object | None = None) -> ExpressionTypeResolver:
-    """The type resolver of the file `scope` belongs to: slang's widths when the file has a record, else the estimator."""
-    return ExpressionTypeResolver(width_record_of(scope), cache=cache)
+    """The type resolver for the expressions of `scope`: it has no slang record to read, so the estimator answers."""
+    return ExpressionTypeResolver(None, cache=cache)

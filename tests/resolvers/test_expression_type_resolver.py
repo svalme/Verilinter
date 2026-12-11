@@ -4,15 +4,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.elaboration.file_width_record import WidthInputs, file_width_record
 from src.pkg.parser.parse import parse_file
 from src.pkg.elaboration.type_origin import TypeOrigin
 from src.pkg.semantic.expr_type import WidthDetermination
-from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver, TypedExpression, expression_type_resolver_of
+from src.pkg.resolvers.expression_type_resolver import ExpressionTypeResolver, TypedExpression
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.resolvers.width_source_resolver import WidthSource
 from src.pkg.walk.context import Context
 from src.pkg.walk.walker import Walker
+from tests.support.resolver_width_record import file_width_record
 
 MODULE = """
 module top #(parameter N = 5, parameter logic [3:0] T = 4'd1)(
@@ -58,11 +58,11 @@ def _resolve(tmp_path: Path, snippet: str):
 
     table = SymbolTable()
     table.set_current_file(str(path))
-    table.set_width_record(file_width_record(path, WidthInputs((), "run")))
+    record = file_width_record(path)
     Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
     assert found, f"no node with text {snippet!r}"
     raw, scope = found[-1]
-    return expression_type_resolver_of(scope), scope, tree, raw
+    return ExpressionTypeResolver(record), scope, tree, raw
 
 
 def _typed(
@@ -86,11 +86,11 @@ def _typed(
 
     table = SymbolTable()
     table.set_current_file(str(path))
-    table.set_width_record(file_width_record(path, WidthInputs((), "run")) if with_record else None)
+    record = file_width_record(path) if with_record else None
     Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
     assert found, f"no node with text {snippet!r}"
     raw, scope = found[-1]  # the use comes after the declaration of the same name
-    resolver = expression_type_resolver_of(scope)
+    resolver = ExpressionTypeResolver(record)
     return resolver.type_of(scope, raw, tree) if estimator is None else resolver.type_of(scope, raw, tree, estimator)
 
 
@@ -190,10 +190,10 @@ def _natural(tmp_path: Path, snippet: str, with_record: bool = True):
 
     table = SymbolTable()
     table.set_current_file(str(path))
-    table.set_width_record(file_width_record(path, WidthInputs((), "run")) if with_record else None)
+    record = file_width_record(path) if with_record else None
     Walker(dispatch).walk(tree.root, tree, Context(scope=table.global_scope), table, on_node=on_node)
     raw, scope = found[-1]
-    return expression_type_resolver_of(scope).natural_width_and_signed(scope, raw, tree)
+    return ExpressionTypeResolver(record).natural_width_and_signed(scope, raw, tree)
 
 
 def test_the_capacity_of_arithmetic_is_built_from_the_widths_slang_gives_its_operands(tmp_path: Path) -> None:
