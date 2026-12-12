@@ -32,6 +32,7 @@ class WidthSiteFamily(StrEnum):
     SHIFT = "shift"
     CASE = "case"
     INDEX = "index"
+    SELECT = "select"
 
 
 @dataclass(frozen=True)

@@ -29,13 +29,23 @@ _CONDITION_PARENTS = frozenset({sl.SyntaxKind.ElseClause, sl.SyntaxKind.Standard
 
 def _packed_ranges(node_type: object) -> tuple[tuple[int, int], ...]:
     """The packed dimensions of a type as (left, right), outermost first. The resolved type is read, so a typedef gives the
-    ranges of the type it names."""
+    ranges of the type it names. They are kept for a bare name and for an element select (the element of an unpacked array,
+    which the select of its bits is judged against); a named constant keeps none."""
     found = []
     current = node_type.canonicalType
     while current.kind == sl.SymbolKind.PackedArrayType:
         found.append((current.range.left, current.range.right))
         current = current.elementType.canonicalType
     return tuple(found)
+
+
+def _has_ranges(node: object) -> bool:
+    """Whether the entry of `node` keeps the packed ranges of its type: a signal named by itself and the element an unpacked
+    array's select picks. A named constant keeps none: its type depends on how its value was given (an override makes the same
+    32 bits a vector in one instance and a plain integer in another), and no select of a constant is judged."""
+    if node.kind == sl.ExpressionKind.NamedValue:
+        return node.symbol.kind not in _CONSTANT_SYMBOL_KINDS
+    return node.kind == sl.ExpressionKind.ElementSelect
 
 
 def _value_of(node: object, context: object | None) -> object | None:
@@ -235,7 +245,7 @@ class ComboRecorder:
         if self._keep is not None and (key, is_name) not in self._keep:
             return
         from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
-        ranges = _packed_ranges(node_type) if is_name else ()
+        ranges = _packed_ranges(node_type) if _has_ranges(node) else ()
         entry = constant_entry(node_type.bitWidth, bool(node_type.isSigned), _value_of(node, self._context_of_symbol()), from_value, ranges)
         scope = self._scope_of_symbol()
         if scope is None:

@@ -49,7 +49,7 @@ Within a single analysis run, source files and included headers are hashed at mo
 
 ### Width sites
 
-A worker collects, from the syntax of its file alone, the width sites that the whole-set judgment reads (assignments, comparisons, shifts, case statements and array index selects). The sites are part of the file's cached result, and a run that judges them keys the result by the form of the sites, so a result stored without them is not read by a run that needs them. The widths, signs, constants and array sizes that decide each site come from the elaborated record of the file set, never from the file's key: an edit of a package file changes no cached file result unless the package's exported declarations changed.
+A worker collects, from the syntax of its file alone, the width sites that the whole-set judgment reads (assignments, comparisons, shifts, case statements, array index selects and bit or part selects of named vectors). The sites are part of the file's cached result, and a run that judges them keys the result by the form of the sites, so a result stored without them is not read by a run that needs them. The widths, signs, constants and array sizes that decide each site come from the elaborated record of the file set, never from the file's key: an edit of a package file changes no cached file result unless the package's exported declarations changed.
 
 A run compiles the file set for the judgments only when an enabled rule declares `needs_assignment_judgments`, and builds the elaborated width record for the port connections only when an enabled rule declares `needs_connection_widths`, or the connection report is asked for.
 

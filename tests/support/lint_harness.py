@@ -295,7 +295,11 @@ def run_file_lint_case(
         for path in paths
     ]
     return _run_walked_files(
-        file_inputs, jobs=jobs, allow_parse_errors=allow_parse_errors, selection=selection
+        file_inputs,
+        jobs=jobs,
+        allow_parse_errors=allow_parse_errors,
+        selection=selection,
+        assignment_sources={str(path): path.read_bytes().decode("utf-8") for path in paths},  # the bytes as written: offsets must agree with the parsed file
     )
 
 

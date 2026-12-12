@@ -1,27 +1,12 @@
-from src.pkg.parser.parse import parse_text
 import pytest
 
-from src.pkg.walk.context import Context
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.walker import Walker
 from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.register_rules import rule_runner
 from src.pkg.rules.arrays_and_indexing.constant_index_out_of_range import ConstantIndexOutOfRangeRule
-
-
-from tests.support.parse_diagnostics import assert_no_parse_errors
+from tests.support.assignment_width_helpers import _diagnostics as _whole_set_diagnostics
 
 
 def _diagnostics(code: str) -> list[dict]:
-    symbol_table = SymbolTable()
-    ctx = Context(scope=symbol_table.global_scope)
-    walker = Walker(dispatch)
-
-    tree = parse_text(code)
-    assert_no_parse_errors("tests/rules/arrays_and_indexing/test_constant_index_out_of_range.py", tree)
-    walker.walk(tree.root, tree, ctx, symbol_table)
-
-    return [d for d in rule_runner.run(walker.results) if d["code"] == "CONSTANT_INDEX_OUT_OF_RANGE"]
+    return _whole_set_diagnostics(code, "CONSTANT_INDEX_OUT_OF_RANGE")
 
 
 class TestConstantIndexOutOfRangeRule:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..syntax_kinds import (
     CASE_TOKEN_KINDS,
+    CONDITIONAL_EXPRESSION_KIND,
     CONDITIONAL_STATEMENT_KIND,
     DEFAULT_CASE_ITEM_KIND,
     ELSE_CLAUSE_KIND,
@@ -110,6 +111,35 @@ def else_if_chain_position(raw: object, cache: object | None = None) -> int:
     """The place of a conditional statement in its `if ... else if ...` chain: 1 for the first `if` (or for a
     statement that is not part of a chain), 2 for the first `else if`, and so on."""
     return _chain_info(raw, cache)[1]
+
+
+def plain_condition(raw: object) -> SyntaxNode | None:
+    """The condition of an `if` statement or a `c ? a : b` expression when it is one plain expression, else None: a predicate
+    with a `matches` pattern or several conditions joined by `&&&` is not read."""
+    if kind_of(raw) not in (CONDITIONAL_STATEMENT_KIND, CONDITIONAL_EXPRESSION_KIND):
+        return None
+    conditions = [item for item in getattr(getattr(raw, "predicate", None), "conditions", ()) if isinstance(item, SyntaxNode)]
+    if len(conditions) != 1 or getattr(conditions[0], "matchesClause", None) is not None:
+        return None
+    expr = getattr(conditions[0], "expr", None)
+    return expr if isinstance(expr, SyntaxNode) else None
+
+
+def guarded_arm(raw: object, child: object) -> bool | None:
+    """Which arm of the conditional `raw` the node `child` (a direct child of it) is: True for the arm taken when the condition
+    holds (the `?` arm, the statement of an `if`), False for the other (the `:` arm, the `else`), None for the condition itself
+    or anything else."""
+    if kind_of(raw) == CONDITIONAL_EXPRESSION_KIND:
+        when_true, when_false = getattr(raw, "left", None), getattr(raw, "right", None)
+    elif kind_of(raw) == CONDITIONAL_STATEMENT_KIND:
+        when_true, when_false = getattr(raw, "statement", None), getattr(raw, "elseClause", None)
+    else:
+        return None
+    if when_true is not None and child.sourceRange == when_true.sourceRange:
+        return True
+    if when_false is not None and child.sourceRange == when_false.sourceRange:
+        return False
+    return None
 
 
 def conditional_statement_has_else(raw: object) -> bool:

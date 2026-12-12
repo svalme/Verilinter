@@ -82,3 +82,27 @@ def test_the_ranges_survive_the_stored_form(tmp_path: Path) -> None:
 
     stored = {entry.ranges for found in again.values() for item in found.combinations for entries in item.scopes.values() for entry in entries.values() if entry}
     assert ((10, 5),) in stored and ((2, 0), (15, 0)) in stored
+
+
+def test_a_named_constant_keeps_no_range(tmp_path: Path) -> None:
+    text = """module sc #(parameter int N = 8, parameter [7:0] M = 8'd3, parameter P = 4)(input logic [7:0] v, output logic y);
+  localparam int L = N;
+  always_comb y = v[L - 1] ^ v[N - 1] ^ v[M[0]] ^ v[P - 1];
+endmodule
+module top(input logic [7:0] v, output logic y);
+  sc #(.N(8), .P(8)) u (.v(v), .y(y));
+endmodule
+"""
+    path = write(tmp_path, "k.sv", text)
+    record = build_elaborated_widths([path], with_combos=True).combos
+    (found,) = [found for key, found in record.modules.items() if key.name == "sc"]
+    source = path.read_bytes().decode("utf-8")
+    named = {
+        source[key.start : key.end]: entry.ranges
+        for item in found.combinations
+        for entries in item.scopes.values()
+        for (key, is_name), entry in entries.items()
+        if is_name and entry is not None
+    }
+
+    assert named["N"] == () and named["L"] == () and named["M"] == () and named["P"] == ()

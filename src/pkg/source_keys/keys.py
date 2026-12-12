@@ -148,6 +148,11 @@ def source_position(
     )
 
 
+def joined_range(first: object, last: object) -> sl.SourceRange:
+    """The source range from the start of the syntax node `first` to the end of the syntax node `last`."""
+    return sl.SourceRange(first.sourceRange.start, last.sourceRange.end)
+
+
 def operator_anchor(node: object) -> sl.SourceLocation | None:
     """The location of the operator token of a binary expression (an assignment, a comparison), the token that tells it
     from the other expressions one macro use writes; None when it has none."""
