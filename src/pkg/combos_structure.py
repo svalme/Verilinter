@@ -61,19 +61,26 @@ def merge_descendants(
     fresh: ModuleCombosRecord,
     changed: set[str],
     roots: dict[str, list[str]],
+    tops: frozenset[str] = frozenset(),
 ) -> set[str] | None:
     """Update `merged` (the stored record with the changed modules already replaced) with the modules below them. Returns
-    the files whose modules were touched, or None when the fresh record cannot be placed."""
+    the files whose modules were touched, or None when the fresh record cannot be placed. A root in `tops` stands for a module
+    that is replayed itself: its own instance goes to the stored path too."""
     below: dict[ModuleKey, dict[str, Combination]] = {}
     for key, found in fresh.modules.items():
         if found.limited or found.capped_at is not None:
             return None
+        if any("{" in value for combination in found.combinations for _, value in combination.params):
+            return None  # a type written out (a struct or an enum) is named by the compilation: another compilation names it otherwise
         for path, index in found.instances.items():
             root, _, rest = _split(path)
             if root not in roots:
                 return None  # an instance that no replay root holds
             if not rest:
-                continue  # the replayed instance itself: the changed module, merged by the caller
+                if root in tops:
+                    for stored in roots[root]:
+                        below.setdefault(key, {})[stored] = found.combinations[index]
+                continue  # the replayed instance itself: merged by the caller
             if declaring_file(key) in changed:
                 return None  # a changed module below a changed module: its instances are not the stored ones
             for stored in roots[root]:
@@ -88,12 +95,12 @@ def merge_descendants(
         stored_found = merged.modules.get(key)
         if stored_found is not None and (stored_found.limited or stored_found.capped_at is not None):
             return None
-        known = {} if stored_found is None else {combination.params: combination for combination in stored_found.combinations}
         instances: dict[str, Combination] = {}
         if stored_found is not None:
             for path, index in stored_found.instances.items():
                 if not path.startswith(removed):
                     instances[path] = stored_found.combinations[index]
+        known = {combination.params: combination for combination in instances.values()}  # what the instances that stay say
         for path, combination in below.get(key, {}).items():
             kept = known.get(combination.params)
             if kept is not None and kept != combination:

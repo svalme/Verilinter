@@ -94,19 +94,6 @@ def test_an_edit_in_the_top_module_is_a_body_edit(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("name", "old", "new", "why"),
     [
-        ("child.sv", "parameter int N = 4", "parameter int N = 5", "a parameter default changed: the record does not say which instances took it"),
-        ("child.sv", "output logic [3:0] c", "output logic [3:0] c, output logic extra", "a port was added: the callers' connections change"),
-        ("child.sv", "input logic [N-1:0] a", "input logic [N:0] a", "a port width changed"),
-    ],
-)
-def test_an_edit_to_a_header_is_elaborated_whole(tmp_path: Path, name: str, old: str, new: str, why: str) -> None:
-    result = edit_and_compare(tmp_path, name, FILES[name].replace(old, new))
-    assert result.tier is ElaborationTier.WHOLE_SET, why
-
-
-@pytest.mark.parametrize(
-    ("name", "old", "new", "why"),
-    [
         ("mid.sv", ".N(W)", ".N(W + 1)", "the value a child receives changed"),
         ("mid.sv", "W > 4", "W > 5", "a generate condition changed"),
         ("top.sv", "mid #(.W(2)) m2", "mid #(.W(3)) m2", "an override changed"),

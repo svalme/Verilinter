@@ -79,6 +79,7 @@ class ModuleCombosRecord:
         # set when asked to compare: a module that names something outside its own instance had, with the same parameters,
         # other widths in another instance of the replay (the record holds one answer for each module and parameters)
         self.ancestor_collision = False
+        self.names_outside_instance = False  # set when asked to watch: some body names something outside its own instance
 
     @property
     def limited_modules(self) -> set[tuple[str, str, int, int]]:

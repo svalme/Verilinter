@@ -209,6 +209,7 @@ class ComboRecorder:
                 self._record.saw_outward_reference = True
             if self._key is not None and not node.symbol.hierarchicalPath.startswith(self._prefix + "."):
                 self._uses_outside.add(self._key)
+                self._record.names_outside_instance = True
         if self._symbol is not None and self._symbol.kind == sl.SymbolKind.Parameter and self._symbol.isOverridden:
             return  # the value an instantiation gave is written in the instantiating module, which records it
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:

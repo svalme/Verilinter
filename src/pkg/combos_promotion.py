@@ -49,7 +49,7 @@ def depth_of(old: ModuleCombosRecord) -> int:
     return max((len(path.split(".")) for stored in old.modules.values() for path in stored.instances), default=0)
 
 
-def _enclosing(path: str, at: dict[str, tuple[ModuleKey, tuple]]) -> list[str]:
+def enclosing(path: str, at: dict[str, tuple[ModuleKey, tuple]]) -> list[str]:
     """The instance paths above `path`, the nearest first (a generate block or an array element on the way is not one)."""
     parts = path.split(".")
     return [prefix for prefix in (".".join(parts[:cut]) for cut in range(len(parts) - 1, 0, -1)) if prefix in at]
@@ -71,7 +71,7 @@ def plan(
     for path in changed:
         for key, stored in old_by_file.get(path, {}).items():
             for instance in stored.instances:
-                above = _enclosing(instance, at)
+                above = enclosing(instance, at)
                 if not above:
                     return None
                 chosen = above[min(level, len(above)) - 1]
@@ -87,17 +87,18 @@ def plan(
 
 
 def takes_a_value_the_record_lacks(
-    promotion: Promotion, profiles: dict[str, FileProfile], by_file_of: dict[str, str]
+    promotion: Promotion, profiles: dict[str, FileProfile], by_file_of: dict[str, str], parameters: bool = True
 ) -> bool:
     """Whether an ancestor has a parameter that its stored combination does not name, or a type the generated module cannot
     write. The record keeps the parameters that reach a width, and a name that goes up may read any other one: the replay
-    would give it its default, which the instance may not have had."""
+    would give it its default, which the instance may not have had. Without `parameters` only the types are checked: the caller
+    knows that no name goes up."""
     for module, params in promotion.requests:
         profile = profiles.get(by_file_of.get(module, ""))
         if profile is None:
             return True
         given = {name for name, _ in params}
-        if any(name not in given for owner, name in profile.parameters if owner == module):
+        if parameters and any(name not in given for owner, name in profile.parameters if owner == module):
             return True
         types = {pair for pair in profile.type_parameters}
         if any((module, name) in types and not plain_type_spelling(value) for name, value in params):
