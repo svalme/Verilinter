@@ -13,7 +13,8 @@ import pyslang as sl
 from .combo_recorder import ComboRecorder
 from .combos_slices import Wanted
 from .elaborated_widths import ElaboratedWidths, _normal_path
-from .module_combos import ModuleCombosRecord
+from ..source_keys.keys import source_key
+from .module_combos import ModuleCombinations, ModuleCombosRecord
 from .limit_effects import names_something, parameter_free
 from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
 from .symbol_origin import origin_of
@@ -333,6 +334,38 @@ _SET_INDEPENDENT_ERRORS = (
 )
 
 
+_SELECT_WIDTH_ERRORS = frozenset(
+    {
+        sl.Diags.ValueMustBePositive,  # a width of zero or less
+        sl.Diags.ConstEvalNonConstVariable,  # a width that reads a variable
+        sl.Diags.ExprMustBeIntegral,  # a real width
+        sl.Diags.ValueMustNotBeUnknown,  # a width with an x or z digit
+        sl.Diags.SysFuncNotConst,  # a width from a system function that is not constant
+    }
+)
+
+
+def record_rejected_widths(compilation: "sl.Compilation", manager: sl.SourceManager, combos: ModuleCombosRecord) -> None:
+    """Note, in the combination of the instance that holds it, each place where the compiler rejected the width of an indexed
+    part select. The compiler reports an error once for each module and parameter values, at the first instance, and maps that
+    instance to the combination the record keeps for those values. An error in an instance the record has no body for (the walk's
+    cap, a module not replayed) is not noted."""
+    errors = [d for d in compilation.getSemanticDiagnostics() if d.isError() and d.code in _SELECT_WIDTH_ERRORS and d.symbol is not None]
+    if not errors:
+        return
+    where: dict[str, tuple[ModuleCombinations, int]] = {
+        path: (found, index) for found in combos.modules.values() for path, index in found.instances.items()
+    }
+    for diagnostic in errors:
+        path = diagnostic.symbol.hierarchicalPath
+        while path and path not in where:
+            path = path.rpartition(".")[0]  # an error inside a generate block: the instance that holds it
+        key = source_key(manager, sl.SourceRange(diagnostic.location, diagnostic.location))
+        if path and key is not None:
+            found, index = where[path]
+            found.combinations[index].rejected_widths.add(key)
+
+
 def _errors_in(compilation: "sl.Compilation", manager: sl.SourceManager, paths: frozenset[str]) -> int:
     """The compile errors located in the files `paths` (by normal path). Where slang cannot resolve a name it drops the
     expression that holds it, so a record built without such an error is complete for those files. A missing time scale is
@@ -429,6 +462,8 @@ def build_from_trees(
         record.combos = ModuleCombosRecord()
     recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical, promoted) if record.combos is not None else None
     _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules, pass_through=pass_through, compare_duplicates=promoted)._walk(root, manager, flow, with_connections, with_expressions)
+    if record.combos is not None:
+        record_rejected_widths(compilation, manager, record.combos)
     if watch_errors is not None and record.combos is not None:
         record.combos.watched_errors = _errors_in(compilation, manager, watch_errors)
     return record

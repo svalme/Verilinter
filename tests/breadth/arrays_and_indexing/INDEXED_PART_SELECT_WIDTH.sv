@@ -134,3 +134,39 @@ module width_wider_than_vector (
 );
   assign out_val = in_val[0 +: 32];
 endmodule
+
+// breadth: reports | The width names a parameter and an instance overrides it to zero: the compiler rejects the width there.
+// pair: width-from-parameter
+module leaf #(parameter int W = 4)(input logic [15:0] v, output logic o);
+  assign o = |v[0 +: W];
+endmodule
+module top(input logic [15:0] a, output logic o);
+  leaf #(.W(0)) u (.v(a), .o(o));
+endmodule
+
+// breadth: clean | The same select in an instance that gives a positive width.
+// pair: width-from-parameter
+module leaf #(parameter int W = 4)(input logic [15:0] v, output logic o);
+  assign o = |v[0 +: W];
+endmodule
+module top(input logic [15:0] a, output logic o);
+  leaf #(.W(4)) u (.v(a), .o(o));
+endmodule
+
+// breadth: clean | The default width is zero and every instance overrides it with a positive width.
+// pair: default-against-instance
+module leaf #(parameter int W = 0)(input logic [15:0] v, output logic o);
+  assign o = |v[0 +: W];
+endmodule
+module top(input logic [15:0] a, output logic o);
+  leaf #(.W(4)) u (.v(a), .o(o));
+endmodule
+
+// breadth: reports | The default width is zero and an instance uses it.
+// pair: default-against-instance
+module leaf #(parameter int W = 0)(input logic [15:0] v, output logic o);
+  assign o = |v[0 +: W];
+endmodule
+module top(input logic [15:0] a, output logic o);
+  leaf u (.v(a), .o(o));
+endmodule

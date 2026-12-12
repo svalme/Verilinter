@@ -85,6 +85,7 @@ def lint_single_tree(
     collect_case_sites: bool = False,
     collect_index_sites: bool = False,
     collect_select_sites: bool = False,
+    collect_part_width_sites: bool = False,
 ) -> WorkerResult:
     _Walker = get_override("Walker", Walker)
     _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
@@ -103,8 +104,9 @@ def lint_single_tree(
             cases=collect_case_sites,
             indexes=collect_index_sites,
             selects=collect_select_sites,
+            part_widths=collect_part_width_sites,
         )
-        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_case_sites or collect_index_sites or collect_select_sites
+        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_case_sites or collect_index_sites or collect_select_sites or collect_part_width_sites
         else None
     )
 
@@ -206,6 +208,7 @@ def _lint_single_file(
         collect_comparison_sites=collect_sites,
         collect_index_sites=collect_sites,
         collect_select_sites=collect_sites,
+        collect_part_width_sites=collect_sites,
     )
 
 

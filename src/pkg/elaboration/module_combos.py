@@ -44,6 +44,9 @@ class Combination:
     # the unpacked dimension sizes (outermost first) each array of the module has under this combination; None when two
     # declarations at one place (a generate loop) gave different sizes
     arrays: dict[ArrayKey, tuple[int, ...] | None] = field(default_factory=dict)
+    # where the compiler rejected the width of an indexed part select (`a[b +: w]`) in this combination: the place of the error,
+    # inside the width written. The compiler makes the whole assignment invalid, so no entry holds the width's value.
+    rejected_widths: set[SourceKey] = field(default_factory=set)
 
     def add_array(self, key: ArrayKey, sizes: tuple[int, ...]) -> None:
         """Record the sizes an array has in this combination. Two answers for one declaration that differ leave None."""

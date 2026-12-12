@@ -17,6 +17,7 @@ from .rules.width_and_signedness.comparison_stage2 import (
     judge_comparison_sites,
 )
 from .rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
+from .rules.arrays_and_indexing.part_select_width_stage2 import PartSelectWidthOutcome, judge_part_select_width_sites, part_select_width_sites_of_payloads
 from .rules.arrays_and_indexing.select_stage2 import SelectOutcome, judge_select_sites, select_sites_of_payloads
 from .rules.width_and_signedness.shift_stage2 import ShiftOutcome, judge_shift_sites, shift_sites_of_payloads
 from .source_keys.keys import normal_path
@@ -36,6 +37,7 @@ class AssignmentJudgments:
     comparison_outcomes: list[ComparisonOutcome] = field(default_factory=list)
     index_outcomes: list[IndexOutcome] = field(default_factory=list)
     select_outcomes: list[SelectOutcome] = field(default_factory=list)
+    part_width_outcomes: list[PartSelectWidthOutcome] = field(default_factory=list)
     # the modules the walk capped, as (name, path, line, column): the `ELABORATION_LIMIT` warnings are written from them
     limited_modules: frozenset = frozenset()
 
@@ -53,6 +55,7 @@ class _FamilySites:
     comparisons: list
     indexes: list
     selects: list
+    part_widths: list
 
     @classmethod
     def of(cls, results: list[WorkerResult]) -> "_FamilySites":
@@ -64,14 +67,15 @@ class _FamilySites:
             comparison_sites_of_payloads(payloads),
             index_sites_of_payloads(payloads),
             select_sites_of_payloads(payloads),
+            part_select_width_sites_of_payloads(payloads),
         )
 
     @property
     def empty(self) -> bool:
-        return not (self.assignments or self.shifts or self.cases or self.comparisons or self.indexes or self.selects)
+        return not (self.assignments or self.shifts or self.cases or self.comparisons or self.indexes or self.selects or self.part_widths)
 
     def wanted(self):
-        return wanted_of(self.assignments, self.shifts, self.cases, self.comparisons, self.indexes, self.selects)
+        return wanted_of(self.assignments, self.shifts, self.cases, self.comparisons, self.indexes, self.selects, self.part_widths)
 
     def judge(self, record, spelled: dict[str, str], widths: ElaboratedWidths | None) -> "AssignmentJudgments":
         return AssignmentJudgments(
@@ -83,6 +87,7 @@ class _FamilySites:
             judge_comparison_sites(self.comparisons, record),
             judge_index_sites(self.indexes, record),
             judge_select_sites(self.selects, record),
+            judge_part_select_width_sites(self.part_widths, record),
             frozenset(record.limited_modules),
         )
 
