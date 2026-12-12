@@ -72,7 +72,6 @@ module top(input [3:0] a, input [3:0] b, output logic y, output logic z);
 endmodule
 
 // breadth: reports | The exact same literal token repeated twice in a case statement is reported.
-// pair: exact-text-duplicate-vs-different-spelling-same-value
 module top(input [3:0] sel, output logic y);
   always_comb begin
     case (sel)
@@ -83,8 +82,7 @@ module top(input [3:0] sel, output logic y);
   end
 endmodule
 
-// breadth: clean | Semantically equal values written with different lexical spellings are not reported by the syntactic duplicate rule.
-// pair: exact-text-duplicate-vs-different-spelling-same-value
+// breadth: reports | Equal values written with different lexical spellings are the same value.
 module top(input [3:0] sel, output logic y);
   always_comb begin
     case (sel)
@@ -96,7 +94,6 @@ module top(input [3:0] sel, output logic y);
 endmodule
 
 // breadth: reports | The exact same parameter identifier repeated in separate case branches is reported.
-// pair: parameter-identifier-duplicate
 module top #(parameter P = 2) (input [3:0] sel, output logic y);
   always_comb begin
     case (sel)
@@ -107,8 +104,7 @@ module top #(parameter P = 2) (input [3:0] sel, output logic y);
   end
 endmodule
 
-// breadth: clean | A parameter identifier and a constant literal evaluating to the same value are not reported by the syntactic duplicate rule.
-// pair: parameter-identifier-duplicate
+// breadth: reports | A parameter identifier and a constant literal with the same value are a duplicate.
 module top #(parameter P = 2) (input [3:0] sel, output logic y);
   always_comb begin
     case (sel)
@@ -135,6 +131,58 @@ module top(input [3:0] sel, output logic y);
   always_comb begin
     case (sel)
       4'd1: y = 1'b1;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+
+// breadth: reports | The same value written in two radixes is a duplicate.
+// pair: same-value
+module top(input [3:0] sel, output logic y);
+  always_comb begin
+    case (sel)
+      4'd2: y = 1'b1;
+      4'b0010: y = 1'b0;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+
+// breadth: clean | A wildcard that covers another item overlaps it but is not the same value.
+// pair: same-value
+module top(input [3:0] sel, output logic y);
+  always_comb begin
+    casez (sel)
+      4'b00??: y = 1'b1;
+      4'b0010: y = 1'b0;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+
+// breadth: reports | Two labels that name constants of the same value are a duplicate.
+// pair: named-labels
+module top(input [3:0] sel, output logic y);
+  localparam logic [3:0] A = 4'd1;
+  localparam logic [3:0] B = 4'd1;
+  always_comb begin
+    case (sel)
+      A: y = 1'b1;
+      B: y = 1'b0;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+
+// breadth: clean | The same labels with constants of different values.
+// pair: named-labels
+module top(input [3:0] sel, output logic y);
+  localparam logic [3:0] A = 4'd1;
+  localparam logic [3:0] B = 4'd2;
+  always_comb begin
+    case (sel)
+      A: y = 1'b1;
+      B: y = 1'b0;
       default: y = 1'b0;
     endcase
   end

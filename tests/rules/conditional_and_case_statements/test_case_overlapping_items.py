@@ -1,31 +1,14 @@
-from src.pkg.parser.parse import parse_text
 import pytest
 
-from src.pkg.walk.context import Context
-from src.pkg.semantic.symbol_table import SymbolTable
-from src.pkg.walk.walker import Walker
 from src.pkg.handlers.register_handlers import *
-from src.pkg.rules.register_rules import rule_runner
-from src.pkg.rules.conditional_and_case_statements.case_overlapping_items import (
-    CaseOverlappingItemsRule,
-)
+from src.pkg.rules.conditional_and_case_statements.case_overlapping_items import CaseOverlappingItemsRule
+from tests.support.assignment_width_helpers import _diagnostics as _run
 
-from tests.support.parse_diagnostics import assert_no_parse_errors
+CODE = "CASE_OVERLAPPING_ITEMS"
 
 
 def _diagnostics(code: str) -> list[dict]:
-    symbol_table = SymbolTable()
-    ctx = Context(scope=symbol_table.global_scope)
-    walker = Walker(dispatch)
-
-    tree = parse_text(code)
-    assert_no_parse_errors(
-        "tests/rules/conditional_and_case_statements/test_case_overlapping_items.py",
-        tree,
-    )
-    walker.walk(tree.root, tree, ctx, symbol_table)
-
-    return [d for d in rule_runner.run(walker.results) if d["code"] == "CASE_OVERLAPPING_ITEMS"]
+    return _run(code, CODE)
 
 
 class TestCaseOverlappingItemsRule:

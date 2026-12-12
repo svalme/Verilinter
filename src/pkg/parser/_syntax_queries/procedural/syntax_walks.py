@@ -9,6 +9,9 @@ from ...types import SyntaxNode
 from ..shared import identifier_name
 from ..node_kind_checks import is_identifier_name_node
 from ...traversal.preorder import preorder
+from ...traversal.visited_once import VisitedOnce
+from ...node_access import kind_of
+from ...syntax_kinds import DOUBLE_COLON_TOKEN_KIND, SCOPED_NAME_KIND
 
 
 def node_syntax_children(node: object) -> Iterator[SyntaxNode]:
@@ -34,3 +37,19 @@ def iter_identifier_nodes(root: SyntaxNode) -> Iterator[tuple[str, SyntaxNode]]:
             name = identifier_name(node)
             if name:
                 yield name, node
+
+
+def iter_name_nodes(root: SyntaxNode) -> Iterator[SyntaxNode]:
+    """The names an expression reads: a plain name, or a name qualified with a scope (`pkg::NAME`) taken whole."""
+    pending = [root]
+    seen = VisitedOnce()
+    while pending:
+        node = pending.pop()
+        if not seen.first_time(node):
+            continue
+        if kind_of(node) == SCOPED_NAME_KIND and kind_of(getattr(node, "separator", None)) == DOUBLE_COLON_TOKEN_KIND:
+            yield node
+        elif is_identifier_name_node(node) and identifier_name(node):
+            yield node
+        else:
+            pending.extend(reversed(syntax_children(node)))

@@ -73,7 +73,6 @@ def test_shared_rule_runner_includes_all_expected_syntax_rule_codes() -> None:
         "NO_UWIRE",
         "NO_SELF_ASSIGNMENT",
         "NO_MULTIPLE_NONBLOCKING_WRITES",
-        "NO_DUPLICATE_CASE_ITEM",
         "NO_LET_DECLARATION",
         "NO_CONFIG_DECLARATION",
         "NO_RANDSEQUENCE",

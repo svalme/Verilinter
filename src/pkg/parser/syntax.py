@@ -343,7 +343,9 @@ from ._syntax_queries.statement_qualifiers import (
 from ._syntax_queries.case_shapes import (
     case_item_clause,
     case_item_expressions,
+    case_item_range_bounds,
     case_statement_items,
+    case_statement_style,
     has_default_case_item,
 )
 from ._syntax_queries.module_ports import instantiated_module_names, module_ports_in_file
@@ -379,7 +381,7 @@ from ._syntax_queries.literals import is_all_wildcard_text
 from ._syntax_queries.module_ports import module_port_directions
 from ._syntax_queries.node_chain import chain_value
 from ._syntax_queries.port_direction import port_direction_of_token
-from ._syntax_queries.procedural.syntax_walks import iter_identifier_nodes, syntax_children
+from ._syntax_queries.procedural.syntax_walks import iter_identifier_nodes, iter_name_nodes, syntax_children
 
 from ._syntax_queries.declarators import declarator_owner_data_type, declarator_owner_packed_dimensions
 from ._syntax_queries.expressions.operand_shapes import signedness_cast
@@ -429,6 +431,8 @@ __all__ = [
     "branch_exclusivity_signature",
     "case_item_clause",
     "case_item_expressions",
+    "case_item_range_bounds",
+    "case_statement_style",
     "case_statement_items",
     "StatementQualifier",
     "case_statement_unique_or_priority",
@@ -718,6 +722,7 @@ __all__ = [
     "chain_value",
     "port_direction_of_token",
     "iter_identifier_nodes",
+    "iter_name_nodes",
     "syntax_children",
     "declarator_owner_data_type",
     "declarator_owner_packed_dimensions",

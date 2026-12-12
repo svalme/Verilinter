@@ -35,6 +35,7 @@ class WidthSiteFamily(StrEnum):
     SELECT = "select"
     PART_SELECT_WIDTH = "part_select_width"
     DIV_MOD = "div_mod"
+    CASE_ITEMS = "case_items"
 
 
 @dataclass(frozen=True)

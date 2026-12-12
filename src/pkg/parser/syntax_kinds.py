@@ -36,6 +36,7 @@ VOID_TYPE_KIND = _syntax_kind("VoidType")
 COMPILATION_UNIT_KIND = _syntax_kind("CompilationUnit")
 INTEGER_LITERAL_EXPRESSION_KIND = _syntax_kind("IntegerLiteralExpression")
 INTEGER_VECTOR_EXPRESSION_KIND = _syntax_kind("IntegerVectorExpression")
+VALUE_RANGE_EXPRESSION_KIND = _syntax_kind("ValueRangeExpression")
 REAL_LITERAL_EXPRESSION_KIND = _syntax_kind("RealLiteralExpression")
 TIME_LITERAL_EXPRESSION_KIND = _syntax_kind("TimeLiteralExpression")
 UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND = _syntax_kind("UnbasedUnsizedLiteralExpression")
@@ -756,6 +757,7 @@ FOREVER_KEYWORD_TOKEN_KIND = _token_kind("ForeverKeyword")
 GREATER_THAN_TOKEN_KIND = _token_kind("GreaterThan")
 IDENTIFIER_TOKEN_KIND = _token_kind("Identifier")
 INSIDE_KEYWORD_TOKEN_KIND = _token_kind("InsideKeyword")
+MATCHES_KEYWORD_TOKEN_KIND = _token_kind("MatchesKeyword")
 MINUS_ARROW_TOKEN_KIND = _token_kind("MinusArrow")
 MINUS_DOUBLE_ARROW_TOKEN_KIND = _token_kind("MinusDoubleArrow")
 RETURN_KEYWORD_TOKEN_KIND = _token_kind("ReturnKeyword")
@@ -1078,6 +1080,7 @@ __all__ = [
     "GREATER_THAN_TOKEN_KIND",
     "IDENTIFIER_TOKEN_KIND",
     "INSIDE_KEYWORD_TOKEN_KIND",
+    "MATCHES_KEYWORD_TOKEN_KIND",
     "MINUS_ARROW_TOKEN_KIND",
     "MINUS_DOUBLE_ARROW_TOKEN_KIND",
     "RETURN_KEYWORD_TOKEN_KIND",

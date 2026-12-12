@@ -4,10 +4,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cached_property
 
-from ..parser.syntax import CasePragma, StatementQualifier, case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement
+from ..parser.syntax import CasePragma, case_statement_style, StatementQualifier, case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement
 from ..analysis.structures.case_coverage import case_item_coverage, case_keyword_token, case_selector_expression, case_statement_pragmas
 from ..analysis.structures.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
 from ..parser.types import SyntaxNode, SyntaxTree
+from ..vocabulary.expressions.case_style import CaseStyle
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,11 @@ class CaseStatementView:
     def items(self) -> tuple[SyntaxNode, ...]:
         """The case items in source order, a `default` item included."""
         return tuple(case_statement_items(self.node))
+
+    @cached_property
+    def style(self) -> CaseStyle | None:
+        """How the statement compares an item with the selector, or None for a `case ... matches` statement (its items are patterns)."""
+        return case_statement_style(self.node)
 
     @cached_property
     def has_default(self) -> bool:

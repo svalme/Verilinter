@@ -231,7 +231,7 @@ def test_inside_operator_uses_operator_rule_not_case_inside_rule(
 def test_case_overlapping_items_and_no_duplicate_case_item_coexist(
     lint_inline_case: Callable[[dict[str, str]], LintCaseResult],
 ) -> None:
-    # 1. Numeric duplicate with different representations triggers CASE_OVERLAPPING_ITEMS but not NO_DUPLICATE_CASE_ITEM
+    # 1. Numeric duplicate with different representations is the same value: both rules report it
     diff_repr = lint_inline_case(
         {
             "case_diff_repr.sv": """
@@ -248,7 +248,7 @@ def test_case_overlapping_items_and_no_duplicate_case_item_coexist(
         }
     )
     diff_repr.expect_code_once("CASE_OVERLAPPING_ITEMS")
-    diff_repr.expect_no_code("NO_DUPLICATE_CASE_ITEM")
+    diff_repr.expect_code_once("NO_DUPLICATE_CASE_ITEM")
 
     # 2. Exact literal duplicate triggers both CASE_OVERLAPPING_ITEMS and NO_DUPLICATE_CASE_ITEM
     exact_dup = lint_inline_case(
@@ -268,3 +268,22 @@ def test_case_overlapping_items_and_no_duplicate_case_item_coexist(
     )
     exact_dup.expect_code_once("CASE_OVERLAPPING_ITEMS")
     exact_dup.expect_code_once("NO_DUPLICATE_CASE_ITEM")
+
+    # 3. A wildcard that covers another item overlaps it without being the same value: only the overlap rule reports it
+    wildcard = lint_inline_case(
+        {
+            "case_wildcard.sv": """
+            module top(input [3:0] sel, output logic y);
+              always_comb begin
+                casez (sel)
+                  4'b00??: y = 1'b1;
+                  4'b0010: y = 1'b0;
+                  default: y = 1'b0;
+                endcase
+              end
+            endmodule
+            """
+        }
+    )
+    wildcard.expect_code_once("CASE_OVERLAPPING_ITEMS")
+    wildcard.expect_no_code("NO_DUPLICATE_CASE_ITEM")

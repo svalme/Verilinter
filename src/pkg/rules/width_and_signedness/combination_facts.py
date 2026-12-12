@@ -13,6 +13,7 @@ from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
+from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.operators.div_mod_sites import DivModSite
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
@@ -29,6 +30,18 @@ def leaf_key(leaf: Leaf) -> ExpressionKey:
     return SourceKey(leaf.path, leaf.span[0], leaf.span[1], leaf.call_site), leaf.is_name
 
 
+def _case_item_leaves(site: CaseItemsSite) -> list[Leaf]:
+    """The leaves of a case items site, as the judgment looks them up."""
+    leaves = []
+    for item in site.items:
+        leaves.append(item.text)
+        leaves.extend(getattr(item, "names", ()))
+        for shape in getattr(item, "shape", None), getattr(item, "low", None), getattr(item, "high", None):
+            if shape is not None:
+                leaves.extend(leaves_of(shape))
+    return leaves
+
+
 def wanted_of(
     sites: list[AssignmentWidthSite],
     shifts: list[ShiftWidthSite] = (),
@@ -38,6 +51,7 @@ def wanted_of(
     selects: list[SelectWidthSite] = (),
     part_widths: list[PartSelectWidthSite] = (),
     div_mods: list[DivModSite] = (),
+    case_items: list[CaseItemsSite] = (),
 ) -> Wanted:
     """The expressions Stage 2 looks up, by module: the leaves of both sides of every assignment site and of the operand and
     the amount of every shift site and the selector of every case site and the operands of every comparison site in a module."""
@@ -75,6 +89,9 @@ def wanted_of(
         for selector in select_site.selectors:
             for operand in selector.operands:
                 keys.update(leaf_key(leaf) for leaf in leaves_of(operand))
+    for items_site in case_items:
+        if items_site.module is not None:
+            wanted.setdefault(items_site.module, set()).update(leaf_key(leaf) for leaf in _case_item_leaves(items_site))
     for division in div_mods:
         if division.module is not None:
             wanted.setdefault(division.module, set()).update([leaf_key(division.text), *(leaf_key(leaf) for leaf in leaves_of(division.divisor))])

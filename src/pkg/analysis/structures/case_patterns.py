@@ -17,6 +17,7 @@ from ...parser.syntax_kinds import (
     INTEGER_VECTOR_EXPRESSION_KIND,
     UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND,
 )
+from ..case_coverage.case_bit_patterns import literal_pattern, pattern_of_value, patterns_overlap
 from ..expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.node_access import kind_of
 
@@ -47,105 +48,12 @@ def has_casex_casez_wildcard_case_item(raw: object) -> bool:
 
 
 def extract_case_pattern(expr: object, wildcards: str) -> tuple[int, str] | None:
-
     unwrapped = unwrap_parentheses(expr)
-    kind = kind_of(unwrapped)
-
-    # 1. Unbased unsized literal: '0, '1, 'x, 'z
-    if kind == UNBASED_UNSIZED_LITERAL_EXPRESSION_KIND:
-        tok = getattr(unwrapped, "literal", None)
-        if tok is not None:
-            text = str(tok).strip().lstrip("'").lower()
-            return 1, text
-
-    # 2. Integer vector expression: sized/unbased vector e.g. 3'b00?, 4'hA, 2'b10
-    if kind == INTEGER_VECTOR_EXPRESSION_KIND:
-        val_tok = getattr(unwrapped, "value", None)
-        size_tok = getattr(unwrapped, "size", None)
-        base_tok = getattr(unwrapped, "base", None)
-        if val_tok is not None:
-            raw_text = str(val_tok).strip().replace("_", "").lower()
-            base_text = str(base_tok).strip().lower() if base_tok is not None else ""
-            size_int = None
-            if size_tok is not None:
-                try:
-                    size_int = int(str(size_tok).strip())
-                except ValueError:
-                    pass
-
-            if "b" in base_text:
-                bit_str = raw_text
-                width = size_int if size_int is not None else len(bit_str)
-                if len(bit_str) < width:
-                    pad_char = "0"
-                    if bit_str and bit_str[0] in ("x", "z", "?"):
-                        pad_char = bit_str[0]
-                    bit_str = pad_char * (width - len(bit_str)) + bit_str
-                return width, bit_str
-            elif "o" in base_text:
-                oct_to_bin = {
-                    "0": "000", "1": "001", "2": "010", "3": "011",
-                    "4": "100", "5": "101", "6": "110", "7": "111",
-                    "x": "xxx", "z": "zzz", "?": "???"
-                }
-                if all(ch in oct_to_bin for ch in raw_text):
-                    bit_str = "".join(oct_to_bin[ch] for ch in raw_text)
-                    width = size_int if size_int is not None else len(bit_str)
-                    if len(bit_str) > width:
-                        bit_str = bit_str[-width:]
-                    elif len(bit_str) < width:
-                        pad_char = "0"
-                        if bit_str and bit_str[0] in ("x", "z", "?"):
-                            pad_char = bit_str[0]
-                        bit_str = pad_char * (width - len(bit_str)) + bit_str
-                    return width, bit_str
-            elif "h" in base_text:
-                hex_to_bin = {
-                    "0": "0000", "1": "0001", "2": "0010", "3": "0011",
-                    "4": "0100", "5": "0101", "6": "0110", "7": "0111",
-                    "8": "1000", "9": "1001", "a": "1010", "b": "1011",
-                    "c": "1100", "d": "1101", "e": "1110", "f": "1111",
-                    "x": "xxxx", "z": "zzzz", "?": "????"
-                }
-                if all(ch in hex_to_bin for ch in raw_text):
-                    bit_str = "".join(hex_to_bin[ch] for ch in raw_text)
-                    width = size_int if size_int is not None else len(bit_str)
-                    if len(bit_str) > width:
-                        bit_str = bit_str[-width:]
-                    elif len(bit_str) < width:
-                        pad_char = "0"
-                        if bit_str and bit_str[0] in ("x", "z", "?"):
-                            pad_char = bit_str[0]
-                        bit_str = pad_char * (width - len(bit_str)) + bit_str
-                    return width, bit_str
-
-    # 3. Standard constant integer value or evaluation
-    val = constant_integer_value(unwrapped)
-    if val is None:
-        val = evaluate_constant_expression(unwrapped)
-    if val is not None:
-        if val >= 0:
-            width = max(1, val.bit_length())
-            return width, bin(val)[2:].zfill(width)
-        else:
-            uval = (1 << 32) + val
-            return 32, bin(uval)[2:].zfill(32)
-
-    return None
-
-
-def _patterns_overlap(pat1: tuple[int, str], pat2: tuple[int, str], wildcards: str) -> bool:
-    w1, s1 = pat1
-    w2, s2 = pat2
-    max_w = max(w1, w2)
-    s1_ext = "0" * (max_w - w1) + s1
-    s2_ext = "0" * (max_w - w2) + s2
-    for b1, b2 in zip(s1_ext, s2_ext):
-        if b1 in wildcards or b2 in wildcards:
-            continue
-        if b1 != b2:
-            return False
-    return True
+    pattern = literal_pattern(unwrapped)
+    if pattern is not None:
+        return pattern
+    val = evaluate_constant_expression(unwrapped)
+    return None if val is None else pattern_of_value(val)
 
 
 def has_case_overlapping_items(raw: object) -> bool:
@@ -186,7 +94,7 @@ def has_case_overlapping_items(raw: object) -> bool:
             if pat is not None:
                 if wildcards:
                     for prev_pat in seen_patterns:
-                        if _patterns_overlap(prev_pat, pat, wildcards):
+                        if patterns_overlap(prev_pat, pat, wildcards):
                             return True
                 else:
                     for prev_pat in seen_patterns:
