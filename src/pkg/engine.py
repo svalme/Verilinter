@@ -153,7 +153,6 @@ class LintPipeline:
                     module_ports=module_ports,
                     collect_width_sites=assignment_sources is not None,
                     collect_shift_sites=assignment_sources is not None,
-                    collect_case_sites=assignment_sources is not None,
                     collect_comparison_sites=assignment_sources is not None,
                     collect_index_sites=assignment_sources is not None,
                     collect_select_sites=assignment_sources is not None,

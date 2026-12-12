@@ -1,4 +1,5 @@
-"""The judgment of a case items site in one instance: do two items match the same value, and are two items the same.
+"""The judgment of a case items site in one instance: are two items the same, do two items match a common value, and do the
+items leave a value of the selector unmatched.
 
 Each item is resolved to a bit pattern or a range of values: a literal keeps its pattern, a named or computed item takes the
 value the instance gives it when every name it reads is a constant there, and a range takes the values of its bounds. An item with no value in the instance is left out
@@ -9,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...vocabulary.expressions.case_style import CaseStyle
+from ..assignments.width_capacity import evaluate_simple_width
 from ..assignments.width_judgment import LeafFacts
 from ..expressions.width_shape_constants import shape_constant
 from .case_bit_patterns import Pattern, pattern_of_value, patterns_overlap
@@ -25,6 +27,7 @@ class CaseItemsJudgment:
 
     duplicate: bool
     overlapping: bool
+    not_full: bool | None = None  # the items provably leave a selector value unmatched; None when the coverage is not judged
 
 
 Resolved = Pattern | tuple[int, int]  # a pattern, or the (low, high) values of a range
@@ -37,10 +40,12 @@ def judge_case_items(site: CaseItemsSite, facts: LeafFacts) -> CaseItemsJudgment
         fact = facts(leaf)
         return None if fact is None else fact.constant
 
-    resolved = [item for item in (_resolve(item, constant_of) for item in site.items) if item is not None]
-    if len(resolved) < 2:
-        return None
+    every = [_resolve(item, constant_of) for item in site.items]
+    resolved = [item for item in every if item is not None]
     wildcards = _WILDCARDS[site.style]
+    not_full = _not_full(site, resolved, len(resolved) == len(every), wildcards, facts)
+    if len(resolved) < 2 and not_full is None:
+        return None
     duplicate = overlapping = False
     for index, later in enumerate(resolved):
         for earlier in resolved[:index]:
@@ -48,7 +53,34 @@ def judge_case_items(site: CaseItemsSite, facts: LeafFacts) -> CaseItemsJudgment
                 duplicate = overlapping = True
             elif _overlap(earlier, later, wildcards):
                 overlapping = True
-    return CaseItemsJudgment(duplicate, overlapping)
+    return CaseItemsJudgment(duplicate, overlapping, not_full)
+
+
+def _not_full(site: CaseItemsSite, resolved: list[Resolved], every_item: bool, wildcards: str, facts: LeafFacts) -> bool | None:
+    """True when the items cover fewer values than the selector can take. None when the coverage is not judged: no selector was
+    kept, an item has no value in the instance, the selector has no plain width, or an item is wider than the selector (the
+    code does not settle the coverage then)."""
+    if site.selector is None or not every_item:
+        return None
+
+    def width_of(leaf):
+        fact = facts(leaf)
+        return None if fact is None else (None if fact.from_value else fact.width, fact.signed)
+
+    width = evaluate_simple_width(site.selector, width_of)
+    if width is None or width <= 0:
+        return None
+    covered = widest = 0
+    for item in resolved:
+        if _is_range(item):
+            covered += item[1] - item[0] + 1
+            widest = max(widest, item[1].bit_length())
+        else:
+            covered += 2 ** sum(1 for bit in item[1] if bit in wildcards)
+            widest = max(widest, item[0])
+    if widest > width:
+        return None
+    return covered < 2**width
 
 
 def _resolve(item: CaseItem, constant_of) -> Resolved | None:

@@ -10,7 +10,6 @@ from .elaboration.elaborated_widths import ElaboratedWidths
 from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
 from .rules.width_and_signedness.combination_facts import wanted_of
-from .rules.conditional_and_case_statements.case_stage2 import CaseOutcome, case_sites_of_payloads, judge_case_sites
 from .rules.width_and_signedness.comparison_stage2 import (
     ComparisonOutcome,
     comparison_sites_of_payloads,
@@ -28,14 +27,13 @@ from .workers import WorkerResult
 
 @dataclass(frozen=True)
 class AssignmentJudgments:
-    """The outcomes of the width sites of a file set (the assignments, the shifts, the cases and the comparisons), and the user's spelling of each file
+    """The outcomes of the width sites of a file set (the assignments, the shifts, the case items and the comparisons), and the user's spelling of each file
     path (a site names its file by the normalized path)."""
 
     outcomes: list[SiteOutcome]
     paths: dict[str, str]
     widths: ElaboratedWidths | None = None  # the port connections of the compilation that made the combinations
     shift_outcomes: list[ShiftOutcome] = field(default_factory=list)
-    case_outcomes: list[CaseOutcome] = field(default_factory=list)
     comparison_outcomes: list[ComparisonOutcome] = field(default_factory=list)
     index_outcomes: list[IndexOutcome] = field(default_factory=list)
     select_outcomes: list[SelectOutcome] = field(default_factory=list)
@@ -55,7 +53,6 @@ class _FamilySites:
 
     assignments: list
     shifts: list
-    cases: list
     comparisons: list
     indexes: list
     selects: list
@@ -69,7 +66,6 @@ class _FamilySites:
         return cls(
             sites_of_payloads(payloads),
             shift_sites_of_payloads(payloads),
-            case_sites_of_payloads(payloads),
             comparison_sites_of_payloads(payloads),
             index_sites_of_payloads(payloads),
             select_sites_of_payloads(payloads),
@@ -80,10 +76,10 @@ class _FamilySites:
 
     @property
     def empty(self) -> bool:
-        return not (self.assignments or self.shifts or self.cases or self.comparisons or self.indexes or self.selects or self.part_widths or self.div_mods or self.case_items)
+        return not (self.assignments or self.shifts or self.comparisons or self.indexes or self.selects or self.part_widths or self.div_mods or self.case_items)
 
     def wanted(self):
-        return wanted_of(self.assignments, self.shifts, self.cases, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items)
+        return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items)
 
     def judge(self, record, spelled: dict[str, str], widths: ElaboratedWidths | None) -> "AssignmentJudgments":
         return AssignmentJudgments(
@@ -91,7 +87,6 @@ class _FamilySites:
             spelled,
             widths,
             judge_shift_sites(self.shifts, record),
-            judge_case_sites(self.cases, record),
             judge_comparison_sites(self.comparisons, record),
             judge_index_sites(self.indexes, record),
             judge_select_sites(self.selects, record),

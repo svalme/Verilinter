@@ -5,6 +5,10 @@ three forms. A literal item is a bit pattern read from the text. A named or comp
 value comes from the elaborated design when the site is judged, so a label that names a parameter is judged on each instance.
 A range of a `case ... inside` is the shapes of its two bounds. An item with no pattern and no shape is left out.
 
+The site also keeps which of the `full_case` and `parallel_case` pragmas the case is written with. A case with the `full_case`
+pragma, no `default` and every item read keeps the shape of its selector, so the judgment can count
+how many selector values the items cover in each instance.
+
 Every item also keeps the text of its first expression as a leaf, which the compiler has an entry for exactly when the
 instance elaborates the case.
 """
@@ -55,6 +59,9 @@ class CaseItemsSite:
     module: ModuleKey | None
     style: CaseStyle
     items: tuple[CaseItem, ...]  # in source order, the `default` item not among them
+    full_case: bool = False  # the case is written with the `full_case` pragma
+    parallel_case: bool = False  # the case is written with the `parallel_case` pragma
+    selector: ExprShape | None = None  # the selector, kept when the coverage of the items can be judged
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
@@ -67,6 +74,9 @@ class CaseItemsSite:
             "module": None if self.module is None else module_to_payload(self.module),
             "style": str(self.style),
             "items": [_item_payload(item) for item in self.items],
+            "full_case": self.full_case,
+            "parallel_case": self.parallel_case,
+            "selector": None if self.selector is None else shape_to_payload(self.selector),
         }
 
     @classmethod
@@ -81,6 +91,9 @@ class CaseItemsSite:
                 None if module is None else module_from_payload(module),
                 CaseStyle(payload["style"]),
                 tuple(_item_from_payload(item) for item in payload["items"]),
+                bool(payload["full_case"]),
+                bool(payload["parallel_case"]),
+                None if payload["selector"] is None else shape_from_payload(payload["selector"]),
             )
         except (KeyError, TypeError, ValueError, IndexError) as error:
             raise ValueError(f"case items site payload is malformed: {error}") from error

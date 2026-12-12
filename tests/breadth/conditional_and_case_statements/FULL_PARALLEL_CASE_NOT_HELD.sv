@@ -119,3 +119,77 @@ endmodule
 module top(input wire [2:0] a, output wire [7:0] y);
   child #(.N(3)) u (.a(a), .y(y));
 endmodule
+
+// breadth: reports | A full_case case whose labels name constants that leave a selector value unmatched.
+// pair: named-label-coverage
+module top(input logic [1:0] a, output logic [7:0] y);
+  localparam logic [1:0] ZERO = 2'd0;
+  localparam logic [1:0] ONE = 2'd1;
+  // synopsys full_case
+  always_comb case (a)
+    ZERO: y = 1;
+    ONE: y = 2;
+  endcase
+endmodule
+
+// breadth: clean | The same case with labels that name constants covering every selector value.
+// pair: named-label-coverage
+module top(input logic [1:0] a, output logic [7:0] y);
+  localparam logic [1:0] ZERO = 2'd0;
+  localparam logic [1:0] ONE = 2'd1;
+  localparam logic [1:0] TWO = 2'd2;
+  localparam logic [1:0] THREE = 2'd3;
+  // synopsys full_case
+  always_comb case (a)
+    ZERO: y = 1;
+    ONE: y = 2;
+    TWO: y = 3;
+    THREE: y = 4;
+  endcase
+endmodule
+
+// breadth: reports | A parallel_case pragma on a case whose labels name constants of the same value.
+// pair: named-label-overlap
+module top(input logic [1:0] a, output logic [7:0] y);
+  localparam logic [1:0] FIRST = 2'd1;
+  localparam logic [1:0] SECOND = 2'd1;
+  // synopsys parallel_case
+  always_comb case (a)
+    FIRST: y = 1;
+    SECOND: y = 2;
+    default: y = 3;
+  endcase
+endmodule
+
+// breadth: clean | The same case with labels of different values.
+// pair: named-label-overlap
+module top(input logic [1:0] a, output logic [7:0] y);
+  localparam logic [1:0] FIRST = 2'd1;
+  localparam logic [1:0] SECOND = 2'd2;
+  // synopsys parallel_case
+  always_comb case (a)
+    FIRST: y = 1;
+    SECOND: y = 2;
+    default: y = 3;
+  endcase
+endmodule
+
+// breadth: reports | A full_case case inside whose ranges leave a selector value unmatched.
+// pair: inside-range-coverage
+module top(input logic [2:0] a, output logic [7:0] y);
+  // synopsys full_case
+  always_comb case (a) inside
+    [3'd0:3'd3]: y = 1;
+    [3'd4:3'd6]: y = 2;
+  endcase
+endmodule
+
+// breadth: clean | The same case inside with ranges that cover every selector value.
+// pair: inside-range-coverage
+module top(input logic [2:0] a, output logic [7:0] y);
+  // synopsys full_case
+  always_comb case (a) inside
+    [3'd0:3'd3]: y = 1;
+    [3'd4:3'd7]: y = 2;
+  endcase
+endmodule

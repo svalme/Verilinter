@@ -82,7 +82,6 @@ def lint_single_tree(
     collect_width_sites: bool = False,
     collect_comparison_sites: bool = False,
     collect_shift_sites: bool = False,
-    collect_case_sites: bool = False,
     collect_index_sites: bool = False,
     collect_select_sites: bool = False,
     collect_part_width_sites: bool = False,
@@ -103,14 +102,13 @@ def lint_single_tree(
     site_collector = (
         WidthSiteCollector(assignments=collect_width_sites, comparisons=collect_comparison_sites,
             shifts=collect_shift_sites,
-            cases=collect_case_sites,
             indexes=collect_index_sites,
             selects=collect_select_sites,
             part_widths=collect_part_width_sites,
             div_mods=collect_div_mod_sites,
             case_items=collect_case_item_sites,
         )
-        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_case_sites or collect_index_sites or collect_select_sites or collect_part_width_sites or collect_div_mod_sites or collect_case_item_sites
+        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_index_sites or collect_select_sites or collect_part_width_sites or collect_div_mod_sites or collect_case_item_sites
         else None
     )
 
@@ -208,7 +206,6 @@ def _lint_single_file(
         module_ports=module_ports,
         collect_width_sites=collect_sites,
         collect_shift_sites=collect_sites,
-        collect_case_sites=collect_sites,
         collect_comparison_sites=collect_sites,
         collect_index_sites=collect_sites,
         collect_select_sites=collect_sites,

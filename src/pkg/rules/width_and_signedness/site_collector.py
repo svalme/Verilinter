@@ -5,7 +5,6 @@ from __future__ import annotations
 from ...analysis.assignments.assignment_records import assignment_record
 from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
-from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
 from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.operators.div_mod_sites import DivModSite
@@ -20,7 +19,6 @@ from ..conditional_and_case_statements.case_item_site_collection import case_ite
 from ..operators_and_expressions.div_mod_site_collection import div_mod_site
 from ..arrays_and_indexing.part_select_width_collection import part_select_width_site
 from ..arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
-from ..conditional_and_case_statements.case_site_collection import case_width_site
 from .comparison_site_collection import comparison_width_site
 from .shift_site_collection import shift_width_site
 
@@ -34,11 +32,10 @@ class WidthSiteCollector:
     nothing for them.
     """
 
-    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, cases: bool = False, indexes: bool = False, selects: bool = False, part_widths: bool = False, div_mods: bool = False, case_items: bool = False) -> None:
+    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, indexes: bool = False, selects: bool = False, part_widths: bool = False, div_mods: bool = False, case_items: bool = False) -> None:
         self._assignments = assignments
         self._comparisons = comparisons
         self._shifts = shifts
-        self._cases = cases
         self._indexes = indexes
         self._selects = selects
         self._part_widths = part_widths
@@ -47,7 +44,6 @@ class WidthSiteCollector:
         self._sites: list[AssignmentWidthSite] = []
         self._comparison_sites: list[ComparisonWidthSite] = []
         self._shift_sites: list[ShiftWidthSite] = []
-        self._case_sites: list[CaseWidthSite] = []
         self._index_sites: list[IndexWidthSite] = []
         self._select_sites: list[SelectWidthSite] = []
         self._part_width_sites: list[PartSelectWidthSite] = []
@@ -101,11 +97,6 @@ class WidthSiteCollector:
             items = case_items_site(vnode, manager, self._module_of(ctx, manager))
             if items is not None:
                 self._case_item_sites.append(items)
-        if self._cases and is_case_statement(vnode.raw):
-            manager = vnode.tree.sourceManager
-            case = case_width_site(vnode, manager, self._module_of(ctx, manager))
-            if case is not None:
-                self._case_sites.append(case)
 
     def _module_of(self, ctx: object, manager: object) -> ModuleKey | None:
         frame = ctx.module_frame
@@ -116,12 +107,11 @@ class WidthSiteCollector:
         return self._module
 
     def payloads(self) -> list[dict]:
-        """The sites as plain data, assignments, comparisons, shifts, then cases, each family sorted by position so the order does not depend on the
+        """The sites as plain data, assignments, comparisons, shifts, then the rest, each family sorted by position so the order does not depend on the
         walk."""
         payloads = [site.to_payload() for site in sorted(self._sites, key=lambda site: site.order)]
         payloads.extend(site.to_payload() for site in sorted(self._comparison_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._shift_sites, key=lambda site: site.order))
-        payloads.extend(site.to_payload() for site in sorted(self._case_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._index_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._select_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._part_width_sites, key=lambda site: site.order))

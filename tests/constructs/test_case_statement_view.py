@@ -8,8 +8,8 @@ from src.pkg.parser._syntax_queries.statement_qualifiers import StatementQualifi
 from src.pkg.constructs.case_statement import CaseStatementView, case_statement_view
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement, node_syntax_children
-from src.pkg.analysis.structures.case_coverage import case_item_coverage, case_selector_expression, case_statement_pragmas
-from src.pkg.analysis.structures.case_patterns import has_case_overlapping_items, has_casex_casez_wildcard_case_item
+from src.pkg.analysis.structures.case_coverage import case_selector_expression, case_statement_pragmas
+from src.pkg.analysis.structures.case_patterns import has_casex_casez_wildcard_case_item
 from src.pkg.parser.traversal.preorder import preorder
 
 DESIGN = """
@@ -83,12 +83,10 @@ def test_every_fact_of_the_view_equals_the_function_it_reads(tree) -> None:
         assert list(view.items) == case_statement_items(raw)
         assert view.has_default == has_default_case_item(raw)
         assert view.qualifier == case_statement_unique_or_priority(raw)
-        assert view.has_overlapping_items == has_case_overlapping_items(raw)
         assert view.has_wildcard_only_item == has_casex_casez_wildcard_case_item(raw)
         assert view.pragmas(tree) == case_statement_pragmas(raw, tree)
         for item in view.items:
             assert list(view.expressions_of(item)) == case_item_expressions(item)
-        assert view.item_coverage == case_item_coverage(raw)
 
 
 def test_the_design_reaches_each_value_of_every_fact(tree) -> None:
@@ -96,10 +94,8 @@ def test_the_design_reaches_each_value_of_every_fact(tree) -> None:
 
     assert {view.has_default for view in views} == {True, False}
     assert {view.qualifier for view in views} == {None, StatementQualifier.UNIQUE, StatementQualifier.PRIORITY}
-    assert {view.has_overlapping_items for view in views} == {True, False}
     assert {view.has_wildcard_only_item for view in views} == {True, False}
     assert {view.pragmas(tree) for view in views} == {frozenset(), frozenset({CasePragma.FULL_CASE, CasePragma.PARALLEL_CASE})}
-    assert {view.item_coverage is None for view in views} == {True, False}
 
 
 def test_a_node_that_is_not_a_case_statement_has_no_view(tree) -> None:

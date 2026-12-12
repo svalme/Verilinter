@@ -37,6 +37,11 @@ class CaseItemsOutcome:
         return tuple(verdict for verdict in self.verdicts if verdict.judgment is not None and verdict.judgment.duplicate)
 
     @property
+    def not_full(self) -> tuple[CaseItemsVerdict, ...]:
+        """The verdicts in which the items leave a value of the selector unmatched."""
+        return tuple(verdict for verdict in self.verdicts if verdict.judgment is not None and verdict.judgment.not_full)
+
+    @property
     def overlaps(self) -> tuple[CaseItemsVerdict, ...]:
         """The verdicts in which two items match a common value."""
         return tuple(verdict for verdict in self.verdicts if verdict.judgment is not None and verdict.judgment.overlapping)
@@ -48,7 +53,7 @@ def case_items_sites_of_payloads(payloads: Iterable[dict]) -> list[CaseItemsSite
 
 def site_leaves(site: CaseItemsSite) -> list:
     """The leaves a site looks up: the text of every item and the parts of every shape."""
-    leaves = []
+    leaves = [] if site.selector is None else leaves_of(site.selector)
     for item in site.items:
         leaves.append(item.text)
         if isinstance(item, ValueItem):

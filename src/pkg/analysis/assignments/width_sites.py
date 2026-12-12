@@ -30,7 +30,6 @@ class WidthSiteFamily(StrEnum):
     ASSIGNMENT = "assignment"
     COMPARISON = "comparison"
     SHIFT = "shift"
-    CASE = "case"
     INDEX = "index"
     SELECT = "select"
     PART_SELECT_WIDTH = "part_select_width"

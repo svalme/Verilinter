@@ -10,7 +10,6 @@ from collections.abc import Callable
 
 from ...analysis.assignments.width_judgment import LeafFact
 from ...analysis.assignments.width_sites import AssignmentWidthSite
-from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
 from ...analysis.case_coverage.case_items import CaseItemsSite
@@ -32,7 +31,7 @@ def leaf_key(leaf: Leaf) -> ExpressionKey:
 
 def _case_item_leaves(site: CaseItemsSite) -> list[Leaf]:
     """The leaves of a case items site, as the judgment looks them up."""
-    leaves = []
+    leaves = [] if site.selector is None else leaves_of(site.selector)
     for item in site.items:
         leaves.append(item.text)
         leaves.extend(getattr(item, "names", ()))
@@ -45,7 +44,6 @@ def _case_item_leaves(site: CaseItemsSite) -> list[Leaf]:
 def wanted_of(
     sites: list[AssignmentWidthSite],
     shifts: list[ShiftWidthSite] = (),
-    cases: list[CaseWidthSite] = (),
     comparisons: list[ComparisonWidthSite] = (),
     indexes: list[IndexWidthSite] = (),
     selects: list[SelectWidthSite] = (),
@@ -98,10 +96,6 @@ def wanted_of(
     for part_width in part_widths:
         if part_width.module is not None:
             wanted.setdefault(part_width.module, set())  # the module is walked: its combinations say where the compiler rejected a width
-    for case in cases:
-        if case.module is None or case.selector is None:
-            continue
-        wanted.setdefault(case.module, set()).update(leaf_key(leaf) for leaf in leaves_of(case.selector))
     return wanted
 
 
