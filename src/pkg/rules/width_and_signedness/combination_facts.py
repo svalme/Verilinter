@@ -13,6 +13,7 @@ from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
+from ...analysis.operators.div_mod_sites import DivModSite
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
@@ -36,6 +37,7 @@ def wanted_of(
     indexes: list[IndexWidthSite] = (),
     selects: list[SelectWidthSite] = (),
     part_widths: list[PartSelectWidthSite] = (),
+    div_mods: list[DivModSite] = (),
 ) -> Wanted:
     """The expressions Stage 2 looks up, by module: the leaves of both sides of every assignment site and of the operand and
     the amount of every shift site and the selector of every case site and the operands of every comparison site in a module."""
@@ -73,6 +75,9 @@ def wanted_of(
         for selector in select_site.selectors:
             for operand in selector.operands:
                 keys.update(leaf_key(leaf) for leaf in leaves_of(operand))
+    for division in div_mods:
+        if division.module is not None:
+            wanted.setdefault(division.module, set()).update([leaf_key(division.text), *(leaf_key(leaf) for leaf in leaves_of(division.divisor))])
     for part_width in part_widths:
         if part_width.module is not None:
             wanted.setdefault(part_width.module, set())  # the module is walked: its combinations say where the compiler rejected a width

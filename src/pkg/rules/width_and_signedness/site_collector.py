@@ -7,13 +7,15 @@ from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.case_coverage.case_sites import CaseWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
+from ...analysis.operators.div_mod_sites import DivModSite
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...parser.syntax import comparison_operands, is_case_statement
-from ...parser.syntax import is_indexed_part_select, is_shift_expression
+from ...parser.syntax import is_divide_or_mod_expression, is_indexed_part_select, is_shift_expression
 from ...source_keys.keys import ModuleKey, module_key
 from ..arrays_and_indexing.index_site_collection import index_width_site
+from ..operators_and_expressions.div_mod_site_collection import div_mod_site
 from ..arrays_and_indexing.part_select_width_collection import part_select_width_site
 from ..arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
 from ..conditional_and_case_statements.case_site_collection import case_width_site
@@ -30,7 +32,7 @@ class WidthSiteCollector:
     nothing for them.
     """
 
-    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, cases: bool = False, indexes: bool = False, selects: bool = False, part_widths: bool = False) -> None:
+    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, cases: bool = False, indexes: bool = False, selects: bool = False, part_widths: bool = False, div_mods: bool = False) -> None:
         self._assignments = assignments
         self._comparisons = comparisons
         self._shifts = shifts
@@ -38,6 +40,7 @@ class WidthSiteCollector:
         self._indexes = indexes
         self._selects = selects
         self._part_widths = part_widths
+        self._div_mods = div_mods
         self._sites: list[AssignmentWidthSite] = []
         self._comparison_sites: list[ComparisonWidthSite] = []
         self._shift_sites: list[ShiftWidthSite] = []
@@ -45,6 +48,7 @@ class WidthSiteCollector:
         self._index_sites: list[IndexWidthSite] = []
         self._select_sites: list[SelectWidthSite] = []
         self._part_width_sites: list[PartSelectWidthSite] = []
+        self._div_mod_sites: list[DivModSite] = []
         self._frame: object | None = None  # the module frame of the last site, and the key of its module
         self._module: ModuleKey | None = None
 
@@ -78,6 +82,11 @@ class WidthSiteCollector:
             selected = select_width_site(vnode, ctx, manager, self._module_of(ctx, manager))
             if selected is not None:
                 self._select_sites.append(selected)
+        if self._div_mods and is_divide_or_mod_expression(vnode.raw):
+            manager = vnode.tree.sourceManager
+            division = div_mod_site(vnode, manager, self._module_of(ctx, manager))
+            if division is not None:
+                self._div_mod_sites.append(division)
         if self._part_widths and is_indexed_part_select(vnode.raw):
             manager = vnode.tree.sourceManager
             part = part_select_width_site(vnode, manager, self._module_of(ctx, manager))
@@ -107,4 +116,5 @@ class WidthSiteCollector:
         payloads.extend(site.to_payload() for site in sorted(self._index_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._select_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._part_width_sites, key=lambda site: site.order))
+        payloads.extend(site.to_payload() for site in sorted(self._div_mod_sites, key=lambda site: site.order))
         return payloads

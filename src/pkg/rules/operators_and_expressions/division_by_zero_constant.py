@@ -1,34 +1,26 @@
-from typing import TYPE_CHECKING
+"""A division or modulo whose divisor is the constant zero, over the verdicts of Stage 2."""
+from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import Any
+
+from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.claim import Claim
-from ...vocabulary.findings.profile import RuleProfile
-from ...vocabulary.findings.category import RuleCategory
-from ...parser.syntax import binary_operands, constant_integer_value, is_divide_or_mod_expression
-from ...parser.types import BinaryExpressionNode
-from ...vnodes.base_vnode import BaseVNode
-from ..base_rule import Rule
-
-if TYPE_CHECKING:
-    from ...walk.context import Context
+from ..width_and_signedness.stage2_width_rule import Stage2WidthRule
+from .div_mod_stage2 import DivModVerdict
 
 
-def _is_division_by_zero_constant(raw: object) -> bool:
-    if not is_divide_or_mod_expression(raw):
-        return False
-    operands = binary_operands(raw)
-    if operands is None:
-        return False
-    _left, right = operands
-    return constant_integer_value(right) == 0
+class DivisionByZeroConstantRule(Stage2WidthRule):
+    """A `/` or `%` whose divisor is a compile-time constant equal to zero in some elaborated instance: a literal, a localparam,
+    or a parameter an instance overrides to zero. A divisor that is not a constant in the instance is not judged, and a site
+    no instance elaborates has no finding."""
 
-
-class DivisionByZeroConstantRule(Rule):
     code = "DIVISION_BY_ZERO_CONSTANT"
     claim = Claim.RISK
     message = "Division or modulo by a constant zero divisor"
-    category = RuleCategory.RTL_CORRECTNESS
-    default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
-    target_node_types = (BinaryExpressionNode,)
 
-    def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:
-        return _is_division_by_zero_constant(vnode.raw)
+    def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[DivModVerdict, ...]]]:
+        for outcome in judgments.div_mod_outcomes:
+            failing = outcome.failing
+            if failing:
+                yield outcome.site.position, failing

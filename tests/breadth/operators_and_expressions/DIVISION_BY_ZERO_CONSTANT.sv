@@ -133,14 +133,42 @@ module multiply_by_zero (
   assign y = x * 0;
 endmodule
 
-// breadth: gap | A divisor that is a localparam with the value 0 is a constant zero, but the rule reports only a literal zero.
-// expect: 1
+// breadth: reports | A divisor that is a localparam with the value 0 is a constant zero.
+// pair: named-constant
 module div_by_param_zero (
     input  wire [7:0] x,
     output wire [7:0] y
 );
   localparam int ZERO = 0;
   assign y = x / ZERO;
+endmodule
+
+// breadth: clean | The same division by a localparam that is not zero.
+// pair: named-constant
+module div_by_param_nonzero (
+    input  wire [7:0] x,
+    output wire [7:0] y
+);
+  localparam int TWO = 2;
+  assign y = x / TWO;
+endmodule
+
+// breadth: reports | The divisor names a parameter and an instance overrides it to zero.
+// pair: override
+module leaf #(parameter int D = 4)(input wire [7:0] x, output wire [7:0] y);
+  assign y = x / D;
+endmodule
+module top(input wire [7:0] a, output wire [7:0] o);
+  leaf #(.D(0)) u (.x(a), .y(o));
+endmodule
+
+// breadth: clean | The default divisor is zero and every instance overrides it with a non-zero value.
+// pair: override
+module leaf #(parameter int D = 0)(input wire [7:0] x, output wire [7:0] y);
+  assign y = x / D;
+endmodule
+module top(input wire [7:0] a, output wire [7:0] o);
+  leaf #(.D(2)) u (.x(a), .y(o));
 endmodule
 
 // breadth: gap | A real literal divisor equal to 0.0 is a constant zero, but the rule reports only an integer zero.

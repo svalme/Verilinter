@@ -249,7 +249,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `SIGNAL_NAME_CASING` | `naming_and_style` | 6 | 7 | 0 | 0 | 5 |
 | `SYSTEM_TASK_NAME_SHADOWING` | `naming_and_style` | 6 | 7 | 0 | 0 | 6 |
 | `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 12 | 0 | 0 | 4 |
-| `DIVISION_BY_ZERO_CONSTANT` | `operators_and_expressions` | 6 | 8 | 2 | 0 | 6 |
+| `DIVISION_BY_ZERO_CONSTANT` | `operators_and_expressions` | 8 | 10 | 1 | 0 | 8 |
 | `PARENTHESIZED_ASSIGNMENT_EXPRESSION` | `operators_and_expressions` | 6 | 6 | 0 | 0 | 3 |
 | `SELF_COMPARISON` | `operators_and_expressions` | 6 | 6 | 0 | 0 | 4 |
 | `XZ_EQUALITY_COMPARISON` | `operators_and_expressions` | 5 | 9 | 0 | 0 | 5 |
@@ -333,7 +333,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 623 | 182 |
+| (no category tag) | 625 | 182 |
 
 <!-- END BREADTH COVERAGE -->
 
