@@ -37,7 +37,9 @@ def integer_of(value: object) -> int | None:
     return int(integer) if isinstance(integer, sl.SVInt) else None
 
 
-def constant_entry(width: int, signed: bool, value: object, from_value: bool) -> ExpressionEntry:
+def constant_entry(
+    width: int, signed: bool, value: object, from_value: bool, ranges: tuple[tuple[int, int], ...] = ()
+) -> ExpressionEntry:
     """The entry of an expression of the given type whose compiler value is `value` (None when nothing evaluated it).
 
     A constant the entry cannot hold says why: a value that is unset is not a constant expression (`NOT_CONSTANT`), one with an
@@ -45,10 +47,10 @@ def constant_entry(width: int, signed: bool, value: object, from_value: bool) ->
     (`UNFOLDABLE`)."""
     number = integer_of(value)
     if number is not None:
-        return ExpressionEntry(width, signed, number, from_value)
+        return ExpressionEntry(width, signed, number, from_value, None, ranges)
     unfoldable = value is not None and bool(value)  # a set value that is not an integer, or has an x or z digit
     reason = ConstantUnknownReason.UNFOLDABLE if unfoldable else ConstantUnknownReason.NOT_CONSTANT
-    return ExpressionEntry(width, signed, None, from_value, reason)
+    return ExpressionEntry(width, signed, None, from_value, reason, ranges)
 
 
 def condition_expressions(symbol: object) -> list[object]:

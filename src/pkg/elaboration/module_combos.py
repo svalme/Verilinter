@@ -17,13 +17,18 @@ from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReas
 class ExpressionEntry(NamedTuple):
     """What one expression is in one combination: its width, its signedness, the compile-time constant when it has one, and
     whether the type of a named constant came from its own value (a parameter with no type and no range: an override changes
-    it, so nobody declared its width). `missing` says why there is no constant: it is None exactly when `constant` is not."""
+    it, so nobody declared its width). `missing` says why there is no constant: it is None exactly when `constant` is not.
+    `ranges` holds the packed dimensions of a named vector as (left, right), outermost first, read from its resolved type so a
+    typedef gives what the written range does; it is empty for any other expression and for a name with no packed array."""
 
     width: int
     signed: bool
     constant: int | None
     from_value: bool
     missing: ConstantUnknownReason | None = None
+    ranges: tuple[tuple[int, int], ...] = ()
+
+
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access
 
 
@@ -50,17 +55,17 @@ class Combination:
     def add(self, scope: str, key: ExpressionKey, entry: ExpressionEntry | None) -> None:
         """Record what the expression at `key` is. Two answers for one key in one scope of one combination (a generate
         loop's control expression meets each value of its variable, text that means two things, a function body reached
-        with two types) agree on the width, sign and origin of the type or they do not. If they agree, only the constant is dropped when it
+        with two types) agree on the width, sign, packed ranges and origin of the type or they do not. If they agree, only the constant is dropped when it
         differs. If they do not, `None` is left: nothing is known."""
         entries = self.scopes.setdefault(scope, {})
         if key not in entries:
             entries[key] = entry
             return
         known = entries[key]
-        if known is None or entry is None or (known.width, known.signed, known.from_value) != (entry.width, entry.signed, entry.from_value):
+        if known is None or entry is None or (known.width, known.signed, known.from_value, known.ranges) != (entry.width, entry.signed, entry.from_value, entry.ranges):
             entries[key] = None
         elif known.constant != entry.constant:
-            entries[key] = ExpressionEntry(known.width, known.signed, None, known.from_value, ConstantUnknownReason.CONFLICTING)
+            entries[key] = ExpressionEntry(known.width, known.signed, None, known.from_value, ConstantUnknownReason.CONFLICTING, known.ranges)
 
 
 @dataclass

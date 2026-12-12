@@ -31,6 +31,7 @@ class LeafFact:
     constant: int | None = None
     from_value: bool = False  # the type of a named constant came from its own value: an override changes it
     missing: ConstantUnknownReason | None = None  # why `constant` is None; no judgment reads it yet
+    ranges: tuple[tuple[int, int], ...] = ()  # the packed dimensions of a named vector, outermost first, as (left, right)
 
 
 LeafFacts = Callable[[Leaf], LeafFact | None]

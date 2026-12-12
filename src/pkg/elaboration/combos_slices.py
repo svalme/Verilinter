@@ -73,11 +73,11 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                 params = tuple((str(n), str(v)) for n, v in combo["params"])
                 combination = Combination(params)
                 for scope, entries in combo["scopes"].items():
-                    for *key_parts, is_name, width, signed, constant, from_value, missing in entries:
+                    for *key_parts, is_name, width, signed, constant, from_value, missing, ranges in entries:
                         combination.scopes.setdefault(scope, {})[(_key_from_payload(key_parts, paths), bool(is_name))] = (
                             None
                             if width is None
-                            else ExpressionEntry(int(width), bool(signed), constant, bool(from_value), None if missing is None else ConstantUnknownReason(missing))
+                            else ExpressionEntry(int(width), bool(signed), constant, bool(from_value), None if missing is None else ConstantUnknownReason(missing), tuple((int(left), int(right)) for left, right in ranges))
                         )
                 for path, line, column, sizes in combo.get("arrays", []):
                     combination.arrays[(paths[int(path)], int(line), int(column))] = None if sizes is None else tuple(int(size) for size in sizes)
@@ -134,5 +134,5 @@ def _combination_payload(combination: Combination, paths: dict[str, int], keep: 
 
 def _entry_payload(key: ExpressionKey, entry: ExpressionEntry | None, paths: dict[str, int]) -> list:
     source, is_name = key
-    width, signed, constant, from_value, missing = (None, False, None, False, None) if entry is None else entry
-    return [*_key_payload(source, paths), is_name, width, signed, constant, from_value, None if missing is None else str(missing)]
+    width, signed, constant, from_value, missing, ranges = (None, False, None, False, None, ()) if entry is None else entry
+    return [*_key_payload(source, paths), is_name, width, signed, constant, from_value, None if missing is None else str(missing), [list(pair) for pair in ranges]]

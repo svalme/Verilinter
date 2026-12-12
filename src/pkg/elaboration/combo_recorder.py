@@ -27,6 +27,17 @@ _GENERATE_KINDS = frozenset({sl.SymbolKind.GenerateBlock, sl.SymbolKind.Generate
 _CONDITION_PARENTS = frozenset({sl.SyntaxKind.ElseClause, sl.SyntaxKind.StandardCaseItem, sl.SyntaxKind.DefaultCaseItem})
 
 
+def _packed_ranges(node_type: object) -> tuple[tuple[int, int], ...]:
+    """The packed dimensions of a type as (left, right), outermost first. The resolved type is read, so a typedef gives the
+    ranges of the type it names."""
+    found = []
+    current = node_type.canonicalType
+    while current.kind == sl.SymbolKind.PackedArrayType:
+        found.append((current.range.left, current.range.right))
+        current = current.elementType.canonicalType
+    return tuple(found)
+
+
 def _value_of(node: object, context: object | None) -> object | None:
     """The compile-time value of an expression in this body, or None when nothing gave it one (an unset value is not constant).
     A name that stands for a parameter or an enum member has the value the compiler gave that symbol in this instance. Any
@@ -224,7 +235,8 @@ class ComboRecorder:
         if self._keep is not None and (key, is_name) not in self._keep:
             return
         from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
-        entry = constant_entry(node_type.bitWidth, bool(node_type.isSigned), _value_of(node, self._context_of_symbol()), from_value)
+        ranges = _packed_ranges(node_type) if is_name else ()
+        entry = constant_entry(node_type.bitWidth, bool(node_type.isSigned), _value_of(node, self._context_of_symbol()), from_value, ranges)
         scope = self._scope_of_symbol()
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
