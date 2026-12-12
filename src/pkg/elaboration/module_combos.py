@@ -8,12 +8,22 @@ no compilation. The stored form, sliced by the file a module is declared in, is 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from ..source_keys.keys import ModuleKey, SourceKey
+from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 
-ExpressionEntry = tuple[int, bool, int | None, bool]
-"""Width, signedness, the compile-time constant when it has one, and whether the type of a named constant came from its own
-value (a parameter with no type and no range: an override changes it, so nobody declared its width)."""
+
+class ExpressionEntry(NamedTuple):
+    """What one expression is in one combination: its width, its signedness, the compile-time constant when it has one, and
+    whether the type of a named constant came from its own value (a parameter with no type and no range: an override changes
+    it, so nobody declared its width). `missing` says why there is no constant: it is None exactly when `constant` is not."""
+
+    width: int
+    signed: bool
+    constant: int | None
+    from_value: bool
+    missing: ConstantUnknownReason | None = None
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access
 
 
@@ -47,10 +57,10 @@ class Combination:
             entries[key] = entry
             return
         known = entries[key]
-        if known is None or entry is None or (known[0], known[1], known[3]) != (entry[0], entry[1], entry[3]):
+        if known is None or entry is None or (known.width, known.signed, known.from_value) != (entry.width, entry.signed, entry.from_value):
             entries[key] = None
-        elif known[2] != entry[2]:
-            entries[key] = (known[0], known[1], None, known[3])
+        elif known.constant != entry.constant:
+            entries[key] = ExpressionEntry(known.width, known.signed, None, known.from_value, ConstantUnknownReason.CONFLICTING)
 
 
 @dataclass

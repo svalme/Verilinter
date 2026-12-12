@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from ...semantic.expr_type import ExprType, WidthDetermination
 from ...semantic.models.assignment_record import AssignmentKind
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ..expressions.width_shape_constants import is_non_negative_constant
 from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
 from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
@@ -29,6 +30,7 @@ class LeafFact:
     signed: bool
     constant: int | None = None
     from_value: bool = False  # the type of a named constant came from its own value: an override changes it
+    missing: ConstantUnknownReason | None = None  # why `constant` is None; no judgment reads it yet
 
 
 LeafFacts = Callable[[Leaf], LeafFact | None]

@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
-from src.pkg.elaboration.module_combos import ModuleCombosRecord
+from src.pkg.elaboration.module_combos import ExpressionEntry, ModuleCombosRecord
+from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.width_site_helpers import leaves_of, sites_of, write
 
@@ -197,12 +198,12 @@ def test_two_answers_for_one_key_keep_what_they_agree_on() -> None:
 
     key = (SourceKey("f.sv", 1, 2), True)
     combination = Combination(())
-    combination.add("", key, (32, True, 0, False))
-    combination.add("", key, (32, True, 1, False))
-    assert combination.scopes[""][key] == (32, True, None, False)
-    combination.add("", key, (16, True, 1, False))
+    combination.add("", key, ExpressionEntry(32, True, 0, False))
+    combination.add("", key, ExpressionEntry(32, True, 1, False))
+    assert combination.scopes[""][key] == ExpressionEntry(32, True, None, False, ConstantUnknownReason.CONFLICTING)
+    combination.add("", key, ExpressionEntry(16, True, 1, False))
     assert combination.scopes[""][key] is None
-    combination.add("", key, (32, True, 0, False))
+    combination.add("", key, ExpressionEntry(32, True, 0, False))
     assert combination.scopes[""][key] is None
 
 

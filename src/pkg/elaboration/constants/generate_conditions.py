@@ -19,12 +19,13 @@ from __future__ import annotations
 import pyslang as sl
 
 from ...source_keys.keys import SourceKey, source_key
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ..module_combos import ExpressionEntry
 from ..symbol_origin import origin_of
 from ..type_origin import TypeOrigin
 
 _INTEGER_BASES = {"b": 2, "o": 8, "d": 10, "h": 16}
-_GENVAR_WIDTH = 32  # a genvar is an integer: 32 bits, signed
+_GENVAR_ENTRY = ExpressionEntry(32, True, None, False, ConstantUnknownReason.CONFLICTING)  # an integer, a different value in each iteration
 _CONSTANT_KINDS = frozenset({sl.SymbolKind.Parameter, sl.SymbolKind.EnumValue})
 
 
@@ -34,6 +35,20 @@ def integer_of(value: object) -> int | None:
         return None
     integer = value.value
     return int(integer) if isinstance(integer, sl.SVInt) else None
+
+
+def constant_entry(width: int, signed: bool, value: object, from_value: bool) -> ExpressionEntry:
+    """The entry of an expression of the given type whose compiler value is `value` (None when nothing evaluated it).
+
+    A constant the entry cannot hold says why: a value that is unset is not a constant expression (`NOT_CONSTANT`), one with an
+    x or z digit or that is not an integer (a real, a string) is a constant the compiler could not reduce to an integer
+    (`UNFOLDABLE`)."""
+    number = integer_of(value)
+    if number is not None:
+        return ExpressionEntry(width, signed, number, from_value)
+    unfoldable = value is not None and bool(value)  # a set value that is not an integer, or has an x or z digit
+    reason = ConstantUnknownReason.UNFOLDABLE if unfoldable else ConstantUnknownReason.NOT_CONSTANT
+    return ExpressionEntry(width, signed, None, from_value, reason)
 
 
 def condition_expressions(symbol: object) -> list[object]:
@@ -76,32 +91,31 @@ def _literal_entry(node: object) -> ExpressionEntry | None:
     if radix is None or width == 0:
         return None
     try:
-        value: int | None = int(digits.replace("_", ""), radix)
+        value = int(digits.replace("_", ""), radix)
     except ValueError:
-        value = None  # an x, z or ? digit: it has a width and no value
-    if value is not None:
-        value &= (1 << width) - 1
-        if signed and value >> (width - 1):
-            value -= 1 << width
-    return (width, signed, value, False)
+        return ExpressionEntry(width, signed, None, False, ConstantUnknownReason.UNFOLDABLE)  # an x, z or ? digit: a width and no value
+    value &= (1 << width) - 1
+    if signed and value >> (width - 1):
+        value -= 1 << width
+    return ExpressionEntry(width, signed, value, False)
 
 
 def _name_entry(name: str, scope: object, loop_variable: str | None) -> ExpressionEntry | None:
     """The entry of a bare name: a parameter or enum member with the value this instance gave it, or the genvar of the loop."""
     if loop_variable is not None and name == loop_variable:
-        return (_GENVAR_WIDTH, True, None, False)  # its value is a different one in each iteration
+        return _GENVAR_ENTRY  # its value is a different one in each iteration
     found = scope.lookupName(name)
     if found is None:
         return None
     if found.kind == sl.SymbolKind.Genvar:
-        return (_GENVAR_WIDTH, True, None, False)
+        return _GENVAR_ENTRY
     if found.kind not in _CONSTANT_KINDS:
         return None
     declared = found.type
     if declared is None or not declared.isIntegral:
         return None
     from_value = origin_of(found) is TypeOrigin.FROM_VALUE
-    return (declared.bitWidth, bool(declared.isSigned), integer_of(found.value), from_value)
+    return constant_entry(declared.bitWidth, bool(declared.isSigned), found.value, from_value)
 
 
 def condition_entries(symbol: object, manager: sl.SourceManager) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
@@ -140,7 +154,7 @@ def _entries_of(
             is_name = False
         elif kind == sl.SyntaxKind.IntegerLiteralExpression:
             digits = str(node.literal.valueText).replace("_", "")
-            entry = (32, True, int(digits), False) if digits.isdigit() else None  # an unsized decimal literal is a signed 32-bit integer
+            entry = ExpressionEntry(32, True, int(digits), False) if digits.isdigit() else None  # an unsized decimal literal is a signed 32-bit integer
             is_name = False
         else:
             return

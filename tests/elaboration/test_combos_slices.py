@@ -34,6 +34,21 @@ def test_a_slice_round_trips(tmp_path: Path) -> None:
         assert encode_slice(again) == (payload, slice_hash)
 
 
+def test_a_stored_entry_keeps_the_reason_it_has_no_constant(tmp_path: Path) -> None:
+    (modules,) = modules_by_file(record_of(write(tmp_path, "p.sv", PARAMETERIZED))).values()
+    payload, _ = encode_slice(modules)
+    again = decode_slice(json.loads(json.dumps(payload)))
+    reasons = {
+        entry.missing
+        for found in again.values()
+        for combination in found.combinations
+        for entries in combination.scopes.values()
+        for entry in entries.values()
+        if entry is not None and entry.constant is None
+    }
+    assert reasons and None not in reasons
+
+
 def test_every_path_is_written_once_in_a_slice(tmp_path: Path) -> None:
     record = record_of(write(tmp_path, "p.sv", PARAMETERIZED))
     (modules,) = modules_by_file(record).values()

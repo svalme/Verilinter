@@ -13,6 +13,7 @@ import hashlib
 import json
 
 from ..source_keys.keys import ModuleKey, SourceKey
+from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from .module_combos import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 
 Wanted = dict[ModuleKey, set[ExpressionKey]]
@@ -72,9 +73,11 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                 params = tuple((str(n), str(v)) for n, v in combo["params"])
                 combination = Combination(params)
                 for scope, entries in combo["scopes"].items():
-                    for *key_parts, is_name, width, signed, constant, from_value in entries:
+                    for *key_parts, is_name, width, signed, constant, from_value, missing in entries:
                         combination.scopes.setdefault(scope, {})[(_key_from_payload(key_parts, paths), bool(is_name))] = (
-                            None if width is None else (int(width), bool(signed), constant, bool(from_value))
+                            None
+                            if width is None
+                            else ExpressionEntry(int(width), bool(signed), constant, bool(from_value), None if missing is None else ConstantUnknownReason(missing))
                         )
                 for path, line, column, sizes in combo.get("arrays", []):
                     combination.arrays[(paths[int(path)], int(line), int(column))] = None if sizes is None else tuple(int(size) for size in sizes)
@@ -131,5 +134,5 @@ def _combination_payload(combination: Combination, paths: dict[str, int], keep: 
 
 def _entry_payload(key: ExpressionKey, entry: ExpressionEntry | None, paths: dict[str, int]) -> list:
     source, is_name = key
-    width, signed, constant, from_value = (None, False, None, False) if entry is None else entry
-    return [*_key_payload(source, paths), is_name, width, signed, constant, from_value]
+    width, signed, constant, from_value, missing = (None, False, None, False, None) if entry is None else entry
+    return [*_key_payload(source, paths), is_name, width, signed, constant, from_value, None if missing is None else str(missing)]

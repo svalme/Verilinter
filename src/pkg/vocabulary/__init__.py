@@ -38,6 +38,10 @@ Each type below is listed with who produces it and who stores or reads it.
 - `operand_kind.OperandKind`: whether a comparison operand is a literal, a named constant, a width-bounded value or a
   computed one. Produced by `rules/width_and_signedness/operand.py` (`classify_operand`); stored on the comparison width
   sites of `analysis/comparisons/`; read by the comparison rules.
+- `constant_unknown_reason.ConstantUnknownReason`: why an expression has no compile-time value in an instance (not constant,
+  unfoldable, conflicting, in a dead branch, past the instance limit, and so on). Produced by the combination recorder
+  (`elaboration/combo_recorder.py`) and `elaboration/constants/instance_unknown.py`; stored on the entries of
+  `elaboration/module_combos.py` and in the stored slices; carried by `LeafFact` in `analysis/assignments/`.
 
 `symbols/`: what the analysis records about declared names, scopes and instances.
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.elaboration.constants.unknown_reason import ConstantUnknownReason
+from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 
 
 def test_the_reasons_are_the_causes_named_in_the_design() -> None:

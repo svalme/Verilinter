@@ -11,7 +11,7 @@ import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
 from .combos_slices import Wanted
-from .constants.generate_conditions import condition_entries, default_entries, integer_of
+from .constants.generate_conditions import condition_entries, constant_entry, default_entries
 from .limit_effects import parameter_free
 from .module_combos import Combination, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from .symbol_origin import origin_of
@@ -27,8 +27,8 @@ _GENERATE_KINDS = frozenset({sl.SymbolKind.GenerateBlock, sl.SymbolKind.Generate
 _CONDITION_PARENTS = frozenset({sl.SyntaxKind.ElseClause, sl.SyntaxKind.StandardCaseItem, sl.SyntaxKind.DefaultCaseItem})
 
 
-def _constant_of(node: object, context: object | None) -> int | None:
-    """The compile-time integer value of an expression in this body, or None when it has none or has an x or z digit.
+def _value_of(node: object, context: object | None) -> object | None:
+    """The compile-time value of an expression in this body, or None when nothing gave it one (an unset value is not constant).
     A name that stands for a parameter or an enum member has the value the compiler gave that symbol in this instance. Any
     other expression has the value the compiler kept, and when it kept none the value is worked out here: the compiler
     keeps a value only on an expression something evaluated, and what evaluates it differs between a compilation of the
@@ -40,7 +40,7 @@ def _constant_of(node: object, context: object | None) -> int | None:
         value = node.constant
         if value is None and context is not None:
             value = node.eval(sl.EvalContext(context))  # an expression that is not constant has no value: the result is unset
-    return integer_of(value)
+    return value
 
 
 class ComboRecorder:
@@ -224,7 +224,7 @@ class ComboRecorder:
         if self._keep is not None and (key, is_name) not in self._keep:
             return
         from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
-        entry = (node_type.bitWidth, bool(node_type.isSigned), _constant_of(node, self._context_of_symbol()), from_value)
+        entry = constant_entry(node_type.bitWidth, bool(node_type.isSigned), _value_of(node, self._context_of_symbol()), from_value)
         scope = self._scope_of_symbol()
         if scope is None:
             return  # in a generate block no instance elaborates: its expressions have no width
@@ -294,7 +294,7 @@ class ComboRecorder:
         scope = self._scope_of_symbol()
         if key is None or scope is None or (self._keep is not None and (key, True) not in self._keep):
             return
-        self._current.add(scope, (key, True), (symbol_type.bitWidth, bool(symbol_type.isSigned), None, False))
+        self._current.add(scope, (key, True), constant_entry(symbol_type.bitWidth, bool(symbol_type.isSigned), None, False))
 
     def _relative(self, path: str) -> str:
         if path == self._prefix:

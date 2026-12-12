@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration.module_combos import ModuleCombosRecord
+from src.pkg.elaboration.module_combos import ExpressionEntry, ModuleCombosRecord
+from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason as Reason
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.width_site_helpers import write
 
@@ -45,13 +46,13 @@ endmodule
 def test_a_name_in_a_generate_if_condition_has_the_width_sign_and_value_of_its_instance(tmp_path: Path) -> None:
     (entries,) = _entries(tmp_path, IF_GENERATE, "gc")
 
-    assert entries[":P"] == (4, False, 1, False)
+    assert entries[":P"] == ExpressionEntry(4, False, 1, False)
 
 
 def test_a_sized_literal_in_a_generate_condition_has_its_size_sign_and_value(tmp_path: Path) -> None:
     (entries,) = _entries(tmp_path, IF_GENERATE, "gc")
 
-    assert entries[":8'd3"] == (8, False, 3, False)
+    assert entries[":8'd3"] == ExpressionEntry(8, False, 3, False)
 
 
 def test_a_signed_literal_in_a_generate_condition_reads_its_sign_and_negative_value(tmp_path: Path) -> None:
@@ -59,7 +60,7 @@ def test_a_signed_literal_in_a_generate_condition_reads_its_sign_and_negative_va
 
     (entries,) = _entries(tmp_path, text, "gc")
 
-    assert entries[":4'sd9"] == (4, True, -7, False)
+    assert entries[":4'sd9"] == ExpressionEntry(4, True, -7, False)
 
 
 def test_an_if_and_its_else_record_the_condition_once_in_the_scope_that_holds_them(tmp_path: Path) -> None:
@@ -99,8 +100,8 @@ endmodule
 
     (entries,) = _entries(tmp_path, text, "gl")
 
-    assert entries[":N"] == (32, False, 3, False)
-    assert entries[":g"] == (32, True, None, False)  # a genvar is a signed integer and has another value in each iteration
+    assert entries[":N"] == ExpressionEntry(32, False, 3, False)
+    assert entries[":g"] == ExpressionEntry(32, True, None, False, Reason.CONFLICTING)  # a genvar is a signed integer and has another value in each iteration
 
 
 def test_the_selector_of_a_generate_case_is_recorded(tmp_path: Path) -> None:
@@ -149,8 +150,8 @@ def test_a_hex_literal_and_a_literal_with_an_unknown_digit_in_a_generate_conditi
 
     (entries,) = _entries(tmp_path, text, "gc")
 
-    assert entries[":8'hF3"] == (8, False, 243, False)
-    assert entries[":4'b1x0"] == (4, False, None, False)  # it has a size and no value
+    assert entries[":8'hF3"] == ExpressionEntry(8, False, 243, False)
+    assert entries[":4'b1x0"] == ExpressionEntry(4, False, None, False, Reason.UNFOLDABLE)  # it has a size and no value
 
 
 def test_an_unsized_decimal_literal_in_a_generate_condition_is_a_signed_32_bit_integer(tmp_path: Path) -> None:
@@ -158,7 +159,7 @@ def test_an_unsized_decimal_literal_in_a_generate_condition_is_a_signed_32_bit_i
 
     (entries,) = _entries(tmp_path, text, "gc")
 
-    assert entries[":3"] == (32, True, 3, False)
+    assert entries[":3"] == ExpressionEntry(32, True, 3, False)
 
 
 DEFAULTED = """module df #(parameter int D = 8, parameter bit K = (D > 4))(output logic y);
@@ -174,7 +175,7 @@ def test_the_default_of_an_overridden_parameter_is_recorded_from_its_syntax(tmp_
     (entries,) = _entries(tmp_path, DEFAULTED, "df")
 
     assert entries[":D"][2] == 6  # the value this instance gave D, in the default `D > 4` that the instance did not use
-    assert entries[":4"] == (32, True, 4, False)
+    assert entries[":4"] == ExpressionEntry(32, True, 4, False)
 
 
 def test_the_default_of_a_parameter_that_is_not_overridden_is_recorded_as_before(tmp_path: Path) -> None:
@@ -183,7 +184,7 @@ def test_the_default_of_a_parameter_that_is_not_overridden_is_recorded_as_before
     (entries,) = _entries(tmp_path, text, "df")
 
     assert entries[":D"][2] == 8
-    assert entries[":4"] == (32, True, 4, False)
+    assert entries[":4"] == ExpressionEntry(32, True, 4, False)
 
 
 def test_the_names_and_literals_of_an_overridden_default_equal_those_the_default_gives(tmp_path: Path) -> None:

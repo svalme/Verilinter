@@ -2,14 +2,12 @@
 
 Stage 3e stores one entry for each expression in each generate scope of each combination. A judgment that gets no constant
 from it skips the site, and the skip looks the same whatever the cause. `unknown_reason_of` names the cause from what is
-stored, on demand, so that no judgment changes. It is an approximation until the entry records why its constant is missing:
-a constant the compiler could not fold (a real or a string) and an expression that is not constant at all both read as
-`NOT_CONSTANT`.
+stored, on demand, so that no judgment changes. An entry with no constant says why: the recorder stores the reason.
 """
 from __future__ import annotations
 
 from ..module_combos import Combination, ExpressionKey, ModuleCombinations
-from .unknown_reason import ConstantUnknownReason
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 
 
 def unknown_reason_of(
@@ -21,7 +19,7 @@ def unknown_reason_of(
       at its cap on this module, when the entry may be one of the bodies not walked (`LIMIT_REACHED`);
     - the scope holds entries but not this expression: it is not an integral expression the walk recorded (`UNFOLDABLE`);
     - the entry is empty: two places gave the expression different widths or signs (`CONFLICTING`);
-    - the entry has no constant: the compiler gave the expression no integer value (`NOT_CONSTANT`).
+    - the entry has no constant: the reason the recorder stored with it (`NOT_CONSTANT`, `UNFOLDABLE` or `CONFLICTING`).
     """
     entries = combination.scopes.get(scope)
     if not entries:
@@ -31,6 +29,6 @@ def unknown_reason_of(
     entry = entries[key]
     if entry is None:
         return ConstantUnknownReason.CONFLICTING
-    if entry[2] is None:
-        return ConstantUnknownReason.NOT_CONSTANT
+    if entry.constant is None:
+        return entry.missing or ConstantUnknownReason.NOT_CONSTANT
     return None
