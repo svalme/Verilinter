@@ -1,7 +1,7 @@
 from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.profile import RuleProfile
 from ...vocabulary.findings.category import RuleCategory
-from ...analysis.expressions.constant_evaluation import is_conditional_constant_expression
+from ...analysis.expressions.literal_folding import has_literal_condition
 from ...parser.types import ConditionalStatementNode
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
@@ -16,4 +16,4 @@ class ConditionalConstantExpressionRule(Rule):
     target_node_types = (ConditionalStatementNode,)
 
     def applies(self, vnode: BaseVNode, _ctx: object) -> bool:
-        return is_conditional_constant_expression(vnode.raw)
+        return has_literal_condition(vnode.raw)

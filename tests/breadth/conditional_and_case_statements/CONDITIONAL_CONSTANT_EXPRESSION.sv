@@ -106,3 +106,21 @@ module top(input a, output logic y);
     else y = 1'b0;
   end
 endmodule
+
+// breadth: reports | A procedural if statement whose condition is a logical and of two literals is reported.
+// pair: if-literal-operands-vs-signal-operand
+module top(input a, output logic y);
+  always_comb begin
+    if (0 && 1) y = a;
+    else y = 1'b0;
+  end
+endmodule
+
+// breadth: clean | A logical and with a literal 0 and a signal operand is not reported.
+// pair: if-literal-operands-vs-signal-operand
+module top(input en, input a, output logic y);
+  always_comb begin
+    if (0 && en) y = a;
+    else y = 1'b0;
+  end
+endmodule
