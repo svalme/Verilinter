@@ -591,6 +591,10 @@ To prevent false alarms without requiring a full SystemVerilog elaboration simul
 - **Safe Skips**:
   - Complex runtime subroutine return expressions, dynamic user-defined type conversions, and deeply nested unsupported operators are safely skipped when widths cannot be statically established, rather than guessing or fabricating widths.
 
+#### Two constant folders
+- `analysis/expressions/literal_folding.py` folds an expression made of literals alone, with no scope. `CONDITIONAL_CONSTANT_EXPRESSION` uses it, and a name is never folded.
+- `analysis/expressions/constant_evaluation.py` folds against the default value of each parameter. It is a structural helper for the default design (write regions, generate branches and loops, loop bounds, parameter overrides). A rule about a width, a sign, a constant value or a case item asks the elaborated design of each instance and never imports it. `tests/meta/test_constant_evaluation_boundary.py` lists the modules that may import it; the list of modules still to be deleted only shrinks.
+
 ### C. FSM & Sequential Analysis Boundaries
 1. **One- and Bounded Two-Process Synthesizable FSMs**:
    - Verilinter recognizes one-process state cases and direct module-sibling two-process machines with an unambiguous `state <= next_state` link. `CaseStatementHandler` and `ModuleDeclarationHandler` pre-index module procedural writers once per module and attach each resolved `FsmModel` to `ctx.data["fsm_model"]` and `module_scope.fsm_models`, recording the linked sequential block, next-state variable, legal case values, structural transitions with conditional guards, and async reset coverage. Unsupported or ambiguous two-process correlations are skipped.

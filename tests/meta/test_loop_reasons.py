@@ -53,7 +53,6 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('analysis/assignments/width_capacity.py', 'while isinstance(pending, BinaryShape) and pending.op in ops'): (Reason.STRUCTURE, 1),
     ('analysis/assignments/width_capacity.py', 'while isinstance(pending, ConditionalShape)'): (Reason.STRUCTURE, 1),
     ('analysis/assignments/write_regions.py', 'while seen.first_time(node)'): (Reason.VISITED_ONCE, 1),
-    ('analysis/expressions/constant_evaluation.py', 'while pending'): (Reason.WORKLIST, 2),
     ('analysis/expressions/constant_evaluation.py', 'while kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)'): (Reason.VISITED_ONCE, 1),
     ('analysis/expressions/constant_evaluation.py', 'while kind_of(curr) == kind and seen.first_time(curr)'): (Reason.VISITED_ONCE, 1),
     ('analysis/expressions/symbol_resolution.py', 'while current is not None and id(current) not in seen'): (Reason.VISITED_ONCE, 1),

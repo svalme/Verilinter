@@ -1,4 +1,9 @@
-"""Folding an expression to an integer: the constant evaluator, its text form, and the bounds of packed dimensions."""
+"""Folding an expression to an integer against default parameter values: the constant evaluator, its text form, and the bounds of packed dimensions.
+
+This is a Stage 1 structural helper. It reads a parameter's default, so it answers for the default design only. A rule
+about a width, a sign, a constant value or a case item asks the elaborated design (Stage 2) and never calls this module;
+`tests/meta/test_constant_evaluation_boundary.py` lists the modules that may import it, and the list only shrinks.
+"""
 from __future__ import annotations
 
 import operator
@@ -55,7 +60,6 @@ from ...parser.syntax_kinds import (
 from ...parser.traversal.iterative_recursion import iterative
 from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import SyntaxNode
-from ...vocabulary.symbols.symbol_kind import SymbolKind
 from .member_selects import member_select_width_and_signed
 from .symbol_resolution import resolve_package_member_in_scope, resolve_symbol_in_scope
 from ...parser.node_access import kind_of
@@ -419,45 +423,3 @@ def evaluate_packed_dimension_bounds(
         dim_width = abs(msb_val - lsb_val) + 1
         total_width *= dim_width
     return total_width, first_msb, first_lsb
-
-
-def has_only_non_negative_constant_values(expr: object, scope: object = None) -> bool:
-    """True when every value `expr` can take is a constant that is not negative: a constant expression whose
-    evaluated value is non-negative (`2**31 - 1`, a parameter of known value), or a conditional whose arms all are
-    (`c ? 8 : 9`). Such a value reads the same signed or unsigned, so its signedness changes nothing. `~0` is
-    -1, so it does not qualify."""
-    pending = [expr]
-    seen = VisitedOnce()
-    while pending:
-        current = unwrap_parentheses(pending.pop())
-        if kind_of(current) == CONDITIONAL_EXPRESSION_KIND:
-            arms = (getattr(current, "left", None), getattr(current, "right", None))
-            if any(arm is None for arm in arms):
-                return False
-            if seen.first_time(current):
-                pending.extend(arms)
-            continue
-        if not _only_fixed_constants(current, scope):
-            return False
-        value = evaluate_constant_expression(current, scope=scope)
-        if not (isinstance(value, int) and value >= 0):
-            return False
-    return True
-
-
-def _only_fixed_constants(expr: object, scope: object) -> bool:
-    """True when every name in `expr` is a localparam or an enum member, whose value an instance cannot change."""
-    pending = [expr]
-    seen = VisitedOnce()
-    while pending:
-        node = pending.pop()
-        if not seen.first_time(node):
-            continue
-        if kind_of(node) == IDENTIFIER_NAME_KIND:
-            symbol = resolve_symbol_in_scope(scope, identifier_name(node) or "")
-            kind = getattr(symbol, "kind", None)
-            if symbol is None or not (getattr(symbol, "is_localparam", False) or kind is SymbolKind.ENUM_MEMBER):
-                return False
-        if isinstance(node, SyntaxNode):
-            pending.extend(child for child in node if isinstance(child, SyntaxNode))
-    return True

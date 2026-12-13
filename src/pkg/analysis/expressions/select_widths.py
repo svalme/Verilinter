@@ -1,7 +1,7 @@
 """The width of a bit-select, part-select or element select of a declared symbol."""
 from __future__ import annotations
 
-from ...parser.syntax import SelectShape, element_select_index_or_range, is_indexed_part_select, iter_identifier_nodes
+from ...parser.syntax import SelectShape, element_select_index_or_range
 from .constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 
 
@@ -220,35 +220,3 @@ def compute_sliced_width(
                         slice_width = prod
 
     return slice_width
-
-
-def is_illegal_indexed_part_select_width(raw: object, scope: object = None) -> bool:
-    """True if `raw` is an indexed part-select (`+:` or `-:`) whose width
-    expression is non-positive or non-constant."""
-    if not is_indexed_part_select(raw):
-        return False
-    width_node = getattr(raw, "right", None)
-    if width_node is None:
-        return True
-
-    val = evaluate_constant_expression(width_node, scope=scope)
-    if val is not None:
-        return val <= 0
-
-    idents = list(iter_identifier_nodes(width_node))
-    if not idents:
-        return True
-
-    if scope is not None:
-        for name, _ident_node in idents:
-            if not name:
-                continue
-            sym = scope.lookup_hierarchical(name)
-            if sym is not None:
-                if not getattr(sym, "is_compile_time_constant", False):
-                    return True
-            else:
-                return True
-    else:
-        return True
-    return False

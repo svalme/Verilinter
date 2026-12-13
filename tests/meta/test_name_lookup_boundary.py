@@ -63,7 +63,6 @@ LOOKUP_FILES: dict[str, Entry] = {
     "pkg/analysis/expressions/symbol_resolution.py": _e("parser_queries", "lookup lookup_hierarchical lookup_package_member", "the one lookup (scope, package member, or mapping) the constant evaluator and the width estimators use", "resolver"),
     "pkg/analysis/structures/generate_loops.py": _e("parser_queries", "lookup lookup_hierarchical lookup_package_member", "scope wrapper that binds genvars to their values and forwards every lookup"),
     "pkg/analysis/assignments/assignment_records.py": _e("parser_queries", "lookup lookup_hierarchical", "the symbol of an assignment target or initializer", "exception"),
-    "pkg/analysis/expressions/select_widths.py": _e("parser_queries", "lookup_hierarchical", "the base symbol of an element select", "exception"),
     "pkg/analysis/structures/fsm.py": _e("parser_queries", "lookup lookup_hierarchical", "state variables and case item constants", "exception"),
     # rules
     "pkg/rules/name_lookup.py": _e("rules", "lookup lookup_hierarchical", "the one place a rule asks which symbol a name refers to from a scope", "resolver"),
@@ -71,7 +70,7 @@ LOOKUP_FILES: dict[str, Entry] = {
 
 # The direct callers per area that should move onto the area's resolver. Lower a number when one moves; a new
 # exception fails the test and is the moment to ask for a resolver method instead.
-EXCEPTIONS_PER_AREA = {"semantic": 0, "handlers": 0, "parser_queries": 3, "rules": 0}
+EXCEPTIONS_PER_AREA = {"semantic": 0, "handlers": 0, "parser_queries": 2, "rules": 0}
 AREAS_WITH_A_RESOLVER = {"handlers", "parser_queries", "rules"}
 
 
