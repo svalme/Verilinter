@@ -86,7 +86,9 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     # follows the element type of an array type down to a type that is not an array
     ('elaboration/combo_recorder.py', 'while parts'): (Reason.STRUCTURE, 1),
     ('elaboration/combo_recorder.py', 'while current.kind == sl.SymbolKind.PackedArrayType'): (Reason.STRUCTURE, 1),
+    ('elaboration/combo_recorder.py', 'while current is not None and current.kind == sl.SymbolKind.InstanceArray'): (Reason.STRUCTURE, 1),
     # climbs from the instance path of an error to the instance that holds it, one name of the path at a time
+    ('elaboration/port_bindings.py', 'while node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while path and path not in where'): (Reason.STRUCTURE, 1),
     # tries every assignment of the wildcard bits of one item (at most twelve of them) against a range
     ('analysis/case_coverage/case_items_judgment.py', 'for range(1 << len(free))'): (Reason.STRUCTURE, 1),
@@ -94,7 +96,6 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('parser/_syntax_queries/procedural/syntax_walks.py', 'while pending'): (Reason.VISITED_ONCE, 1),
     ('elaboration/interface_profile.py', 'for range(len(node))'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while array_type is not None and array_type.kind == sl.SymbolKind.FixedSizeUnpackedArrayType'): (Reason.STRUCTURE, 1),
-    ('elaboration/width_walker.py', 'while node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while pending'): (Reason.WORKLIST, 1),
     ('parser/_syntax_queries/access.py', 'while isinstance(current, SyntaxNode) and seen.first_time(current)'): (Reason.VISITED_ONCE, 1),
     ('parser/_syntax_queries/access.py', 'while current is not None and seen.first_time(current)'): (Reason.VISITED_ONCE, 1),

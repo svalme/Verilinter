@@ -14,6 +14,7 @@ from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
 from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.operators.div_mod_sites import DivModSite
+from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
@@ -50,6 +51,7 @@ def wanted_of(
     part_widths: list[PartSelectWidthSite] = (),
     div_mods: list[DivModSite] = (),
     case_items: list[CaseItemsSite] = (),
+    port_connections: list[PortConnectionSite] = (),
 ) -> Wanted:
     """The expressions Stage 2 looks up, by module: the leaves of both sides of every assignment site and of the operand and
     the amount of every shift site and the selector of every case site and the operands of every comparison site in a module."""
@@ -93,6 +95,12 @@ def wanted_of(
     for division in div_mods:
         if division.module is not None:
             wanted.setdefault(division.module, set()).update([leaf_key(division.text), *(leaf_key(leaf) for leaf in leaves_of(division.divisor))])
+    for connection in port_connections:
+        if connection.module is not None:
+            keys = wanted.setdefault(connection.module, set())
+            keys.add(leaf_key(connection.instance))  # the ports of the instance are recorded under its name
+            if connection.expr is not None:
+                keys.update(leaf_key(leaf) for leaf in leaves_of(connection.expr))
     for part_width in part_widths:
         if part_width.module is not None:
             wanted.setdefault(part_width.module, set())  # the module is walked: its combinations say where the compiler rejected a width

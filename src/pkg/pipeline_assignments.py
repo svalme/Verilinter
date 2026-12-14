@@ -15,6 +15,7 @@ from .rules.width_and_signedness.comparison_stage2 import (
     comparison_sites_of_payloads,
     judge_comparison_sites,
 )
+from .rules.width_and_signedness.port_connection_stage2 import port_connection_sites_of_payloads
 from .rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
 from .rules.conditional_and_case_statements.case_items_stage2 import CaseItemsOutcome, case_items_sites_of_payloads, judge_case_items_sites
 from .rules.operators_and_expressions.div_mod_stage2 import DivModOutcome, div_mod_sites_of_payloads, judge_div_mod_sites
@@ -59,6 +60,7 @@ class _FamilySites:
     part_widths: list
     div_mods: list
     case_items: list
+    port_connections: list
 
     @classmethod
     def of(cls, results: list[WorkerResult]) -> "_FamilySites":
@@ -72,14 +74,15 @@ class _FamilySites:
             part_select_width_sites_of_payloads(payloads),
             div_mod_sites_of_payloads(payloads),
             case_items_sites_of_payloads(payloads),
+            port_connection_sites_of_payloads(payloads),
         )
 
     @property
     def empty(self) -> bool:
-        return not (self.assignments or self.shifts or self.comparisons or self.indexes or self.selects or self.part_widths or self.div_mods or self.case_items)
+        return not (self.assignments or self.shifts or self.comparisons or self.indexes or self.selects or self.part_widths or self.div_mods or self.case_items or self.port_connections)
 
     def wanted(self):
-        return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items)
+        return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections)
 
     def judge(self, record, spelled: dict[str, str], widths: ElaboratedWidths | None) -> "AssignmentJudgments":
         return AssignmentJudgments(

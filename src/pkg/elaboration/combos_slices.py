@@ -14,7 +14,8 @@ import json
 
 from ..source_keys.keys import ModuleKey, SourceKey
 from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from .module_combos import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
+from ..vocabulary.symbols.port_direction import PortDirection
+from .module_combos import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord, PortBinding
 
 Wanted = dict[ModuleKey, set[ExpressionKey]]
 
@@ -81,6 +82,11 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                         )
                 for path, line, column, sizes in combo.get("arrays", []):
                     combination.arrays[(paths[int(path)], int(line), int(column))] = None if sizes is None else tuple(int(size) for size in sizes)
+                for scope, instances in combo.get("ports", {}).items():
+                    for *key_parts, is_name, bindings in instances:
+                        combination.ports.setdefault(scope, {})[(_key_from_payload(key_parts, paths), bool(is_name))] = (
+                            None if bindings is None else tuple(_binding_from_payload(item, paths) for item in bindings)
+                        )
                 for parts in combo.get("rejected", []):
                     combination.rejected_widths.add(_key_from_payload(parts, paths))
                 index_of[params] = len(found.combinations)
@@ -132,6 +138,9 @@ def _combination_payload(combination: Combination, paths: dict[str, int], keep: 
         scopes[scope] = [_entry_payload(key, entry, paths) for key, entry in chosen]
     arrays = [[_index(paths, path), line, column, None if sizes is None else list(sizes)] for (path, line, column), sizes in sorted(combination.arrays.items())]
     payload = {"params": [list(pair) for pair in combination.params], "scopes": scopes, "arrays": arrays}
+    ports = _ports_payload(combination, paths, keep)
+    if ports:
+        payload["ports"] = ports
     if combination.rejected_widths:
         payload["rejected"] = [_key_payload(key, paths) for key in sorted(combination.rejected_widths, key=_key_order)]
     return payload
@@ -141,3 +150,62 @@ def _entry_payload(key: ExpressionKey, entry: ExpressionEntry | None, paths: dic
     source, is_name = key
     width, signed, constant, from_value, missing, ranges = (None, False, None, False, None, ()) if entry is None else entry
     return [*_key_payload(source, paths), is_name, width, signed, constant, from_value, None if missing is None else str(missing), [list(pair) for pair in ranges]]
+
+
+def _entry_fields(entry: ExpressionEntry) -> list:
+    return [entry.width, entry.signed, entry.constant, entry.from_value, None if entry.missing is None else str(entry.missing), [list(pair) for pair in entry.ranges]]
+
+
+def _entry_from_fields(fields: list) -> ExpressionEntry:
+    width, signed, constant, from_value, missing, ranges = fields
+    return ExpressionEntry(int(width), bool(signed), constant, bool(from_value), None if missing is None else ConstantUnknownReason(missing), tuple((int(left), int(right)) for left, right in ranges))
+
+
+def _binding_payload(binding: PortBinding, paths: dict[str, int]) -> list:
+    child = None if binding.child is None else [binding.child.name, *_key_payload(binding.child.key, paths)]
+    return [
+        binding.port_name,
+        None if binding.direction is None else str(binding.direction),
+        binding.width,
+        binding.signed,
+        binding.is_type_parameter,
+        binding.is_interface,
+        child,
+        None if binding.operand is None else _entry_fields(binding.operand),
+        binding.uses_default,
+        binding.array_size,
+        binding.four_state,
+        binding.operand_four_state,
+    ]
+
+
+def _binding_from_payload(item: list, paths: list[str]) -> PortBinding:
+    name, direction, width, signed, is_type_parameter, is_interface, child, operand, uses_default, array_size, four_state, operand_four_state = item
+    return PortBinding(
+        str(name),
+        None if direction is None else PortDirection(direction),
+        None if width is None else int(width),
+        None if signed is None else bool(signed),
+        bool(is_type_parameter),
+        bool(is_interface),
+        None if child is None else ModuleKey(str(child[0]), _key_from_payload(child[1:], paths)),
+        None if operand is None else _entry_from_fields(operand),
+        bool(uses_default),
+        int(array_size),
+        None if four_state is None else bool(four_state),
+        None if operand_four_state is None else bool(operand_four_state),
+    )
+
+
+def _ports_payload(combination: Combination, paths: dict[str, int], keep: set[ExpressionKey] | None) -> dict:
+    ports = {}
+    for scope, instances in sorted(combination.ports.items()):
+        chosen = [(key, bindings) for key, bindings in instances.items() if keep is None or key in keep]
+        if not chosen:
+            continue
+        chosen.sort(key=lambda item: (_key_order(item[0][0]), item[0][1]))
+        ports[scope] = [
+            [*_key_payload(key[0], paths), key[1], None if bindings is None else [_binding_payload(binding, paths) for binding in bindings]]
+            for key, bindings in chosen
+        ]
+    return ports

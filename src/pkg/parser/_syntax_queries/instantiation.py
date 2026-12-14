@@ -27,6 +27,12 @@ def hierarchical_instance_name(raw: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def hierarchical_instance_name_range(raw: object) -> object | None:
+    """The source range of the name token of an instance (`u0` of `child u0 (...)`), or None when it has no name."""
+    token = getattr(getattr(raw, "decl", None), "name", None)
+    return getattr(token, "range", None)
+
+
 def hierarchical_instance_list(raw: object) -> list[SyntaxNode]:
     """Return the instance nodes under a `HierarchyInstantiationSyntax`, or `[]`
     if the node has no recognizable instance list."""
@@ -40,6 +46,11 @@ def named_port_connection_name(raw: object) -> str | None:
     name = getattr(raw, "name", None)
     value = getattr(name, "value", None)
     return value if isinstance(value, str) and value else None
+
+
+def named_port_connection_name_range(raw: object) -> object | None:
+    """The source range of the name token of a named port connection (`p` of `.p(expr)` and of `.p`), or None."""
+    return getattr(getattr(raw, "name", None), "range", None)
 
 
 def port_connection_expression(raw: object) -> SyntaxNode | None:

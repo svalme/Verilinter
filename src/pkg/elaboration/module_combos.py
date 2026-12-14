@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 from ..source_keys.keys import ModuleKey, SourceKey
 from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
+from ..vocabulary.symbols.port_direction import PortDirection
 
 
 class ExpressionEntry(NamedTuple):
@@ -27,6 +28,39 @@ class ExpressionEntry(NamedTuple):
     from_value: bool
     missing: ConstantUnknownReason | None = None
     ranges: tuple[tuple[int, int], ...] = ()
+
+
+class PortBinding(NamedTuple):
+    """One port of an instance in one combination: what the child module declares for it, and, for a port the instance binds with
+    `.*`, the expression the compiler connected. An explicit or ordered connection keeps no operand here: its expression is a leaf
+    of the site, and the compiler's width for it is the port's own (an implicit conversion to the port type wraps it).
+
+    `width` and `signed` are None for a port that is not an integral vector (a real, a string, an unpacked aggregate) and for an
+    interface port. `is_type_parameter` says the port is declared with a type parameter of the child (`input data_t d`): the
+    compiler resolved it for this instance, but a reader that compares ports across instances cannot. `child` is the module the
+    instance is of, so a reader can ask whether that module was left incomplete by the walk's cap. `operand` is the entry of the
+    connected expression with the conversion to the port type and the assignment of an output taken off; None when the compiler
+    connected nothing, when the port takes its default, and for a port the instance does not bind with `.*`. `uses_default` says
+    the compiler connected the default value the child declares for the port (a port left out of the list, a blank position, or a
+    name `.*` did not find in the instantiating scope); an explicit empty connection `.p()` leaves the port open and uses none.
+    `array_size` is the number of instances in the instance array this one belongs to (the product of its dimensions), 1 for
+    an instance that is not an element of an array: each element gets a slice of a packed connection, so the connection is as
+    wide as the port times this number. `four_state` and `operand_four_state` say whether the port and the operand can hold x and
+    z (`logic`, `integer`) or only 0 and 1 (`bit`, `int`, `byte`): two vector types are equivalent only when both are 2-state or
+    both 4-state. None where there is no integral type or no operand."""
+
+    port_name: str
+    direction: PortDirection | None  # None for an interface port
+    width: int | None
+    signed: bool | None
+    is_type_parameter: bool
+    is_interface: bool
+    child: ModuleKey | None
+    operand: ExpressionEntry | None = None
+    uses_default: bool = False
+    array_size: int = 1
+    four_state: bool | None = None
+    operand_four_state: bool | None = None
 
 
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access
@@ -47,6 +81,17 @@ class Combination:
     # where the compiler rejected the width of an indexed part select (`a[b +: w]`) in this combination: the place of the error,
     # inside the width written. The compiler makes the whole assignment invalid, so no entry holds the width's value.
     rejected_widths: set[SourceKey] = field(default_factory=set)
+    # the ports of each instance, by generate scope and by the key of the instance's name, in the order the child declares them;
+    # None when two declarations at one place (an instance array, a generate loop) gave different ports
+    ports: dict[str, dict[ExpressionKey, tuple[PortBinding, ...] | None]] = field(default_factory=dict)
+
+    def add_ports(self, scope: str, key: ExpressionKey, bindings: tuple[PortBinding, ...]) -> None:
+        """Record the ports of the instance named at `key`. Two answers that differ leave None: nothing is known."""
+        found = self.ports.setdefault(scope, {})
+        if key not in found:
+            found[key] = bindings
+        elif found[key] != bindings:
+            found[key] = None
 
     def add_array(self, key: ArrayKey, sizes: tuple[int, ...]) -> None:
         """Record the sizes an array has in this combination. Two answers for one declaration that differ leave None."""

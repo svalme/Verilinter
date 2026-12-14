@@ -15,6 +15,7 @@ from ..syntax_kinds import (
     EXPECT_RESTRICT_PROPERTY_KINDS,
     FINAL_BLOCK_KIND,
     FUNCTION_DECLARATION_KIND,
+    HIERARCHY_INSTANTIATION_KIND,
     IF_GENERATE_KIND,
     INITIAL_BLOCK_KIND,
     INTERFACE_DECLARATION_KIND,
@@ -276,6 +277,10 @@ def is_comparison_expression(raw: object) -> bool:
 
 def is_shift_expression(raw: object) -> bool:
     return kind_of(raw) in SHIFT_EXPRESSION_KINDS
+
+
+def is_hierarchy_instantiation(raw: object) -> bool:
+    return kind_of(raw) == HIERARCHY_INSTANTIATION_KIND
 
 
 def is_divide_or_mod_expression(raw: object) -> bool:

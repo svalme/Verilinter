@@ -10,6 +10,7 @@ from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.comparisons.comparison_sites import ComparisonWidthSite
 from src.pkg.analysis.case_coverage.case_items import CaseItemsSite
 from src.pkg.analysis.indexing.index_sites import IndexWidthSite
+from src.pkg.analysis.port_connections.port_connection_sites import PortConnectionSite
 from src.pkg.analysis.shifts.shift_sites import ShiftWidthSite
 from src.pkg.analysis.expressions.width_shapes import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
@@ -95,3 +96,11 @@ def index_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[In
     tree = parse_file(path, include_dirs=include_dirs)
     result = lint_single_tree(str(path), tree, collect_index_sites=True)
     return [IndexWidthSite.from_payload(payload) for payload in result.width_sites]
+
+
+def port_connection_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[PortConnectionSite]:
+    """The port connection sites of one file (the other families are not collected)."""
+    tree = parse_file(path, include_dirs=include_dirs)
+    result = lint_single_tree(str(path), tree, collect_port_connection_sites=True)
+    return [PortConnectionSite.from_payload(payload) for payload in result.width_sites]
+

@@ -13,7 +13,8 @@ from ..source_keys.keys import ModuleKey, module_key, source_key
 from .combos_slices import Wanted
 from .constants.generate_conditions import condition_entries, constant_entry, default_entries
 from .limit_effects import parameter_free
-from .module_combos import Combination, ExpressionKey, ModuleCombinations, ModuleCombosRecord
+from .module_combos import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
+from .port_bindings import port_bindings
 from .symbol_origin import origin_of
 from .type_origin import TypeOrigin
 
@@ -46,6 +47,16 @@ def _has_ranges(node: object) -> bool:
     if node.kind == sl.ExpressionKind.NamedValue:
         return node.symbol.kind not in _CONSTANT_SYMBOL_KINDS
     return node.kind == sl.ExpressionKind.ElementSelect
+
+
+def _instances_in(array: object) -> int:
+    """The number of instances in an instance array, the dimensions below it multiplied in."""
+    count = 1
+    current = array
+    while current is not None and current.kind == sl.SymbolKind.InstanceArray:
+        count *= len(current.elements)
+        current = current.elements[0] if len(current.elements) else None
+    return count
 
 
 def _value_of(node: object, context: object | None) -> object | None:
@@ -91,6 +102,7 @@ class ComboRecorder:
         self._prefix = ""
         self._generates: dict[str, bool] = {}  # body-relative path of each generate block seen in the current body -> whether it is uninstantiated
         self._conditions_seen: set[tuple] = set()  # the generate constructs of the current body whose operands are recorded
+        self._array_sizes: dict[str, int] = {}  # path of each instance array of the current body -> its number of instances
         self._symbol: object | None = None  # the symbol whose expressions come next
         self._scope: str | None = None  # its generate scope, worked out when an expression asks
         self._worked_out = False
@@ -140,6 +152,7 @@ class ComboRecorder:
         self._key = (module, params)
         self._generates = {}
         self._conditions_seen = set()
+        self._array_sizes = {}
 
     def begin_shadow(self, body: object, params: tuple) -> bool:
         """Read a later body of a module that names something outside its own instance, to compare it with the first one.
@@ -218,6 +231,10 @@ class ComboRecorder:
                 self._generates[self._relative(node.hierarchicalPath)] = bool(node.isUninstantiated)
             if node.kind in _GENERATE_KINDS:
                 self._record_generate_condition(node)
+            elif node.kind == sl.SymbolKind.InstanceArray and node.name:
+                self._array_sizes[node.hierarchicalPath] = _instances_in(node)
+            elif node.kind == sl.SymbolKind.Instance:
+                self._record_ports(node)
             elif node.kind in _DECLARED_KINDS:
                 self._record_declared(node)
                 if node.kind == sl.SymbolKind.Parameter and node.isOverridden:
@@ -261,6 +278,34 @@ class ComboRecorder:
             self._context = sl.ASTContext(scope, sl.LookupLocation.max) if scope is not None else None
             self._context_for = symbol
         return self._context
+
+    def _record_ports(self, instance: object) -> None:
+        """The ports of an instance, under the key of its name: the compiler's ports for this combination, which a connection
+        site reads by the name it wrote. An instance in a generate block no instance elaborates has none."""
+        syntax = instance.syntax
+        name = None if syntax is None else syntax.decl.name
+        key = None if name is None else source_key(self._manager, name.range)
+        if key is None or (self._keep is not None and (key, True) not in self._keep):
+            return
+        scope = self._scope_of_symbol()
+        if scope is None:
+            return
+        child = self._module_of(instance.body)
+        context = self._context_of_symbol()
+
+        def entry_of(node: object) -> ExpressionEntry:
+            from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
+            ranges = _packed_ranges(node.type) if _has_ranges(node) else ()
+            return constant_entry(node.type.bitWidth, bool(node.type.isSigned), _value_of(node, context), from_value, ranges)
+
+        self._current.add_ports(scope, (key, True), port_bindings(instance, child, entry_of, self._array_size_of(instance)))
+
+    def _array_size_of(self, instance: object) -> int:
+        """The number of instances in the array `instance` is an element of, 1 when it is not an element of one."""
+        depth = len(instance.arrayPath)
+        if not depth:
+            return 1
+        return self._array_sizes.get(instance.hierarchicalPath.rsplit("[", depth)[0], 1)
 
     def _record_default(self, parameter: object) -> None:
         """The operands of the default of a parameter that an instantiation overrode: slang binds the value it was given and

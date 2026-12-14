@@ -17,6 +17,7 @@ from ..source_keys.keys import source_key
 from .module_combos import ModuleCombinations, ModuleCombosRecord
 from .limit_effects import names_something, parameter_free
 from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
+from .port_bindings import connected_operand
 from .symbol_origin import origin_of
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
@@ -32,12 +33,8 @@ def _connected_width(expression: object) -> int | None:
     """The width of the expression a port connection names, or None when slang gives it none of its own. Slang wraps
     an input's expression in an implicit conversion to the port type and an output's in an assignment; the width
     wanted is the written expression's."""
-    node = expression
-    if node is not None and node.kind == sl.ExpressionKind.Assignment:
-        node = node.left
-    while node is not None and node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
-        node = node.operand
-    if node is None or not node.type.isIntegral or node.kind in _CONTEXT_SIZED_KINDS:
+    node = connected_operand(expression)
+    if node is None or node.kind in _CONTEXT_SIZED_KINDS:
         return None
     return node.type.bitWidth
 
