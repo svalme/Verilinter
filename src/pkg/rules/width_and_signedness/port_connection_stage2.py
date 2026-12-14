@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.expressions.width_shape_leaves import leaves_of
-from ...analysis.port_connections.port_connection_judgment import PortFacts, PortJudgment, PortOperand, judge_port_connection
+from ...analysis.port_connections.port_connection_judgment import PortFacts, PortJudgment, PortOperand, is_equivalence_style, judge_port_connection
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord, PortBinding
 from ...vocabulary.symbols.binding_style import BindingStyle
@@ -35,26 +35,71 @@ class PortVerdict:
     judgment: PortJudgment | None
 
 
+class PortConnectionRule(StrEnum):
+    """The rules that read one port connection judgment."""
+
+    WIDTH_MISMATCH = "PORT_CONNECTION_WIDTH_MISMATCH"
+    SIGNEDNESS_MISMATCH = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
+    WIDTH_UNKNOWN = "PORT_CONNECTION_WIDTH_UNKNOWN"
+
+    def reports(self, site: PortConnectionSite, judgment: PortJudgment) -> bool:
+        """The mismatch rules leave a `.name` or `.*` connection to the rule for equivalent types: the language
+        requires those to join equivalent types, so it is a different claim. An unknown width is judged for every style."""
+        if self is PortConnectionRule.WIDTH_UNKNOWN:
+            return judgment.unknown is not None
+        if is_equivalence_style(site):
+            return False
+        if self is PortConnectionRule.WIDTH_MISMATCH:
+            return judgment.width is not None
+        return judgment.signedness is not None
+
+
 @dataclass(frozen=True)
 class PortSiteOutcome:
     site: PortConnectionSite
     status: SiteStatus
     verdicts: tuple[PortVerdict, ...] = ()
 
+    def failing(self, rule: PortConnectionRule) -> tuple[PortVerdict, ...]:
+        """The verdicts in which `rule` reports."""
+        return tuple(verdict for verdict in self.verdicts if verdict.judgment is not None and rule.reports(self.site, verdict.judgment))
 
-def judge_port_site(site: PortConnectionSite, record: ModuleCombosRecord) -> PortSiteOutcome:
+
+class _NamedPorts:
+    """The ports of each instance by name, built once for an instance however many connections it has. An instance is named by
+    its module, the combination and scope it is elaborated in, and its own name."""
+
+    def __init__(self) -> None:
+        self._by_instance: dict[tuple, dict[str, list[PortBinding]]] = {}
+
+    def of(self, instance: tuple, bindings: tuple[PortBinding, ...]) -> dict[str, list[PortBinding]]:
+        found = self._by_instance.get(instance)
+        if found is None:
+            found = self._by_instance[instance] = _named_index(bindings)
+        return found
+
+
+def _named_index(bindings: tuple[PortBinding, ...]) -> dict[str, list[PortBinding]]:
+    index: dict[str, list[PortBinding]] = {}
+    for binding in bindings:
+        index.setdefault(binding.port_name, []).append(binding)
+    return index
+
+
+def judge_port_site(site: PortConnectionSite, record: ModuleCombosRecord, named: _NamedPorts | None = None) -> PortSiteOutcome:
     """The outcome of `site` in every combination and generate scope of its module."""
     if site.module is None:
         return PortSiteOutcome(site, SiteStatus.NO_MODULE)
     found = record.modules.get(site.module)
     if found is None:
         return PortSiteOutcome(site, SiteStatus.DEAD)
-    verdicts = _port_verdicts(site, found, record)
+    verdicts = _port_verdicts(site, found, record, _NamedPorts() if named is None else named)
     return PortSiteOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 
 
 def judge_port_sites(sites: Iterable[PortConnectionSite], record: ModuleCombosRecord) -> list[PortSiteOutcome]:
-    return [judge_port_site(site, record) for site in sites]
+    named = _NamedPorts()
+    return [judge_port_site(site, record, named) for site in sites]
 
 
 def _port_facts(binding: PortBinding) -> PortFacts:
@@ -63,16 +108,16 @@ def _port_facts(binding: PortBinding) -> PortFacts:
     )
 
 
-def _bindings_of(site: PortConnectionSite, bindings: tuple[PortBinding, ...]) -> list[PortBinding]:
+def _bindings_of(site: PortConnectionSite, bindings: tuple[PortBinding, ...], named: _NamedPorts, instance: tuple) -> list[PortBinding]:
     """The ports of the instance that `site` connects."""
     if site.style is BindingStyle.WILDCARD:
         return [binding for binding in bindings if binding.port_name not in site.explicit_ports]
     if site.style is BindingStyle.ORDERED:
         return [] if site.port_index is None or site.port_index >= len(bindings) else [bindings[site.port_index]]
-    return [binding for binding in bindings if binding.port_name == site.port_name]
+    return named.of(instance, bindings).get(site.port_name or "", [])
 
 
-def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: ModuleCombosRecord) -> list[PortVerdict]:
+def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: ModuleCombosRecord, named: _NamedPorts) -> list[PortVerdict]:
     users = users_of_combinations(found)
     leaves = [] if site.expr is None else leaves_of(site.expr)
     # a module the walk's cap left incomplete has the widths of the bodies walked: they stand for the bodies not walked only for
@@ -86,7 +131,7 @@ def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: 
             if bindings is None:
                 continue
             facts = facts_of(combination, scope)
-            for binding in _bindings_of(site, bindings):
+            for binding in _bindings_of(site, bindings, named, (site.module, index, scope, key)):
                 operand = None if binding.operand is None else PortOperand(binding.operand.width, binding.operand.signed, binding.operand.constant)
                 judgment = judge_port_connection(site, _port_facts(binding), facts, operand)
                 child = record.modules.get(binding.child) if binding.child is not None else None

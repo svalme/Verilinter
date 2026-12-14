@@ -38,20 +38,21 @@ class TestRunReportsInstanceRules:
         diagnostics = run([PORT_CONNECTION_ISSUES_DATA], jobs=1)
 
         assert any(d["code"] == "PORT_CONNECTION_WIDTH_MISMATCH" for d in diagnostics)
-        assert any("u_width" in d["message"] and "width 8" in d["message"] for d in diagnostics)
+        # a finding sits at the connection: `.data(narrow)` and `.y(wide)` of the instance `u_width` on line 19
+        assert {(d["line"], d["col"]) for d in diagnostics if d["code"] == "PORT_CONNECTION_WIDTH_MISMATCH"} == {(19, 30), (19, 67)}
 
     def test_run_reports_port_connection_signedness_mismatch_rule(self) -> None:
         diagnostics = run([PORT_CONNECTION_ISSUES_DATA], jobs=1)
 
         assert any(d["code"] == "PORT_CONNECTION_SIGNEDNESS_MISMATCH" for d in diagnostics)
-        assert any("u_width" in d["message"] and "unsigned" in d["message"] for d in diagnostics)
+        assert {(d["line"], d["col"]) for d in diagnostics if d["code"] == "PORT_CONNECTION_SIGNEDNESS_MISMATCH"} == {(19, 45)}
 
     def test_run_reports_slice_and_replication_width_mismatches(self) -> None:
         diagnostics = run([PORT_CONNECTION_ADVANCED_DATA], jobs=1)
 
         mismatches = [d for d in diagnostics if d["code"] == "PORT_CONNECTION_WIDTH_MISMATCH"]
-        assert any("u_slice_mismatch" in d["message"] and "bus8[5:0]" in d["message"] for d in mismatches)
-        assert any("u_rep_mismatch" in d["message"] and "{3{pair}}" in d["message"] for d in mismatches)
+        # `.p(bus8[5:0])` on line 35 and `.r({3{pair}})` on line 36
+        assert {(d["line"], d["col"]) for d in mismatches} == {(35, 32), (36, 65)}
 
     def test_run_reports_unknown_named_port_connection_rule(self) -> None:
         diagnostics = run([PORT_CONNECTION_ADVANCED_DATA], jobs=1)
@@ -63,9 +64,8 @@ class TestRunReportsInstanceRules:
         diagnostics = run([PORT_CONNECTION_ADVANCED_DATA], jobs=1)
 
         assert any(d["code"] == "PORT_CONNECTION_WIDTH_UNKNOWN" for d in diagnostics)
-        assert any("u_unknown" in d["message"] and "unknown port width" in d["message"] for d in diagnostics)
-        # `.u(5)` connects an unsized literal, which fills the port and has no width to size.
-        assert not any("u_rep_mismatch" in d["message"] and "Cannot infer width confidently" in d["message"] for d in diagnostics)
+        unknown = [d for d in diagnostics if d["code"] == "PORT_CONNECTION_WIDTH_UNKNOWN"]
+        assert [(d["line"], d["col"]) for d in unknown] == [(39, 32)]  # `u_unknown`; `.u(5)` is an unsized literal and fills the port
 
     def test_run_reports_unread_instance_output_rule(self) -> None:
         diagnostics = run([PORT_CONNECTION_ADVANCED_DATA], jobs=1)

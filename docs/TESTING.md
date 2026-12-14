@@ -320,8 +320,8 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 0 | 1 | 5 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 11 | 8 | 1 | 0 | 5 |
 | `NO_UNSIZED_LITERAL` | `width_and_signedness` | 4 | 9 | 3 | 0 | 4 |
-| `PORT_CONNECTION_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 9 | 5 | 2 | 0 | 3 |
-| `PORT_CONNECTION_WIDTH_MISMATCH` | `width_and_signedness` | 7 | 8 | 0 | 0 | 5 |
+| `PORT_CONNECTION_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 11 | 6 | 2 | 0 | 4 |
+| `PORT_CONNECTION_WIDTH_MISMATCH` | `width_and_signedness` | 6 | 13 | 4 | 0 | 5 |
 | `PORT_CONNECTION_WIDTH_UNKNOWN` | `width_and_signedness` | 2 | 11 | 0 | 0 | 2 |
 | `SHIFT_AMOUNT_OUT_OF_RANGE` | `width_and_signedness` | 27 | 22 | 1 | 2 | 19 |
 
@@ -333,7 +333,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 632 | 182 |
+| (no category tag) | 633 | 182 |
 
 <!-- END BREADTH COVERAGE -->
 

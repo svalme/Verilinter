@@ -49,8 +49,9 @@ endmodule
 """
 
 
-def test_port_width_from_a_package_function_is_unknown_without_the_record(tmp_path: Path) -> None:
-    assert _codes(tmp_path, MATCHING, elaborated_widths=False) == ["PORT_CONNECTION_WIDTH_UNKNOWN"]
+def test_port_width_from_a_package_function_is_not_judged_without_the_record(tmp_path: Path) -> None:
+    # no compiler answer, so no estimate and no finding
+    assert _codes(tmp_path, MATCHING, elaborated_widths=False) == []
 
 
 def test_port_width_from_a_package_function_is_known_with_the_record(tmp_path: Path) -> None:
@@ -61,9 +62,9 @@ def test_mismatch_through_a_package_function_width_is_reported_with_the_record(t
     assert _codes(tmp_path, MISMATCHED, elaborated_widths=True) == ["PORT_CONNECTION_WIDTH_MISMATCH"]
 
 
-def test_plain_mismatch_is_reported_with_and_without_the_record(tmp_path: Path) -> None:
-    for flag in (False, True):
-        assert "PORT_CONNECTION_WIDTH_MISMATCH" in _codes(tmp_path, PLAIN_MISMATCH, elaborated_widths=flag)
+def test_plain_mismatch_is_reported_with_the_record_and_not_judged_without_it(tmp_path: Path) -> None:
+    assert "PORT_CONNECTION_WIDTH_MISMATCH" in _codes(tmp_path, PLAIN_MISMATCH, elaborated_widths=True)
+    assert "PORT_CONNECTION_WIDTH_MISMATCH" not in _codes(tmp_path, PLAIN_MISMATCH, elaborated_widths=False)
 
 
 LITERALS = """
@@ -80,8 +81,7 @@ def test_literal_that_fills_the_port_is_not_a_mismatch_but_a_sized_literal_is(tm
     result = analyze([_write(tmp_path, "top.sv", LITERALS)], rule_profile="rtl_strict", elaborated_widths=True)
     mismatches = [d for d in result.diagnostics if d["code"] == "PORT_CONNECTION_WIDTH_MISMATCH"]
 
-    assert len(mismatches) == 1
-    assert "port 'c'" in mismatches[0]["message"]
+    assert [(d["line"], d["col"]) for d in mismatches] == [(5, 28)]  # the connection `.c(4'd0)`
 
 
 def _write(tmp_path: Path, name: str, text: str) -> Path:

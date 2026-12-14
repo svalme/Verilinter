@@ -10,6 +10,7 @@ from ..vocabulary.symbols.port_direction import PortDirection
 from .module_combos import ExpressionEntry, PortBinding
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
+_INVALID = sl.ExpressionKind.Invalid
 _DIRECTIONS = {
     sl.ArgumentDirection.In: PortDirection.INPUT,
     sl.ArgumentDirection.Out: PortDirection.OUTPUT,
@@ -77,7 +78,9 @@ def port_bindings(
         integral = port_type is not None and port_type.isIntegral
         operand = None
         operand_four_state = None
-        uses_default = connection.expression is not None and not _written_in(connection.expression, instance.syntax)
+        expression = connection.expression
+        # an expression the compiler could not make (an undeclared name) has no range of its own: it is the connection the instance wrote
+        uses_default = expression is not None and expression.kind != _INVALID and not _written_in(expression, instance.syntax)
         if wildcard and port.name not in named and not uses_default:
             node = connected_operand(connection.expression)
             operand = None if node is None else entry_of(node)

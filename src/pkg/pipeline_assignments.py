@@ -15,7 +15,7 @@ from .rules.width_and_signedness.comparison_stage2 import (
     comparison_sites_of_payloads,
     judge_comparison_sites,
 )
-from .rules.width_and_signedness.port_connection_stage2 import port_connection_sites_of_payloads
+from .rules.width_and_signedness.port_connection_stage2 import PortSiteOutcome, judge_port_sites, port_connection_sites_of_payloads
 from .rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
 from .rules.conditional_and_case_statements.case_items_stage2 import CaseItemsOutcome, case_items_sites_of_payloads, judge_case_items_sites
 from .rules.operators_and_expressions.div_mod_stage2 import DivModOutcome, div_mod_sites_of_payloads, judge_div_mod_sites
@@ -41,6 +41,7 @@ class AssignmentJudgments:
     part_width_outcomes: list[PartSelectWidthOutcome] = field(default_factory=list)
     div_mod_outcomes: list[DivModOutcome] = field(default_factory=list)
     case_items_outcomes: list[CaseItemsOutcome] = field(default_factory=list)
+    port_connection_outcomes: list[PortSiteOutcome] = field(default_factory=list)
     # the modules the walk capped, as (name, path, line, column): the `ELABORATION_LIMIT` warnings are written from them
     limited_modules: frozenset = frozenset()
 
@@ -96,6 +97,7 @@ class _FamilySites:
             judge_part_select_width_sites(self.part_widths, record),
             judge_div_mod_sites(self.div_mods, record),
             judge_case_items_sites(self.case_items, record),
+            judge_port_sites(self.port_connections, record),
             frozenset(record.limited_modules),
         )
 

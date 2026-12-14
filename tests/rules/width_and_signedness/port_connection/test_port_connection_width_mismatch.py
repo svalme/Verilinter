@@ -299,8 +299,7 @@ class TestPortConnectionWidthMismatchRule:
         result = lint_inline_case(
             {
                 "top.sv": """
-                module child #(parameter WIDTH = 8) (input [TOTAL-1:0] in);
-                  localparam TOTAL = WIDTH + 4;
+                module child #(parameter WIDTH = 8, localparam TOTAL = WIDTH + 4) (input [TOTAL-1:0] in);
                 endmodule
                 module top;
                   wire [19:0] sig20;
@@ -375,15 +374,15 @@ class TestPortConnectionSignednessMismatchRule:
     def test_flags_unsigned_port_connected_to_signed_literal(
         self, lint_inline_case: Callable[[dict[str, str]], LintCaseResult]
     ) -> None:
-        # Reverse direction of test_flags_signed_port_connected_to_unsigned_identifier,
-        # and via a signed literal (`'s`) rather than a signed identifier.
+        # Reverse direction of test_flags_signed_port_connected_to_unsigned_identifier, via a signed literal (`'s`)
+        # with a negative value: a signed literal with a non-negative value reads the same in an unsigned port.
         result = lint_inline_case(
             {
                 "top.sv": """
                 module child(input [3:0] a);
                 endmodule
                 module top;
-                  child u1(.a(4'sb0101));
+                  child u1(.a(4'sb1101));
                 endmodule
                 """
             }
@@ -409,14 +408,10 @@ class TestPortConnectionSignednessMismatchRule:
 
         result.expect_no_code("PORT_CONNECTION_SIGNEDNESS_MISMATCH")
 
-    def test_does_not_flag_bit_select_connection_to_a_signed_port(
+    def test_flags_bit_select_connection_to_a_signed_port(
         self, lint_inline_case: Callable[[dict[str, str]], LintCaseResult]
     ) -> None:
-        # Documents a known limitation: a bit-select always resolves to
-        # `(1, None)` in `simple_expression_width_and_signed` -- the unknown
-        # signedness means this rule's `expr_signed is None` guard skips the
-        # connection entirely, even connected to a signed port from an
-        # otherwise-unsigned source.
+        # A select of a vector is unsigned, so it joins a signed port with a different signedness.
         result = lint_inline_case(
             {
                 "top.sv": """
@@ -430,19 +425,17 @@ class TestPortConnectionSignednessMismatchRule:
             }
         )
 
-        result.expect_no_code("PORT_CONNECTION_SIGNEDNESS_MISMATCH")
+        result.expect_code_once("PORT_CONNECTION_SIGNEDNESS_MISMATCH")
 
     def test_does_not_flag_when_connection_signedness_is_unresolvable(
         self, lint_inline_case: Callable[[dict[str, str]], LintCaseResult]
     ) -> None:
-        # An undeclared identifier resolves to `(None, None)`: this rule's
-        # `expr_signed is None` guard skips it silently (no match, no
-        # mismatch), distinct from `PORT_CONNECTION_WIDTH_UNKNOWN`, which does
-        # fire for the same connection since it only requires the width half
-        # to be unresolved.
+        # With no implicit nets an undeclared identifier has no type: the signedness is not judged, and
+        # `PORT_CONNECTION_WIDTH_UNKNOWN` reports the connection.
         result = lint_inline_case(
             {
                 "top.sv": """
+                `default_nettype none
                 module child(input signed [3:0] a);
                 endmodule
                 module top;

@@ -24,21 +24,17 @@ def _analyze_counts(root: Path, files: dict[str, str], names: list[str]) -> dict
 
 
 def test_port_connection_work_grows_linearly_with_ports_of_one_instance(tmp_path: Path) -> None:
-    # one instance stays one instance-level call regardless of port count; per-port recording and matching grow linearly
-    # with the number of ports (no quadratic port-to-connection rescan)
+    # the ports of one instance are recorded once and indexed by name once however many connections it has; each connection
+    # is judged once (no rescan of the ports for each connection)
     per_instance = [
-        "width_walker.py:_add_instance",
-        "connection_records.py:build_connection_records",
-        "connection_records.py:_with_elaborated_widths",
+        "port_bindings.py:port_bindings",
+        "port_connection_stage2.py:_named_index",
     ]
     exact_per_port = [
-        "width_walker.py:_connected_width",
-        "elaborated_widths.py:connection_widths",
-        "connection_records.py:_record",
-        "connection_records.py:_on_pair",
+        "port_connection_stage2.py:_bindings_of",
+        "port_connection_judgment.py:judge_port_connection",
     ]
-    linear_per_port = ["fields_mapping.py:get"]
-    names = [*per_instance, *exact_per_port, *linear_per_port]
+    names = [*per_instance, *exact_per_port]
 
     four, eight, sixteen = (
         _analyze_counts(tmp_path / f"n{n}", instance_port_connections(n), names) for n in (4, 8, 16)
@@ -51,15 +47,6 @@ def test_port_connection_work_grows_linearly_with_ports_of_one_instance(tmp_path
     for name in exact_per_port:
         assert eight[name] - four[name] == 4, (name, four[name], eight[name], sixteen[name])
         assert sixteen[name] - eight[name] == 8, (name, four[name], eight[name], sixteen[name])
-
-    for name in linear_per_port:
-        assert eight[name] > four[name], (name, four[name], eight[name])
-        assert sixteen[name] - eight[name] == 2 * (eight[name] - four[name]), (
-            name,
-            four[name],
-            eight[name],
-            sixteen[name],
-        )
 
 
 def test_package_parses_stay_constant_and_walk_grows_linearly_with_declarations(tmp_path: Path) -> None:

@@ -35,8 +35,11 @@ ASSIGNMENT_JUDGMENT_RULES = {
     "CASE_OVERLAPPING_ITEMS",
     "FULL_PARALLEL_CASE_NOT_HELD",
     "SHIFT_AMOUNT_OUT_OF_RANGE",
+    "PORT_CONNECTION_WIDTH_MISMATCH",
+    "PORT_CONNECTION_SIGNEDNESS_MISMATCH",
+    "PORT_CONNECTION_WIDTH_UNKNOWN",
 }
-CONNECTION_WIDTH_RULES = {"PORT_CONNECTION_WIDTH_MISMATCH", "PORT_CONNECTION_WIDTH_UNKNOWN"}
+CONNECTION_WIDTH_RULES: set[str] = set()
 
 
 def _all_rules() -> list:
@@ -54,18 +57,18 @@ def test_the_rules_that_declare_a_width_need_are_the_ones_audited() -> None:
     assert declared_connection == CONNECTION_WIDTH_RULES
 
 
-def test_every_enabled_rule_gives_the_connection_record_and_a_selection_without_a_width_rule_gives_none() -> None:
-    assert _need(None) is True
+def test_no_rule_declares_a_need_for_the_connection_record_so_a_selection_gives_none() -> None:
+    assert _need(None) is False
     assert _need(RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"}))) is False
     assert _need(RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))) is False
     assert _need(RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))) is False
-    assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))) is True
+    assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))) is False
     assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_SIGNEDNESS_MISMATCH"}))) is False
 
 
-def test_the_profile_without_a_port_connection_width_rule_leaves_the_whole_set_record_out() -> None:
+def test_no_profile_asks_for_the_whole_set_connection_record() -> None:
     assert _need(RuleSelection(enabled_profiles=frozenset({"legacy_verilog"}))) is False
-    assert _need(RuleSelection(enabled_profiles=frozenset({"rtl_strict"}))) is True
+    assert _need(RuleSelection(enabled_profiles=frozenset({"rtl_strict"}))) is False
 
 
 def test_the_elaboration_limit_and_the_connection_report_ask_for_the_connection_record() -> None:

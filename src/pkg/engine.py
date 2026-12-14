@@ -159,6 +159,7 @@ class LintPipeline:
                     collect_part_width_sites=assignment_sources is not None,
                     collect_div_mod_sites=assignment_sources is not None,
                     collect_case_item_sites=assignment_sources is not None,
+                    collect_port_connection_sites=assignment_sources is not None,
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(

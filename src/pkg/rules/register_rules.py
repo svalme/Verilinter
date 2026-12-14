@@ -185,10 +185,10 @@ from .connectivity_and_hierarchy.instance_connections.no_duplicate_named_port_co
 from .connectivity_and_hierarchy.instance_connections.no_mixed_port_connection_style import NoMixedPortConnectionStyleRule
 from .parameters_and_generate_logic.no_ordered_parameter_overrides import NoOrderedParameterOverridesRule
 from .connectivity_and_hierarchy.instance_connections.no_ordered_port_connections import NoOrderedPortConnectionsRule
-from .width_and_signedness.port_connection_width_mismatch import (
-    PortConnectionSignednessMismatchRule,
-    PortConnectionWidthUnknownRule,
-    PortConnectionWidthMismatchRule,
+from .width_and_signedness.port_connection_stage2_rules import (
+    PortConnectionSignednessMismatchStage2Rule,
+    PortConnectionWidthMismatchStage2Rule,
+    PortConnectionWidthUnknownStage2Rule,
 )
 from .connectivity_and_hierarchy.instance_connections.unknown_named_port_connection import UnknownNamedPortConnectionRule
 from .connectivity_and_hierarchy.instance_connections.no_wildcard_port_connection import NoWildcardPortConnectionRule
@@ -384,9 +384,9 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     NoMixedPortConnectionStyleRule,
     NoOrderedParameterOverridesRule,
     NoOrderedPortConnectionsRule,
-    PortConnectionWidthMismatchRule,
-    PortConnectionWidthUnknownRule,
-    PortConnectionSignednessMismatchRule,
+    PortConnectionWidthMismatchStage2Rule,
+    PortConnectionWidthUnknownStage2Rule,
+    PortConnectionSignednessMismatchStage2Rule,
     UnknownNamedPortConnectionRule,
     NoWildcardPortConnectionRule,
     UnreadInstanceOutputRule,

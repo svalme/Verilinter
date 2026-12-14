@@ -21,13 +21,14 @@ def _codes(parent: str) -> list[str]:
 
 
 class TestWildcardConnectionChecks:
-    def test_wildcard_compares_the_port_with_the_signal_of_the_same_name(self) -> None:
+    def test_wildcard_width_difference_is_not_a_risk_of_an_assignment(self) -> None:
+        # a `.*` connection must join equivalent types: the equivalence rule owns it, not the assignment-style rule
         codes = _codes("""\
 module parent(input logic [3:0] d_i, input logic en_i, output logic [7:0] q_o);
     child u (.*);
 endmodule
 """)
-        assert codes.count("PORT_CONNECTION_WIDTH_MISMATCH") == 1
+        assert "PORT_CONNECTION_WIDTH_MISMATCH" not in codes
 
     def test_matching_widths_through_a_wildcard_are_clean(self) -> None:
         codes = _codes("""\

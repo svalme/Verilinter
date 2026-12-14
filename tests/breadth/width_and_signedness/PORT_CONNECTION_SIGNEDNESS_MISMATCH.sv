@@ -116,7 +116,7 @@ module top(input logic [3:0] a, output logic o);
   assign o = 1'b0;
 endmodule
 
-// breadth: gap | The signedness of a part-select is not recovered, so an unsigned part-select connected to a signed port is missed.
+// breadth: reports | A part-select is unsigned, so connecting it to a signed port is reported.
 module child(input logic signed [3:0] p);
 endmodule
 module top(input logic [7:0] a, output logic o);
@@ -124,10 +124,36 @@ module top(input logic [7:0] a, output logic o);
   assign o = 1'b0;
 endmodule
 
-// breadth: gap | A wildcard connection pairs an unsigned net with a signed port of the same name, but the pairing is not checked.
+// breadth: gap | A wildcard connection pairs an unsigned net with a signed port of the same name: the language requires equivalent types there, and the rule for equivalent types reports it.
 module child(input logic signed [3:0] p);
 endmodule
 module top(input logic [3:0] p, output logic o);
   child u(.*);
+  assign o = 1'b0;
+endmodule
+
+// breadth: clean | A signed constant with a value of zero or more reads the same in an unsigned port.
+// pair: signed-constant-value
+module child(input logic [3:0] p);
+endmodule
+module top(output logic o);
+  child u(.p(4'sd3));
+  assign o = 1'b0;
+endmodule
+
+// breadth: reports | A negative signed constant reads as another value in an unsigned port.
+// pair: signed-constant-value
+module child(input logic [3:0] p);
+endmodule
+module top(output logic o);
+  child u(.p(-4'sd3));
+  assign o = 1'b0;
+endmodule
+
+// breadth: gap | A shorthand `.name` connection of an unsigned net to a signed port: the language requires equivalent types there, and the rule for equivalent types reports it.
+module child(input logic signed [3:0] p);
+endmodule
+module top(input logic [3:0] p, output logic o);
+  child u(.p);
   assign o = 1'b0;
 endmodule

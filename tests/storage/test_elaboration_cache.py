@@ -9,6 +9,8 @@ import pytest
 
 from src.pkg import pipeline_cache
 from src.pkg.analysis_store import AnalysisStore
+from src.pkg.elaboration.limit_diagnostics import ELABORATION_LIMIT_CODE
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.engine import analyze
 from src.pkg.store.schema import SCHEMA_VERSION
 from src.pkg.elaboration.width_payload import from_payload, to_payload
@@ -59,7 +61,9 @@ class Project:
     def run(self, names: tuple[str, ...] = ("child.sv", "top.sv"), **overrides):
         options = {"include_dirs": [str(self.include_dir)], "store_path": self.store_path, "elaborated_widths": True}
         options.update(overrides)
-        return analyze([self.root / name for name in names], rule_profile="rtl_strict", **options)
+        # the elaboration limit is the rule that still asks for this record, as the connection report does
+        selection = RuleSelection(enabled_codes=frozenset({ELABORATION_LIMIT_CODE}))
+        return analyze([self.root / name for name in names], rule_selection=selection, **options)
 
     def rows(self) -> list[tuple[str, str]]:
         connection = sqlite3.connect(self.store_path)

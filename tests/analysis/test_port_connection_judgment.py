@@ -101,3 +101,10 @@ def test_a_site_in_a_module_nothing_instantiates_has_no_verdict_and_a_dead_branc
     sites = port_connection_sites_of(path)
     record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], port_connections=sites)).combos
     assert all(outcome.status is not SiteStatus.JUDGED or not outcome.verdicts for outcome in judge_port_sites(sites, record))
+
+
+def test_a_connection_as_wide_as_one_element_of_an_instance_array_is_shared_by_every_element(tmp_path: Path) -> None:
+    found = _verdicts(tmp_path, _top("  child u[1:0] (.a(w4), .s(s4), .y(o4), .io(io4));"))
+    assert all(judgment.width is None for _, judgment in found["u.a"])
+    wide = _verdicts(tmp_path, _top("  child u[1:0] (.a(w8), .s(s4), .y(o4), .io(io4));"))
+    assert all(judgment.width is None for _, judgment in wide["u.a"])

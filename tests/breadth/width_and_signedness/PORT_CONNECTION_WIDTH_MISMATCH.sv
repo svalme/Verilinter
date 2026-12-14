@@ -16,7 +16,7 @@ module top;
   child u1(.a(p + q));
 endmodule
 
-// breadth: reports | A product wider than the port loses its upper bits.
+// breadth: gap | A product wider than the port loses its upper bits, but the connection is sized at the port, so no port rule sees the loss.
 module child(input [3:0] a);
 endmodule
 module top;
@@ -118,9 +118,8 @@ module top(input [7:0] x);
   mid #(.N(4)) m_bad(.x(x));
 endmodule
 
-// breadth: reports | The same holding module instantiated twice with the connection wrong in both instantiations is reported once for each width.
+// breadth: reports | The same holding module instantiated twice with the connection wrong in both instantiations is reported once, naming both instantiations.
 // pair: parent-wrong-in-both
-// expect: 2
 module child(input [7:0] a);
 endmodule
 module mid #(parameter int N = 8) (input [7:0] x);
@@ -155,4 +154,66 @@ endmodule
 module top(input [7:0] x);
   mid #(.N(8)) m_a(.x(x));
   mid #(.N(8)) m_b(.x(x));
+endmodule
+
+// breadth: clean | An array of instances takes a slice of the connected signal for each element, so a signal as wide as the elements together matches.
+module child(input [3:0] a);
+endmodule
+module top;
+  wire [7:0] x;
+  child u[1:0](.a(x));
+endmodule
+
+// breadth: clean | A signal as wide as one element is the same signal for every element of an instance array.
+module child(input [3:0] a);
+endmodule
+module top;
+  wire [3:0] x;
+  child u[1:0](.a(x));
+endmodule
+
+// breadth: clean | A port left to its default value has no connected expression to compare.
+module child(input [3:0] a = 4'd0);
+endmodule
+module top;
+  child u1(.a());
+endmodule
+
+// breadth: gap | A shorthand `.name` connection joins a signal of another width to the port: the language requires equivalent types there, and the rule for equivalent types reports it.
+module child(input [3:0] a);
+endmodule
+module top;
+  wire [7:0] a;
+  child u1(.a);
+endmodule
+
+// breadth: clean | The same shorthand connection with a signal of the port's width.
+module child(input [3:0] a);
+endmodule
+module top;
+  wire [3:0] a;
+  child u1(.a);
+endmodule
+
+// breadth: gap | A `.*` connection joins a signal of another width to the port: the language requires equivalent types there, and the rule for equivalent types reports it.
+module child(input [3:0] a);
+endmodule
+module top;
+  wire [7:0] a;
+  child u1(.*);
+endmodule
+
+// breadth: clean | The same `.*` connection with a signal of the port's width.
+module child(input [3:0] a);
+endmodule
+module top;
+  wire [3:0] a;
+  child u1(.*);
+endmodule
+
+// breadth: gap | The width of an inout port connection is not judged: slang warns about it and the rule has no width to report for it.
+module child(inout wire [3:0] p);
+endmodule
+module top(inout wire [7:0] io);
+  child u1(.p(io));
 endmodule

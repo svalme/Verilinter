@@ -7,7 +7,7 @@ estimate and no declared default.
 
 An explicit or positional connection is an assignment between the two sides: the connected expression is sized at the port's
 width when it can grow with its context, and each element of an instance array takes a slice, so the connection is as wide as
-the port times the number of instances. A `.name` or `.*` connection has no expression written: its operand is the signal the
+the port times the number of instances, or as wide as the port, which every element then shares. A `.name` or `.*` connection has no expression written: its operand is the signal the
 compiler bound, read as the width and sign it has (`PortOperand`). `ref` and `inout` connections are not judged for width.
 """
 from __future__ import annotations
@@ -118,6 +118,8 @@ def _width_verdict(site: PortConnectionSite, port: PortFacts, port_width: int | 
         return (port_width, value.lower_bound) if floor.exceeds(port_width) else None
     # only a value read into an input is sized by its context; an output is the target of the port's value
     grows = port.direction is PortDirection.INPUT and site.expr is not None and grows_with_context(site.expr)
+    if port.array_size > 1 and value.width == port.width:
+        return None  # a connection as wide as one element is the same signal for every element of an instance array
     if ExprType(value.width, value.signed, WidthDetermination.of(grows)).differs_from(port_width):
         return (port_width, value.width)
     return None
