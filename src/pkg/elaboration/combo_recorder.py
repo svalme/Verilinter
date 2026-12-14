@@ -252,6 +252,8 @@ class ComboRecorder:
             return  # the value an instantiation gave is written in the instantiating module, which records it
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
             return
+        if node.kind == sl.ExpressionKind.Assignment and node.left.sourceRange == node.sourceRange:
+            return  # the assignment the compiler wraps an output port's connection in has the text of the connection: the connection is recorded itself
         node_type = node.type
         if node_type is None or not node_type.isIntegral:
             return

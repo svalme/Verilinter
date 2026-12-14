@@ -96,6 +96,7 @@ def port_bindings(
                 array_size,
                 bool(port_type.isFourState) if integral else None,
                 operand_four_state,
+                integral or port_type is None or port_type.kind == sl.SymbolKind.ErrorType,
             )
         )
     return tuple(bindings)

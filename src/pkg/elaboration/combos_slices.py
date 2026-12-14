@@ -176,11 +176,12 @@ def _binding_payload(binding: PortBinding, paths: dict[str, int]) -> list:
         binding.array_size,
         binding.four_state,
         binding.operand_four_state,
+        binding.is_integral,
     ]
 
 
 def _binding_from_payload(item: list, paths: list[str]) -> PortBinding:
-    name, direction, width, signed, is_type_parameter, is_interface, child, operand, uses_default, array_size, four_state, operand_four_state = item
+    name, direction, width, signed, is_type_parameter, is_interface, child, operand, uses_default, array_size, four_state, operand_four_state, is_integral = item
     return PortBinding(
         str(name),
         None if direction is None else PortDirection(direction),
@@ -194,6 +195,7 @@ def _binding_from_payload(item: list, paths: list[str]) -> PortBinding:
         int(array_size),
         None if four_state is None else bool(four_state),
         None if operand_four_state is None else bool(operand_four_state),
+        bool(is_integral),
     )
 
 

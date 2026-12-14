@@ -58,8 +58,8 @@ def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJ
     """The verdict of `site` in the instance behind `facts`, or None when a leaf of either side is unknown there."""
     if site.lhs is None or site.rhs is None:
         return None
-    target = _shape_width(site.lhs, facts)
-    value = _shape_width(site.rhs, facts)
+    target = shape_width(site.lhs, facts)
+    value = shape_width(site.rhs, facts)
     if target is None or target.width is None or value is None:
         return None
     return AssignmentJudgment(
@@ -69,7 +69,7 @@ def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJ
     )
 
 
-def _shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
+def shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
     def leaf_width(leaf: Leaf) -> tuple[int | None, bool] | None:
         fact = facts(leaf)
         if fact is None:
@@ -89,7 +89,7 @@ def _width_verdict(site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWi
         # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
         return (target_width, value.width) if value.width > target_width else None
     intentional_extension = value.width < target_width and site.has_explicit_signedness_cast
-    determination = WidthDetermination.of(_grows_with_context(site.rhs))
+    determination = WidthDetermination.of(grows_with_context(site.rhs))
     if ExprType(value.width, value.signed, determination).differs_from(target_width) and not intentional_extension:
         return (target_width, value.width)
     return None
@@ -108,7 +108,7 @@ def _capacity_verdict(
         fact = facts(leaf)
         return None if fact is None else (fact.width, fact.signed)
 
-    constants = _constant_of(facts)
+    constants = constant_of(facts)
     capacity = evaluate_capacity(shape, widths, constants)
     if capacity is None:
         capacity = evaluate_capacity(shape, widths, constants, floor=True)
@@ -121,7 +121,7 @@ def _capacity_verdict(
     return (target.width, capacity) if capacity > target.width else None
 
 
-def _grows_with_context(shape: ExprShape | None) -> bool:
+def grows_with_context(shape: ExprShape | None) -> bool:
     """True when the outermost operator is one whose result can outgrow its operands (`+`, `-`, `*`, a left shift)."""
     return isinstance(shape, BinaryShape) and shape.op in CONTEXT_DETERMINED_OPS
 
@@ -135,12 +135,12 @@ def _signedness_verdict(
         return None  # a concatenation takes no declared signedness
     if target.signed == value.signed:
         return None
-    if value.signed and not target.signed and is_non_negative_constant(site.rhs, _constant_of(facts)):
+    if value.signed and not target.signed and is_non_negative_constant(site.rhs, constant_of(facts)):
         return None  # a signed value that is a non-negative constant reads the same in an unsigned target
     return (target.signed, value.signed)
 
 
-def _constant_of(facts: LeafFacts) -> Callable[[Leaf], int | None]:
+def constant_of(facts: LeafFacts) -> Callable[[Leaf], int | None]:
     def constant(leaf: Leaf) -> int | None:
         fact = facts(leaf)
         return None if fact is None else fact.constant

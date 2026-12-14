@@ -47,7 +47,9 @@ class PortBinding(NamedTuple):
     an instance that is not an element of an array: each element gets a slice of a packed connection, so the connection is as
     wide as the port times this number. `four_state` and `operand_four_state` say whether the port and the operand can hold x and
     z (`logic`, `integer`) or only 0 and 1 (`bit`, `int`, `byte`): two vector types are equivalent only when both are 2-state or
-    both 4-state. None where there is no integral type or no operand."""
+    both 4-state. None where there is no integral type or no operand. `is_integral` is False for a port whose type is no integral vector
+    (an unpacked array, a real, a string): it has no bit width to compare, and that is not an unknown width, which is a type the
+    compiler could not resolve: that port says True and has no width."""
 
     port_name: str
     direction: PortDirection | None  # None for an interface port
@@ -61,6 +63,7 @@ class PortBinding(NamedTuple):
     array_size: int = 1
     four_state: bool | None = None
     operand_four_state: bool | None = None
+    is_integral: bool = True
 
 
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access

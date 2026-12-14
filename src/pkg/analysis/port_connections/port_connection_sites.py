@@ -50,6 +50,8 @@ class PortConnectionSite:
     expr: ExprShape | None = None
     expr_text: str | None = None
     explicit_ports: tuple[str, ...] = ()
+    has_explicit_signedness_cast: bool = False  # the expression is written with `$signed`, `$unsigned` or a signing cast
+    is_sign_neutral: bool = False  # the expression's sign cannot differ from the port's (a comparison, a reduction)
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int], int, str]:
@@ -76,6 +78,8 @@ class PortConnectionSite:
             "expr": None if self.expr is None else shape_to_payload(self.expr),
             "expr_text": self.expr_text,
             "explicit_ports": list(self.explicit_ports),
+            "has_explicit_signedness_cast": self.has_explicit_signedness_cast,
+            "is_sign_neutral": self.is_sign_neutral,
         }
 
     @classmethod
@@ -103,6 +107,8 @@ class PortConnectionSite:
                 None if expr is None else shape_from_payload(expr),
                 None if payload["expr_text"] is None else str(payload["expr_text"]),
                 tuple(str(name) for name in payload["explicit_ports"]),
+                bool(payload["has_explicit_signedness_cast"]),
+                bool(payload["is_sign_neutral"]),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"port connection site payload is malformed: {error}") from error

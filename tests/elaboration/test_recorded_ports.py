@@ -191,3 +191,32 @@ def test_a_port_and_its_operand_say_whether_they_hold_x_and_z(tmp_path: Path) ->
     (combination,) = found.combinations
     ((_key, bindings),) = [item for instances in combination.ports.values() for item in instances.items()]
     assert {port.port_name: (port.four_state, port.operand_four_state) for port in bindings} == {"a": (False, True), "b": (True, False), "c": (False, False)}
+
+
+NON_INTEGRAL = """module child(input logic [3:0] a [2], input real r, input logic [3:0] v);
+endmodule
+module top(output logic [3:0] y [4], input logic [3:0] w);
+  logic [3:0] x [2]; real q;
+  child u (.a(x), .r(q), .v(y[1]));
+endmodule
+"""
+
+
+def test_a_port_that_is_no_integral_vector_says_so_and_has_no_width(tmp_path: Path) -> None:
+    path = write(tmp_path, "n.sv", NON_INTEGRAL)
+    record = build_elaborated_widths([path], with_combos=True).combos
+    (found,) = [found for key, found in record.modules.items() if key.name == "top"]
+    (combination,) = found.combinations
+    ((_key, bindings),) = [item for instances in combination.ports.values() for item in instances.items()]
+    assert {port.port_name: (port.is_integral, port.width) for port in bindings} == {"a": (False, None), "r": (False, None), "v": (True, 4)}
+
+
+def test_an_output_connected_to_an_element_of_an_array_records_the_element_once(tmp_path: Path) -> None:
+    text = chr(10).join(["module child(output logic [3:0] y);", "endmodule", "module top;", "  logic [3:0] m [4];", "  child u (.y(m[1]));", "endmodule", ""])
+    path = write(tmp_path, "e.sv", text)
+    sites = port_connection_sites_of(path)
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], port_connections=sites)).combos
+    (found,) = [found for key, found in record.modules.items() if key.name == "top"]
+    (combination,) = found.combinations
+    (site,) = sites
+    assert combination.scopes[""][leaf_key(site.expr)].width == 4  # the compiler's wrapper around an output has the same text and gave no entry
