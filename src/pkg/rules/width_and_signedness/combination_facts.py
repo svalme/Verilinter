@@ -99,8 +99,8 @@ def wanted_of(
         if connection.module is not None:
             keys = wanted.setdefault(connection.module, set())
             keys.add(leaf_key(connection.instance))  # the ports of the instance are recorded under its name
-            if connection.expr is not None:
-                keys.update(leaf_key(leaf) for leaf in leaves_of(connection.expr))
+            for shape in (connection.expr, connection.capacity_expr):
+                keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
     for part_width in part_widths:
         if part_width.module is not None:
             wanted.setdefault(part_width.module, set())  # the module is walked: its combinations say where the compiler rejected a width

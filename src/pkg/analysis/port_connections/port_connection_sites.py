@@ -52,6 +52,14 @@ class PortConnectionSite:
     explicit_ports: tuple[str, ...] = ()
     has_explicit_signedness_cast: bool = False  # the expression is written with `$signed`, `$unsigned` or a signing cast
     is_sign_neutral: bool = False  # the expression's sign cannot differ from the port's (a comparison, a reduction)
+    capacity_differs: bool = False  # the expression holds a signedness cast: `capacity_expr` is its shape without the casts
+    capacity_expr: ExprShape | None = None  # None with `capacity_differs` set means that shape is unknown
+
+    @property
+    def capacity_shape(self) -> ExprShape | None:
+        """The shape of the expression as arithmetic capacity reads it: a signedness cast around a product leaves the
+        product's bits as they are."""
+        return self.capacity_expr if self.capacity_differs else self.expr
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int], int, str]:
@@ -80,6 +88,8 @@ class PortConnectionSite:
             "explicit_ports": list(self.explicit_ports),
             "has_explicit_signedness_cast": self.has_explicit_signedness_cast,
             "is_sign_neutral": self.is_sign_neutral,
+            "capacity_differs": self.capacity_differs,
+            "capacity_expr": None if self.capacity_expr is None else shape_to_payload(self.capacity_expr),
         }
 
     @classmethod
@@ -94,6 +104,7 @@ class PortConnectionSite:
                 raise ValueError(f"a {style} connection has no site")
             index = payload["port_index"]
             expr = payload["expr"]
+            capacity = payload.get("capacity_expr")
             return cls(
                 position_from_payload(payload),
                 None if module is None else module_from_payload(module),
@@ -109,6 +120,8 @@ class PortConnectionSite:
                 tuple(str(name) for name in payload["explicit_ports"]),
                 bool(payload["has_explicit_signedness_cast"]),
                 bool(payload["is_sign_neutral"]),
+                bool(payload.get("capacity_differs", False)),
+                None if capacity is None else shape_from_payload(capacity),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"port connection site payload is malformed: {error}") from error

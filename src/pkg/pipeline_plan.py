@@ -109,7 +109,7 @@ def plan_width_records(
         resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst
     )
     # a stored result that holds the sites differs from one that does not
-    width_key = ["assignment_sites", 9] if judge_assignments else None  # form 2 names a package-qualified name as one name; form 3 adds the macro body place; form 4 adds the shape without signedness casts; form 5 adds the shift sites; form 6 adds the case sites; form 7 adds the comparison sites; form 8 adds the index sites; form 9 adds the port connection sites
+    width_key = ["assignment_sites", 10] if judge_assignments else None  # form 2 names a package-qualified name as one name; form 3 adds the macro body place; form 4 adds the shape without signedness casts; form 5 adds the shift sites; form 6 adds the case sites; form 7 adds the comparison sites; form 8 adds the index sites; form 9 adds the port connection sites; form 10 adds their capacity shape
     return WidthPlan(
         width_key=width_key,
         build_connection_widths=build_connection_widths,

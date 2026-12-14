@@ -16,14 +16,6 @@ module top;
   child u1(.a(p + q));
 endmodule
 
-// breadth: gap | A product wider than the port loses its upper bits, but the connection is sized at the port, so no port rule sees the loss.
-module child(input [3:0] a);
-endmodule
-module top;
-  wire [3:0] p, q;
-  child u1(.a(p * q));
-endmodule
-
 // breadth: reports | A conditional or bitwise expression narrower than the port is the same extension a plain signal gets.
 // expect: 2
 module child(input [4:0] a, input [4:0] b);

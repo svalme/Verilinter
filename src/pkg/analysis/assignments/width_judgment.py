@@ -98,10 +98,16 @@ def _width_verdict(site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWi
 def _capacity_verdict(
     site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth, facts: LeafFacts
 ) -> tuple[int, int] | None:
-    """`(target width, capacity)` when the arithmetic capacity of the right side exceeds the target and the width of the value
-    transferred. A value that is no wider than its own capacity is an ordinary transfer, which the width rules judge."""
-    shape = site.capacity_shape
-    if site.kind is AssignmentKind.COMPOUND or shape is None:
+    if site.kind is AssignmentKind.COMPOUND:
+        return None
+    return capacity_verdict(site.capacity_shape, target.width, value.lower_bound, facts)
+
+
+def capacity_verdict(shape: ExprShape | None, target_width: int, value_lower_bound: int, facts: LeafFacts) -> tuple[int, int] | None:
+    """`(target width, capacity)` when the arithmetic capacity of `shape` exceeds the target and the width of the value
+    transferred. A value that is no wider than its own capacity is an ordinary transfer, which the width rules judge.
+    `value_lower_bound` is the floor of the value's width, used for a conditional with an unsized literal arm."""
+    if shape is None:
         return None
 
     def widths(leaf: Leaf) -> tuple[int | None, bool] | None:
@@ -115,10 +121,10 @@ def _capacity_verdict(
     # the width of the value transferred, or the floor of it (a conditional with an unsized literal arm)
     transferred = evaluate_simple_width(shape, widths)
     if transferred is None and isinstance(shape, ConditionalShape):
-        transferred = value.lower_bound
+        transferred = value_lower_bound
     if capacity is None or (transferred is not None and capacity <= transferred):
         return None
-    return (target.width, capacity) if capacity > target.width else None
+    return (target_width, capacity) if capacity > target_width else None
 
 
 def grows_with_context(shape: ExprShape | None) -> bool:

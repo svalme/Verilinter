@@ -1,8 +1,6 @@
 """PORT_CONNECTION_WIDTH_UNKNOWN."""
 from collections.abc import Callable
 
-import pytest
-
 from ....support.lint_harness import LintCaseResult
 
 
@@ -149,27 +147,6 @@ class TestPortConnectionWidthUnknownRule:
                 module top;
                   wire [3:0] p;
                   child u1(.a(p));
-                endmodule
-                """
-            }
-        )
-
-        result.expect_code_once("PORT_CONNECTION_WIDTH_MISMATCH")
-
-    @pytest.mark.xfail(reason="the arithmetic capacity of a port connection has no rule since the judgment sizes the product at the port", strict=True)
-    def test_arithmetic_connection_wider_than_the_port_is_still_a_mismatch(
-        self, lint_inline_case: Callable[[dict[str, str]], LintCaseResult]
-    ) -> None:
-        # The 4 x 4 bit product has 8 bits of capacity; a 4-bit port loses the upper half.
-        # The width of the product is the port's, so no judgment of a port connection sees the loss: awaiting a maintainer decision.
-        result = lint_inline_case(
-            {
-                "top.sv": """
-                module child(input [3:0] a);
-                endmodule
-                module top;
-                  wire [3:0] p, q;
-                  child u1(.a(p * q));
                 endmodule
                 """
             }

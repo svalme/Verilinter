@@ -1,7 +1,7 @@
 """Builds the sites of the port connections of one instantiation from the walk."""
 from __future__ import annotations
 
-from ...analysis.expressions.width_shape_builder import build_shape, leaf_for_range
+from ...analysis.expressions.width_shape_builder import build_shape_with_capacity, leaf_for_range
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...parser.syntax import (
     has_explicit_signedness_cast,
@@ -62,19 +62,20 @@ def port_connection_sites(vnode: object, manager: object, module: ModuleKey | No
             else:
                 continue
             expr = port_connection_expression(conn)
-            cast = neutral = False
+            cast = neutral = differs = False
+            capacity = None
             if shorthand:
                 token_range = named_port_connection_name_range(conn)
                 shape = None if token_range is None else leaf_for_range(token_range, True, manager)
                 text = port_name
             elif expr is not None:
-                shape = build_shape(expr, manager)
+                shape, capacity, differs = build_shape_with_capacity(expr, manager)
                 text = source_text_for_node(expr, vnode.tree)
                 cast, neutral = has_explicit_signedness_cast(expr), is_sign_neutral_expression(expr)
             else:
                 continue  # `.p()`: left open on purpose
             if position is not None:
-                sites.append(PortConnectionSite(position, module, instance, name, child_name, style, port_name, port_index, shorthand, shape, text, (), cast, neutral))
+                sites.append(PortConnectionSite(position, module, instance, name, child_name, style, port_name, port_index, shorthand, shape, text, (), cast, neutral, differs, capacity))
         if has_wildcard:
             position = node_position(manager, item)
             if position is not None:

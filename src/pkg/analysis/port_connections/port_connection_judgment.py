@@ -18,7 +18,7 @@ from enum import StrEnum
 from ...semantic.expr_type import ExprType, WidthDetermination
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ...vocabulary.symbols.port_direction import PortDirection
-from ..assignments.width_judgment import LeafFacts, constant_of, grows_with_context, shape_width
+from ..assignments.width_judgment import LeafFacts, capacity_verdict, constant_of, grows_with_context, shape_width
 from ..expressions.width_shape_constants import is_non_negative_constant
 from ..expressions.width_shape_evaluation import ShapeWidth
 from .port_connection_sites import PortConnectionSite
@@ -59,13 +59,15 @@ class PortJudgment:
     """The verdict of one connection in one instance.
 
     `width` is `(port width, connection width)`, the port width counting every element of an instance array.
-    `signedness` is `(port signed, connection signed)`. `unknown` says which width is missing. All three None: the
+    `signedness` is `(port signed, connection signed)`. `unknown` says which width is missing. `capacity` is set when an
+    arithmetic expression read into an input can fill more bits than the port holds. All four None: the
     connection is fine in this instance, or it is one the rules do not judge (an interface, a default, a `ref`).
     """
 
     width: tuple[int, int] | None = None
     signedness: tuple[bool, bool] | None = None
     unknown: PortUnknown | None = None
+    capacity: tuple[int, int] | None = None  # (port width, arithmetic capacity of the connection) when the capacity exceeds both
 
 
 def is_equivalence_style(site: PortConnectionSite) -> bool:
@@ -98,7 +100,19 @@ def judge_port_connection(
     return PortJudgment(
         _width_verdict(site, port, port_width, value),
         _signedness_verdict(site, port, value, constant, facts),
+        capacity=_capacity_of_connection(site, port, port_width, value, facts),
     )
+
+
+def _capacity_of_connection(
+    site: PortConnectionSite, port: PortFacts, port_width: int | None, value: ShapeWidth, facts: LeafFacts
+) -> tuple[int, int] | None:
+    """The arithmetic capacity of an expression read into an input port: the connection is sized at the port, so the width
+    rules see no loss, but a sum or a product can fill more bits than the port holds. Only an explicit or positional connection
+    to an input of one element has an expression sized by the port."""
+    if port_width is None or port.direction is not PortDirection.INPUT or port.array_size > 1 or is_equivalence_style(site):
+        return None
+    return capacity_verdict(site.capacity_shape, port_width, value.lower_bound, facts)
 
 
 def _unknown(port: PortFacts, port_width: int | None, value: ShapeWidth | None) -> PortUnknown | None:

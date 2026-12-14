@@ -40,6 +40,7 @@ class PortConnectionRule(StrEnum):
 
     WIDTH_MISMATCH = "PORT_CONNECTION_WIDTH_MISMATCH"
     SIGNEDNESS_MISMATCH = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
+    ARITHMETIC_TRUNCATION = "PORT_CONNECTION_ARITHMETIC_TRUNCATION"
     WIDTH_UNKNOWN = "PORT_CONNECTION_WIDTH_UNKNOWN"
 
     def reports(self, site: PortConnectionSite, judgment: PortJudgment) -> bool:
@@ -51,6 +52,8 @@ class PortConnectionRule(StrEnum):
             return False
         if self is PortConnectionRule.WIDTH_MISMATCH:
             return judgment.width is not None
+        if self is PortConnectionRule.ARITHMETIC_TRUNCATION:
+            return judgment.capacity is not None
         return judgment.signedness is not None
 
 
@@ -119,7 +122,7 @@ def _bindings_of(site: PortConnectionSite, bindings: tuple[PortBinding, ...], na
 
 def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: ModuleCombosRecord, named: _NamedPorts) -> list[PortVerdict]:
     users = users_of_combinations(found)
-    leaves = [] if site.expr is None else leaves_of(site.expr)
+    leaves = leaves_of(site.expr) + leaves_of(site.capacity_expr)
     # a module the walk's cap left incomplete has the widths of the bodies walked: they stand for the bodies not walked only for
     # an expression that cannot depend on a parameter. A port of a child the cap left incomplete has no width that stands for it.
     expression_known = not found.limited or all(leaf_key(leaf) in found.parameter_free for leaf in leaves)
@@ -136,6 +139,6 @@ def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: 
                 judgment = judge_port_connection(site, _port_facts(binding), facts, operand)
                 child = record.modules.get(binding.child) if binding.child is not None else None
                 if judgment is not None and (not expression_known or (child is not None and child.limited)):
-                    judgment = replace(judgment, width=None, unknown=None)
+                    judgment = replace(judgment, width=None, unknown=None, capacity=None)
                 verdicts.append(PortVerdict(binding.port_name, combination.params, scope, tuple(sorted(users.get(index, ()))), judgment))
     return verdicts

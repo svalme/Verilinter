@@ -51,6 +51,17 @@ class PortConnectionSignednessMismatchStage2Rule(_PortConnectionStage2Rule):
     message = "Port connection signedness does not match the port's signedness"
 
 
+class PortConnectionArithmeticTruncationStage2Rule(_PortConnectionStage2Rule):
+    """Flags an explicit or positional input connection whose sum or product can fill more bits than the port holds.
+
+    The connection is sized at the port, so the width rule sees no difference, but the upper bits of the result are lost
+    (the same capacity policy as `ARITHMETIC_RESULT_TRUNCATION`, with the port as the target)."""
+
+    code = "PORT_CONNECTION_ARITHMETIC_TRUNCATION"
+    rule = PortConnectionRule.ARITHMETIC_TRUNCATION
+    message = "Arithmetic result of a port connection is wider than its port, causing implicit truncation"
+
+
 class PortConnectionWidthUnknownStage2Rule(_PortConnectionStage2Rule):
     """Flags a connection in whose instance the width of the port or of the connection is not known."""
 
