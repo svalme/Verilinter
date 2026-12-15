@@ -34,7 +34,7 @@ Organized by subsystem domain, with nested `unit/`, `integration/`, and `regress
 - `tests/parser/`: parser-package modules and pure syntax queries.
 - `tests/analysis/`: semantic, expression-width, and control-flow analysis modules (`src/pkg/analysis/`).
 - `tests/elaboration/`: slang elaboration modules (`elaboration/elaborated_widths.py`, `width_walker.py`, `limit_diagnostics.py`, `parameter_invariance.py`), which compile small files in a temporary folder.
-- `tests/unit/`: `test_sv_adapter.py` for SystemVerilog AST adapter extraction, `test_expression_engine.py` for constant folding and width evaluation, and `test_traversal_guard.py` for active-path cycle immunity, recursion bounding, and PyBind11 address recycling, and `test_node_cache.py` for identity-checked per-node memoization.
+- `tests/unit/`: `test_sv_adapter.py` for SystemVerilog AST adapter extraction, and `test_traversal_guard.py` for active-path cycle immunity, recursion bounding, and PyBind11 address recycling, and `test_node_cache.py` for identity-checked per-node memoization.
 
 **Integration tests** (`tests/integration/`):
 - `test_multi_file_lint.py`: multi-file / cross-file linting.

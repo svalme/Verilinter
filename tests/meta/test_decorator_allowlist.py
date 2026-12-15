@@ -62,8 +62,6 @@ ITERATIVE_USES_BY_FILE = {
     "analysis/expressions/constant_evaluation.py": 1,
     "analysis/expressions/literal_folding.py": 1,
     "analysis/expressions/type_widths.py": 2,
-    "analysis/expressions/width_estimators.py": 3,
-    "resolvers/expression_type_resolver.py": 2,
 }
 
 

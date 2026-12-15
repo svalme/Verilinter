@@ -26,8 +26,7 @@ class TestPortConnectionWidthUnknownRule:
     def test_arithmetic_expression_of_known_operands_is_sized(
         self, lint_inline_case: Callable[[dict[str, str]], LintCaseResult]
     ) -> None:
-        # The connected expression is sized by `natural_expression_width_and_signed`,
-        # so `p + q` of two 4-bit operands is 4 bits and matches the 4-bit port.
+        # The elaborated design sizes `p + q` of two 4-bit operands at 4 bits, which matches the 4-bit port.
         result = lint_inline_case(
             {
                 "top.sv": """

@@ -113,7 +113,7 @@ control-flow analysis lives in `src/pkg/analysis/`, and callers import each modu
 re-export facade):
 
 - `analysis/assignments/`: `assignment_records.py` (the assignment record and its target and right-hand side), `write_regions.py` (the regions a write covers), `latch.py`, `temporaries.py`, `real_number_conversions.py`
-- `analysis/expressions/`: `constant_evaluation.py`, `literal_folding.py`, `symbol_resolution.py`, `select_widths.py`, `member_selects.py`, `type_widths.py`, `width_estimators.py`, `declarator_widths.py`
+- `analysis/expressions/`: `constant_evaluation.py`, `literal_folding.py`, `symbol_resolution.py`, `select_widths.py`, `member_selects.py`, `type_widths.py`, `declarator_widths.py`
 - `analysis/structures/`: `case_patterns.py`, `case_coverage.py`, `generate_branches.py`, `generate_loops.py`, `loops.py`, `loop_variables.py`, `subroutines.py`, `fsm.py` (the structural state-machine model)
 
 Slang compilation (elaborated widths, recursion checks) lives in `src/pkg/elaboration/`.

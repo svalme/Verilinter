@@ -122,25 +122,6 @@ def test_literal_overflow_in_initializers_and_port_defaults():
     result.expect_code_count("LITERAL_WIDTH_OVERFLOW", 2)
 
 
-@pytest.mark.parametrize("expression, operand, capacity", [
-    ("a * b", (8, False), (16, False)),
-    ("(a * b) * b", (8, False), (24, False)),
-    ("$signed(a * b)", (8, True), (16, True)),
-    ("$unsigned($signed(a))", (8, False), (8, False)),
-    ("a ? a * b : b", (8, False), (16, False)),
-    ("a * missing", (None, None), (None, None)),
-])
-def test_language_width_is_separate_from_product_capacity(expression, operand, capacity):
-    from types import SimpleNamespace
-    from src.pkg.parser.parse import parse_text
-    from src.pkg.analysis.expressions.width_estimators import expression_width_and_signed, natural_expression_width_and_signed
-
-    scope = {name: SimpleNamespace(bit_width=8, is_signed=False) for name in ("a", "b")}
-    tree = parse_text(expression)
-    assert expression_width_and_signed(scope, tree.root, tree) == operand
-    assert natural_expression_width_and_signed(scope, tree.root, tree) == capacity
-
-
 def test_grouped_ansi_types_preserve_width_sign_and_direction_boundaries():
     from src.pkg.engine import LintPipeline
     from src.pkg.parser.parse import parse_text

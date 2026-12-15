@@ -25,10 +25,6 @@ from src.pkg.analysis.assignments.assignment_records import (
     assignment_view,
 )
 from src.pkg.analysis.expressions.constant_evaluation import evaluate_constant_expression
-from src.pkg.analysis.expressions.width_estimators import (
-    natural_expression_width_and_signed,
-    simple_expression_width_and_signed,
-)
 from src.pkg.classifiers.reset_uses import is_state_register_reset_covered
 from src.pkg.parser.parse import parse_text
 from src.pkg.semantic.scope import Scope, enclosing_module_scope
@@ -90,8 +86,6 @@ def test_queries_on_error_recovery_trees(snippet: str) -> None:
         _ = assignment_view(node)
         _ = assignment_target_names(node)
         _ = evaluate_constant_expression(node, scope=scope)
-        _ = simple_expression_width_and_signed(scope, node, tree)
-        _ = natural_expression_width_and_signed(scope, node, tree)
         _ = sq.extract_assignment_target_and_selectors(node)
         _ = assignment_targets(node, scope)
         _ = is_state_register_reset_covered(node, "dummy")
@@ -131,7 +125,7 @@ def test_deeply_nested_element_selectors() -> None:
 
     scope = SymbolTable().new_scope("module", name="m")
     with terminates_within():
-        w, is_signed = simple_expression_width_and_signed(scope, tree.root, tree)
+        evaluate_constant_expression(tree.root, scope=scope)
 
 
 def test_deeply_nested_concatenations() -> None:
@@ -142,7 +136,7 @@ def test_deeply_nested_concatenations() -> None:
 
     scope = SymbolTable().new_scope("module", name="m")
     with terminates_within():
-        w, is_signed = simple_expression_width_and_signed(scope, tree.root, tree)
+        evaluate_constant_expression(tree.root, scope=scope)
 
 
 # ---------------------------------------------------------------------------

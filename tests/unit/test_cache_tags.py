@@ -52,5 +52,5 @@ def test_every_tag_of_the_package_has_one_owner_and_no_colon() -> None:
 
     owners = registered_tags()
 
-    assert len(owners) >= 19
+    assert len(owners) >= 18
     assert all(name and ":" not in name for name in owners)

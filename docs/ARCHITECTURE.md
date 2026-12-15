@@ -31,7 +31,7 @@ flowchart TD
     subgraph QueryEngine ["4. Decoupled Query Engine (parser/ queries, analysis/)"]
         Symbols --> RuleDispatch["Rule Walker Dispatch"]
         RuleDispatch --> Shapes["analysis/assignments/assignment_records.py<br/>assignment_target_and_rhs()"]
-        RuleDispatch --> ExprEngine["analysis/expressions/width_estimators.py<br/>simple_expression_width_and_signed()<br/>natural_expression_width_and_signed()"]
+        RuleDispatch --> ExprEngine["analysis/assignments/width_judgment.py<br/>elaborated widths, capacity_verdict()"]
         RuleDispatch --> ScopeQuery["scope.py<br/>lookup_hierarchical()"]
     end
 
@@ -110,7 +110,7 @@ graph TD
         LOOKUP["Scope.lookup_hierarchical(name)"] --> SYM_OBJ
     end
 
-    subgraph ExpressionEngine ["analysis/expressions/width_estimators.py"]
+    subgraph ExpressionEngine ["analysis/assignments/width_judgment.py"]
         OUT_RHS --> EXPR_ENGINE{"AST Dispatch Evaluator"}
         EXPR --> EXPR_ENGINE
         
@@ -120,7 +120,7 @@ graph TD
         EXPR_ENGINE -- "Select / Slice" --> CALC_SLICE["Slice Width (M - L + 1)"]
         EXPR_ENGINE -- "Vector / Literal" --> LIT_WIDTH["Literal Bit Width"]
         EXPR_ENGINE -- "Shift (<<, >>)" --> SHIFT_WIDTH["Left Operand Width"]
-        EXPR_ENGINE -- "Arithmetic (+, -, *)" --> NAT_WIDTH["natural_expression_width_and_signed()"]
+        EXPR_ENGINE -- "Arithmetic (+, -, *)" --> NAT_WIDTH["capacity_verdict()"]
     end
 
     subgraph RuleConsumers ["Rule Implementations"]
@@ -160,7 +160,7 @@ flowchart TD
     CheckNat -- No --> ArithOk(["No Truncation"])
 
     CheckRHS -- No --> SimpleFlow["assignment_stage2_rules.py"]
-    SimpleFlow --> SimpleWidth["simple_expression_width_and_signed(rhs)"]
+    SimpleFlow --> SimpleWidth["elaborated width of rhs"]
     SimpleWidth --> FoundWidth{"RHS width resolvable?"}
     FoundWidth -- No --> Skip
     FoundWidth -- Yes --> CompareWidths{"Target Width == RHS Width?"}
@@ -211,7 +211,7 @@ In Verilog and SystemVerilog (IEEE 1800-2023), expressions and assignments are n
 - For shifts (`<<`, `>>`, `<<<`, `>>>`), the shift amount is self-determined; the result width follows the left operand after applicable context sizing. The query reports the independently recoverable left-operand width, not a fully elaborated assignment-context type.
 - Conversely, binary arithmetic operations (`+`, `-`, `*`) are **context-determined**: when assigned to an LHS target or used in larger expressions, their bit width expands to match the largest operand or the target width.
 - When an individual rule attempts to evaluate an expression width on its own, it easily conflates self-determined width with natural/contextual width, causing either false positives (e.g. flagging a valid sign-extension) or false negatives (e.g. missing product overflow).
-- **Architecture Solution**: A single analysis layer (`analysis/expressions/width_estimators.py`) explicitly distinguishes `simple_expression_width_and_signed` (which only resolves self-determined, invariant widths) from `natural_expression_width_and_signed` (which models operation-specific bit-growth).
+- **Architecture Solution**: The elaborated design gives the language width of each expression, and `capacity_verdict` (`analysis/assignments/width_judgment.py`) models the operation-specific bit-growth separately, so a rule never mixes the two.
 
 ### B. Multiple Value-Transfer Shapes (LHS & RHS)
 Value transfer occurs across three fundamentally different syntax nodes:
@@ -249,19 +249,15 @@ Complex RTL constructs (such as `generate for` loops, unrolled procedural loops,
 
 ### A. Expression Query Taxonomy
 
-The expression query layer separates three questions:
+The widths and signedness of expressions come from the elaborated design (stage 3e), not from an estimate over the syntax.
+Each width site is judged against them in stage 2:
 
-1. `simple_expression_width_and_signed` resolves value-transfer widths for
-   identifiers, literals, selects, concatenations, shifts, ternaries, and
-   width-preserving `$signed`/`$unsigned` casts. Direct arithmetic stays out
-   of this query to preserve assignment-rule diagnostic ownership.
-2. `expression_width_and_signed` resolves arithmetic operand width before
-   assignment context: `+`, `-`, and `*` use the maximum operand width.
-   This is also used at cast boundaries and for ternary branches.
-3. `natural_expression_width_and_signed` estimates arithmetic capacity
-   recursively: add/subtract use the maximum operand capacity and multiply
-   sums operand capacities. Full-product capacity is a truncation policy,
-   not the IEEE expression type. Addition carry-out is not estimated.
+1. The language width and signedness of an operand and of a target are the ones the compiler gives, per combination of
+   the parameter values of the instances that use the module.
+2. The capacity of an arithmetic value (add and subtract use the maximum operand capacity, multiply sums operand
+   capacities) is computed by `capacity_verdict` in `analysis/assignments/width_judgment.py` from the shape of the
+   expression and the elaborated widths of its leaves. Full-product capacity is a truncation policy, not the IEEE
+   expression type. Addition carry-out is not estimated.
 
 Unknown widths or signedness remain unknown. Assignment context must not be
 used to fabricate an independently known operand width. Signedness casts
@@ -540,7 +536,7 @@ An event is recorded when a walk stops on something other than the end of its st
    ```
    With `-v` it prints one line per event:
    ```text
-   warning: [TRUNCATION] cycle_detected reached during query 'natural_expression_width_and_signed' at top.sv:45:12 (depth=3, limit=0)
+   warning: [TRUNCATION] cycle_detected reached during query 'evaluate_constant_expression' at top.sv:45:12 (depth=3, limit=0)
    ```
 
 A truncation event on a legal design is a defect to fix, not a limit to raise. An event with reason `cycle_detected` comes from a structure that loops back, which a parsed design does not produce.

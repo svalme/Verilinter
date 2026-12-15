@@ -15,7 +15,6 @@ from ...vocabulary.expressions.operand_kind import OperandKind
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...resolvers.expression_type_resolver import FixedEstimate, expression_type_resolver_of
 from ..name_lookup import named_symbol
 
 _OPERAND_CACHE_TAG = cache_tag("classified_operand", __name__)
@@ -121,17 +120,3 @@ def selectors_into_element_bits(symbol: object, selectors: Sequence[object]) -> 
     dimension) and only the rest index bits, so a bit-range check applies to what follows.
     """
     return selectors[len(getattr(symbol, "unpacked_dimensions", ())):]
-
-
-def target_width(target: object, scope: object, tree: object, cache: object | None = None) -> int | None:
-    """The width of the written reference of an assignment: the resolver's width for it (slang knows the element of a
-    typedef'd array, which the symbol's own declaration does not), else the width the target's symbol gives."""
-    declared = getattr(target, "bit_width", None)
-    reference = getattr(target, "reference", None)
-    if reference is None or getattr(target, "is_concatenated", False):
-        # a concatenated target has the sum of the declared widths of its parts
-        return declared if isinstance(declared, int) else None
-    width, _signed = expression_type_resolver_of(scope, cache=cache).width_and_signed(
-        scope, reference, tree, FixedEstimate(declared, None)
-    )
-    return width if isinstance(width, int) else None
