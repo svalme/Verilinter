@@ -108,3 +108,27 @@ def test_a_connection_as_wide_as_one_element_of_an_instance_array_is_shared_by_e
     assert all(judgment.width is None for _, judgment in found["u.a"])
     wide = _verdicts(tmp_path, _top("  child u[1:0] (.a(w8), .s(s4), .y(o4), .io(io4));"))
     assert all(judgment.width is None for _, judgment in wide["u.a"])
+
+
+def test_a_shorthand_connection_of_another_width_sign_or_state_is_a_type_difference(tmp_path: Path) -> None:
+    child = "module child(input logic [3:0] a, input logic signed [3:0] s, input logic [3:0] b);\nendmodule\n"
+    top = "module top;\n  logic [7:0] a;\n  logic [3:0] s;\n  bit [3:0] b;\n  child u (.a, .s, .b);\nendmodule\n"
+    found = _verdicts(tmp_path, top, child)
+    assert found["u.a"][0][1].type_difference.width == (4, 8)
+    assert found["u.s"][0][1].type_difference.signed == (True, False)
+    assert found["u.b"][0][1].type_difference.four_state == (True, False)
+
+
+def test_equivalent_shorthand_and_wildcard_connections_have_no_type_difference(tmp_path: Path) -> None:
+    child = "module child(input logic [3:0] a, input wire [3:0] b);\nendmodule\n"
+    top = "module top;\n  logic [3:0] a;\n  logic [3:0] b;\n  child u (.a, .b);\n  child v (.*);\nendmodule\n"
+    found = _verdicts(tmp_path, top, child)
+    assert all(judgment is None or judgment.type_difference is None for entries in found.values() for _, judgment in entries)
+
+
+def test_a_type_difference_is_judged_for_an_inout_port_and_not_for_an_explicit_connection(tmp_path: Path) -> None:
+    child = "module child(inout wire [7:0] io, input [3:0] a);\nendmodule\n"
+    top = "module top;\n  wire [3:0] io;\n  wire [7:0] a;\n  child u (.io, .a(a));\nendmodule\n"
+    found = _verdicts(tmp_path, top, child)
+    assert found["u.io"][0][1].type_difference.width == (8, 4)
+    assert found["u.a"][0][1].type_difference is None

@@ -41,6 +41,7 @@ class PortConnectionRule(StrEnum):
     WIDTH_MISMATCH = "PORT_CONNECTION_WIDTH_MISMATCH"
     SIGNEDNESS_MISMATCH = "PORT_CONNECTION_SIGNEDNESS_MISMATCH"
     ARITHMETIC_TRUNCATION = "PORT_CONNECTION_ARITHMETIC_TRUNCATION"
+    IMPLICIT_TYPE_MISMATCH = "IMPLICIT_PORT_TYPE_MISMATCH"
     WIDTH_UNKNOWN = "PORT_CONNECTION_WIDTH_UNKNOWN"
 
     def reports(self, site: PortConnectionSite, judgment: PortJudgment) -> bool:
@@ -48,6 +49,8 @@ class PortConnectionRule(StrEnum):
         requires those to join equivalent types, so it is a different claim. An unknown width is judged for every style."""
         if self is PortConnectionRule.WIDTH_UNKNOWN:
             return judgment.unknown is not None
+        if self is PortConnectionRule.IMPLICIT_TYPE_MISMATCH:
+            return is_equivalence_style(site) and judgment.type_difference is not None
         if is_equivalence_style(site):
             return False
         if self is PortConnectionRule.WIDTH_MISMATCH:
@@ -107,7 +110,16 @@ def judge_port_sites(sites: Iterable[PortConnectionSite], record: ModuleCombosRe
 
 def _port_facts(binding: PortBinding) -> PortFacts:
     return PortFacts(
-        binding.direction, binding.width, binding.signed, binding.is_type_parameter, binding.is_interface, binding.uses_default, binding.array_size, binding.is_integral
+        binding.direction,
+        binding.width,
+        binding.signed,
+        binding.is_type_parameter,
+        binding.is_interface,
+        binding.uses_default,
+        binding.array_size,
+        binding.four_state,
+        binding.operand_four_state,
+        binding.is_integral,
     )
 
 
@@ -139,6 +151,6 @@ def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: 
                 judgment = judge_port_connection(site, _port_facts(binding), facts, operand)
                 child = record.modules.get(binding.child) if binding.child is not None else None
                 if judgment is not None and (not expression_known or (child is not None and child.limited)):
-                    judgment = replace(judgment, width=None, unknown=None, capacity=None)
+                    judgment = replace(judgment, width=None, unknown=None, capacity=None, type_difference=None)
                 verdicts.append(PortVerdict(binding.port_name, combination.params, scope, tuple(sorted(users.get(index, ()))), judgment))
     return verdicts

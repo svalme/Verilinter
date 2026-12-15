@@ -171,28 +171,12 @@ module top;
   child u1(.a());
 endmodule
 
-// breadth: gap | A shorthand `.name` connection joins a signal of another width to the port: the language requires equivalent types there, and the rule for equivalent types reports it.
-module child(input [3:0] a);
-endmodule
-module top;
-  wire [7:0] a;
-  child u1(.a);
-endmodule
-
 // breadth: clean | The same shorthand connection with a signal of the port's width.
 module child(input [3:0] a);
 endmodule
 module top;
   wire [3:0] a;
   child u1(.a);
-endmodule
-
-// breadth: gap | A `.*` connection joins a signal of another width to the port: the language requires equivalent types there, and the rule for equivalent types reports it.
-module child(input [3:0] a);
-endmodule
-module top;
-  wire [7:0] a;
-  child u1(.*);
 endmodule
 
 // breadth: clean | The same `.*` connection with a signal of the port's width.

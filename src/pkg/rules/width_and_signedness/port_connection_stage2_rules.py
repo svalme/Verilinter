@@ -62,6 +62,19 @@ class PortConnectionArithmeticTruncationStage2Rule(_PortConnectionStage2Rule):
     message = "Arithmetic result of a port connection is wider than its port, causing implicit truncation"
 
 
+class ImplicitPortTypeMismatchStage2Rule(_PortConnectionStage2Rule):
+    """Flags a `.name` or `.*` connection that joins a signal to a port whose type is not equivalent to the signal's.
+
+    The language requires the two to be equivalent: the same number of bits, both signed or both unsigned, both 2-state or
+    both 4-state. An explicit `.p(expr)` is an assignment that is legal at any width, so the width and signedness rules judge
+    those as a risk. Here the code is one the language does not accept as written."""
+
+    code = "IMPLICIT_PORT_TYPE_MISMATCH"
+    rule = PortConnectionRule.IMPLICIT_TYPE_MISMATCH
+    claim = Claim.DEFECT
+    message = "Implicit port connection joins types that are not equivalent"
+
+
 class PortConnectionWidthUnknownStage2Rule(_PortConnectionStage2Rule):
     """Flags a connection in whose instance the width of the port or of the connection is not known."""
 

@@ -42,6 +42,8 @@ class PortFacts:
     is_interface: bool
     uses_default: bool
     array_size: int = 1
+    four_state: bool | None = None  # whether the port can hold x and z; None when it has no integral type
+    operand_four_state: bool | None = None  # the same for the signal a `.name` or `.*` connection joins; None when not recorded
     is_integral: bool = True  # False for an unpacked array, a real or a string: no bit width to compare, which is not an unknown width
 
 
@@ -55,12 +57,27 @@ class PortOperand:
 
 
 @dataclass(frozen=True)
+class TypeDifference:
+    """How a `.name` or `.*` connection differs from its port in the three things that make two vector types equivalent.
+    Each is `(port, connection)` where they differ and None where they agree or the connection's fact is not known."""
+
+    width: tuple[int, int] | None = None
+    signed: tuple[bool, bool] | None = None
+    four_state: tuple[bool, bool] | None = None
+
+    @property
+    def differs(self) -> bool:
+        return self.width is not None or self.signed is not None or self.four_state is not None
+
+
+@dataclass(frozen=True)
 class PortJudgment:
     """The verdict of one connection in one instance.
 
     `width` is `(port width, connection width)`, the port width counting every element of an instance array.
     `signedness` is `(port signed, connection signed)`. `unknown` says which width is missing. `capacity` is set when an
-    arithmetic expression read into an input can fill more bits than the port holds. All four None: the
+    arithmetic expression read into an input can fill more bits than the port holds. `type_difference` is set for a `.name` or
+    `.*` connection that joins a type of another width, sign or 2-state or 4-state kind. All five None: the
     connection is fine in this instance, or it is one the rules do not judge (an interface, a default, a `ref`).
     """
 
@@ -68,6 +85,7 @@ class PortJudgment:
     signedness: tuple[bool, bool] | None = None
     unknown: PortUnknown | None = None
     capacity: tuple[int, int] | None = None  # (port width, arithmetic capacity of the connection) when the capacity exceeds both
+    type_difference: TypeDifference | None = None  # set for a `.name` or `.*` connection whose type is not equivalent to its port's
 
 
 def is_equivalence_style(site: PortConnectionSite) -> bool:
@@ -101,7 +119,23 @@ def judge_port_connection(
         _width_verdict(site, port, port_width, value),
         _signedness_verdict(site, port, value, constant, facts),
         capacity=_capacity_of_connection(site, port, port_width, value, facts),
+        type_difference=_type_difference(site, port, value),
     )
+
+
+def _type_difference(site: PortConnectionSite, port: PortFacts, value: ShapeWidth) -> TypeDifference | None:
+    """The difference between the signal a `.name` or `.*` connection joins and the port, for every direction: the language
+    requires the two types to be equivalent, whatever the direction. An instance array is not judged, because it is the
+    elements together or one element that the signal is joined to."""
+    if not is_equivalence_style(site) or port.array_size > 1 or port.width is None or value.width is None:
+        return None
+    width = (port.width, value.width) if port.width != value.width else None
+    signed = None if port.signed is None or port.signed == value.signed else (port.signed, value.signed)
+    state = None
+    if port.four_state is not None and port.operand_four_state is not None and port.four_state != port.operand_four_state:
+        state = (port.four_state, port.operand_four_state)
+    difference = TypeDifference(width, signed, state)
+    return difference if difference.differs else None
 
 
 def _capacity_of_connection(

@@ -11,6 +11,7 @@ from .module_combos import ExpressionEntry, PortBinding
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 _INVALID = sl.ExpressionKind.Invalid
+_OPEN_PAREN = sl.TokenKind.OpenParenthesis
 _DIRECTIONS = {
     sl.ArgumentDirection.In: PortDirection.INPUT,
     sl.ArgumentDirection.Out: PortDirection.OUTPUT,
@@ -19,16 +20,20 @@ _DIRECTIONS = {
 }
 
 
-def _bound_by_wildcard(syntax: object) -> tuple[bool, set[str]]:
-    """Whether the instance's port list holds `.*`, and the names of the ports it writes by name (an empty `.p()` is one)."""
+def _written_connections(syntax: object) -> tuple[bool, set[str], set[str]]:
+    """Whether the instance's port list holds `.*`, the names of the ports it writes by name (an empty `.p()` is one), and
+    which of those are the shorthand `.p` with no parentheses."""
     wildcard = False
     named: set[str] = set()
+    shorthand: set[str] = set()
     for connection in syntax.connections:
         if connection.kind == sl.SyntaxKind.WildcardPortConnection:
             wildcard = True
         elif connection.kind == sl.SyntaxKind.NamedPortConnection:
             named.add(connection.name.valueText)
-    return wildcard, named
+            if connection.openParen.kind != _OPEN_PAREN:
+                shorthand.add(connection.name.valueText)
+    return wildcard, named, shorthand
 
 
 def _typed_by_type_parameter(port: object) -> bool:
@@ -67,7 +72,7 @@ def port_bindings(
 ) -> tuple[PortBinding, ...]:
     """The ports of `instance` in the order its module declares them. `entry_of` gives the entry of an expression, and
     `array_size` is the number of instances in the array the instance is an element of."""
-    wildcard, named = _bound_by_wildcard(instance.syntax)
+    wildcard, named, shorthand = _written_connections(instance.syntax)
     bindings = []
     for connection in instance.portConnections:
         port = connection.port
@@ -81,9 +86,10 @@ def port_bindings(
         expression = connection.expression
         # an expression the compiler could not make (an undeclared name) has no range of its own: it is the connection the instance wrote
         uses_default = expression is not None and expression.kind != _INVALID and not _written_in(expression, instance.syntax)
-        if wildcard and port.name not in named and not uses_default:
+        if not uses_default and ((wildcard and port.name not in named) or port.name in shorthand):
             node = connected_operand(connection.expression)
-            operand = None if node is None else entry_of(node)
+            # the signal of a shorthand `.p` is a leaf of its site, so only a `.*` connection keeps the entry; both keep its kind
+            operand = None if node is None or port.name in named else entry_of(node)
             operand_four_state = None if node is None else bool(node.type.isFourState)
         bindings.append(
             PortBinding(
