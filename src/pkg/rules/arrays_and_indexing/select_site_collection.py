@@ -30,7 +30,7 @@ def select_width_site(vnode: object, ctx: object, manager: object, module: Modul
         return None
     name, selectors = found
     symbol = named_symbol(scope, name)
-    if symbol is None or symbol.is_compile_time_constant or not isinstance(symbol.bit_width, int):
+    if symbol is None or symbol.is_compile_time_constant:
         return None
     unpacked = len(getattr(symbol, "unpacked_dimensions", ()))
     parts = []

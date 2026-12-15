@@ -149,3 +149,47 @@ endmodule
 module top(input logic [33:0] m, output logic a);
   leaf #(.LAST(0), .W(34)) u (.m(m), .a(a));
 endmodule
+
+// breadth: reports | The width of the vector is `$bits` of another signal: the select is judged against the width the compiler gives it.
+// pair: width-from-bits
+module top(input logic [7:0] r, output logic o);
+  logic [$bits(r)-1:0] v;
+  assign v = r;
+  assign o = v[9];
+endmodule
+
+// breadth: clean | The same declaration with an index inside the width.
+// pair: width-from-bits
+module top(input logic [7:0] r, output logic o);
+  logic [$bits(r)-1:0] v;
+  assign v = r;
+  assign o = v[7];
+endmodule
+
+// breadth: reports | The width of the vector is the result of a function call: the select is judged against the width the compiler gives it.
+// pair: width-from-function
+module top(input logic [3:0] r, output logic o);
+  function automatic int width_of();
+    return 4;
+  endfunction
+  logic [width_of()-1:0] v;
+  assign v = r;
+  assign o = v[9];
+endmodule
+
+// breadth: clean | The same declaration with an index inside the width.
+// pair: width-from-function
+module top(input logic [3:0] r, output logic o);
+  function automatic int width_of();
+    return 4;
+  endfunction
+  logic [width_of()-1:0] v;
+  assign v = r;
+  assign o = v[3];
+endmodule
+
+// breadth: clean | A select of a localparam is not judged: an override of a parameter can give it a value of any width.
+module top(output logic o);
+  localparam logic [3:0] P = 4'b1010;
+  assign o = P[7];
+endmodule

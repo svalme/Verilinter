@@ -45,8 +45,6 @@ REGISTERED_EXEMPTIONS = {
 }
 
 TO_BE_MIGRATED = {
-    # uses the declared width only as a guard before the site is judged against the elaborated design
-    "rules/arrays_and_indexing/select_site_collection.py",
     # compares the declared width of the state register with the number of state values
     "rules/fsms/one_hot_encoding_violation.py",
 }

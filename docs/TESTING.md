@@ -142,7 +142,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | Rule | Category | `reports` | `clean` | `gap` | `overreport` | Pairs |
 |---|---|---|---|---|---|---|
 | `ARRAY_INDEX_WIDTH_TOO_NARROW` | `arrays_and_indexing` | 4 | 4 | 0 | 0 | 4 |
-| `CONSTANT_INDEX_OUT_OF_RANGE` | `arrays_and_indexing` | 10 | 7 | 2 | 0 | 4 |
+| `CONSTANT_INDEX_OUT_OF_RANGE` | `arrays_and_indexing` | 12 | 10 | 2 | 0 | 6 |
 | `INDEXED_PART_SELECT_WIDTH` | `arrays_and_indexing` | 9 | 9 | 0 | 0 | 8 |
 | `NO_ASSOCIATIVE_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 0 | 1 |
 | `NO_DYNAMIC_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 0 | 1 |
@@ -335,7 +335,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 646 | 184 |
+| (no category tag) | 648 | 184 |
 
 <!-- END BREADTH COVERAGE -->
 
