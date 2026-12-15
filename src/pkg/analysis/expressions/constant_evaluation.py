@@ -13,7 +13,6 @@ from ...parser.parse import parse_text
 from ...parser.syntax import (
     constant_integer_value,
     identifier_name,
-    iter_identifier_nodes,
     unwrap_parentheses,
 )
 from ...parser.syntax_kinds import (
@@ -385,41 +384,3 @@ def evaluate_constant_text_expression(expr_text: str | None, scope: object = Non
         return evaluate_constant_expression(tree.root, scope=scope)
     except Exception:
         return None
-
-
-def constant_text_identifiers(expr_text: str | None) -> frozenset[str]:
-    """The names an expression text refers to, for telling whether it depends on a given parameter."""
-    if not expr_text or not expr_text.strip():
-        return frozenset()
-    try:
-        tree = parse_text(expr_text.strip())
-        if tree is None or getattr(tree, "root", None) is None:
-            return frozenset()
-        return frozenset(name for name, _node in iter_identifier_nodes(tree.root))
-    except Exception:
-        return frozenset()
-
-
-def evaluate_packed_dimension_bounds(
-    dimension_texts: list[tuple[str, str]],
-    scope: object = None,
-) -> tuple[int | None, int | None, int | None]:
-    """Evaluate packed dimension text pairs [(msb_text, lsb_text), ...] against `scope`.
-    Returns (total_bit_width, first_msb, first_lsb) where total_bit_width is the
-    product of all folded dimension widths. If any dimension fails to fold, returns (None, None, None)."""
-    if not dimension_texts:
-        return None, None, None
-    total_width = 1
-    first_msb: int | None = None
-    first_lsb: int | None = None
-    for index, (msb_text, lsb_text) in enumerate(dimension_texts):
-        msb_val = evaluate_constant_text_expression(msb_text, scope=scope)
-        lsb_val = evaluate_constant_text_expression(lsb_text, scope=scope)
-        if msb_val is None or lsb_val is None:
-            return None, None, None
-        if index == 0:
-            first_msb = msb_val
-            first_lsb = lsb_val
-        dim_width = abs(msb_val - lsb_val) + 1
-        total_width *= dim_width
-    return total_width, first_msb, first_lsb
