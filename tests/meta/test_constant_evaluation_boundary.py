@@ -32,7 +32,6 @@ STRUCTURAL_CALLERS = {
 
 TO_BE_DELETED_WITH_THE_PORT_CONNECTION_MIGRATION = {
     "analysis/expressions/declarator_widths.py",
-    "analysis/expressions/select_widths.py",
     "analysis/expressions/type_widths.py",
 }
 

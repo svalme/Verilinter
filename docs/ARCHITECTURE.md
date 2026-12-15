@@ -227,7 +227,7 @@ Furthermore, the target (LHS) can take multiple structural shapes:
 - Struct / interface member select: `bundle.valid = ...`
 
 When each lint rule parses these syntax patterns independently, coverage gaps inevitably occur (e.g. a width rule that checks continuous and procedural assignments but misses declarator initializers).
-- **Architecture Solution**: `assignment_target_and_rhs` (`analysis/assignments/assignment_records.py`) standardizes the extraction of target and RHS across all syntactic constructs from the assignment record, providing a single point of enforcement.
+- **Architecture Solution**: `assignment_record` (`analysis/assignments/assignment_records.py`) standardizes the extraction of the targets and the right-hand side across all syntactic constructs, providing a single point of enforcement.
 - **Assignment record**: one `AssignmentRecord` per assignment holds the kind, the written references with their write regions, the right-hand side, the driver and the statement; see section 7.
 
 ### C. Non-Zero and Descending Vector Bounds

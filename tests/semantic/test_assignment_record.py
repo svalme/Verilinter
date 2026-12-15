@@ -65,7 +65,6 @@ class TestTargets:
         assert target.base_symbol.name == "v"
         assert target.is_sliced and len(target.selectors) == 1
         assert target.write_region == (("range", 0, 3),)
-        assert target.bit_width == 4
 
     def test_element_and_bit_of_an_array(self) -> None:
         (target,) = _only("assign m[2][1] = x;").targets
@@ -75,7 +74,7 @@ class TestTargets:
         (target,) = _only("assign s.a = x;").targets
         assert target.base_symbol.name == "s"
         assert target.write_region == (("field", "a"),)
-        assert target.is_sliced and target.bit_width is None
+        assert target.is_sliced
 
     def test_array_element_then_member(self) -> None:
         (target,) = _only("assign t[1].b[2] = x;").targets
@@ -127,25 +126,21 @@ class TestRecordFields:
         assert all(assignment_record(c, v) is None for v, c in walker.results)
 
 
-class TestCombinedTarget:
-    def test_single_reference_is_returned_as_it_is(self) -> None:
+class TestConcatenatedTargets:
+    def test_single_reference_is_one_target(self) -> None:
         record = _only("assign v[3:0] = w[7:4];")
-        assert record.combined_target() is record.targets[0]
+        assert len(record.targets) == 1
 
-    def test_concatenation_adds_the_member_widths(self) -> None:
-        target = _only("assign {x, v[7:4], y} = 6'h0;").combined_target()
-        assert target.is_concatenated and target.bit_width == 6
-        assert len(target.elements) == 3
+    def test_concatenation_has_one_target_for_each_member_in_source_order(self) -> None:
+        record = _only("assign {x, v[7:4], y} = 6'h0;")
+        assert [target.base_symbol.name for target in record.targets] == ["x", "v", "y"]
+        assert [target.is_sliced for target in record.targets] == [False, True, False]
 
-    def test_concatenation_with_a_packed_struct_member_adds_the_struct_width(self) -> None:
-        target = _only("assign {s, x} = 5'h0;").combined_target()
-        assert target.is_concatenated and target.bit_width == 5
-
-    def test_concatenation_with_a_member_of_unknown_width_cannot_be_sized(self) -> None:
+    def test_member_of_unknown_width_is_still_a_target(self) -> None:
         declarations = "typedef struct {logic a;} u_t; u_t u; logic x;"
-        assert _only("assign {u, x} = 2'h0;", declarations=declarations).combined_target() is None
+        record = _only("assign {u, x} = 2'h0;", declarations=declarations)
+        assert [target.base_symbol.name for target in record.targets] == ["u", "x"]
 
-    def test_undeclared_target_is_a_target_of_unknown_width(self) -> None:
+    def test_undeclared_target_has_a_target(self) -> None:
         record = _only("assign x = y;", declarations="logic y;")
-        assert record.combined_target().bit_width is None
-
+        assert len(record.targets) == 1

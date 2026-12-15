@@ -21,11 +21,10 @@ def index_width_site(record: AssignmentRecord, ctx: object, manager: object, mod
     shape, else None (also None when the construct has no position, because it was not written in a file)."""
     if record.kind == AssignmentKind.COMPOUND or record.rhs is None:
         return None  # the right side of a compound assignment is not the value transferred
-    target = record.combined_target()
     scope = getattr(ctx, "scope", lambda: None)()
-    if target is None or scope is None:
+    if not record.targets or scope is None:
         return None
-    selects = [*_target_selects(target, manager), *_right_selects(record.rhs, scope, manager)]
+    selects = [*_target_selects(record.targets, manager), *_right_selects(record.rhs, scope, manager)]
     if not selects:
         return None
     position = source_position(manager, record.node.sourceRange, assignment_anchor(record.node))
@@ -61,21 +60,13 @@ def _is_integer(text: object) -> bool:
     return True
 
 
-def _target_selects(target: object, manager: object) -> list[IndexSelect]:
+def _target_selects(targets: tuple, manager: object) -> list[IndexSelect]:
+    """The bit selects of an unpacked array among the written references of the left-hand side, one target for each member of
+    a concatenation. A member whose width is unknown is still read: the width of the write plays no part in the index."""
     found: list[IndexSelect] = []
-    pending = [target]
-    seen = VisitedOnce()
-    while pending:
-        current = pending.pop()
-        if not seen.first_time(current):
-            continue
-        if getattr(current, "is_concatenated", False):
-            pending.extend(reversed(list(getattr(current, "elements", []))))
-            continue
-        selectors = getattr(current, "selectors", None)
-        symbol = getattr(current, "base_symbol", None)
-        if selectors and symbol:
-            found.extend(_selects_of(selectors, symbol, manager))
+    for target in targets:
+        if target.selectors and target.base_symbol:
+            found.extend(_selects_of(target.selectors, target.base_symbol, manager))
     return found
 
 

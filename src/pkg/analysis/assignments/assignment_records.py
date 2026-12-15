@@ -3,14 +3,12 @@ from dataclasses import dataclass
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 from ...parser.syntax import binary_operands, declarator_has_initializer, declarator_initializer_expression, declarator_is_parameter, declarator_name, enclosing_continuous_assign, enclosing_procedural_block, extract_assignment_target_and_selectors, identifier_name, is_all_wildcard_text, is_assignment_expression, is_read_write_assignment_expression, syntax_children, unwrap_parentheses
-from ..expressions.select_widths import compute_sliced_width
 from ...parser.syntax_kinds import (
     CONCATENATION_EXPRESSION_KIND,
     CONDITIONAL_EXPRESSION_KIND,
     DOT_TOKEN_KIND,
     NONBLOCKING_ASSIGNMENT_KIND,
     SCOPED_NAME_KIND,
-    SHIFT_ASSIGNMENT_KINDS,
 )
 from ...parser.traversal.preorder import preorder
 from ...parser.traversal.visited_once import VisitedOnce
@@ -132,12 +130,8 @@ def _leaf_target(raw: object, scope: object, cache: object | None = None):
     symbol = _lookup(scope, name) if name is not None and scope is not None else None
     through_member = base is not raw
     is_sliced = bool(selectors) or through_member
-    slice_width = None
-    if symbol is not None and selectors and not through_member:
-        slice_width = compute_sliced_width(symbol, selectors, scope=scope)
     return AssignmentTarget(
         base_symbol=symbol,
-        slice_width=slice_width,
         is_sliced=is_sliced,
         selectors=selectors,
         reference=raw,
@@ -201,34 +195,6 @@ def assignment_record(ctx: object, vnode: object):
     record = _build_record(ctx, vnode)
     node_cache_put(cache, _RECORD_CACHE_TAG, raw, record)
     return record
-
-
-def assignment_target_and_rhs(ctx: object, vnode: object):
-    """`(target, rhs)` of a plain assignment for the width and signedness rules, read from the record:
-    the written value as one `AssignmentTarget` and the right-hand side node. `(None, None)` for a node
-    that is not an assignment, a compound assignment (its right-hand side is not the value transferred),
-    or a target that cannot be sized."""
-
-    record = assignment_record(ctx, vnode)
-    if record is None or record.kind == AssignmentKind.COMPOUND or record.rhs is None:
-        return None, None
-    target = record.combined_target()
-    return (target, record.rhs) if target is not None else (None, None)
-
-
-def compound_assignment_target_and_rhs(ctx: object, vnode: object):
-    """`(target, rhs)` of a compound assignment `x op= y` whose operator sizes `y` with `x` (`+ - * / % & | ^`,
-    The language defines `x op= y` as `x = x op y`, so both operands take the wider width and a wider `y`
-    is truncated on the way back into `x`). `(None, None)` for any other node, for a shift (the amount is
-    self-determined, the result is the width of `x`), and for a target that cannot be sized."""
-
-    record = assignment_record(ctx, vnode)
-    if record is None or record.kind != AssignmentKind.COMPOUND or record.rhs is None:
-        return None, None
-    if kind_of(record.node) in SHIFT_ASSIGNMENT_KINDS:
-        return None, None
-    target = record.combined_target()
-    return (target, record.rhs) if target is not None else (None, None)
 
 
 def is_tristate_continuous_assign(raw: object) -> bool:
