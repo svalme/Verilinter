@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg.elaboration import width_walker
 from src.pkg.engine import analyze
 from tests.support.lint_harness import run_inline_lint_case
 from tests.support.termination import terminates_within
@@ -210,7 +211,8 @@ def test_endless_tree_ends_twice_with_the_same_store(tmp_path: Path) -> None:
     assert first_codes == sorted(d.get("code") for d in second.diagnostics)
     assert "CIRCULAR_MODULE_INSTANTIATION" in first_codes
 
-def test_tree_with_other_parameters_on_every_path_is_stopped_and_reported_per_module() -> None:
+def test_tree_with_other_parameters_on_every_path_is_stopped_and_reported_per_module(monkeypatch) -> None:
+    monkeypatch.setattr(width_walker, "_MAX_BODIES_PER_MODULE", 1_000)  # the production value is pinned in test_elaborated_widths
     code = """
     module top (output logic y);
       t #(.N(1)) u (.y(y));
@@ -223,9 +225,9 @@ def test_tree_with_other_parameters_on_every_path_is_stopped_and_reported_per_mo
       assign y = 1'b0;
     endmodule
     """
-    # the budget follows the speed of the machine: the capped tree is walked twice, once for the width record of the file
-    # and once for the combinations that the assignment rules judge their sites against
-    with terminates_within(budget_s=150):
+    # the budget follows the speed of the machine: the capped tree is walked once, for the combinations that the
+    # assignment rules judge their sites against, and the walk visits one body for each of the capped combinations
+    with terminates_within(budget_s=30):
         result = run_inline_lint_case({"tree.sv": code}, allow_parse_errors=True)
 
     limits = result.for_code("ELABORATION_LIMIT")
