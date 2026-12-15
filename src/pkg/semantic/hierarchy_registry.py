@@ -19,9 +19,6 @@ class HierarchyRegistry:
         self.instantiations: list[InstanceRecord] = []
         # asks slang whether an instantiation cycle (module names) recurses without end; None when no sources are at hand
         self.recursion_check: Callable[[Sequence[str]], bool] | None = None
-        # True when the whole-set width record was left out because no enabled rule declares `needs_connection_widths`;
-        # a read of the elaborated widths of a connection then stops the analysis (`UndeclaredRecordRead`).
-        self.connection_widths_skipped: bool = False
 
     def register_module_reference(self, name: str, location: Location) -> None:
         """Record an instantiation site referencing a module type by name."""

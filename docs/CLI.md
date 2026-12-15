@@ -262,7 +262,6 @@ This report includes:
 - duplicate named port bindings
 - mixed named and ordered bindings
 - unknown child port names
-- width mismatch and width-unknown notes
 - unread instance-output hints
 
 Design note:
@@ -387,7 +386,7 @@ When an input file contains syntax errors or invalid Verilog/SystemVerilog const
 
 ### Elaboration Limit
 
-The warning is reported whenever the walk of the elaborated design runs: for a rule that reads the widths of port connections, for a rule judged from the elaborated instances (the assignment, comparison, shift, case and array index rules), for the connection report, and for a selection that names `ELABORATION_LIMIT`. A selection of rules that read no width runs no walk and reports none.
+The warning is reported whenever the walk of the elaborated design runs: for a rule judged from the elaborated instances (the assignment, comparison, shift, case, array index and port connection rules) and for a selection that names `ELABORATION_LIMIT`. A selection of rules that read no width runs no walk and reports none.
 
 Widths are recorded by walking the elaborated design once for each distinct parameter assignment of every module. A module that has more than 10000 distinct assignments (for example a module that instantiates itself twice per level with different parameters on every path, which has no end) is walked for its first 10000 assignments only. Verilinter then emits an `ELABORATION_LIMIT` diagnostic with severity `warning` and category `syntax_and_structure` at the module declaration, and the widths recorded inside that module may be incomplete. The run ends.
 
@@ -461,7 +460,7 @@ This is useful when you want to inspect:
 - how ports are connected
 - where ports are left open
 - whether named bindings target real child-module ports
-- whether width inference found a mismatch or could not infer safely
+- whether the connection style (wildcard, ordered) leaves a port unchecked by name
 
 ## Rule Selection Notes
 

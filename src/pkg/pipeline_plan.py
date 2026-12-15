@@ -9,7 +9,7 @@ from typing import Any
 from .analysis_store import FileHashCache
 from .prescans import file_fingerprint
 from .rules.profiles import rule_selection_for_profile
-from .rules.records_needed import assignment_judgments_needed, connection_records_needed
+from .rules.records_needed import assignment_judgments_needed, elaboration_limit_named
 from .vocabulary.findings.rule_selection import RuleSelection
 from .vocabulary.findings.profile import RuleProfile
 
@@ -19,10 +19,9 @@ class WidthPlan:
     """Resolved per-file and whole-set elaboration width configuration for one analysis run."""
 
     width_key: list[Any] | None
-    build_connection_widths: bool
-    connection_widths_skipped: bool
     judge_assignments: bool = False
     judgments_skipped: bool = False
+    report_limit: bool = False  # the selection names the elaboration limit, so the set is walked even with no site to judge
 
 
 def collect_paths(raw: list[str], exclude: list[str] | None = None) -> list[Path]:
@@ -90,32 +89,21 @@ def plan_width_records(
     rule_runner_inst: Any,
     symbol_rule_runner_inst: Any,
     module_rule_runner_inst: Any,
-    report_kind: str | None,
     elaborated_widths: bool,
 ) -> WidthPlan:
     """Decide which whole-set records and judgments an analysis needs for the active selection."""
-    # The whole-set connection record is built only when an enabled rule declares that it reads it
-    # (`needs_connection_widths`); the default selection enables every rule and so builds it. A run that leaves it out puts
-    # a sentinel in its place, so a rule that reads it without declaring it stops the analysis.
-    need_connection_widths = connection_records_needed(
-        resolved_selection,
-        rule_runner_inst,
-        symbol_rule_runner_inst,
-        module_rule_runner_inst,
-        report_kind,
-    )
-    build_connection_widths = elaborated_widths and need_connection_widths
-    judge_assignments = elaborated_widths and assignment_judgments_needed(
-        resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst
+    report_limit = elaborated_widths and elaboration_limit_named(resolved_selection)
+    judge_assignments = elaborated_widths and (
+        report_limit
+        or assignment_judgments_needed(resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst)
     )
     # a stored result that holds the sites differs from one that does not
     width_key = ["assignment_sites", 10] if judge_assignments else None  # form 2 names a package-qualified name as one name; form 3 adds the macro body place; form 4 adds the shape without signedness casts; form 5 adds the shift sites; form 6 adds the case sites; form 7 adds the comparison sites; form 8 adds the index sites; form 9 adds the port connection sites; form 10 adds their capacity shape
     return WidthPlan(
         width_key=width_key,
-        build_connection_widths=build_connection_widths,
-        connection_widths_skipped=elaborated_widths and not build_connection_widths,
         judge_assignments=judge_assignments,
         judgments_skipped=elaborated_widths and not judge_assignments,
+        report_limit=report_limit,
     )
 
 

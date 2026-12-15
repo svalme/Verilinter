@@ -37,7 +37,6 @@ class CombosResult:
     compilations: int
     rows_written: int
     files_compiled: int = 0
-    widths: ElaboratedWidths | None = None  # the port connections of the same compilation, when a whole-set run made them
 
 
 def combos_for_set(
@@ -54,7 +53,7 @@ def combos_for_set(
     expressions a reader looks up (all of them when None). Uses `store` when given."""
     if store is None:
         widths, _ = _whole_run(paths, include_dirs, defines, wanted)
-        return _whole_result(widths, wanted, 0, len(paths))
+        return _whole_result(widths, 0, len(paths))
     set_id, input_key = elaboration_keys(file_hashes, header_dependencies, include_dirs, defines)
     headers = sorted(header_dependencies, key=lambda item: json.dumps(item, sort_keys=True))
     try:
@@ -72,15 +71,13 @@ def combos_for_set(
         written = _write(store, set_id, input_key, widths.combos, file_hashes, wanted, profiles, headers)
     except sqlite3.Error:
         widths, _ = _whole_run(paths, include_dirs, defines, wanted)
-        return _whole_result(widths, wanted, 0, len(paths))
-    return _whole_result(widths, wanted, written, len(paths))
+        return _whole_result(widths, 0, len(paths))
+    return _whole_result(widths, written, len(paths))
 
 
-def _whole_result(widths: ElaboratedWidths, wanted: Wanted | None, written: int, files: int) -> CombosResult:
-    """The result of a whole-set run. Its connections go with it only when a reader's `wanted` expressions kept the record
-    free of expressions: the record of the connections alone holds none."""
+def _whole_result(widths: ElaboratedWidths, written: int, files: int) -> CombosResult:
     assert widths.combos is not None
-    return CombosResult(widths.combos, ElaborationTier.WHOLE_SET, 1, written, files, widths.connections_only() if wanted is not None else None)
+    return CombosResult(widths.combos, ElaborationTier.WHOLE_SET, 1, written, files)
 
 
 def _whole_run(

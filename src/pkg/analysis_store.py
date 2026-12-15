@@ -14,7 +14,6 @@ from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
 from .store.cache import FileAnalysisCache
 from .store.connection import BUSY_TIMEOUT_SECONDS, StoreConnection
-from .store.elaboration import ElaborationCache
 from .store.elaboration_slices import ElaborationSliceStore, SliceToStore, StoredSlice
 from .store.history import RunHistory
 from .store.keys import ANALYZER_CACHE_VERSION, FileHashCache, file_sha256, selection_key
@@ -39,7 +38,6 @@ class AnalysisStore:
         self.connection = StoreConnection(path)
         ensure_schema(self.connection)
         self.cache = FileAnalysisCache(self.connection)
-        self.elaboration = ElaborationCache(self.connection)
         self.elaboration_slices = ElaborationSliceStore(self.connection)
         self.history = RunHistory(self.connection)
 
@@ -112,12 +110,6 @@ class AnalysisStore:
             symbol_table=symbol_table,
         )
 
-    def load_cached_elaboration(self, *, set_id: str, input_key: str) -> dict[str, Any] | None:
-        return self.elaboration.load(set_id=set_id, input_key=input_key)
-
-    def store_cached_elaboration(self, *, set_id: str, input_key: str, payload: dict[str, Any]) -> None:
-        self.elaboration.store(set_id=set_id, input_key=input_key, payload=payload)
-
     def load_elaboration_meta(self, *, set_id: str, input_key: str) -> dict[str, Any] | None:
         return self.elaboration_slices.load_meta(set_id=set_id, input_key=input_key)
 
@@ -133,7 +125,6 @@ class AnalysisStore:
         return self.elaboration_slices.store(set_id=set_id, input_key=input_key, meta=meta, slices=slices)
 
     def prune_cache(self, *, older_than_days: int) -> int:
-        self.elaboration.prune(older_than_days=older_than_days)
         self.elaboration_slices.prune(older_than_days=older_than_days)
         return self.cache.prune(older_than_days=older_than_days)
 

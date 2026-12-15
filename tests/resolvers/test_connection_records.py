@@ -42,9 +42,9 @@ endmodule
 """))
         assert set(records) == {"d_i", "en_i", "q_o"}
         assert records["q_o"].direction is PortDirection.OUTPUT
-        assert records["q_o"].signal is not None and records["q_o"].signal.name == "w"
+        assert records["q_o"].connection.expr_name == "w"
         assert records["d_i"].direction is PortDirection.INPUT
-        assert records["d_i"].port_width == 4 and records["d_i"].expr_width == 4
+        assert records["d_i"].connection.expr_name == "a_i"
 
     def test_ordered_connections_follow_the_port_order(self) -> None:
         records = _records("""\
@@ -52,7 +52,7 @@ module parent(input logic [3:0] a_i, input logic e_i, output logic [3:0] y_o);
     child u (a_i, e_i, y_o);
 endmodule
 """)
-        assert [(r.port_name, r.signal.name if r.signal else None) for r in records] == [
+        assert [(r.port_name, r.connection.expr_name if r.connection else None) for r in records] == [
             ("d_i", "a_i"),
             ("en_i", "e_i"),
             ("q_o", "y_o"),
@@ -74,16 +74,7 @@ module parent(input logic [3:0] d_i, input logic en_i, output logic [3:0] q_o);
 endmodule
 """))
         assert records["d_i"].implicit is True
-        assert records["d_i"].signal is not None and records["d_i"].signal.name == "d_i"
-        assert records["d_i"].expr_width == 4
-
-    def test_port_width_follows_the_parameter_override(self) -> None:
-        records = _by_port(_records("""\
-module parent(input logic [7:0] a_i, input logic e_i, output logic [7:0] y_o);
-    child #(.W(8)) u (.d_i(a_i), .en_i(e_i), .q_o(y_o));
-endmodule
-"""))
-        assert records["d_i"].port_width == 8
+        assert records["d_i"].connection is None and records["d_i"].port is not None
 
     def test_shorthand_in_a_generate_block_finds_its_signal(self) -> None:
         records = _by_port(_records("""\
@@ -93,7 +84,7 @@ module parent #(parameter N = 1)(input logic [3:0] d_i, input logic en_i, output
     end
 endmodule
 """))
-        assert records["q_o"].signal is not None and records["q_o"].signal.name == "q_o"
+        assert records["q_o"].connection is not None and records["q_o"].connection.expr_name == "q_o"
 
     def test_unknown_child_gives_records_without_ports(self) -> None:
         records = _records("""\
@@ -102,7 +93,7 @@ module parent(input logic a_i, output logic y_o);
 endmodule
 """, child=None)
         assert [(r.port_name, r.port, r.direction) for r in records] == [("x_i", None, None), ("z_o", None, None)]
-        assert records[0].signal is not None
+        assert records[0].connection is not None
 
     def test_a_named_connection_to_a_missing_port_has_no_port(self) -> None:
         records = _by_port(_records("""\

@@ -12,9 +12,6 @@ from pathlib import Path
 import pytest
 
 from src.pkg.elaboration import width_walker
-from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
-from src.pkg.elaboration.limit_effects import LimitEffects
-from src.pkg.elaboration.width_payload import from_payload, to_payload
 from src.pkg.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
@@ -256,20 +253,6 @@ def test_with_every_body_walked_the_same_connection_is_judged_on_its_elaborated_
     skipped = lines.index("    c uc_skipped (.a(four), .b(four), .y());") + 1
 
     assert _connection_lines(tmp_path) == [always, skipped]
-
-
-def test_the_marks_of_the_cap_survive_the_store() -> None:
-    record = ElaboratedWidths()
-    record.limit_effects.add_affected("t", "b_child.sv", 0, 300)
-    record.limit_effects.add_parameter_free((("b_child.sv", 10, 14), False))
-
-    restored = from_payload(to_payload(record)).limit_effects
-
-    assert restored.affects_module("t") and not restored.affects_module("u")
-    assert restored.affects_expression((("b_child.sv", 40, 44), True), ("b_child.sv", 40, 44))
-    assert not restored.affects_expression((("b_child.sv", 10, 14), False), ("b_child.sv", 10, 14))
-    assert not restored.affects_expression((("other.sv", 40, 44), True), ("other.sv", 40, 44))
-    assert isinstance(restored, LimitEffects)
 
 
 # The index width is compared with the size of the array, which a parameter can set. That comparison runs only once the

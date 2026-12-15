@@ -198,7 +198,6 @@ def _replay(
     built = build_from_trees(
         trees,
         bag,
-        with_connections=False,
         with_combos=True,
         wanted=wanted,
         watch_hierarchical=True,

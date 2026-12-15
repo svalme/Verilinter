@@ -4,7 +4,6 @@ from collections import defaultdict
 from collections.abc import Mapping
 
 from ..parser.syntax import is_mutually_exclusive_branch_pair
-from ..analysis.expressions.constant_evaluation import evaluate_constant_text_expression, evaluate_packed_dimension_bounds
 from .name_lookup import named_symbol
 from ..semantic.models import ConnectionRecord, InstanceRecord, ParameterOverride, PortConnection
 from ..vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle
@@ -15,9 +14,7 @@ from ..resolvers.instance_ports import (
 )
 from ..resolvers.module_resolver import ModuleResolver
 from ..resolvers.connection_records import connection_records_of
-from ..semantic.expr_type import WidthDetermination
 from ..semantic.symbol_table import SymbolTable
-from ..semantic.scope import UndeclaredRecordRead
 
 
 def ordered_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection | dict[str, object]]:
@@ -163,50 +160,6 @@ def unconnected_port_names(
     return names
 
 
-def _width_views(symbol_table: SymbolTable, instantiation: dict[str, object]) -> list[ConnectionRecord]:
-    if symbol_table.connection_widths_skipped:
-
-        raise UndeclaredRecordRead(
-            "a rule read the elaborated widths of a port connection, but no enabled rule declares "
-            "`needs_connection_widths = True`, so the whole-set width record was not built; declare it on the rule"
-        )
-    return [view for record in connection_records_of(symbol_table, instantiation) for view in record.width_views]
-
-
-def width_mismatch_details(
-    symbol_table: SymbolTable,
-    instantiation: dict[str, object],
-) -> list[tuple[str, int, str, int]]:
-    """`(port, port width, expression text, expression width)` for each connection whose two widths are
-    known and differ. A `.*` connection compares the port with the signal of the same name. A connection that
-    slang elaborated with different width pairs is judged on each pair, so a wrong instantiation is reported
-    whatever the other instantiations do."""
-    mismatches: list[tuple[str, int, str, int]] = []
-    for record in _width_views(symbol_table, instantiation):
-        if record.port is None:
-            continue
-        if record.connection is not None:
-            expr_text = record.connection.get("expr_text")
-        elif record.implicit and record.signal is not None:
-            expr_text = record.signal.name
-        else:
-            continue
-        if not isinstance(record.expr_width, int) or not isinstance(record.port_width, int):
-            continue
-        if record.expr_type.differs_from(record.port_width):
-            mismatch = (record.port.name, record.port_width, str(expr_text), record.expr_width)
-            if mismatch not in mismatches:
-                mismatches.append(mismatch)
-    return mismatches
-
-
-def _typed_by_type_parameter(port: object) -> bool:
-    """True when the port is declared with a type parameter (`input data_t d`), whose width no analysis can know."""
-    type_name = getattr(port, "interface_type_name", None)
-    symbol = named_symbol(getattr(port, "scope", None), type_name)
-    return bool(getattr(symbol, "is_type_parameter", False))
-
-
 def _default_value_is_connected(record: ConnectionRecord) -> bool:
     """True when the language supplies the port's declared default: an input port with a default that the
     instance leaves out by name, off the end of a positional list, or as a blank positional slot. An explicit
@@ -221,45 +174,6 @@ def _default_value_is_connected(record: ConnectionRecord) -> bool:
 def _is_left_open(conn: Mapping[str, object]) -> bool:
     """A connection with no expression: a positional empty slot, or a named `.p()`."""
     return conn.get("kind") == BindingStyle.EMPTY or conn.get("expr_text") is None
-
-
-def width_unknown_details(
-    symbol_table: SymbolTable,
-    instantiation: dict[str, object],
-) -> list[tuple[str, int | None, str, int | None]]:
-    unknowns: list[tuple[str, int | None, str, int | None]] = []
-    for record in _width_views(symbol_table, instantiation):
-        conn = record.connection
-        if record.port is None or conn is None or _is_left_open(conn):
-            continue
-        if record.limited:
-            continue  # the elaboration limit is the reason, and its own warning says so
-        if record.expr_type.determination is WidthDetermination.ADAPTS:
-            continue
-        if isinstance(record.expr_width, int) and isinstance(record.port_width, int):
-            continue
-        if record.port_width is None and _typed_by_type_parameter(record.port):
-            continue
-        unknown = (record.port.name, record.port_width, str(conn.get("expr_text") or "<open>"), record.expr_width)
-        if unknown not in unknowns:
-            unknowns.append(unknown)
-    return unknowns
-
-
-def signedness_mismatch_details(
-    symbol_table: SymbolTable,
-    instantiation: dict[str, object],
-) -> list[tuple[str, bool, str, bool]]:
-    mismatches: list[tuple[str, bool, str, bool]] = []
-    for record in connection_records_of(symbol_table, instantiation):
-        conn = record.connection
-        if record.port is None or conn is None:
-            continue
-        if record.port_signed is None or record.expr_signed is None:
-            continue
-        if bool(record.port_signed) != bool(record.expr_signed):
-            mismatches.append((record.port.name, bool(record.port_signed), str(conn.get("expr_text")), bool(record.expr_signed)))
-    return mismatches
 
 
 def unread_instance_output_details(

@@ -13,8 +13,6 @@ from .rules.connection_analysis import (
     unknown_named_port_names,
     unread_instance_output_details,
     unconnected_port_names,
-    width_mismatch_details,
-    width_unknown_details,
 )
 from .resolvers.module_resolver import ModuleResolver
 from .vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
@@ -251,14 +249,6 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
             issues.append(f"unknown child port {name}")
         for name in unconnected_port_names(symbol_table, inst):
             issues.append(f"unconnected port {name}")
-        for port_name, port_width, expr_text, expr_width in width_mismatch_details(symbol_table, inst):
-            issues.append(f"width mismatch on {port_name}: port {port_width}, expr {expr_width} ({expr_text})")
-        for port_name, port_width, expr_text, expr_width in width_unknown_details(symbol_table, inst):
-            issues.append(
-                f"cannot infer width on {port_name}: "
-                f"port {port_width if port_width is not None else 'unknown'}, "
-                f"expr {expr_width if expr_width is not None else 'unknown'} ({expr_text})"
-            )
         for port_name, signal_name in unread_instance_output_details(symbol_table, inst):
             issues.append(f"output {port_name} appears unread via {signal_name}")
 

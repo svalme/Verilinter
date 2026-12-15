@@ -28,7 +28,6 @@ STRUCTURAL_CALLERS = {
     "analysis/structures/generate_loops.py",
     "analysis/structures/loop_variables.py",
     "analysis/structures/loops.py",
-    "handlers/hierarchy_instantiation/parameter_override_extractor.py",
 }
 
 TO_BE_DELETED_WITH_THE_PORT_CONNECTION_MIGRATION = {
@@ -36,8 +35,6 @@ TO_BE_DELETED_WITH_THE_PORT_CONNECTION_MIGRATION = {
     "analysis/expressions/select_widths.py",
     "analysis/expressions/type_widths.py",
     "analysis/expressions/width_estimators.py",
-    "resolvers/instance_ports.py",
-    "rules/connection_analysis.py",
     "rules/width_and_signedness/operand.py",
 }
 

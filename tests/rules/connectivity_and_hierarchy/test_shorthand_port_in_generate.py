@@ -17,11 +17,11 @@ endmodule
 
 
 class TestShorthandPortInGenerate:
-    def test_signal_of_enclosing_scope_has_a_known_width(self) -> None:
+    def test_a_shorthand_connection_inside_a_generate_block_is_recorded_by_port_name(self) -> None:
         symbol_table = SymbolTable()
         ctx = Context(scope=symbol_table.global_scope)
         tree = parse_text(_CODE)
         assert_no_parse_errors("tests/rules/test_shorthand_port_in_generate.py", tree)
         Walker(dispatch).walk(tree.root, tree, ctx, symbol_table)
         connections = symbol_table.instantiations[0].connections
-        assert [(c.port_name, c.expr_width) for c in connections] == [("d", 8), ("q", 8)]
+        assert [(c.port_name, c.expr_name) for c in connections] == [("d", "d"), ("q", "q")]

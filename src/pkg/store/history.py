@@ -84,8 +84,6 @@ HISTORY_DDL = """
         port_name TEXT,
         expr_text TEXT,
         expr_name TEXT,
-        expr_width INTEGER,
-        expr_signed INTEGER,
         file TEXT,
         line INTEGER NOT NULL,
         col INTEGER NOT NULL,
@@ -211,9 +209,9 @@ class RunHistory:
                         """
                         INSERT INTO analysis_run_connections(
                             run_id, instantiation_ordinal, ordinal, kind, port_name, expr_text, expr_name,
-                            expr_width, expr_signed, file, line, col
+                            file, line, col
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             run_id,
@@ -223,8 +221,6 @@ class RunHistory:
                             connection.get("port_name"),
                             connection.get("expr_text"),
                             connection.get("expr_name"),
-                            connection.get("expr_width"),
-                            1 if connection.get("expr_signed") is True else 0 if connection.get("expr_signed") is False else None,
                             conn_loc.get("file"),
                             int(conn_loc.get("line", 0)),
                             int(conn_loc.get("col", 0)),

@@ -17,12 +17,12 @@ pytestmark = pytest.mark.meta
 
 SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 
-PAIRING_NAMES = {"module_ports_for", "specialized_port_symbol", "bound_port_pairs", "instance_parameter_scope"}
+PAIRING_NAMES = {"module_ports_for", "bound_port_pairs"}
 
 CONNECTION_READERS = {
     "pkg/semantic/models/instance_record.py": "defines the record and its stored form",
     "pkg/resolvers/connection_records.py": "builds a ConnectionRecord per port",
-    "pkg/resolvers/instance_ports.py": "child ports and parameter scope, used by the builder",
+    "pkg/resolvers/instance_ports.py": "the parameter overrides of an instance, by style",
     "pkg/resolvers/instance_effects.py": "reads each connection to decide which signals an output drives",
     "pkg/rules/connection_analysis.py": "the rule-facing helpers over the records and the connection list",
     "pkg/output.py": "the connection report lists the connection list as written",

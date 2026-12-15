@@ -1,4 +1,4 @@
-"""Read-only bit-width and port-connection record for an elaborated file set.
+"""Read-only bit-width record for an elaborated file set.
 
 The record is keyed by the source span of an expression. A span visited under several instances of one module
 (parameter overrides differ) keeps every width it had, so a reader can tell a single answer from a disagreement.
@@ -67,14 +67,12 @@ class ElaboratedWidth:
 
 
 class ElaboratedWidths:
-    """Read-only query record of elaborated expression widths, port-connection widths, and walk limits."""
+    """Read-only query record of elaborated expression widths and walk limits."""
 
     def __init__(self) -> None:
         self._widths: dict[tuple[SpanKey, bool], set[int]] = {}
         self._signed: dict[tuple[SpanKey, bool], set[bool]] = {}
         self._origins: dict[tuple[SpanKey, bool], TypeOrigin] = {}
-        # (parent module, instance name, port name) -> (port width, connected expression width) of each elaborated instance
-        self._connections: dict[tuple[str, str, str], set[tuple[int, int | None]]] = {}
         # declarator -> (source offset, whether the written dimensions name anything, the dimension sizes of each instance)
         self._arrays: dict[DeclarationKey, tuple[int, bool, set[tuple[int, ...]]]] = {}
         self.file_count = 0
@@ -87,17 +85,6 @@ class ElaboratedWidths:
         # the expressions of each module under each parameter combination, when the walk was asked to record them
         self.combos: ModuleCombosRecord | None = None
 
-    def connections_only(self) -> "ElaboratedWidths":
-        """The record that a walk of the port connections alone makes: the same connections, counts and walk limits, and no
-        expression, array size or parameter-free mark (those come from walking the expressions)."""
-        kept = ElaboratedWidths()
-        kept._connections = self._connections
-        kept.file_count = self.file_count
-        kept.error_count = self.error_count
-        kept.limited_modules = self.limited_modules
-        kept.limit_effects = self.limit_effects.without_parameter_free()
-        return kept
-
     def add_expression(
         self,
         key: tuple[SpanKey, bool],
@@ -109,17 +96,6 @@ class ElaboratedWidths:
             self._origins[key] = origin
         self._widths.setdefault(key, set()).add(bit_width)
         self._signed.setdefault(key, set()).add(is_signed)
-
-    def add_connection(
-        self,
-        parent_module: str,
-        instance: str,
-        port: str,
-        port_width: int,
-        expression_width: int | None,
-    ) -> None:
-        key = (parent_module, instance, port)
-        self._connections.setdefault(key, set()).add((port_width, expression_width))
 
     def add_array(self, key: DeclarationKey, offset: int, names_parameter: bool, sizes: tuple[int, ...]) -> None:
         self._arrays.setdefault(key, (offset, names_parameter, set()))[2].add(sizes)
@@ -151,15 +127,6 @@ class ElaboratedWidths:
             return None
         return ElaboratedWidth(frozenset(widths), frozenset(self._signed[key]), self._origins.get(key))
 
-    def connection_widths(
-        self, parent_module: str | None, instance: str | None, port: str | None
-    ) -> frozenset[tuple[int, int | None]]:
-        """`(port width, connected expression width)` of the connection in each elaborated instance, or an
-        empty set when slang elaborated no instance of that name in that module."""
-        if not (parent_module and instance and port):
-            return frozenset()
-        return frozenset(self._connections.get((parent_module, instance, port), ()))
-
     def widths_for(self, node: object, tree: object) -> ElaboratedWidth | None:
         """The widths of a syntax node of `tree`, read from the span of the node, or None when slang has no entry."""
         span = getattr(node, "sourceRange", None)
@@ -180,10 +147,6 @@ class ElaboratedWidths:
         key_span = (_normal_path(manager.getFileName(span.start)), span.start.offset, span.end.offset)
         key = (key_span, False) if (key_span, False) in self._widths else (key_span, True)
         return self.limit_effects.affects_expression(key, key_span)
-
-    def connection_is_limit_affected(self, parent_module: str | None) -> bool:
-        """A connection inside `parent_module` was established, in part, by walk work the body cap skipped."""
-        return self.limit_effects.affects_module(parent_module)
 
     def is_macro_expansion(self, node: object, tree: object) -> bool:
         """The node was produced by a macro expansion, so its span names no text of its own file."""

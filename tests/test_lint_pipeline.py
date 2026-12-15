@@ -102,8 +102,6 @@ class TestLintPipeline:
                     port_name="clk",
                     expr_text="sys_clk",
                     expr_name="sys_clk",
-                    expr_width=1,
-                    expr_signed=False,
                 )
             ],
             parameter_override_style=InstanceOverrideStyle.NAMED,

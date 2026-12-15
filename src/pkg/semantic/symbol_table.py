@@ -86,14 +86,6 @@ class SymbolTable:
     def recursion_check(self, value: Callable[[Sequence[str]], bool] | None) -> None:
         self.hierarchy.recursion_check = value
 
-    @property
-    def connection_widths_skipped(self) -> bool:
-        return self.hierarchy.connection_widths_skipped
-
-    @connection_widths_skipped.setter
-    def connection_widths_skipped(self, value: bool) -> None:
-        self.hierarchy.connection_widths_skipped = value
-
     def register_module_reference(self, name: str, location: Location) -> None:
         self.hierarchy.register_module_reference(name, location)
 

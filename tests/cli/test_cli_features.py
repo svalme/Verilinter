@@ -142,13 +142,13 @@ def test_main_prints_connection_report(capsys: pytest.CaptureFixture[str]) -> No
     assert "y: <unconnected>" in captured.out
 
 
-def test_connection_report_mentions_unknown_width_and_bad_port(capsys: pytest.CaptureFixture[str]) -> None:
+def test_connection_report_mentions_the_unknown_port_and_lists_no_width_issue(capsys: pytest.CaptureFixture[str]) -> None:
     result = main(["--report", "connections", str(PORT_ADVANCED_DATA)])
 
     captured = capsys.readouterr()
     assert result == 0
     assert "unknown child port qq" in captured.out
-    assert "cannot infer width" in captured.out
+    assert "cannot infer width" not in captured.out
 
 
 def test_connection_report_mentions_wildcard_and_ordered_style_issues(capsys: pytest.CaptureFixture[str]) -> None:

@@ -56,19 +56,3 @@ def test_the_instances_that_are_all_wide_enough_give_no_report_for_the_sized_arr
     both = "  t #(.N(2)) a (.y());\n  t #(.N(3)) b (.y());"
 
     assert _lines(tmp_path, both) == [FIXED_LINE]
-
-
-def test_the_array_sizes_survive_the_store() -> None:
-    from src.pkg.elaboration.elaborated_widths import ElaboratedWidths, _normal_path
-    from src.pkg.elaboration.width_payload import from_payload, to_payload
-
-    name = _normal_path("a.sv")  # the walk records the normalized path
-    record = ElaboratedWidths()
-    record.add_array((name, 3, 15), 40, True, (2,))
-    record.add_array((name, 3, 15), 40, True, (16, 4))
-    location = {"file": "a.sv", "line": 3, "col": 15}
-
-    restored = from_payload(to_payload(record)).array_sizes(location)
-
-    assert restored is not None and restored.sizes == {(2,), (16, 4)} and restored.single is None
-    assert from_payload(to_payload(record)).array_sizes({"file": "a.sv", "line": 9, "col": 1}) is None

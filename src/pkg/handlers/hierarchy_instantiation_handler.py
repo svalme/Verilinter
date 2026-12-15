@@ -47,9 +47,7 @@ class HierarchyInstantiationHandler(SyntaxNodeHandler):
             if enclosing_module is not None and enclosing_module.name:
                 symbol_table.register_instantiation_edge(enclosing_module.name, type_name, vnode.location)
 
-        parameter_overrides, parameter_override_style = self.parameter_extractor.extract(
-            vnode.raw, vnode.tree, ctx.scope()
-        )
+        parameter_overrides, parameter_override_style = self.parameter_extractor.extract(vnode.raw, vnode.tree)
 
         for item in hierarchical_instance_list(vnode.raw):
             if not isinstance(item, HierarchicalInstanceNode):
@@ -62,9 +60,7 @@ class HierarchyInstantiationHandler(SyntaxNodeHandler):
                 sym.add_declaration(vnode.location)
                 ctx.scope().define(sym)
 
-            connections, style = self.connection_extractor.extract(
-                item, vnode.tree, ctx.scope()
-            )
+            connections, style = self.connection_extractor.extract(item, vnode.tree)
 
             for conn in connections:
                 if getattr(conn, "is_shorthand", False) and conn.port_name:

@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..expr_type import ExprType, WidthDetermination
 from ...vocabulary.symbols.binding_style import BindingStyle
 from .fields_mapping import FieldsMapping
 
@@ -23,10 +22,7 @@ class PortConnection(FieldsMapping):
     port_name: str | None = None
     expr_text: str | None = None
     expr_name: str | None = None
-    expr_width: int | None = None
-    expr_signed: bool | None = None
     is_shorthand: bool = False
-    expr_determination: WidthDetermination = WidthDetermination.SELF
     # The connected expression's syntax node, kept while its file is walked so that the instance effect can find
     # the signals and the part of each one the connection names. Not stored, compared or shown.
     expr_node: Any = field(default=None, compare=False, repr=False)
@@ -37,10 +33,7 @@ class PortConnection(FieldsMapping):
         "port_name",
         "expr_text",
         "expr_name",
-        "expr_width",
-        "expr_signed",
         "is_shorthand",
-        "expr_determination",
     )
 
     def to_dict(self) -> dict[str, Any]:
@@ -50,10 +43,7 @@ class PortConnection(FieldsMapping):
             "port_name": self.port_name,
             "expr_text": self.expr_text,
             "expr_name": self.expr_name,
-            "expr_width": self.expr_width,
-            "expr_signed": self.expr_signed,
             "is_shorthand": self.is_shorthand,
-            "expr_determination": str(self.expr_determination),
         }
 
     @classmethod
@@ -68,12 +58,5 @@ class PortConnection(FieldsMapping):
             port_name=data.get("port_name"),
             expr_text=data.get("expr_text"),
             expr_name=data.get("expr_name"),
-            expr_width=data.get("expr_width"),
-            expr_signed=data.get("expr_signed"),
             is_shorthand=bool(data.get("is_shorthand", False)),
-            expr_determination=WidthDetermination(data.get("expr_determination", WidthDetermination.SELF)),
         )
-
-    @property
-    def expr_type(self) -> ExprType:
-        return ExprType(self.expr_width, self.expr_signed, self.expr_determination)

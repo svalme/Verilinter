@@ -6,7 +6,6 @@ from pathlib import Path
 
 from .analysis_store import AnalysisStore, FileHashCache
 from .combos_cache import combos_for_set
-from .elaboration.elaborated_widths import ElaboratedWidths
 from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
 from .rules.width_and_signedness.combination_facts import wanted_of
@@ -33,7 +32,6 @@ class AssignmentJudgments:
 
     outcomes: list[SiteOutcome]
     paths: dict[str, str]
-    widths: ElaboratedWidths | None = None  # the port connections of the compilation that made the combinations
     shift_outcomes: list[ShiftOutcome] = field(default_factory=list)
     comparison_outcomes: list[ComparisonOutcome] = field(default_factory=list)
     index_outcomes: list[IndexOutcome] = field(default_factory=list)
@@ -85,11 +83,10 @@ class _FamilySites:
     def wanted(self):
         return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections)
 
-    def judge(self, record, spelled: dict[str, str], widths: ElaboratedWidths | None) -> "AssignmentJudgments":
+    def judge(self, record, spelled: dict[str, str]) -> "AssignmentJudgments":
         return AssignmentJudgments(
             judge_sites(self.assignments, record),
             spelled,
-            widths,
             judge_shift_sites(self.shifts, record),
             judge_comparison_sites(self.comparisons, record),
             judge_index_sites(self.indexes, record),
@@ -110,7 +107,7 @@ def judge_text_assignments(sources: dict[str, str], results: list[WorkerResult])
         return AssignmentJudgments([], spelled)
     bag, trees = parse_texts(sources)
     combos = build_from_trees(trees, bag, with_combos=True, wanted=found.wanted()).combos
-    return found.judge(combos, spelled, None)
+    return found.judge(combos, spelled)
 
 
 def judge_assignments(
@@ -121,13 +118,15 @@ def judge_assignments(
     include_dirs: list[str] | None,
     defines: list[str] | None,
     use_cache: bool,
+    walk_without_sites: bool = False,
 ) -> AssignmentJudgments:
-    """Judge the sites the workers collected against the combinations of the whole set."""
+    """Judge the sites the workers collected against the combinations of the whole set. With `walk_without_sites` the set is
+    walked even when no site was collected, for the elaboration limit it reports."""
     spelled = {normal_path(path): str(path) for path in paths}
     found = _FamilySites.of(results)
-    if found.empty:
+    if found.empty and not walk_without_sites:
         return AssignmentJudgments([], spelled)
     hashes = {str(path): hash_cache.sha256(path) for path in paths}
     headers = [dependency for result in results for dependency in result.header_dependencies]
     combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, found.wanted(), use_cache)
-    return found.judge(combos.record, spelled, combos.widths)
+    return found.judge(combos.record, spelled)

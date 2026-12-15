@@ -93,46 +93,6 @@ class TestHierarchyInstantiationHandler:
         assert second.parameter_overrides[0].param_name == "WIDTH"
 
 
-class TestParameterOverrideExtractor:
-    def test_custom_evaluator_injection(self) -> None:
-        from unittest.mock import Mock
-        from src.pkg.handlers.hierarchy_instantiation import ParameterOverrideExtractor
-
-        tree = parse_text("module top; child #(.PARAM(1 + 2)) u_inst(); endmodule\n")
-        inst_node = tree.root.members[0]
-
-        mock_eval = Mock(return_value=999)
-        extractor = ParameterOverrideExtractor(evaluator=mock_eval)
-        overrides, style = extractor.extract(inst_node, tree)
-
-        assert style == "named"
-        assert len(overrides) == 1
-        assert overrides[0].param_name == "PARAM"
-        assert overrides[0].expr_value == 999
-        mock_eval.assert_called_once()
-
-
-class TestPortConnectionExtractor:
-    def test_custom_width_resolver_injection(self) -> None:
-        from unittest.mock import Mock
-        from src.pkg.handlers.hierarchy_instantiation import PortConnectionExtractor
-
-        tree = parse_text("module top; child u_inst(.clk(sys_clk)); endmodule\n")
-        inst_node = tree.root.members[0]
-        item = inst_node.instances[0]
-
-        mock_width_resolver = Mock(return_value=(32, True))
-        extractor = PortConnectionExtractor(width_resolver=mock_width_resolver)
-        conns, style = extractor.extract(item, tree)
-
-        assert style == "named"
-        assert len(conns) == 1
-        assert conns[0].port_name == "clk"
-        assert conns[0].expr_width == 32
-        assert conns[0].expr_signed is True
-        mock_width_resolver.assert_called_once()
-
-
 class TestHierarchyInstantiationHandlerInjection:
     def test_extractors_injection(self) -> None:
         from unittest.mock import Mock
@@ -171,7 +131,7 @@ class TestHierarchyInstantiationHandlerInjection:
 
         handler.update_context(ctx, vnode, table)
 
-        mock_param_extractor.extract.assert_called_once_with(vnode.raw, vnode.tree, ctx.scope())
+        mock_param_extractor.extract.assert_called_once_with(vnode.raw, vnode.tree)
         mock_conn_extractor.extract.assert_called_once()
 
         assert len(table.instantiations) == 1

@@ -18,10 +18,10 @@ from src.pkg.vocabulary.symbols.binding_style import BindingStyle
 
 RECORDS = {
     "instance": lambda: InstanceRecord(child_module="leaf", instance_name="u0", scope=object()),
-    "override": lambda: ParameterOverride(kind=BindingStyle.NAMED, param_name="WIDTH", expr_value=8),
+    "override": lambda: ParameterOverride(kind=BindingStyle.NAMED, param_name="WIDTH"),
     "connection": lambda: PortConnection(kind=BindingStyle.NAMED, port_name="clk", expr_node=object()),
 }
-STORED_NONE = {"instance": "parent_module", "override": "expr_text", "connection": "expr_width"}
+STORED_NONE = {"instance": "parent_module", "override": "expr_text", "connection": "expr_text"}
 NOT_LISTED = {"instance": "scope", "override": "no_such_field", "connection": "expr_node"}
 
 
@@ -72,14 +72,14 @@ def test_a_stored_none_gives_the_default_only_when_one_is_passed(name: str) -> N
 def test_a_stored_value_is_not_replaced_by_the_default() -> None:
     record = RECORDS["override"]()
 
-    assert record.get("expr_value", 0) == 8
+    assert record.get("param_name", "0") == "WIDTH"
     assert record.get("param_name", "other") == "WIDTH"
 
 
 def test_a_value_that_is_falsy_but_not_none_is_kept() -> None:
-    record = PortConnection(kind=BindingStyle.NAMED, expr_width=0, is_shorthand=False)
+    record = PortConnection(kind=BindingStyle.NAMED, expr_text="", is_shorthand=False)
 
-    assert record.get("expr_width", 5) == 0
+    assert record.get("expr_text", "5") == ""
     assert record.get("is_shorthand", True) is False
 
 

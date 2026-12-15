@@ -46,16 +46,14 @@ def _counts(root: Path, names: list[str], leaf_instances: int = 2, tops: int = 2
 EXPECTED_PASS_COUNTS = {
     # slang parses of a file: the pre-scans, each worker and the whole-set record
     "slang:fromFile": 22,
-    "slang:fromText": 13,
-    # the whole-set record, which judges the sites and holds the port connections
+    "slang:fromText": 0,
+    # the whole-set record, which judges the sites
     "width_walker.py:build_from_trees": 1,
     "width_walker.py:_walk": 1,
     "parameter_invariance.py:from_compilation": 1,
     # one body key per instance body asked about, none computed a second time for the same body
     "width_walker.py:_body_key": 8,
     "width_walker.py:_first_of_its_kind": 8,
-    # the instances whose connections are recorded: the two tops' `u_m`, and the four instances of `mid`, once
-    "width_walker.py:_add_instance": 6,
     "module_ports.py:instantiated_module_names": 5,
 }
 
@@ -69,12 +67,12 @@ def test_pass_counts_of_a_small_design_are_the_ones_in_the_table(tmp_path: Path)
     )
 
 
-def test_a_module_shared_by_two_top_modules_is_walked_once_for_its_connections(tmp_path: Path) -> None:
-    two = _counts(tmp_path / "two", ["width_walker.py:_add_instance"], tops=2)
-    four = _counts(tmp_path / "four", ["width_walker.py:_add_instance"], tops=4)
+def test_a_module_shared_by_two_top_modules_is_walked_once(tmp_path: Path) -> None:
+    two = _counts(tmp_path / "two", ["width_walker.py:_body_key"], tops=2)
+    four = _counts(tmp_path / "four", ["width_walker.py:_body_key"], tops=4)
 
-    # each added top records its own instance of `mid` and nothing else: the instances inside `mid` are recorded once
-    assert four["width_walker.py:_add_instance"] - two["width_walker.py:_add_instance"] == 2
+    # each added top asks about its own body and about `mid` once: the bodies inside `mid` are asked about once
+    assert four["width_walker.py:_body_key"] - two["width_walker.py:_body_key"] == 4
 
 
 def test_parsing_does_not_grow_with_the_number_of_instances_in_a_module(tmp_path: Path) -> None:
@@ -101,7 +99,7 @@ def _tree_counts(root: Path, depth: int) -> dict[str, int]:
     root.mkdir(parents=True, exist_ok=True)
     path = root / "tree.sv"
     path.write_bytes(_binary_tree(depth).encode("utf-8"))
-    names = ["width_walker.py:_body_key", "width_walker.py:_add_instance"]
+    names = ["width_walker.py:_body_key"]
     return count_calls(lambda: analyze([path], jobs=1, use_cache=False), names)
 
 
@@ -122,11 +120,11 @@ def test_the_whole_set_build_of_the_analysis_records_no_expression(tmp_path: Pat
     paths = _write(tmp_path, leaf_instances=2, tops=2)
     names = ["width_walker.py:_add"]
     full = count_calls(lambda: build_elaborated_widths(paths), names)
-    connections_only = count_calls(lambda: build_elaborated_widths(paths, with_expressions=False), names)
+    without_expressions = count_calls(lambda: build_elaborated_widths(paths, with_expressions=False), names)
     analysis = count_calls(lambda: analyze(paths, jobs=1, use_cache=False), names)
 
     assert full[names[0]] > 0
-    assert connections_only[names[0]] == 0
+    assert without_expressions[names[0]] == 0
     # one record per file, each recording the expressions of its own file only, together no more than one build of the
     # whole set records; a whole-set build that recorded them again would double the count
     assert analysis[names[0]] <= full[names[0]]

@@ -68,10 +68,10 @@ def test_the_profile_without_a_connection_width_rule_compiles_the_set_once_for_t
     assert counts == {"width_walker.py:build_from_trees": 1}
 
 
-def test_the_connection_report_builds_the_whole_set_record_whatever_rules_are_on(tmp_path: Path) -> None:
+def test_the_connection_report_compiles_nothing_when_no_rule_reads_a_width(tmp_path: Path) -> None:
     counts = _counts(tmp_path, rule_selection=NAMING_RULE, report_kind="connections")
 
-    assert counts == {"width_walker.py:build_from_trees": 1}
+    assert counts == {"width_walker.py:build_from_trees": 0}
 
 
 def test_the_work_does_not_grow_with_the_files_when_no_rule_reads_a_width(tmp_path: Path) -> None:

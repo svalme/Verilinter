@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from src.pkg.analysis_store import AnalysisStore
+from src.pkg.store.schema import SCHEMA_VERSION
 from src.pkg.store.elaboration_slices import SliceToStore
 
 
@@ -105,6 +106,6 @@ def test_a_store_of_the_previous_layout_gains_the_slice_tables(tmp_path: Path) -
     assert put(store, {"a.sv": slice_of("fa", "sa")}) == 1
     connection = sqlite3.connect(path)
     try:
-        assert connection.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()[0] == "5"
+        assert connection.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()[0] == SCHEMA_VERSION
     finally:
         connection.close()

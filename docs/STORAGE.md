@@ -51,13 +51,7 @@ Within a single analysis run, source files and included headers are hashed at mo
 
 A worker collects, from the syntax of its file alone, the width sites that the whole-set judgment reads (assignments, comparisons, shifts, case statements, array index selects and bit or part selects of named vectors). The sites are part of the file's cached result, and a run that judges them keys the result by the form of the sites, so a result stored without them is not read by a run that needs them. The widths, signs, constants and array sizes that decide each site come from the elaborated record of the file set, never from the file's key: an edit of a package file changes no cached file result unless the package's exported declarations changed.
 
-A run compiles the file set for the judgments only when an enabled rule declares `needs_assignment_judgments`, and builds the elaborated width record for the port connections only when an enabled rule declares `needs_connection_widths`, or the connection report is asked for.
-
-### Elaborated width record
-
-When an analysis asks slang to elaborate the whole file set (to read the widths of the port connections of each elaborated instance, which depend on the parameter values of every instance), the result is kept in `cached_elaboration`, one row per file set. The row holds the port connections, the modules that reached the body cap (so a stored record reports its `ELABORATION_LIMIT` warning like a fresh one), and the extents of the definitions whose widths that cap left incomplete, with the expressions among them whose width cannot depend on a parameter (so a stored record skips the same width checks as a fresh one), and the unpacked dimension sizes of each declared array in every walked instance: the widths of the expressions a rule reads come from the record of the rule's own file, built in that file's worker. The set is identified by its file paths, include directories (in order) and defines. The row is reused while all of these are unchanged: the content hash of every file in the set, the hash of every directly or transitively included header, Verilinter's source fingerprint, the analyzer cache version and the pyslang version. Any change replaces the row, so a project edited repeatedly keeps one record. An unreadable row, or one written in another layout, is rebuilt. `--no-cache` rebuilds the record and stores it again.
-
-The record is rebuilt in full when any file of the set changes; it is not updated per file. `store status` and `prune` count per-file analysis results only; `--prune-cache-days` also removes old elaboration rows.
+A run compiles the file set for the judgments only when an enabled rule declares `needs_assignment_judgments`, or the selection names `ELABORATION_LIMIT`. The connection report compiles nothing.
 
 The source fingerprint means any edit to Verilinter's code, and any pyslang upgrade, refreshes cached rows on the next run without a manual step. The analyzer cache version is a small internal compatibility token that remains for changes the source hash cannot see, such as a deliberate change to what a row means.
 When parser behavior, symbol-building behavior, cached payload shape, or rule logic changes in a way that
@@ -68,7 +62,7 @@ Severity overrides are applied after cached worker results are loaded, so they d
 
 ## Schema
 
-The current schema version is `5`.
+The current schema version is `6`.
 
 Verilinter treats schema compatibility separately from cache compatibility:
 - `ANALYZER_CACHE_VERSION` controls whether cached per-file analysis blobs are still safe to reuse (currently `2026-12-04-overridable-parameters`)
@@ -108,6 +102,7 @@ Current supported schema migrations:
 - `2 -> 3`: Transitive header dependency tracking (`header_dependencies_json`)
 - `3 -> 4`: The elaboration cache table (`cached_elaboration`)
 - `4 -> 5`: The elaboration slice tables (`cached_elaboration_sets`, `cached_elaboration_files`)
+- `5 -> 6`: Dropped the whole-set width record table (`cached_elaboration`) and the `expr_width` and `expr_signed` columns of the stored connections
 
 Rebuild guidance:
 - use `--no-cache` when you want a fresh analysis pass without deleting the store
@@ -178,7 +173,6 @@ large store, so it is most useful after pruning rather than on every lint run.
 | `connection.py` | opens the store file: connections, transactions, the write-ahead-log switch and the busy timeout. It knows no tables. |
 | `schema.py` | creates the tables and migrates an older layout (`SCHEMA_VERSION`). |
 | `cache.py` | the per-file analysis cache (`cached_file_analysis`): load, store, prune by age. |
-| `elaboration.py` | the elaborated width record cache (`cached_elaboration`): load, store, prune by age. |
 | `elaboration_slices.py` | the per-file slices of an elaborated file set (`cached_elaboration_sets`, `cached_elaboration_files`): load, store only the rows that changed, prune by age. |
 | `history.py` | run history (`analysis_runs` and its child tables): record a run, prune by count. |
 
@@ -224,19 +218,6 @@ Purpose:
 - cache single-file symbol diagnostics
 - cache module summaries
 - cache instantiation and connection summaries needed for later cross-file passes
-
-### `cached_elaboration`
-
-Stores the elaborated width record of one file set.
-
-Columns:
-- `set_id TEXT PRIMARY KEY` (hash of the file paths, include directories and defines)
-- `input_key TEXT NOT NULL` (hash of the file and header content hashes and the analyzer and pyslang versions)
-- `cached_at TEXT NOT NULL`
-- `record_json TEXT NOT NULL`
-
-Purpose:
-- reuse the whole-set elaboration while no input of the set changed
 
 ### `cached_elaboration_sets`
 
@@ -367,8 +348,6 @@ Columns:
 - `port_name TEXT`
 - `expr_text TEXT`
 - `expr_name TEXT`
-- `expr_width INTEGER`
-- `expr_signed INTEGER`
 - `file TEXT`
 - `line INTEGER NOT NULL`
 - `col INTEGER NOT NULL`

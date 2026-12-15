@@ -12,7 +12,6 @@ import pytest
 
 from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.limit_diagnostics import ELABORATION_LIMIT_CODE, whole_set_limit_diagnostics
-from src.pkg.elaboration.width_payload import from_payload, to_payload
 from src.pkg.elaboration.elaborated_widths import ElaboratedWidths, _normal_path
 from src.pkg.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
@@ -143,10 +142,3 @@ def test_the_whole_set_warnings_leave_out_a_module_the_per_file_record_already_n
     found = whole_set_limit_diagnostics(record, [child, other], reported)
 
     assert [(d["file"], d["line"]) for d in found] == [(other, 4)]
-
-
-def test_the_stored_record_keeps_the_modules_that_reached_the_cap() -> None:
-    record = ElaboratedWidths()
-    record.add_limited_module("t", "b_child.sv", 1, 8)
-
-    assert from_payload(to_payload(record)).limited_modules == {("t", "b_child.sv", 1, 8)}

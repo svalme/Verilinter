@@ -14,7 +14,6 @@ from .parser.parse import extract_parse_diagnostics
 from .pipeline_assignments import judge_assignments, judge_text_assignments
 from .pipeline_cache import (
     load_cached_worker_results,
-    load_or_build_elaborated_widths,
     open_store,
     record_analysis_run,
     store_fresh_worker_results,
@@ -238,7 +237,6 @@ class LintPipeline:
             rule_runner_inst=active_rule_runner,
             symbol_rule_runner_inst=active_symbol_runner,
             module_rule_runner_inst=active_module_runner,
-            report_kind=report_kind,
             elaborated_widths=elaborated_widths,
         )
         fingerprint_for = make_registry_fingerprint(
@@ -288,30 +286,15 @@ class LintPipeline:
         diagnostics, truncations = collect_worker_outputs(results)
 
         judgments = (
-            judge_assignments(store, paths, results, hash_cache, include_dirs, normalized_defines, use_cache)
+            judge_assignments(
+                store, paths, results, hash_cache, include_dirs, normalized_defines, use_cache, walk_without_sites=width_plan.report_limit
+            )
             if width_plan.judge_assignments
             else None
         )
-        widths = (
-            load_or_build_elaborated_widths(
-                store,
-                paths,
-                cached.file_records,
-                results,
-                include_dirs,
-                normalized_defines,
-                use_cache,
-                known=None if judgments is None else judgments.widths,
-            )
-            if width_plan.build_connection_widths
-            else None
-        )
-        limits = widths if widths is not None else judgments
-        if limits is not None:
-            diagnostics.extend(whole_set_limit_diagnostics(limits, [str(path) for path in paths], diagnostics))
-        cross_file_symbol_table = build_cross_file_symbol_table(
-            results, widths, widths_skipped=width_plan.connection_widths_skipped
-        )
+        if judgments is not None:
+            diagnostics.extend(whole_set_limit_diagnostics(judgments, [str(path) for path in paths], diagnostics))
+        cross_file_symbol_table = build_cross_file_symbol_table(results)
         cross_file_symbol_table.stage2.assignments = judgments
         cross_file_symbol_table.stage2.assignments_skipped = width_plan.judgments_skipped
         cross_file_symbol_table.recursion_check = make_path_recursion_check(paths, include_dirs, normalized_defines)

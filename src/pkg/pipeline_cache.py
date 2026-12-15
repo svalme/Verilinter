@@ -8,12 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from .analysis_store import AnalysisStore, FileHashCache
-from .elaboration.elaborated_widths import ElaboratedWidths
-from .elaboration.width_payload import from_payload, to_payload
-from .elaboration.width_walker import build_elaborated_widths
 from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
-from .store.keys import elaboration_keys
 from .workers import WorkerResult, warn_store_unavailable, worker_result_from_payload
 
 
@@ -131,47 +127,6 @@ def store_fresh_worker_results(
                 warn_store_unavailable(store.path, exc)
                 store = None
     return store
-
-
-def load_or_build_elaborated_widths(
-    store: AnalysisStore | None,
-    paths: list[Path],
-    file_records: list[dict[str, Any]],
-    results: list[WorkerResult],
-    include_dirs: list[str] | None,
-    defines: list[str] | None,
-    use_cache: bool,
-    known: ElaboratedWidths | None = None,
-) -> ElaboratedWidths:
-    """The elaborated widths of the file set: the stored record when no input changed, else built now and stored.
-    The record holds the port connections only: the walk rules read the expressions from the record of their own file.
-    `known` is the record of a compilation of this same set that was made for the combinations: it is used and stored in
-    place of compiling the set again."""
-
-    def build() -> ElaboratedWidths:
-        return known if known is not None else build_elaborated_widths(paths, include_dirs, defines, with_expressions=False)
-
-    if store is None or len(file_records) != len(paths):
-        return build()
-    set_id, input_key = elaboration_keys(
-        {record["file_path"]: record["file_hash"] for record in file_records},
-        [dependency for result in results for dependency in result.header_dependencies],
-        include_dirs,
-        defines,
-    )
-    widths: ElaboratedWidths | None = None
-    try:
-        payload = store.load_cached_elaboration(set_id=set_id, input_key=input_key) if use_cache else None
-        if payload is not None:
-            try:
-                return from_payload(payload)
-            except ValueError:
-                pass
-        widths = build()
-        store.store_cached_elaboration(set_id=set_id, input_key=input_key, payload=to_payload(widths))
-    except sqlite3.Error as exc:
-        warn_store_unavailable(store.path, exc)
-    return widths if widths is not None else build()
 
 
 def record_analysis_run(

@@ -1,16 +1,16 @@
-"""The rules that read a width record or the assignment judgments declare it, and the engine builds one only for a selection that has such a rule.
+"""The rules that read the judgments of the width sites declare it, and the engine builds the judgments only for a selection that
+has such a rule or that names the elaboration limit.
 
-`needs_connection_widths` marks the rules that read the widths of the port connections of every elaborated instance;
-`needs_assignment_judgments` marks the rules judged from the sites of the whole set. A rule that reads one without declaring it
-stops the analysis (`UndeclaredRecordRead`) when it is enabled alone, and the slow test below finds it by running every rule alone
-on all its breadth cases and comparing with the run of every rule."""
+`needs_assignment_judgments` marks the rules judged from the sites of the whole set. A rule that reads the judgments without
+declaring it stops the analysis (`UndeclaredRecordRead`) when it is enabled alone, and the slow test below finds it by running
+every rule alone on all its breadth cases and comparing with the run of every rule."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
 
-from src.pkg.rules.records_needed import connection_records_needed
+from src.pkg.rules.records_needed import assignment_judgments_needed, elaboration_limit_named
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from tests.support.breadth_catalog import BREADTH_ROOT, parse_breadth_cases
@@ -41,43 +41,36 @@ ASSIGNMENT_JUDGMENT_RULES = {
     "IMPLICIT_PORT_TYPE_MISMATCH",
     "PORT_CONNECTION_WIDTH_UNKNOWN",
 }
-CONNECTION_WIDTH_RULES: set[str] = set()
 
 
 def _all_rules() -> list:
     return [*rule_runner.rules_for(None), *symbol_rule_runner.rules_for(None), *module_rule_runner.rules_for(None)]
 
 
-def _need(selection: RuleSelection | None, report_kind: str | None = None) -> bool:
-    return connection_records_needed(selection, rule_runner, symbol_rule_runner, module_rule_runner, report_kind)
+def _need(selection: RuleSelection | None) -> bool:
+    return assignment_judgments_needed(selection, rule_runner, symbol_rule_runner, module_rule_runner)
 
 
 def test_the_rules_that_declare_a_width_need_are_the_ones_audited() -> None:
-    declared_connection = {rule.code for rule in _all_rules() if rule.needs_connection_widths}
-
     assert {rule.code for rule in _all_rules() if rule.needs_assignment_judgments} == ASSIGNMENT_JUDGMENT_RULES
-    assert declared_connection == CONNECTION_WIDTH_RULES
 
 
-def test_no_rule_declares_a_need_for_the_connection_record_so_a_selection_gives_none() -> None:
-    assert _need(None) is False
+def test_a_selection_of_rules_that_judge_no_site_needs_no_judgments() -> None:
     assert _need(RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"}))) is False
-    assert _need(RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))) is False
-    assert _need(RuleSelection(enabled_codes=frozenset({"ASSIGNMENT_WIDTH_MISMATCH"}))) is False
-    assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))) is False
-    assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_SIGNEDNESS_MISMATCH"}))) is False
 
 
-def test_no_profile_asks_for_the_whole_set_connection_record() -> None:
-    assert _need(RuleSelection(enabled_profiles=frozenset({"legacy_verilog"}))) is False
-    assert _need(RuleSelection(enabled_profiles=frozenset({"rtl_strict"}))) is False
+def test_a_selection_with_a_site_rule_needs_the_judgments() -> None:
+    assert _need(RuleSelection(enabled_codes=frozenset({"ARRAY_INDEX_WIDTH_TOO_NARROW"}))) is True
+    assert _need(RuleSelection(enabled_codes=frozenset({"PORT_CONNECTION_WIDTH_MISMATCH"}))) is True
+    assert _need(None) is True
 
 
-def test_the_elaboration_limit_and_the_connection_report_ask_for_the_connection_record() -> None:
+def test_the_elaboration_limit_is_named_by_the_selection_that_enables_it() -> None:
     naming = frozenset({"CLOCK_SIGNAL_NAMING"})
 
-    assert _need(RuleSelection(enabled_codes=naming | {"ELABORATION_LIMIT"})) is True
-    assert _need(RuleSelection(enabled_codes=naming), report_kind="connections") is True
+    assert elaboration_limit_named(RuleSelection(enabled_codes=naming | {"ELABORATION_LIMIT"})) is True
+    assert elaboration_limit_named(RuleSelection(enabled_codes=naming)) is False
+    assert elaboration_limit_named(None) is False
 
 
 def test_a_rule_that_reads_the_judgments_without_declaring_it_is_found_when_it_runs_alone(

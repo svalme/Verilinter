@@ -81,7 +81,6 @@ def test_symbol_table_delegates_to_injected_sub_registries() -> None:
 
     loc = {"file": "top.sv", "line": 1, "col": 1}
     table.register_module_reference("sub", loc)
-    table.connection_widths_skipped = True
     table.record_driver_kind("d1", DriverKind.COMBINATIONAL)
     table.set_current_file("top.sv")
     table.pending_hierarchical_uses = []
@@ -90,7 +89,6 @@ def test_symbol_table_delegates_to_injected_sub_registries() -> None:
     assert table.drivers is drivers
     assert table.walk is walk
     assert hierarchy.module_references == [("sub", loc)]
-    assert hierarchy.connection_widths_skipped is True
     assert drivers.driver_kind("d1") is DriverKind.COMBINATIONAL
     assert walk.current_file == "top.sv"
     assert table.pending_hierarchical_uses is walk.pending_hierarchical_uses

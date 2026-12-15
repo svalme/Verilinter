@@ -27,16 +27,12 @@ class TestPortConnection:
             port_name="clk",
             expr_text="sys_clk",
             expr_name="sys_clk",
-            expr_width=1,
-            expr_signed=False,
         )
         assert conn.kind == "named"
         assert conn.location == {"line": 10, "col": 5, "file": "top.sv"}
         assert conn.port_name == "clk"
         assert conn.expr_text == "sys_clk"
         assert conn.expr_name == "sys_clk"
-        assert conn.expr_width == 1
-        assert conn.expr_signed is False
 
     def test_default_values(self) -> None:
         conn = PortConnection(kind=BindingStyle.EMPTY)
@@ -45,15 +41,12 @@ class TestPortConnection:
         assert conn.port_name is None
         assert conn.expr_text is None
         assert conn.expr_name is None
-        assert conn.expr_width is None
-        assert conn.expr_signed is None
 
     def test_mapping_interface(self) -> None:
         conn = PortConnection(
             kind=BindingStyle.NAMED,
             port_name="data_in",
             expr_text="data[7:0]",
-            expr_width=8,
         )
         assert conn["kind"] == "named"
         assert conn["port_name"] == "data_in"
@@ -61,14 +54,14 @@ class TestPortConnection:
         assert conn.get("missing", "default_val") == "default_val"
         assert "port_name" in conn
         assert "nonexistent" not in conn
-        assert len(conn) == 9
+        assert len(conn) == 6
 
         with pytest.raises(KeyError):
             _ = conn["nonexistent"]
 
         d = dict(conn)
         assert d["port_name"] == "data_in"
-        assert d["expr_width"] == 8
+        assert d["expr_text"] == "data[7:0]"
 
     def test_to_dict_and_from_dict_roundtrip(self) -> None:
         original = PortConnection(
@@ -77,8 +70,6 @@ class TestPortConnection:
             port_name="rst_n",
             expr_text="reset_n",
             expr_name="reset_n",
-            expr_width=1,
-            expr_signed=False,
         )
         d = original.to_dict()
         assert isinstance(d, dict)
@@ -97,18 +88,15 @@ class TestParameterOverride:
             location={"line": 8, "col": 3},
             param_name="WIDTH",
             expr_text="8",
-            expr_value=8,
         )
         assert override.kind == "named"
         assert override.param_name == "WIDTH"
         assert override.expr_text == "8"
-        assert override.expr_value == 8
         assert override["param_name"] == "WIDTH"
         assert override["expr_text"] == "8"
-        assert override["expr_value"] == 8
         assert override.get("param_name") == "WIDTH"
         assert "param_name" in override
-        assert len(override) == 5
+        assert len(override) == 4
 
         d = override.to_dict()
         assert d == {
@@ -116,7 +104,6 @@ class TestParameterOverride:
             "location": {"line": 8, "col": 3},
             "param_name": "WIDTH",
             "expr_text": "8",
-            "expr_value": 8,
         }
 
         reconstructed = ParameterOverride.from_dict(d)
@@ -129,7 +116,6 @@ class TestParameterOverride:
         assert override.location is None
         assert override.param_name is None
         assert override.expr_text is None
-        assert override.expr_value is None
 
 
 class TestInstanceRecord:

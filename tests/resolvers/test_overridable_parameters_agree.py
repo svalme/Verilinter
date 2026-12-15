@@ -1,9 +1,7 @@
 """The parameters of a module that an instance may override are decided in two places, and both must give the answer of the compiler.
 
 `ParameterFlow` and the module scope of the symbol table both take them from `overridable_parameter_names`, which reads the
-syntax of the definition. `instance_parameter_scope` maps a position in `#(10, logic, 20)` to the parameter at that place
-in the scope's list, so a list that differs from the compiler's puts an override on the wrong parameter.
-
+syntax of the definition. 
 Each header is legal. The expected list is the one the compiler reports."""
 from __future__ import annotations
 
@@ -13,7 +11,6 @@ import pytest
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.elaboration.parameter_invariance import _declared_parameters
 from src.pkg.parser.parse import parse_text
-from src.pkg.resolvers.instance_ports import instance_parameter_scope
 from src.pkg.resolvers.module_resolver import ModuleResolver
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.walk.context import Context
@@ -72,37 +69,6 @@ def test_the_syntax_of_the_definition_lists_them_as_the_compiler_does(header: st
     compiler_names, syntax = _compiler_names(source)
 
     assert list(_declared_parameters(syntax)[0]) == compiler_names
-
-
-def test_a_positional_override_after_a_type_parameter_reaches_the_parameter_in_that_place() -> None:
-    source = (
-        "module child #(parameter int A = 1, parameter type T = logic, parameter int B = 3, parameter int C = 4) (); endmodule\n"
-        "module top; child #(10, logic, 20) u (); endmodule\n"
-    )
-    assert not list(_legal_compilation(source).getAllDiagnostics())
-    tree = parse_text(source)
-    symbol_table = SymbolTable()
-    Walker(dispatch).walk(tree.root, tree, Context(scope=symbol_table.global_scope), symbol_table)
-    instance = next(i for i in symbol_table.instantiations if i.child_module == "child")
-
-    scope = instance_parameter_scope(symbol_table, instance.to_dict())
-
-    assert scope["B"] == 20 and scope["C"] == 4 and "B" not in scope.unknown
-
-
-def test_a_named_override_reaches_the_named_parameter_whatever_precedes_it() -> None:
-    source = (
-        "module child #(parameter int A = 1, parameter type T = logic, parameter int B = 3, parameter int C = 4) (); endmodule\n"
-        "module top; child #(.A(10), .B(20)) u (); endmodule\n"
-    )
-    tree = parse_text(source)
-    symbol_table = SymbolTable()
-    Walker(dispatch).walk(tree.root, tree, Context(scope=symbol_table.global_scope), symbol_table)
-    instance = next(i for i in symbol_table.instantiations if i.child_module == "child")
-
-    scope = instance_parameter_scope(symbol_table, instance.to_dict())
-
-    assert (scope["A"], scope["B"], scope["C"]) == (10, 20, 4)
 
 
 def _legal_compilation(source: str) -> sl.Compilation:

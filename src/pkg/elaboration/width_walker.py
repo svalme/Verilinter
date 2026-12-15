@@ -17,26 +17,12 @@ from ..source_keys.keys import source_key
 from .module_combos import ModuleCombinations, ModuleCombosRecord
 from .limit_effects import names_something, parameter_free
 from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
-from .port_bindings import connected_operand
 from .symbol_origin import origin_of
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 _ARRAY_SYMBOL_KINDS = frozenset({sl.SymbolKind.Variable, sl.SymbolKind.Net})
-# Slang sizes an operator expression at the width its context wants, so its type says nothing of the width the
-# expression has of its own (`p | q` of two 4-bit operands connected to a 5-bit port is typed 5 bits).
-_CONTEXT_SIZED_KINDS = frozenset({sl.ExpressionKind.BinaryOp, sl.ExpressionKind.UnaryOp, sl.ExpressionKind.ConditionalOp})
 _MAX_BODIES_PER_MODULE = 10_000  # distinct parameter assignments of one module walked; a module past it is reported, never dropped silently
 _MAX_INSTANCE_DEPTH = sl.CompilationOptions().maxInstanceDepth  # slang's own limit on nested instances
-
-
-def _connected_width(expression: object) -> int | None:
-    """The width of the expression a port connection names, or None when slang gives it none of its own. Slang wraps
-    an input's expression in an implicit conversion to the port type and an output's in an assignment; the width
-    wanted is the written expression's."""
-    node = connected_operand(expression)
-    if node is None or node.kind in _CONTEXT_SIZED_KINDS:
-        return None
-    return node.type.bitWidth
 
 
 def _options_bag(defines: list[str] | None) -> "sl.Bag":
@@ -118,17 +104,16 @@ class _WidthWalker:
         root: object,
         manager: sl.SourceManager,
         flow: ParameterFlow,
-        with_connections: bool = True,
         with_expressions: bool = True,
     ) -> None:
-        """Record every expression, and with `with_connections` every port connection, one instance body at a time.
+        """Record every expression one instance body at a time.
         A single visit of the whole root descends through every nested instance, so an endless hierarchy (slang stops
         it at its instance depth limit) exhausts the native stack; here a visit stops at the next instance body, which
         is queued with its depth. An instance's own expressions (its port connections) are visited with the instance
-        that holds it, and its connection is recorded under the module whose body holds it."""
+        that holds it."""
         pending: list[tuple[object, int]] = []
 
-        def callback(depth: int, own_body: bool, parent_module: str | None):
+        def callback(depth: int, own_body: bool):
             first = [own_body]  # a body visit begins at the body itself, which is not queued again
 
             def visit(node: object) -> object:
@@ -140,9 +125,6 @@ class _WidthWalker:
                             return None
                         pending.append((node, depth + 1))
                         return sl.VisitAction.Skip
-                    if with_connections and kind == sl.SymbolKind.Instance and parent_module is not None:
-                        # an element of an instance array has no name of its own: it is found by the array's
-                        self._add_instance(node, parent_module, node.arrayName)
                 if not with_expressions:
                     # nothing to record in an expression or a statement, and no instance or body lies inside one
                     return sl.VisitAction.Skip if isinstance(node, (sl.Expression, sl.Statement)) else None
@@ -150,7 +132,7 @@ class _WidthWalker:
 
             return visit
 
-        root.visit(callback(-1, False, None))
+        root.visit(callback(-1, False))
         seen: set[tuple] = set()
         walked: dict[tuple, int] = {}  # module -> distinct parameter assignments walked
         walked_definitions: set[DefinitionKey] = set()
@@ -162,14 +144,14 @@ class _WidthWalker:
                 continue  # slang reports the endless hierarchy; below this depth nothing is elaborated
             if self._only_modules is not None and body.definition.name not in self._only_modules:
                 if body.definition.name in self._pass_through:
-                    body.visit(callback(depth, True, body.definition.name))
+                    body.visit(callback(depth, True))
                 continue
             key, is_new = _first_of_its_kind(seen, body, flow)
             if not is_new:
                 if self._combos is not None:
                     self._combos.note_instance(body, key[3])
                     if self._compare_duplicates and self._combos.begin_shadow(body, key[3]):
-                        body.visit(callback(depth, True, body.definition.name))
+                        body.visit(callback(depth, True))
                         self._combos.end_body()
                 continue  # the same module with the same width-affecting parameters records the same expressions again
             module = key[:3]
@@ -186,7 +168,7 @@ class _WidthWalker:
             first_bodies.setdefault(definition_key(body.definition), body)
             if self._combos is not None:
                 self._combos.begin_body(body, key[3])
-            body.visit(callback(depth, True, body.definition.name))
+            body.visit(callback(depth, True))
             if self._combos is not None:
                 self._combos.end_body()
         if capped:
@@ -236,16 +218,6 @@ class _WidthWalker:
             return None
 
         body.visit(mark_expression)
-
-    def _add_instance(self, instance: object, parent_module: str, name: str) -> None:
-        for connection in instance.portConnections:
-            if connection.port.kind == sl.SymbolKind.InterfacePort:
-                continue  # an interface port connects an interface, which has no data type to compare
-            port_type = connection.port.type
-            if not port_type.isIntegral:
-                continue
-            expression_width = _connected_width(connection.expression)
-            self._record.add_connection(parent_module, name, connection.port.name, port_type.bitWidth, expression_width)
 
     def _path_of(self, location: object, manager: sl.SourceManager) -> str:
         """The normalized path of the file a location is in, or "" for a macro expansion. A buffer is a file or an
@@ -417,7 +389,6 @@ def build_elaborated_widths(
 def build_from_trees(
     trees: list,
     bag: "sl.Bag",
-    with_connections: bool = True,
     only_path: str | Path | None = None,
     with_expressions: bool = True,
     with_combos: bool = False,
@@ -458,7 +429,7 @@ def build_from_trees(
     if with_combos:
         record.combos = ModuleCombosRecord()
     recorder = ComboRecorder(record.combos, manager, wanted, watch_hierarchical, promoted) if record.combos is not None else None
-    _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules, pass_through=pass_through, compare_duplicates=promoted)._walk(root, manager, flow, with_connections, with_expressions)
+    _WidthWalker(record, only_path=normalized_only, combos=recorder, keep_expressions=wanted is None, only_modules=only_modules, pass_through=pass_through, compare_duplicates=promoted)._walk(root, manager, flow, with_expressions)
     if record.combos is not None:
         record_rejected_widths(compilation, manager, record.combos)
     if watch_errors is not None and record.combos is not None:

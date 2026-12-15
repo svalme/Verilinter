@@ -18,24 +18,9 @@ def assignment_judgments_needed(
     )
 
 
-def connection_records_needed(
-    selection: RuleSelection | None,
-    node_runner: Any,
-    symbol_runner: Any,
-    module_runner: Any,
-    report_kind: str | None = None,
-) -> bool:
-    """Whether a rule that the selection enables declares `needs_connection_widths` (`BaseDiagnostic`).
+def elaboration_limit_named(selection: RuleSelection | None) -> bool:
+    """Whether the selection names the elaboration limit, which is reported from the walk of the elaborated design.
 
-    The whole-set record is also built when the selection names the elaboration limit, which it reports, and when the
-    connection report is asked for, which reads the widths of every connection. A run that judges sites reports the limit
-    from the combinations it builds."""
-    if report_kind == "connections":
-        return True
-    if selection is not None and selection.enabled_codes and ELABORATION_LIMIT_CODE in selection.enabled_codes:
-        return True
-    return any(
-        bool(getattr(rule, "needs_connection_widths", False))
-        for runner in (node_runner, symbol_runner, module_runner)
-        for rule in runner.rules_for(selection)
-    )
+    A run that judges sites reports the limit from the combinations it builds. A selection that names only the limit has no
+    site to judge, so the walk is made for it alone."""
+    return selection is not None and bool(selection.enabled_codes) and ELABORATION_LIMIT_CODE in selection.enabled_codes

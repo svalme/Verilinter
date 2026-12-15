@@ -21,9 +21,8 @@ class ParameterOverride(FieldsMapping):
     location: dict[str, Any] | None = None
     param_name: str | None = None
     expr_text: str | None = None
-    expr_value: int | None = None
 
-    _FIELDS = ("kind", "location", "param_name", "expr_text", "expr_value")
+    _FIELDS = ("kind", "location", "param_name", "expr_text")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -31,7 +30,6 @@ class ParameterOverride(FieldsMapping):
             "location": dict(self.location) if self.location is not None else None,
             "param_name": self.param_name,
             "expr_text": self.expr_text,
-            "expr_value": self.expr_value,
         }
 
     @classmethod
@@ -45,5 +43,4 @@ class ParameterOverride(FieldsMapping):
             location=loc,
             param_name=data.get("param_name"),
             expr_text=data.get("expr_text"),
-            expr_value=data.get("expr_value") if isinstance(data.get("expr_value"), int) else None,
         )

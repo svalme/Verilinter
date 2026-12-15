@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
-from .elaboration.elaborated_widths import ElaboratedWidths
 from .resolvers.connection_records import resolve_connections
 from .semantic.scope import Scope
 from .semantic.symbol_serialization import symbol_from_dict
@@ -15,14 +14,9 @@ from .vocabulary.symbols.scope_kind import ScopeKind
 from .workers import WorkerResult
 
 
-def build_cross_file_symbol_table(
-    results: list[WorkerResult],
-    widths: ElaboratedWidths | None = None,
-    widths_skipped: bool = False,
-) -> SymbolTable:
+def build_cross_file_symbol_table(results: list[WorkerResult]) -> SymbolTable:
     """Aggregate per-file module scopes, primitives, references, and instantiations, then resolve connections."""
     symbol_table = SymbolTable()
-    symbol_table.connection_widths_skipped = widths_skipped
 
     for result in results:
         for module in result.modules:
@@ -43,7 +37,7 @@ def build_cross_file_symbol_table(
         symbol_table.instantiation_edges.extend(result.instantiation_edges)
         symbol_table.instantiations.extend(result.instantiations)
 
-    resolve_connections(symbol_table, widths)
+    resolve_connections(symbol_table)
     return symbol_table
 
 
