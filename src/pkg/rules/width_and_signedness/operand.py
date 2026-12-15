@@ -5,12 +5,9 @@ and the decisions disagreed. `classify_operand` answers once; a rule asks the `O
 """
 from __future__ import annotations
 
-from typing import Sequence
-
 from ...analysis.comparisons.comparison_sites import ComparisonOperand
 from ...analysis.expressions.width_shapes import ExprShape
 from ...parser.syntax import constant_integer_value, identifier_name, is_width_bounded_operand, unwrap_parentheses
-from ...analysis.expressions.constant_evaluation import evaluate_constant_text_expression
 from ...vocabulary.expressions.operand_kind import OperandKind
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
@@ -95,28 +92,3 @@ def classify_operand(
     if bucket is not None:
         bucket.append((scope, tree, operand))
     return operand
-
-
-def packed_dimension_bounds(symbol: object, position: int, scope: object) -> tuple[int, int, int] | None:
-    """`(lowest index, highest index, width)` of the packed dimension that the `position`-th element-bit
-    selector indexes, outermost dimension first, or None when the dimension or its bounds are unknown.
-
-    In `a[1][7:0]` on `logic [2:0][7:0] a` the first selector indexes the `[2:0]` dimension and the second
-    the `[7:0]` one, so each is checked against its own bounds and not against the whole vector."""
-    dimensions = getattr(symbol, "packed_dimensions", ())
-    if not 0 <= position < len(dimensions):
-        return None
-    msb = evaluate_constant_text_expression(dimensions[position][0], scope)
-    lsb = evaluate_constant_text_expression(dimensions[position][1], scope)
-    if msb is None or lsb is None:
-        return None
-    return min(msb, lsb), max(msb, lsb), abs(msb - lsb) + 1
-
-
-def selectors_into_element_bits(symbol: object, selectors: Sequence[object]) -> Sequence[object]:
-    """The selectors that index the bits of one element of `symbol`.
-
-    In `a[i][3:0]` on `logic [7:0] a [0:15]` the first selector picks an array element (an unpacked
-    dimension) and only the rest index bits, so a bit-range check applies to what follows.
-    """
-    return selectors[len(getattr(symbol, "unpacked_dimensions", ())):]

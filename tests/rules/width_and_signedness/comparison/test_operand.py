@@ -7,10 +7,7 @@ import pytest
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import comparison_operands
-from src.pkg.rules.width_and_signedness.operand import (
-    classify_operand,
-    selectors_into_element_bits,
-)
+from src.pkg.rules.width_and_signedness.operand import classify_operand
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.vocabulary.expressions.operand_kind import OperandKind
 from src.pkg.walk.context import Context
@@ -80,14 +77,6 @@ def test_a_literal_carries_its_value() -> None:
     _, right = _operands("r == -7")
 
     assert right.value == -7
-
-
-def test_selectors_after_the_unpacked_dimensions_index_the_element_bits() -> None:
-    class Symbol:
-        unpacked_dimensions = [("0", "3")]
-
-    assert list(selectors_into_element_bits(Symbol(), ["array", "bits"])) == ["bits"]
-    assert list(selectors_into_element_bits(object(), ["bits"])) == ["bits"]
 
 
 @pytest.mark.parametrize("condition", ["P > 1", "P < 0", "u >= P"])
