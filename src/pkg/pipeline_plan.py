@@ -9,7 +9,7 @@ from typing import Any
 from .analysis_store import FileHashCache
 from .prescans import file_fingerprint
 from .rules.profiles import rule_selection_for_profile
-from .rules.records_needed import assignment_judgments_needed, elaboration_limit_named
+from .rules.records_needed import assignment_judgments_needed, elaboration_limit_named, module_not_elaborated_named
 from .vocabulary.findings.rule_selection import RuleSelection
 from .vocabulary.findings.profile import RuleProfile
 
@@ -21,7 +21,7 @@ class WidthPlan:
     width_key: list[Any] | None
     judge_assignments: bool = False
     judgments_skipped: bool = False
-    report_limit: bool = False  # the selection names the elaboration limit, so the set is walked even with no site to judge
+    report_limit: bool = False  # the selection names the elaboration limit or the not-elaborated notice, so the set is walked even with no site to judge
 
 
 def collect_paths(raw: list[str], exclude: list[str] | None = None) -> list[Path]:
@@ -92,7 +92,7 @@ def plan_width_records(
     elaborated_widths: bool,
 ) -> WidthPlan:
     """Decide which whole-set records and judgments an analysis needs for the active selection."""
-    report_limit = elaborated_widths and elaboration_limit_named(resolved_selection)
+    report_limit = elaborated_widths and (elaboration_limit_named(resolved_selection) or module_not_elaborated_named(resolved_selection))
     judge_assignments = elaborated_widths and (
         report_limit
         or assignment_judgments_needed(resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst)

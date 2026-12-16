@@ -9,6 +9,7 @@ from .analysis_store import FileHashCache
 from .config import OutputFormat
 from .diagnostics import sort_diagnostics
 from .elaboration.limit_diagnostics import whole_set_limit_diagnostics
+from .elaboration.not_elaborated_diagnostics import whole_set_not_elaborated_diagnostics
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.parse import extract_parse_diagnostics
 from .pipeline_assignments import judge_assignments, judge_text_assignments
@@ -190,6 +191,7 @@ class LintPipeline:
         judgments = cross_file_symbol_table.stage2.assignments
         if judgments is not None:
             diagnostics.extend(whole_set_limit_diagnostics(judgments, [file_name for file_name, _ in file_inputs], diagnostics))
+            diagnostics.extend(whole_set_not_elaborated_diagnostics(judgments, [file_name for file_name, _ in file_inputs]))
         diagnostics = sort_diagnostics(diagnostics)
 
         return AnalysisResult(
@@ -294,6 +296,7 @@ class LintPipeline:
         )
         if judgments is not None:
             diagnostics.extend(whole_set_limit_diagnostics(judgments, [str(path) for path in paths], diagnostics))
+            diagnostics.extend(whole_set_not_elaborated_diagnostics(judgments, [str(path) for path in paths]))
         cross_file_symbol_table = build_cross_file_symbol_table(results)
         cross_file_symbol_table.stage2.assignments = judgments
         cross_file_symbol_table.stage2.assignments_skipped = width_plan.judgments_skipped

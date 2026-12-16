@@ -394,6 +394,14 @@ A width that depends on the assignments the walk skipped is reported as unresolv
 
 The limit is checked in two walks: the record of each file (its own modules) and the record of the whole file set (every file elaborated together, which a module instantiated with many parameter values from another file can exceed alone). Each reports the module it caps, and a module that both cap is reported once, at the file that declares it.
 
+### Module Not Elaborated
+
+A module that no instantiation reaches is a top module and is elaborated by itself. A module that is instantiated only where the design does not elaborate the instantiation (inside a generate branch the parameter values switch off, or inside a module that is itself not elaborated) is not a top module and has no instance. The rules that judge each instance of a module (the assignment, comparison, shift, case, array index, select and port connection rules) have nothing to say about such a module.
+
+Verilinter then emits a `MODULE_NOT_ELABORATED` diagnostic with severity `warning`, category `analysis_limits` and confidence `analysis_limit` at the module declaration, once for each such module. It says that those rules did not check the module. It does not say anything about the code: the module is legal, and a different parameter value or top module may elaborate it. A module with no site for these rules to judge is not reported, because nothing was skipped.
+
+The diagnostic is reported whenever the walk of the elaborated design runs (the same condition as the elaboration limit above) and for a selection that names `MODULE_NOT_ELABORATED`.
+
 ## Configuration File
 
 Verilinter supports TOML configuration.

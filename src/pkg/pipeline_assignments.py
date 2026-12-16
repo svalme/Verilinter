@@ -6,6 +6,12 @@ from pathlib import Path
 
 from .analysis_store import AnalysisStore, FileHashCache
 from .combos_cache import combos_for_set
+from .elaboration.not_elaborated_diagnostics import (
+    NotElaborated,
+    declared_places,
+    not_elaborated_modules,
+    unelaborated_modules,
+)
 from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
 from .rules.width_and_signedness.combination_facts import wanted_of
@@ -42,6 +48,8 @@ class AssignmentJudgments:
     port_connection_outcomes: list[PortSiteOutcome] = field(default_factory=list)
     # the modules the walk capped, as (name, path, line, column): the `ELABORATION_LIMIT` warnings are written from them
     limited_modules: frozenset = frozenset()
+    # the modules that hold a site and have no elaborated instance, as (name, path, line, column): the `MODULE_NOT_ELABORATED` notices
+    unelaborated_modules: frozenset[NotElaborated] = frozenset()
 
     def file_of(self, site_path: str) -> str:
         return self.paths.get(site_path, site_path)
@@ -83,7 +91,13 @@ class _FamilySites:
     def wanted(self):
         return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections)
 
-    def judge(self, record, spelled: dict[str, str]) -> "AssignmentJudgments":
+    def site_modules(self) -> list:
+        """The module each site is in."""
+        families = (self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections)
+        return [site.module for family in families for site in family]
+
+    def judge(self, record, spelled: dict[str, str], results: list[WorkerResult]) -> "AssignmentJudgments":
+        missing = unelaborated_modules(self.site_modules(), record)
         return AssignmentJudgments(
             judge_sites(self.assignments, record),
             spelled,
@@ -96,6 +110,7 @@ class _FamilySites:
             judge_case_items_sites(self.case_items, record),
             judge_port_sites(self.port_connections, record),
             frozenset(record.limited_modules),
+            not_elaborated_modules(missing, declared_places(module for result in results for module in result.modules) if missing else {}),
         )
 
 
@@ -107,7 +122,7 @@ def judge_text_assignments(sources: dict[str, str], results: list[WorkerResult])
         return AssignmentJudgments([], spelled)
     bag, trees = parse_texts(sources)
     combos = build_from_trees(trees, bag, with_combos=True, wanted=found.wanted()).combos
-    return found.judge(combos, spelled)
+    return found.judge(combos, spelled, results)
 
 
 def judge_assignments(
@@ -129,4 +144,4 @@ def judge_assignments(
     hashes = {str(path): hash_cache.sha256(path) for path in paths}
     headers = [dependency for result in results for dependency in result.header_dependencies]
     combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, found.wanted(), use_cache)
-    return found.judge(combos.record, spelled)
+    return found.judge(combos.record, spelled, results)
