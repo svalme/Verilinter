@@ -22,7 +22,6 @@ from ..syntax_kinds import (
     INTERFACE_PORT_HEADER_KIND,
     LOCALPARAM_TOKEN_KIND,
     NAMED_TYPE_KIND,
-    SCOPED_NAME_KIND,
     NET_DECLARATION_KINDS,
     PARAMETER_DECLARATION_KIND,
     PARAMETER_DECLARATION_KINDS,
@@ -302,20 +301,6 @@ def declarator_interface_type_name(ctx: "Context") -> str | None:
     return identifier_name(name)
 
 
-def declarator_named_type_reference(ctx: "Context") -> tuple[str | None, str] | None:
-    """`(package, type name)` of a declaration that uses a type name: `s_t x` and `s_t [1:0] x` give
-    `(None, "s_t")`, `pkg::s_t x` gives `("pkg", "s_t")`. None when the declaration has no type name."""
-    data_type = _declarator_owner_data_type(ctx)
-    if kind_of(data_type) != NAMED_TYPE_KIND:
-        return None
-    name = getattr(data_type, "name", None)
-    if kind_of(name) == SCOPED_NAME_KIND:
-        package, member = identifier_name(getattr(name, "left", None)), identifier_name(getattr(name, "right", None))
-        return (package, member) if package and member else None
-    type_name = identifier_name(name)
-    return (None, type_name) if type_name else None
-
-
 def declarator_named_type_dimension_count(ctx: "Context") -> int | None:
     """None unless the declaration uses a type name (`sel_t s`, `sel_t [N-1:0] s`, `pkg::t s`); then the
     number of dimensions written after the name. The name's own width is not known from the declaration."""
@@ -429,27 +414,6 @@ def declarator_unpacked_dimension_texts(raw: object, tree: SyntaxTree | None) ->
                     result.append(("0", expr_text.strip()))
                     continue
     return result
-
-
-def declarator_is_signed(ctx: "Context") -> bool | None:
-    dt = _declarator_owner_data_type(ctx)
-    if dt is not None:
-        signing_tok = getattr(dt, "signing", None)
-        if signing_tok is not None:
-            st = getattr(signing_tok, "valueText", "")
-            if st == "signed":
-                return True
-            if st == "unsigned":
-                return False
-        kw = getattr(getattr(dt, "keyword", None), "valueText", None)
-        if kw in ("integer", "int", "shortint", "longint", "byte"):
-            return True
-        if kind_of(dt) == IMPLICIT_TYPE_KIND and declarator_is_parameter(ctx):
-            return None
-        if kw in ("time", "logic", "bit", "reg", "wire") or kind_of(dt) == IMPLICIT_TYPE_KIND:
-            return False
-
-    return None
 
 
 def clocking_declaration_signals(

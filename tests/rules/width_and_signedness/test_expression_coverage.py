@@ -122,7 +122,7 @@ def test_literal_overflow_in_initializers_and_port_defaults():
     result.expect_code_count("LITERAL_WIDTH_OVERFLOW", 2)
 
 
-def test_grouped_ansi_types_preserve_width_sign_and_direction_boundaries():
+def test_grouped_ansi_types_preserve_direction_and_range_boundaries():
     from src.pkg.engine import LintPipeline
     from src.pkg.parser.parse import parse_text
 
@@ -134,11 +134,9 @@ def test_grouped_ansi_types_preserve_width_sign_and_direction_boundaries():
     """)
     result = LintPipeline().analyze_trees([("types.sv", tree)])
     symbols = result.symbol_table.modules["m"][0].symbols
-    assert (symbols["b"].bit_width, symbols["b"].is_signed, symbols["b"].port_direction) == (8, True, PortDirection.INPUT)
-    assert (symbols["q"].bit_width, symbols["q"].is_signed, symbols["q"].port_direction) == (4, False, PortDirection.OUTPUT)
-    assert symbols["scalar"].bit_width == 1
-    assert (symbols["limit"].bit_width, symbols["limit"].is_signed) == (32, True)
-    assert symbols["b"].packed_dimension_widths == [8]
+    assert symbols["b"].port_direction == PortDirection.INPUT
+    assert symbols["q"].port_direction == PortDirection.OUTPUT
+    assert symbols["limit"].port_direction == PortDirection.INPUT
     assert (symbols["b"].msb, symbols["b"].lsb) == (7, 0)
 
 

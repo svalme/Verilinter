@@ -41,18 +41,14 @@ class Symbol:
         self.is_port: bool = False
         self.is_function_return: bool = False
         self.port_direction: PortDirection | None = None  # when is_port
-        self.bit_width: int | None = None
         self.msb: int | None = None
         self.lsb: int | None = None
-        self.is_signed: bool | None = None
         self.value: int | None = None
         self.is_constant: bool = False
         self.is_localparam: bool = False
         self.initializer_text: str | None = None
         self.packed_dimensions: list[tuple[str, str]] = []
-        self.packed_dimension_widths: list[int | None] = []
         self.unpacked_dimensions: list[tuple[str, str]] = []
-        self.unpacked_dimension_widths: list[int | None] = []
         self.is_read: bool = False
         self.is_written: bool = False
         self.use_count: int = 0
@@ -70,7 +66,6 @@ class Symbol:
         self.storage_kind: StorageKind | None = None
         self.is_type_parameter: bool = False  # a `parameter type t` name; its width is unknown until overridden
         self.interface_type_name: str | None = None  # declared type name; an interface only once resolved
-        self.member_widths: dict[str, int] | None = None  # for a typedef of, or a variable of, a packed struct or union
         self.named_type_dimension_count: int | None = None  # set when declared with a type name; the dimensions written after it
 
     def set_scope(self, scope: Scope | None) -> None:
@@ -122,19 +117,6 @@ class Symbol:
         self.in_unclassified_port_connection |= in_port_connection
 
     @property
-    def whole_width(self) -> int | None:
-        """The width of the whole declared object: `bit_width` times every unpacked dimension, or None when
-        one is unknown. `bit_width` alone is the width of one element of an unpacked array."""
-        if not isinstance(self.bit_width, int):
-            return None
-        total = self.bit_width
-        for dimension_width in self.unpacked_dimension_widths:
-            if not isinstance(dimension_width, int):
-                return None
-            total *= dimension_width
-        return total
-
-    @property
     def is_compile_time_constant(self) -> bool:
         """True for a parameter, localparam or enum member: a value fixed at elaboration, so its declared
         width and range do not bound how it is used."""
@@ -158,5 +140,5 @@ class Symbol:
     @property
     def is_array(self) -> bool:
         """True if the symbol is declared with unpacked dimensions."""
-        return bool(self.unpacked_dimensions or self.unpacked_dimension_widths)
+        return bool(self.unpacked_dimensions)
 

@@ -105,8 +105,8 @@ graph TD
     end
 
     subgraph ScopeLayer ["scope.py & symbol.py"]
-        OUT_BOUNDS --> SYM_DEF["Scope.define(name, bit_width, msb, lsb)"]
-        SYM_DEF --> SYM_OBJ["Symbol(name, width, signed, msb, lsb)"]
+        OUT_BOUNDS --> SYM_DEF["Scope.define(name, msb, lsb)"]
+        SYM_DEF --> SYM_OBJ["Symbol(name, msb, lsb)"]
         LOOKUP["Scope.lookup_hierarchical(name)"] --> SYM_OBJ
     end
 
@@ -175,31 +175,11 @@ flowchart TD
 
 ## 4. Constant Index Out of Range Verification Flow
 
-```mermaid
-flowchart TD
-    IdxStart(["Select Expression Encountered: a[...]"]) --> ScopeLookup["Scope.lookup_hierarchical(a)"]
-    ScopeLookup --> SymFound{"Symbol 'a' Found?"}
-    SymFound -- No --> IdxSkip(["Skip Check"])
-    SymFound -- Yes --> CheckRange{"Symbol has msb and lsb?"}
+`CONSTANT_INDEX_OUT_OF_RANGE` is judged by Stage 2. A constant bit-select, part-select or indexed part-select is checked against the width and range the compiler gives the selected vector in each elaborated instance, so a vector whose bounds come from a parameter is judged with the value each instance gives it. The check reads no declared width or bound from the `Symbol`.
 
-    CheckRange -- "Yes (e.g. [10:5])" --> NonZeroBounds["Min = min(msb, lsb)<br/>Max = max(msb, lsb)"]
-    CheckRange -- "No (bit_width only)" --> ZeroBasedBounds["Min = 0<br/>Max = bit_width - 1"]
-
-    NonZeroBounds --> CheckSelectType{"Select Type"}
-    ZeroBasedBounds --> CheckSelectType
-
-    CheckSelectType -- "Bit-Select a[N]" --> CheckBit{"Constant index N in [Min, Max]?"}
-    CheckBit -- In Bounds --> BitOk(["Valid Bit Index"])
-    CheckBit -- Out of Bounds --> FlagBit["Flag CONSTANT_INDEX_OUT_OF_RANGE<br/>(Index N outside [Min:Max])"]
-
-    CheckSelectType -- "Part-Select a[M:L]" --> CheckSlice{"Constant M and L both in [Min, Max]?"}
-    CheckSlice -- In Bounds --> SliceOk(["Valid Part-Select Slice"])
-    CheckSlice -- Out of Bounds --> FlagSlice["Flag CONSTANT_INDEX_OUT_OF_RANGE<br/>(Slice [M:L] outside bounds)"]
-
-    CheckSelectType -- "Indexed a[base +: W]" --> CheckWidth{"Constant width W <= bit_width?"}
-    CheckWidth -- Valid Width --> IdxPartOk(["Valid Width"])
-    CheckWidth -- Width Exceeds --> FlagWidth["Flag CONSTANT_INDEX_OUT_OF_RANGE<br/>(Width W exceeds signal width)"]
-```
+- A select on an unpacked array element index is not part of this check.
+- A select the compiler gives no width for is not judged and is reported as unjudged where the rule says so.
+- `Symbol.msb` and `Symbol.lsb` remain for the walk-time analysis of which bits of a vector no write reaches (`resolvers/partial_drive.py`).
 
 ---
 
@@ -236,8 +216,8 @@ RTL designs frequently declare buses with non-zero or ascending ranges:
 wire [10:5] x;
 wire [0:7]  y;
 ```
-If the semantic model only records scalar `bit_width = 6`, rules checking constant indexing (`x[6]`) will incorrectly flag valid indices as out-of-bounds (assuming `[5:0]`).
-- **Architecture Solution**: `Symbol` carries explicit `msb` and `lsb` alongside `bit_width`, populated during AST declarator walking and serialized through the SQLite store.
+If the semantic model only records a width of 6, an analysis of constant indexing (`x[6]`) will incorrectly treat valid indices as out of bounds (assuming `[5:0]`).
+- **Architecture Solution**: `Symbol` carries explicit `msb` and `lsb`, populated during AST declarator walking and serialized through the SQLite store. A rule that judges a width or an index asks the elaborated design instead.
 
 ### D. Lexical Scope vs. Upward Resolution
 Complex RTL constructs (such as `generate for` loops, unrolled procedural loops, and automatic functions) nest scopes. When rules evaluate expressions inside a child scope, looking only at the immediate scope fails to find module-level nets.
@@ -589,7 +569,7 @@ To prevent false alarms without requiring a full SystemVerilog elaboration simul
 
 #### Two constant folders
 - `analysis/expressions/literal_folding.py` folds an expression made of literals alone, with no scope. `CONDITIONAL_CONSTANT_EXPRESSION` uses it, and a name is never folded.
-- `analysis/expressions/constant_evaluation.py` folds against the default value of each parameter. It is a structural helper for the default design (write regions, generate branches and loops, loop bounds, parameter overrides). A rule about a width, a sign, a constant value or a case item asks the elaborated design of each instance and never imports it. `tests/meta/test_constant_evaluation_boundary.py` lists the modules that may import it; the list of modules still to be deleted only shrinks. The declared width and bound fields of a symbol (`bit_width`, `whole_width`, `msb`, `lsb`, the packed and unpacked dimension widths, `member_widths`) are values at the default parameters; `tests/meta/test_declared_width_boundary.py` lists the modules under `rules/` and `resolvers/` that read them, split into registered Stage 1 structural analyses and modules still to be migrated to the elaborated design, and the second list only shrinks.
+- `analysis/expressions/constant_evaluation.py` folds against the default value of each parameter. It is a structural helper for the default design (write regions, generate branches and loops, loop bounds, parameter overrides). A rule about a width, a sign, a constant value or a case item asks the elaborated design of each instance and never imports it. `tests/meta/test_constant_evaluation_boundary.py` lists the modules that may import it; the list of modules still to be deleted only shrinks. The declared bound fields of a symbol (`msb`, `lsb`) are values at the default parameters; `tests/meta/test_declared_width_boundary.py` lists the modules under `rules/` and `resolvers/` that read them, split into registered Stage 1 structural analyses and modules still to be migrated to the elaborated design, and the second list only shrinks.
 
 ### C. FSM & Sequential Analysis Boundaries
 1. **One- and Bounded Two-Process Synthesizable FSMs**:

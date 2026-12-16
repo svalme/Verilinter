@@ -17,18 +17,14 @@ _SAMPLE_VALUES: dict[str, object] = {
     "is_port": True,
     "is_function_return": True,
     "port_direction": PortDirection.OUTPUT,
-    "bit_width": 12,
     "msb": 11,
     "lsb": 0,
-    "is_signed": True,
     "value": 5,
     "is_constant": True,
     "is_localparam": True,
     "initializer_text": "8'hFF",
     "packed_dimensions": [("11", "0")],
-    "packed_dimension_widths": [12],
     "unpacked_dimensions": [("3", "0")],
-    "unpacked_dimension_widths": [4],
     "is_read": True,
     "is_written": True,
     "use_count": 4,
@@ -42,7 +38,6 @@ _SAMPLE_VALUES: dict[str, object] = {
     "storage_kind": StorageKind.NET,
     "is_type_parameter": True,
     "interface_type_name": "data_t",
-    "member_widths": {"valid": 1, "data": 8},
     "named_type_dimension_count": 2,
 }
 
@@ -89,6 +84,6 @@ def test_symbol_round_trips_through_json() -> None:
 def test_a_missing_field_keeps_the_symbol_default() -> None:
     restored = symbol_from_dict({"name": "sig", "kind": "variable"})
 
-    assert restored.bit_width is None
+    assert restored.msb is None
     assert restored.use_events == []
     assert restored.is_port is False

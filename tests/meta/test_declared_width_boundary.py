@@ -1,7 +1,6 @@
 """Meta-test keeping the declared width and bound fields of a symbol out of the rules.
 
-`Symbol.bit_width`, `whole_width`, `msb`, `lsb`, `packed_dimension_widths`, `unpacked_dimension_widths` and
-`member_widths` are the values a declaration gives at the default parameters. They are not the compiler's values for an
+`Symbol.msb` and `Symbol.lsb` are the bounds a declaration gives at the default parameters. They are not the compiler's values for an
 instance: the same construct accepts a parameter, a localparam or a typedef where a test writes literal bounds. A rule or a
 site collector that reads them judges, or decides whether to judge, on the default design. The width, sign and bound rules
 ask the elaborated design of each instance instead (Stage 2), and a site collector never gates on a declared width.
@@ -29,13 +28,8 @@ SCANNED_FOLDERS = ("rules", "resolvers")
 
 DECLARED_WIDTH_FIELDS = frozenset(
     {
-        "bit_width",
-        "whole_width",
         "msb",
         "lsb",
-        "packed_dimension_widths",
-        "unpacked_dimension_widths",
-        "member_widths",
     }
 )
 

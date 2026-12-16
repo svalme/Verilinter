@@ -105,25 +105,15 @@ def test_function_and_task_formal_direction_inheritance():
     """)
     func_scope = next(s for s in table.scopes if s.kind == "function")
     assert func_scope.symbols["x"].port_direction is PortDirection.INPUT
-    assert func_scope.symbols["x"].bit_width == 32
-    assert func_scope.symbols["x"].is_signed is True
     assert func_scope.symbols["y"].port_direction is PortDirection.INPUT
-    assert func_scope.symbols["y"].bit_width == 32
-    assert func_scope.symbols["y"].is_signed is True
     assert func_scope.symbols["z"].port_direction is PortDirection.OUTPUT
-    assert func_scope.symbols["z"].bit_width == 8
-    assert func_scope.symbols["z"].is_signed is False
     assert func_scope.symbols["w"].port_direction is PortDirection.OUTPUT
-    assert func_scope.symbols["w"].bit_width == 8
-    assert func_scope.symbols["w"].is_signed is False
     assert func_scope.symbols["calc"].is_function_return is True
 
     task_scope = next(s for s in table.scopes if s.kind == "task")
     assert task_scope.symbols["tag"].port_direction is PortDirection.INPUT
     assert task_scope.symbols["id"].port_direction is PortDirection.INPUT
-    assert task_scope.symbols["id"].bit_width == 32
     assert task_scope.symbols["err"].port_direction is PortDirection.OUTPUT
-    assert task_scope.symbols["err"].bit_width == 1
 
 
 def test_forward_called_non_ansi_subroutine_propagates_grouped_formal_directions():

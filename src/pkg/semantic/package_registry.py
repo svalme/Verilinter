@@ -29,8 +29,6 @@ def record_packages_from_symbol_table(
                     "name": symbol.name,
                     "kind": symbol.kind,
                     "value": symbol.value,
-                    "bit_width": symbol.bit_width,
-                    "is_signed": symbol.is_signed,
                     "declarations": [dict(d) for d in symbol.declarations],
                 }
                 for symbol in scope.symbols.values()
@@ -72,7 +70,7 @@ def fingerprint_package_registry(registry: dict[str, list[dict[str, Any]]]) -> s
                 entry["file"],
                 tuple(
                     sorted(
-                        (s["name"], s["kind"], s.get("value"), s.get("bit_width"), s.get("is_signed"))
+                        (s["name"], s["kind"], s.get("value"))
                         for s in entry["symbols"]
                     )
                 ),
@@ -127,13 +125,6 @@ def seed_cross_file_packages(
                         symbol.value = int(symbol_data["value"])
                     except (ValueError, TypeError):
                         pass
-                if symbol_data.get("bit_width") is not None:
-                    try:
-                        symbol.bit_width = int(symbol_data["bit_width"])
-                    except (ValueError, TypeError):
-                        pass
-                if symbol_data.get("is_signed") is not None:
-                    symbol.is_signed = bool(symbol_data["is_signed"])
                 decls = symbol_data.get("declarations")
                 if decls:
                     for d in decls:

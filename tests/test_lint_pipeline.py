@@ -163,10 +163,8 @@ class TestLintPipeline:
         symbol.is_port = True
         symbol.is_function_return = False
         symbol.port_direction = PortDirection.OUTPUT
-        symbol.bit_width = 16
         symbol.msb = 15
         symbol.lsb = 0
-        symbol.is_signed = True
         symbol.value = 42
         symbol.is_constant = True
         symbol.is_localparam = True
@@ -174,9 +172,7 @@ class TestLintPipeline:
         symbol.has_declaration_initializer = True
         symbol.is_event = False
         symbol.packed_dimensions = [("15", "0")]
-        symbol.packed_dimension_widths = [16]
         symbol.unpacked_dimensions = [("0", "3")]
-        symbol.unpacked_dimension_widths = [4]
         symbol.add_use(
             loc={"line": 3, "col": 5, "file": "top.sv"},
             read=True,

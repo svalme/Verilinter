@@ -56,14 +56,10 @@ class Scope:
             existing.is_read |= symbol.is_read
             existing.is_written |= symbol.is_written
             existing.is_port |= symbol.is_port
-            if symbol.bit_width is not None:
-                existing.bit_width = symbol.bit_width
             if symbol.msb is not None:
                 existing.msb = symbol.msb
             if symbol.lsb is not None:
                 existing.lsb = symbol.lsb
-            if symbol.is_signed is not None:
-                existing.is_signed = symbol.is_signed
             if symbol.value is not None:
                 existing.value = symbol.value
             if symbol.initializer_text is not None:
@@ -74,8 +70,6 @@ class Scope:
             # A later declaration of a port name (`output a; reg a;`) settles whether it is a net or a variable.
             if symbol.storage_kind is not None:
                 existing.storage_kind = symbol.storage_kind
-            if symbol.member_widths is not None:
-                existing.member_widths = symbol.member_widths
             existing.use_count += symbol.use_count
             existing.read_count += symbol.read_count
             existing.write_count += symbol.write_count

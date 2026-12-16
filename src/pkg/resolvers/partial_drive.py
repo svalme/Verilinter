@@ -16,7 +16,7 @@ Interval = tuple[int, int]
 def _declared_span(symbol: Symbol) -> Interval | None:
     """`(low, high)` of a plain one-dimensional packed vector, None for anything else (scalars, arrays,
     multiple packed dimensions, a declared type name, unknown bounds)."""
-    if len(symbol.packed_dimensions) != 1 or symbol.unpacked_dimensions or symbol.unpacked_dimension_widths:
+    if len(symbol.packed_dimensions) != 1 or symbol.unpacked_dimensions:
         return None
     if symbol.interface_type_name or symbol.named_type_dimension_count is not None:
         return None

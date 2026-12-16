@@ -383,7 +383,7 @@ def test_partial_refresh_duplicate_module_cross_file_accuracy():
 
 def test_cross_file_symbol_table_serialization_invariants():
     """Verify that all cross-file Symbol attributes (declarations, port_direction,
-    bit_width, is_signed, msb/lsb, branch_signature, use_events, and is_explicit_kind)
+    msb/lsb, branch_signature, use_events, and is_explicit_kind)
     survive worker/SQLite JSON serialization identically in _build_cross_file_symbol_table."""
     root = scratch()
     child, parent = root / "child.sv", root / "parent.sv"
@@ -444,10 +444,8 @@ endmodule
                     "declarations": sym.declarations,
                     "is_port": sym.is_port,
                     "port_direction": sym.port_direction,
-                    "bit_width": sym.bit_width,
                     "msb": sym.msb,
                     "lsb": sym.lsb,
-                    "is_signed": sym.is_signed,
                     "packed_dimensions": sym.packed_dimensions,
                     "is_read": sym.is_read,
                     "is_written": sym.is_written,
@@ -462,8 +460,6 @@ endmodule
     child_syms = ref_snap["child"]
     assert child_syms["din_a_i"]["port_direction"] is PortDirection.INPUT
     assert child_syms["din_b_i"]["port_direction"] is PortDirection.INPUT
-    assert child_syms["din_b_i"]["bit_width"] == 8
-    assert child_syms["din_b_i"]["is_signed"] is True
     assert child_syms["dout_o"]["is_declared"] is True
     assert child_syms["dout_o"]["is_explicit_var"] is True
     assert any(ev.get("branch_signature") for ev in child_syms["dout_o"]["use_events"])
