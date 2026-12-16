@@ -44,10 +44,7 @@ REGISTERED_EXEMPTIONS = {
     "resolvers/partial_drive.py",
 }
 
-TO_BE_MIGRATED = {
-    # compares the declared width of the state register with the number of state values
-    "rules/fsms/one_hot_encoding_violation.py",
-}
+TO_BE_MIGRATED: set[str] = set()  # no module is left to migrate; a new reader is a rule that belongs on Stage 2
 
 _ATTRIBUTE_CALLS = {"getattr", "hasattr", "setattr"}
 

@@ -28,7 +28,6 @@ def machine(reset_assignment="state <= 3'b001;", default="", sequential="state <
 def test_recognizes_two_process_fsm(style):
     result = run_inline_lint_case({"fsm.sv": machine(style=style)})
     result.expect_code_once("MISSING_DEFAULT_ON_STATE_CASE")
-    result.expect_code_once("ONE_HOT_ENCODING_VIOLATION")
     result.expect_no_code("MISSING_STATE_REGISTER_RESET")
 
 
@@ -43,14 +42,13 @@ def test_checks_reset_in_sequential_block():
 def test_accepts_default_and_valid_encoding():
     source = machine(default="default: next_state = 3'b001;").replace("3'b011", "3'b100")
     result = run_inline_lint_case({"fsm.sv": source})
-    for code in ("MISSING_DEFAULT_ON_STATE_CASE", "ONE_HOT_ENCODING_VIOLATION", "MISSING_STATE_REGISTER_RESET"):
+    for code in ("MISSING_DEFAULT_ON_STATE_CASE", "MISSING_STATE_REGISTER_RESET"):
         result.expect_no_code(code)
 
 
 def test_unlinked_mux_is_not_fsm():
     result = run_inline_lint_case({"fsm.sv": machine(sequential="state <= 3'b001;")})
     result.expect_no_code("MISSING_DEFAULT_ON_STATE_CASE")
-    result.expect_no_code("ONE_HOT_ENCODING_VIOLATION")
 
 
 def test_ambiguous_state_writers_are_skipped():

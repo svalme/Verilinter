@@ -130,10 +130,7 @@ class TestSequenceControllerFSMExample:
     register nonblocking-assigned inside the same edge-sensitive block as the
     `case` that reads it, async-reset-covered, with a `default` case item.
 
-    Deliberately binary-encoded (2-bit state, 4 states): `ONE_HOT_ENCODING_
-    VIOLATION` only applies when the declared width equals the distinct state
-    count (3+ states) -- 2 bits for 4 states is ordinary binary encoding, not
-    a one-hot-intent shape, so it correctly does not apply here.
+    Deliberately binary-encoded (2-bit state, 4 states).
     """
 
     SOURCE = """

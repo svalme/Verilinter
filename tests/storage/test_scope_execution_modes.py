@@ -41,7 +41,7 @@ def test_expression_and_two_process_fsm_mode_parity():
     paths = [expression, fsm]
     reference = analyze(paths, jobs=1, use_cache=False)
     codes = {d["code"] for d in reference.diagnostics}
-    assert {"ARITHMETIC_RESULT_TRUNCATION", "MISSING_DEFAULT_ON_STATE_CASE", "ONE_HOT_ENCODING_VIOLATION"} <= codes
+    assert {"ARITHMETIC_RESULT_TRUNCATION", "MISSING_DEFAULT_ON_STATE_CASE"} <= codes
     parallel = analyze(paths, jobs=2, use_cache=False)
     cold = analyze(paths, jobs=2, store_path=root / "store.sqlite")
     warm = analyze(paths, jobs=2, store_path=root / "store.sqlite")

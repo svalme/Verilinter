@@ -594,7 +594,7 @@ To prevent false alarms without requiring a full SystemVerilog elaboration simul
 ### C. FSM & Sequential Analysis Boundaries
 1. **One- and Bounded Two-Process Synthesizable FSMs**:
    - Verilinter recognizes one-process state cases and direct module-sibling two-process machines with an unambiguous `state <= next_state` link. `CaseStatementHandler` and `ModuleDeclarationHandler` pre-index module procedural writers once per module and attach each resolved `FsmModel` to `ctx.data["fsm_model"]` and `module_scope.fsm_models`, recording the linked sequential block, next-state variable, legal case values, structural transitions with conditional guards, and async reset coverage. Unsupported or ambiguous two-process correlations are skipped.
-   - Validates missing defaults (`MISSING_DEFAULT_ON_STATE_CASE`), async reset coverage (`MISSING_STATE_REGISTER_RESET`), and one-hot encoding consistency (`ONE_HOT_ENCODING_VIOLATION`).
+   - Validates missing defaults (`MISSING_DEFAULT_ON_STATE_CASE`), and async reset coverage (`MISSING_STATE_REGISTER_RESET`).
 2. **Clock & Reset Safety**:
    - Edge-qualified sensitivity list analysis (`MULTI_CLOCK_PROCEDURAL_BLOCK` flags multiple clocks or duplicate edges).
    - Datapath vs. reset isolation (`ASYNC_RESET_AS_DATA` flags async resets sampled in datapath logic).

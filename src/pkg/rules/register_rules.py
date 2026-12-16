@@ -151,7 +151,6 @@ from .maintainability_and_complexity.infinite_loop import InfiniteLoopRule
 from .parameters_and_generate_logic.duplicate_generate_block_label import DuplicateGenerateBlockLabelRule
 from .fsms.missing_default_on_state_case import MissingDefaultOnStateCaseRule
 from .fsms.missing_state_register_reset import MissingStateRegisterResetRule
-from .fsms.one_hot_encoding_violation import OneHotEncodingViolationRule
 from .connectivity_and_hierarchy.instance_connections.null_port import NullPortRule
 
 # symbol rules (single-file, post-walk)
@@ -331,7 +330,6 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     DuplicateGenerateBlockLabelRule,
     MissingDefaultOnStateCaseRule,
     MissingStateRegisterResetRule,
-    OneHotEncodingViolationRule,
     NullPortRule,
 )
 
