@@ -81,10 +81,6 @@ def test_model_records_states_transitions_guards_and_reset():
     model = models[0]
     assert model.state_name == "state"
     assert model.next_state_name == "next_state"
-    assert model.legal_states == frozenset((1, 2, 3))
-    assert [(t.sources, t.destination) for t in model.transitions] == [((1,), 2), ((2,), 3), ((3,), 1)]
-    assert len(model.transitions[0].guards) == 1
-    assert model.transitions[0].guards[0][1] is True
     assert reset_covers_register(classify_reset(model.sequential_block), model.state_name)
     module_scopes = [child for child in table.global_scope.children if child.kind == "module"]
     assert len(module_scopes) == 1

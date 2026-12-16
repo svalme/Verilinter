@@ -5,9 +5,6 @@ from dataclasses import dataclass
 from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 from ...parser.syntax import (
-    case_item_expressions,
-    case_statement_items,
-    constant_integer_value,
     declarator_name,
     edge_count_class,
     enclosing_procedural_block,
@@ -16,9 +13,8 @@ from ...parser.syntax import (
     is_combinational_style_always_block,
     iter_assignment_nodes,
 )
-from ...parser.syntax_kinds import ALWAYS_COMB_BLOCK_KIND, CONDITIONAL_STATEMENT_KIND, MODULE_DECLARATION_KIND, NONBLOCKING_ASSIGNMENT_KIND
+from ...parser.syntax_kinds import ALWAYS_COMB_BLOCK_KIND, MODULE_DECLARATION_KIND, NONBLOCKING_ASSIGNMENT_KIND
 from ...parser.traversal.traversal_guard import ast_descendants_iter
-from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import DeclaratorNode
 from ...vocabulary.symbols.scope_kind import ScopeKind
 from ..assignments.assignment_records import assignment_target_names, assignment_view
@@ -30,22 +26,11 @@ _FSM_MODEL_TAG = cache_tag("fsm_model", __name__)
 
 
 @dataclass(frozen=True)
-class StateTransition:
-    sources: tuple[int, ...]
-    destination: int | None
-    # Syntax is retained only for this file's analysis; it never enters stores.
-    assignment: object
-    guards: tuple[tuple[object, bool], ...]
-
-
-@dataclass(frozen=True)
 class FsmModel:
     state_name: str
     next_state_name: str | None
     sequential_block: object
     case_statement: object
-    legal_states: frozenset[int]
-    transitions: tuple[StateTransition, ...]
 
 
 @dataclass(frozen=True)
@@ -200,38 +185,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     else:
         return _finish(None)
 
-    values = set()
-    transitions = []
-    destination_name = next_state or state
-    for item in case_statement_items(raw):
-        sources = tuple(v for expr in case_item_expressions(item)
-                        if (v := resolve_case_item_value(expr, ctx.scope())) is not None)
-        values.update(sources)
-        for assignment in iter_assignment_nodes(item):
-            if destination_name in assignment_target_names(assignment):
-                rhs = assignment_view(assignment).rhs
-                destination = resolve_case_item_value(rhs, ctx.scope())
-                guards = []
-                child = assignment
-                seen = VisitedOnce()
-                while seen.first_time(child):
-                    parent = getattr(child, "parent", None)
-                    if parent is None or parent == item:
-                        break
-                    if kind_of(parent) == CONDITIONAL_STATEMENT_KIND:
-                        guards.append((getattr(parent, "predicate", None), getattr(parent, "statement", None) == child))
-                    child = parent
-                transitions.append(StateTransition(sources, destination, assignment, tuple(reversed(guards))))
-    return _finish(
-        FsmModel(
-            state,
-            next_state,
-            sequential,
-            raw,
-            frozenset(values),
-            tuple(transitions),
-        )
-    )
+    return _finish(FsmModel(state, next_state, sequential, raw))
 
 
 def case_statement_selector_name(raw: object) -> str | None:
@@ -244,23 +198,3 @@ def case_statement_selector_name(raw: object) -> str | None:
 def is_state_register_case(raw: object, ctx: "Context") -> bool:
     """True when the shared model establishes a supported state-register case."""
     return state_machine_model(raw, ctx) is not None
-
-
-def resolve_case_item_value(expr: object, scope: object) -> int | None:
-    """Best-effort resolve a case item's selector expression to a constant
-    `int`: a simple identifier is looked up in `scope` for its `Symbol.value`
-    (the common case -- a named state constant like `IDLE`); otherwise falls
-    back to constant-folding the expression directly (a case item written as
-    a bare literal instead of a named constant). Returns `None` when neither
-    resolves.
-    """
-
-    name = identifier_name(expr)
-    if name is not None:
-        lookup_fn = getattr(scope, "lookup_hierarchical", getattr(scope, "lookup", lambda _name: None))
-        symbol = lookup_fn(name)
-        value = getattr(symbol, "value", None)
-        if isinstance(value, int):
-            return value
-        return None
-    return constant_integer_value(expr)
