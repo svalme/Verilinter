@@ -1,7 +1,8 @@
 """Judges case items sites against the combinations of their module: Stage 2 for the duplicate and overlapping item rules.
 
 A site is judged once for each combination of its module and each generate scope the site was elaborated in. A site no
-combination has an entry for is dead code and has no verdicts. An item that has no value in an instance is not compared.
+combination has an entry for is dead code and has no verdicts. An item that has no value in an instance is not compared; one whose constant the compiler could not reduce to an integer is also
+reported by `CASE_ITEM_VALUE_UNKNOWN`.
 """
 from __future__ import annotations
 
@@ -40,6 +41,11 @@ class CaseItemsOutcome:
     def not_full(self) -> tuple[CaseItemsVerdict, ...]:
         """The verdicts in which the items leave a value of the selector unmatched."""
         return tuple(verdict for verdict in self.verdicts if verdict.judgment is not None and verdict.judgment.not_full)
+
+    @property
+    def unknown_values(self) -> tuple[CaseItemsVerdict, ...]:
+        """The verdicts in which an item names a constant the compiler could not reduce to an integer, so it was not compared."""
+        return tuple(verdict for verdict in self.verdicts if verdict.judgment is not None and verdict.judgment.unknown_items)
 
     @property
     def overlaps(self) -> tuple[CaseItemsVerdict, ...]:

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...vocabulary.expressions.case_style import CaseStyle
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ..assignments.width_capacity import evaluate_simple_width
 from ..assignments.width_judgment import LeafFacts
 from ..expressions.width_shape_constants import shape_constant
@@ -28,6 +29,7 @@ class CaseItemsJudgment:
     duplicate: bool
     overlapping: bool
     not_full: bool | None = None  # the items provably leave a selector value unmatched; None when the coverage is not judged
+    unknown_items: int = 0  # items that name a constant the compiler could not reduce to an integer (a wildcard digit): not compared
 
 
 Resolved = Pattern | tuple[int, int]  # a pattern, or the (low, high) values of a range
@@ -44,7 +46,8 @@ def judge_case_items(site: CaseItemsSite, facts: LeafFacts) -> CaseItemsJudgment
     resolved = [item for item in every if item is not None]
     wildcards = _WILDCARDS[site.style]
     not_full = _not_full(site, resolved, len(resolved) == len(every), wildcards, facts)
-    if len(resolved) < 2 and not_full is None:
+    unknown = sum(1 for item in site.items if _has_unfoldable_value(item, facts))
+    if len(resolved) < 2 and not_full is None and not unknown:
         return None
     duplicate = overlapping = False
     for index, later in enumerate(resolved):
@@ -53,7 +56,21 @@ def judge_case_items(site: CaseItemsSite, facts: LeafFacts) -> CaseItemsJudgment
                 duplicate = overlapping = True
             elif _overlap(earlier, later, wildcards):
                 overlapping = True
-    return CaseItemsJudgment(duplicate, overlapping, not_full)
+    return CaseItemsJudgment(duplicate, overlapping, not_full, unknown)
+
+
+def _has_unfoldable_value(item: CaseItem, facts: LeafFacts) -> bool:
+    """True when `item` names constants in this instance and at least one has no integer value because the compiler could not
+    reduce it to one (a parameter with a wildcard digit is the case in point). An item that reads a runtime signal is a condition,
+    not a label, and an item whose name has no entry in the instance is not judged here."""
+    if not isinstance(item, ValueItem) or not item.names:
+        return False
+    found = [facts(name) for name in item.names]
+    if any(fact is None for fact in found):
+        return False
+    if any(fact.constant is None and fact.missing is not ConstantUnknownReason.UNFOLDABLE for fact in found):
+        return False
+    return any(fact.constant is None for fact in found)
 
 
 def _not_full(site: CaseItemsSite, resolved: list[Resolved], every_item: bool, wildcards: str, facts: LeafFacts) -> bool | None:

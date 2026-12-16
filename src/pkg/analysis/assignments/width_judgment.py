@@ -30,7 +30,7 @@ class LeafFact:
     signed: bool
     constant: int | None = None
     from_value: bool = False  # the type of a named constant came from its own value: an override changes it
-    missing: ConstantUnknownReason | None = None  # why `constant` is None; no judgment reads it yet
+    missing: ConstantUnknownReason | None = None  # why `constant` is None; the case item judgment reads it for `UNFOLDABLE`
     ranges: tuple[tuple[int, int], ...] = ()  # the packed dimensions of a named vector, outermost first, as (left, right)
 
 

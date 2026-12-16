@@ -78,6 +78,7 @@ from .simulation_vs_synthesis.declarations.no_function_declaration import NoFunc
 from .declarations_and_types.no_uwire import NoUwireRule
 from .combinational_logic.no_self_assignment import NoSelfAssignmentRule
 from .sequential_logic.no_multiple_nonblocking_writes import NoMultipleNonblockingWritesRule
+from .conditional_and_case_statements.case_item_value_unknown import CaseItemValueUnknownRule
 from .conditional_and_case_statements.no_duplicate_case_item import NoDuplicateCaseItemRule
 from .simulation_vs_synthesis.declarations.no_let_declaration import NoLetDeclarationRule
 from .simulation_vs_synthesis.declarations.no_config_declaration import NoConfigDeclarationRule
@@ -375,6 +376,7 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     ComparisonAlwaysConstantStage2Rule,
     FullParallelCaseNotHeldRule,
     NoDuplicateCaseItemRule,
+    CaseItemValueUnknownRule,
     CaseOverlappingItemsRule,
     DuplicateModuleDefinitionRule,
     UndefinedModuleRule,
