@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from src.pkg.elaboration.skipped_places import skipped_places, spelled_places
+from src.pkg.elaboration.skipped_places import places_outside_modules, skipped_places, spelled_outside_places, spelled_places
 from src.pkg.engine import analyze
 from src.pkg.source_keys.keys import ModuleKey, SourceKey
 
@@ -112,3 +112,57 @@ def test_the_places_are_spelled_with_the_users_file_and_sorted() -> None:
     places = spelled_places({("n", "g.sv", 1), ("m", "f.sv", 9), ("m", "f.sv", 3)}, lambda path: "dir/" + path)
 
     assert places == (("m", "dir/f.sv", 3), ("m", "dir/f.sv", 9), ("n", "dir/g.sv", 1))
+
+
+PACKAGE = """package p;
+  function automatic logic f(input logic [3:0] v, input int n);
+    logic [3:0] w;
+    w = v;
+    if (n == 2) return w[2];
+    return 1'b0;
+  endfunction
+endpackage
+module top (input logic [3:0] a_i, output logic y_o);
+  assign y_o = a_i[1];
+endmodule
+"""
+
+
+def test_the_sites_of_a_package_function_are_places_outside_every_module(tmp_path: Path) -> None:
+    result = analyze([_write(tmp_path, PACKAGE)], jobs=1, use_cache=False)
+
+    assert [line for _, line in result.limits.outside_places] == [4, 5]
+    assert result.limits.skipped_places == ()
+
+
+def test_a_design_of_modules_alone_has_no_place_outside_a_module(tmp_path: Path) -> None:
+    result = analyze([_write(tmp_path, HOLDER % "0")], jobs=1, use_cache=False)
+
+    assert result.limits.outside_places == ()
+
+
+def test_the_places_outside_modules_are_not_findings(tmp_path: Path) -> None:
+    result = analyze([_write(tmp_path, PACKAGE)], jobs=1, use_cache=False)
+
+    assert not any("OUTSIDE" in d["code"] for d in result.diagnostics)
+
+
+def test_only_a_site_with_no_module_is_a_place_outside_modules() -> None:
+    key = _key("m")
+    outcomes = [_outcome(None, 4, "no_module"), _outcome(key, 6, "dead"), _outcome(key, 7, "judged")]
+
+    assert places_outside_modules(outcomes) == {("f.sv", 4)}
+
+
+def test_two_sites_on_one_line_outside_modules_make_one_place() -> None:
+    outcomes = [_outcome(None, 4, "no_module"), _outcome(None, 4, "no_module"), _outcome(None, 9, "no_module")]
+
+    assert places_outside_modules(outcomes) == {("f.sv", 4), ("f.sv", 9)}
+
+
+def test_the_places_outside_modules_are_spelled_with_the_users_file_and_sorted() -> None:
+    assert spelled_outside_places({("g.sv", 1), ("f.sv", 9), ("f.sv", 3)}, lambda path: "dir/" + path) == (
+        ("dir/f.sv", 3),
+        ("dir/f.sv", 9),
+        ("dir/g.sv", 1),
+    )

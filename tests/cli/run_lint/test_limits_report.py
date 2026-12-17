@@ -117,11 +117,12 @@ def test_the_note_counts_each_kind_and_agrees_in_number() -> None:
         unelaborated_modules=(("a", "f.sv", 1, 1), ("b", "f.sv", 5, 1)),
         capped_modules=(("c", "f.sv", 9, 1),),
         skipped_places=(("a", "f.sv", 3), ("a", "f.sv", 4), ("b", "f.sv", 6)),
+        outside_places=(("p.sv", 2),),
     )
 
     assert limits_note(limits) == (
-        "note: analysis limits: 2 modules with no elaborated instance, 1 module past the body cap, 3 places not checked; "
-        "run with --report limits to list them\n"
+        "note: analysis limits: 2 modules with no elaborated instance, 1 module past the body cap, 3 places not checked, "
+        "1 place outside any module; run with --report limits to list them\n"
     )
     assert limits_note(AnalysisLimits()) == ""
 
@@ -131,10 +132,46 @@ def test_the_report_lists_every_gap_in_a_fixed_order() -> None:
         unelaborated_modules=(("a", "f.sv", 1, 1),),
         capped_modules=(("c", "f.sv", 9, 2),),
         skipped_places=(("a", "f.sv", 3), ("b", "g.sv", 6)),
+        outside_places=(("p.sv", 2), ("p.sv", 7)),
     )
 
     text = render_limits_report(limits)
 
-    assert text.index("Modules with no elaborated instance (1)") < text.index("Modules past the body cap (1)") < text.index("Places not checked (2 in 2 modules)")
+    assert (
+        text.index("Modules with no elaborated instance (1)")
+        < text.index("Modules past the body cap (1)")
+        < text.index("Places not checked (2 in 2 modules)")
+        < text.index("Places outside any module (2 in 1 file)")
+    )
+    assert "  p.sv:7\n" in text
     assert "  f.sv:9:2 module 'c'" in text
     assert "  g.sv:6 module 'b'" in text
+
+
+PACKAGE = """package p;
+  function automatic logic f(input logic [3:0] v, input int n);
+    logic [3:0] w;
+    w = v;
+    if (n == 2) return w[2];
+    return 1'b0;
+  endfunction
+endpackage
+"""
+
+
+def test_the_report_lists_the_places_outside_every_module(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, PACKAGE + PLAIN, "pkg_and_module.sv")
+
+    main(["--report", "limits", str(path)])
+    out = capsys.readouterr().out
+
+    assert "Places outside any module (2 in 1 file)" in out
+    assert f"  {path}:4" in out and f"  {path}:5" in out
+
+
+def test_a_normal_run_counts_the_places_outside_every_module(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, PACKAGE + PLAIN, "pkg_and_module.sv")
+
+    main([str(path)])
+
+    assert "note: analysis limits: 2 places outside any module; run with --report limits to list them" in capsys.readouterr().err

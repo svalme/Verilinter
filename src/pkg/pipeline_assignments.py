@@ -13,7 +13,14 @@ from .elaboration.not_elaborated_modules import (
     not_elaborated_modules,
     unelaborated_modules,
 )
-from .elaboration.skipped_places import SkippedPlace, skipped_places, spelled_places
+from .elaboration.skipped_places import (
+    PlaceOutsideModule,
+    SkippedPlace,
+    places_outside_modules,
+    skipped_places,
+    spelled_outside_places,
+    spelled_places,
+)
 from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
 from .rules.width_and_signedness.combination_facts import wanted_of
@@ -54,6 +61,8 @@ class AssignmentJudgments:
     unelaborated_modules: frozenset[NotElaborated] = frozenset()
     # the places of the sites in an elaborated module that no instance holds (a generate branch the parameters switch off), as (module, path, line)
     skipped_places: frozenset[SkippedPlace] = frozenset()
+    # the places of the sites outside every module (a package, an interface, a class), as (path, line)
+    outside_places: frozenset[PlaceOutsideModule] = frozenset()
 
     def file_of(self, site_path: str) -> str:
         return self.paths.get(site_path, site_path)
@@ -61,6 +70,10 @@ class AssignmentJudgments:
     def skipped_places_spelled(self) -> tuple[SkippedPlace, ...]:
         """The skipped places with each file spelled as the user gave it, in a fixed order."""
         return spelled_places(self.skipped_places, self.file_of)
+
+    def outside_places_spelled(self) -> tuple[PlaceOutsideModule, ...]:
+        """The places outside every module with each file spelled as the user gave it, in a fixed order."""
+        return spelled_outside_places(self.outside_places, self.file_of)
 
 
 @dataclass(frozen=True)
@@ -115,6 +128,7 @@ class _FamilySites:
         div_mods = judge_div_mod_sites(self.div_mods, record)
         case_items = judge_case_items_sites(self.case_items, record)
         port_connections = judge_port_sites(self.port_connections, record)
+        outcomes = list(chain(assignments, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections))
         return AssignmentJudgments(
             assignments,
             spelled,
@@ -128,9 +142,8 @@ class _FamilySites:
             port_connections,
             frozenset(record.limited_modules),
             not_elaborated_modules(missing, declared_places(module for result in results for module in result.modules) if missing else {}),
-            skipped_places(
-                chain(assignments, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections), record
-            ),
+            skipped_places(outcomes, record),
+            places_outside_modules(outcomes),
         )
 
 

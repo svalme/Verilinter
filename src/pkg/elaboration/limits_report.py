@@ -1,12 +1,13 @@
 """What the analysis could not check, as one report apart from the findings.
 
-Three kinds of gap are collected from the judgments of the whole file set:
+Four kinds of gap are collected from the judgments of the whole file set:
 
 - a module the design does not elaborate at all (every instantiation of it sits in a generate branch the parameter values switch
   off, or in a module that is itself not elaborated),
 - a module that has more distinct parameter assignments than the walk covers (the widths recorded inside it may be incomplete),
 - a place (a statement or expression) in an elaborated module that no instance holds, because it sits in a generate branch the
-  parameter values switch off.
+  parameter values switch off,
+- a place outside every module (in a package, an interface or a class), which no instance of a module could judge.
 
 None of them is a finding: they say what the rules that judge each instance skipped, not that the code is wrong. They are not in
 the diagnostics, so they never mix with the errors and warnings and never change the exit code. `--report limits` prints them, and a
@@ -18,7 +19,7 @@ from dataclasses import dataclass
 
 from . import width_walker
 from .not_elaborated_modules import NotElaborated
-from .skipped_places import SkippedPlace
+from .skipped_places import PlaceOutsideModule, SkippedPlace
 
 CappedModule = tuple[str, str, int, int]  # the module's name, the file spelled as the user gave it, and the line and column it starts at
 
@@ -30,10 +31,11 @@ class AnalysisLimits:
     unelaborated_modules: tuple[NotElaborated, ...] = ()
     capped_modules: tuple[CappedModule, ...] = ()
     skipped_places: tuple[SkippedPlace, ...] = ()
+    outside_places: tuple[PlaceOutsideModule, ...] = ()
 
     @property
     def empty(self) -> bool:
-        return not (self.unelaborated_modules or self.capped_modules or self.skipped_places)
+        return not (self.unelaborated_modules or self.capped_modules or self.skipped_places or self.outside_places)
 
 
 def limits_of(judgments: object | None) -> AnalysisLimits:
@@ -49,6 +51,7 @@ def limits_of(judgments: object | None) -> AnalysisLimits:
             sorted((name, judgments.file_of(path), line, column) for name, path, line, column in judgments.limited_modules if path in analysed)
         ),
         skipped_places=judgments.skipped_places_spelled(),
+        outside_places=judgments.outside_places_spelled(),
     )
 
 
@@ -62,6 +65,7 @@ def limits_note(limits: AnalysisLimits) -> str:
             _counted(len(limits.unelaborated_modules), "module", "with no elaborated instance"),
             _counted(len(limits.capped_modules), "module", "past the body cap"),
             _counted(len(limits.skipped_places), "place", "not checked"),
+            _counted(len(limits.outside_places), "place", "outside any module"),
         )
         if text
     ]
@@ -98,6 +102,14 @@ def render_limits_report(limits: AnalysisLimits) -> str:
             "elaborate such a branch, so no finding is made inside it.\n"
         )
         out.extend(f"  {path}:{line} module '{module}'\n" for module, path, line in limits.skipped_places)
+    if limits.outside_places:
+        files = {path for path, _ in limits.outside_places}
+        out.append(
+            f"\nPlaces outside any module ({len(limits.outside_places)} in {len(files)} {_plural(len(files), 'file')}): they sit in a "
+            "package, an interface or a class, so no instance of a module can judge them. The rules that judge each instance do not "
+            "check them.\n"
+        )
+        out.extend(f"  {path}:{line}\n" for path, line in limits.outside_places)
     return "".join(out)
 
 
