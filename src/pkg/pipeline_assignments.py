@@ -48,9 +48,9 @@ class AssignmentJudgments:
     div_mod_outcomes: list[DivModOutcome] = field(default_factory=list)
     case_items_outcomes: list[CaseItemsOutcome] = field(default_factory=list)
     port_connection_outcomes: list[PortSiteOutcome] = field(default_factory=list)
-    # the modules the walk capped, as (name, path, line, column): the `ELABORATION_LIMIT` warnings are written from them
+    # the modules the walk capped, as (name, path, line, column): the analysis limits report is written from them
     limited_modules: frozenset = frozenset()
-    # the modules that hold a site and have no elaborated instance, as (name, path, line, column): the `MODULE_NOT_ELABORATED` notices
+    # the modules that hold a site and have no elaborated instance, as (name, path, line, column): the analysis limits report lists them
     unelaborated_modules: frozenset[NotElaborated] = frozenset()
     # the places of the sites in an elaborated module that no instance holds (a generate branch the parameters switch off), as (module, path, line)
     skipped_places: frozenset[SkippedPlace] = frozenset()

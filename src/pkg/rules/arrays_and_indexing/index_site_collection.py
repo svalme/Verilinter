@@ -40,7 +40,7 @@ def _selects_of(selectors: list[object], symbol: object, manager: object) -> lis
     if not location or "file" not in location:
         return []
     array = (normal_path(location["file"]), int(location.get("line", 0)), int(location.get("col", 0)))
-    names_parameter = any(not _is_integer(text) for pair in symbol.unpacked_dimensions for text in pair)
+    names_parameter = any(not is_integer_text(text) for pair in symbol.unpacked_dimensions for text in pair)
     found = []
     for dimension, selector in enumerate(selectors):
         unwrapped = element_select_index_or_range(selector)
@@ -52,7 +52,8 @@ def _selects_of(selectors: list[object], symbol: object, manager: object) -> lis
     return found
 
 
-def _is_integer(text: object) -> bool:
+def is_integer_text(text: object) -> bool:
+    """Whether a written dimension bound is one integer literal (`7`, `0`), not an expression or a name."""
     try:
         int(text)
     except (ValueError, TypeError):

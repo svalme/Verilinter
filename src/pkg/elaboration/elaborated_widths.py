@@ -3,7 +3,7 @@
 The record is keyed by the source span of an expression. A span visited under several instances of one module
 (parameter overrides differ) keeps every width it had, so a reader can tell a single answer from a disagreement.
 Slang compilation and walking live in `width_walker.py`, cache serialization in `width_payload.py`, and
-body-cap warning formatting in `limit_diagnostics.py`."""
+the report of the body cap in `limits_report.py`."""
 from __future__ import annotations
 
 from dataclasses import dataclass

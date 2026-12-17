@@ -30,7 +30,7 @@ class SelectSelector:
 
 @dataclass(frozen=True)
 class SelectGuard:
-    """A condition the select sits under: the `if` or `?:` whose arm holds it. `when` is the value the condition has when this
+    """A condition the select sits under: the `if`, `?:`, `&&` or `||` whose arm holds it. `when` is the value the condition has when this
     arm is taken. When the condition is a constant in an instance that does not give it that value, the select is never
     reached there."""
 
@@ -49,6 +49,7 @@ class SelectWidthSite:
     unpacked: int  # the leading selectors that pick an element of an unpacked array; they are not judged
     selectors: tuple[SelectSelector, ...]
     guards: tuple[SelectGuard, ...] = ()  # the conditions above the select, innermost first
+    fixed_bounds: bool = False  # the vector's declared ranges and every constant part of the selectors are literals: a guard cannot make the index valid
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
@@ -63,6 +64,7 @@ class SelectWidthSite:
             "base": _leaf_payload(self.base),
             "unpacked": self.unpacked,
             "guards": [{"condition": _leaf_payload(item.condition), "when": item.when} for item in self.guards],
+            "fixed_bounds": self.fixed_bounds,
             "selectors": [
                 {"dimension": item.dimension, "shape": str(item.shape), "operands": [shape_to_payload(shape) for shape in item.operands]}
                 for item in self.selectors
@@ -88,6 +90,7 @@ class SelectWidthSite:
                 int(payload["unpacked"]),
                 selectors,
                 tuple(SelectGuard(_leaf_from_payload(item["condition"]), bool(item["when"])) for item in payload["guards"]),
+                bool(payload["fixed_bounds"]),
             )
         except (KeyError, TypeError, ValueError, IndexError) as error:
             raise ValueError(f"select width site payload is malformed: {error}") from error

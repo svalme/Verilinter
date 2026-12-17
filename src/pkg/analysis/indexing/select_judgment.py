@@ -1,6 +1,7 @@
 """The judgment of a select site in one instance: is a constant index, bound or width outside the packed dimension it indexes.
 
-A select under a condition that is a constant in the instance and keeps its arm from being taken is not judged there. The dimension is the one the vector has in the instance (`LeafFact.ranges`); a vector with no packed dimension (an integer, a
+A select under a condition that is a constant in the instance and keeps its arm from being taken is not judged there, unless
+the vector's declared ranges and the constant parts of the selectors are literals: no configuration makes such an index valid. The dimension is the one the vector has in the instance (`LeafFact.ranges`); a vector with no packed dimension (an integer, a
 struct) is taken as `[width-1:0]`. A selector whose constant parts are not constants in the instance is not judged, and a
 selector past the vector's packed dimensions is not judged. Nothing here reads a syntax tree or a scope.
 """
@@ -37,8 +38,8 @@ def judge_select(site: SelectWidthSite, facts: LeafFacts) -> SelectJudgment | No
 
     for guard in site.guards:
         condition = constant_of(guard.condition)
-        if condition is not None and (condition != 0) != guard.when:
-            return None  # the instance never takes the arm the select is in
+        if condition is not None and (condition != 0) != guard.when and not site.fixed_bounds:
+            return None  # the instance never takes the arm, and another configuration that takes it could make the index valid
 
     for selector in site.selectors:
         if fact.ranges:

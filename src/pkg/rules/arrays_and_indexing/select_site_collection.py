@@ -7,12 +7,21 @@ value of any width, so no select of it is judged.
 """
 from __future__ import annotations
 
+from ...analysis.expressions.literal_folding import is_literal_expression
 from ...analysis.expressions.width_shape_builder import build_shape, leaf_for_range
 from ...analysis.expressions.width_shapes import Leaf
 from ...analysis.indexing.select_sites import SelectGuard, SelectSelector, SelectWidthSite
-from ...parser.syntax import SelectShape, element_select_index_or_range, guarded_arm, identifier_select_base_and_selectors, plain_condition
+from ...parser.syntax import (
+    SelectShape,
+    element_select_index_or_range,
+    guarded_arm,
+    identifier_select_base_and_selectors,
+    plain_condition,
+    short_circuit_guard,
+)
 from ...source_keys.keys import ModuleKey, joined_range, node_position
 from ..name_lookup import named_symbol
+from .index_site_collection import is_integer_text
 
 
 def is_select_of_name(raw: object) -> bool:
@@ -34,6 +43,7 @@ def select_width_site(vnode: object, ctx: object, manager: object, module: Modul
         return None
     unpacked = len(getattr(symbol, "unpacked_dimensions", ()))
     parts = []
+    fixed_bounds = _has_literal_bounds(symbol)
     for dimension, selector in enumerate(selectors[unpacked:]):
         unwrapped = element_select_index_or_range(selector)
         if unwrapped is None:
@@ -42,20 +52,37 @@ def select_width_site(vnode: object, ctx: object, manager: object, module: Modul
         operands = _operands(shape, payload, manager)
         if operands is not None:
             parts.append(SelectSelector(dimension, shape, operands))
+            fixed_bounds = fixed_bounds and _is_literal_selector(shape, payload)
     base = _base_leaf(raw, selectors, unpacked, manager)
     position = node_position(manager, raw)
     if not parts or base is None or position is None:
         return None
-    return SelectWidthSite(position, module, base, unpacked, tuple(parts), _guards(ctx, manager))
+    return SelectWidthSite(position, module, base, unpacked, tuple(parts), _guards(ctx, manager), fixed_bounds)
+
+
+def _has_literal_bounds(symbol: object) -> bool:
+    """Whether the vector is declared with packed ranges that are integer literals. A vector declared by a type name or with no
+    written range is not read: its width may follow a parameter."""
+    dimensions = getattr(symbol, "packed_dimensions", None)
+    return bool(dimensions) and all(is_integer_text(text) for pair in dimensions for text in pair)
+
+
+def _is_literal_selector(shape: SelectShape, payload: object) -> bool:
+    """Whether the constant parts of one selector are literals alone: no name, so no configuration of any parameter changes them."""
+    parts = [payload] if shape is SelectShape.BIT else list(payload) if shape is SelectShape.SIMPLE_RANGE else [payload[1]]
+    return all(is_literal_expression(part) for part in parts)
 
 
 def _guards(ctx: object, manager: object) -> tuple[SelectGuard, ...]:
-    """The conditions above the select (`c ? x[i] : y`, `if (c) ... x[i]`) with the arm it is in, innermost first. A condition
+    """The conditions above the select (`c ? x[i] : y`, `if (c) ... x[i]`, `c && x[i]`) with the arm it is in, innermost first. A condition
     that is not one plain expression, or has no key, is left out: the select is then judged as if it were not guarded."""
 
     def guard_of(ancestor: object, child: object) -> SelectGuard | None:
         arm = guarded_arm(ancestor.raw, child.raw)
         condition = plain_condition(ancestor.raw) if arm is not None else None
+        if condition is None:
+            operand = short_circuit_guard(ancestor.raw, child.raw)  # the right operand of `&&` or `||`
+            condition, arm = operand if operand is not None else (None, None)
         if condition is None:
             return None
         shape = build_shape(condition, manager)

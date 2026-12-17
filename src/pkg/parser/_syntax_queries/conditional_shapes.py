@@ -15,6 +15,8 @@ from ..syntax_kinds import (
     EMPTY_STATEMENT_KIND,
     GENERATE_BLOCK_KIND,
     IF_GENERATE_KIND,
+    LOGICAL_AND_EXPRESSION_KIND,
+    LOGICAL_OR_EXPRESSION_KIND,
     MACRO_USAGE_KIND,
     PARALLEL_BLOCK_STATEMENT_KIND,
     STANDARD_CASE_ITEM_KIND,
@@ -140,6 +142,22 @@ def guarded_arm(raw: object, child: object) -> bool | None:
     if when_false is not None and child.sourceRange == when_false.sourceRange:
         return False
     return None
+
+
+def short_circuit_guard(raw: object, child: object) -> tuple[SyntaxNode, bool] | None:
+    """The left operand of `&&` or `||` and the value it has when the right operand `child` is evaluated: True for `&&` (the
+    right operand is not evaluated when the left one is false), False for `||` (not evaluated when the left one is true). None
+    for the left operand itself and for any other node."""
+    if kind_of(raw) == LOGICAL_AND_EXPRESSION_KIND:
+        when = True
+    elif kind_of(raw) == LOGICAL_OR_EXPRESSION_KIND:
+        when = False
+    else:
+        return None
+    left, right = getattr(raw, "left", None), getattr(raw, "right", None)
+    if not isinstance(left, SyntaxNode) or right is None or child.sourceRange != right.sourceRange:
+        return None
+    return left, when
 
 
 def conditional_statement_has_else(raw: object) -> bool:

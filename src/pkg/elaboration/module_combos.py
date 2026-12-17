@@ -130,7 +130,7 @@ class ModuleCombinations:
     # are `parameter_free`: their width is the same in the bodies that were not walked.
     limited: bool = False
     # where the module is declared (normalized path, line, column) when the walk reached its cap on this module itself:
-    # the place of its `ELABORATION_LIMIT` warning
+    # the place the analysis limits report names it at
     capped_at: tuple[str, int, int] | None = None
     parameter_free: set[ExpressionKey] = field(default_factory=set)
 

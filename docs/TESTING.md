@@ -33,7 +33,7 @@ Organized by subsystem domain, with nested `unit/`, `integration/`, and `regress
 - `tests/classifiers/`: the classifiers (`src/pkg/classifiers/`): one file per classifier for the shapes it sorts, and one for its boundary shapes (`test_reset_classifier.py`, `test_reset_classifier_shapes.py`, and the same pair for the clock, the assignment style and the block kind).
 - `tests/parser/`: parser-package modules and pure syntax queries.
 - `tests/analysis/`: semantic, expression-width, and control-flow analysis modules (`src/pkg/analysis/`).
-- `tests/elaboration/`: slang elaboration modules (`elaboration/elaborated_widths.py`, `width_walker.py`, `limit_diagnostics.py`, `parameter_invariance.py`), which compile small files in a temporary folder.
+- `tests/elaboration/`: slang elaboration modules (`elaboration/elaborated_widths.py`, `width_walker.py`, `limits_report.py`, `parameter_invariance.py`), which compile small files in a temporary folder.
 - `tests/unit/`: `test_sv_adapter.py` for SystemVerilog AST adapter extraction, and `test_traversal_guard.py` for active-path cycle immunity, recursion bounding, and PyBind11 address recycling, and `test_node_cache.py` for identity-checked per-node memoization.
 
 **Integration tests** (`tests/integration/`):
@@ -142,7 +142,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | Rule | Category | `reports` | `clean` | `gap` | `overreport` | Pairs |
 |---|---|---|---|---|---|---|
 | `ARRAY_INDEX_WIDTH_TOO_NARROW` | `arrays_and_indexing` | 7 | 7 | 0 | 0 | 7 |
-| `CONSTANT_INDEX_OUT_OF_RANGE` | `arrays_and_indexing` | 17 | 10 | 4 | 4 | 6 |
+| `CONSTANT_INDEX_OUT_OF_RANGE` | `arrays_and_indexing` | 20 | 13 | 2 | 0 | 9 |
 | `INDEXED_PART_SELECT_WIDTH` | `arrays_and_indexing` | 9 | 9 | 0 | 0 | 8 |
 | `NO_ASSOCIATIVE_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 0 | 1 |
 | `NO_DYNAMIC_ARRAY` | `arrays_and_indexing` | 3 | 3 | 0 | 0 | 1 |
@@ -335,7 +335,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 652 | 184 |
+| (no category tag) | 655 | 184 |
 
 <!-- END BREADTH COVERAGE -->
 

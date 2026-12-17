@@ -91,3 +91,52 @@ def test_a_select_under_a_condition_that_is_not_a_constant_is_judged() -> None:
 def test_a_condition_made_of_constants_is_read_as_the_value_it_has_in_the_instance() -> None:
     assert _guarded("a = (W > 40) ? m[OFF] : 1'b1;", 1) == []
     assert len(_guarded("a = (W > 30) ? m[OFF] : 1'b1;", 1)) == 1
+
+
+def test_the_right_operand_of_a_short_circuit_is_not_judged_when_the_left_one_keeps_it_from_being_evaluated() -> None:
+    assert _guarded("a = LAST && m[OFF];", 0) == []
+    assert _guarded("a = !LAST || m[OFF];", 0) == []
+    assert _guarded("a = (LAST && c) && m[OFF];", 0) == []
+
+
+def test_the_right_operand_of_a_short_circuit_is_judged_when_the_instance_evaluates_it() -> None:
+    assert len(_guarded("a = LAST && m[OFF];", 1)) == 1
+    assert len(_guarded("a = !LAST || m[OFF];", 1)) == 1
+    assert len(_guarded("a = c && m[OFF];", 0)) == 1
+
+
+def test_the_left_operand_of_a_short_circuit_is_always_evaluated() -> None:
+    assert len(_guarded("a = m[OFF] && LAST;", 0)) == 1
+    assert len(_guarded("a = m[OFF] || !LAST;", 1)) == 1
+
+
+def _fixed(statement: str, declaration: str = "logic [7:0] v") -> list[dict]:
+    text = (
+        f"module leaf #(parameter bit EN = 0, parameter int N = 4)(input {declaration}, output logic a);\n"
+        "  always_comb begin\n    " + statement + "\n  end\nendmodule\n"
+        "module top(input logic [7:0] v, output logic a);\n  leaf #(.EN(0), .N(4)) u (.v(v), .a(a));\nendmodule\n"
+    )
+    return _diagnostics(text, CODE)
+
+
+def test_a_literal_index_past_a_literal_range_is_judged_under_a_guard_that_is_off() -> None:
+    assert len(_fixed("a = EN ? v[99] : 1'b1;")) == 1
+    assert len(_fixed("if (EN) a = v[99]; else a = 1'b0;")) == 1
+    assert len(_fixed("a = EN && v[99];")) == 1
+    assert len(_fixed("a = (EN == 1) && v[99];")) == 1
+
+
+def test_an_index_or_range_that_names_a_parameter_is_not_judged_under_a_guard_that_is_off() -> None:
+    assert _fixed("a = EN ? v[N + 95] : 1'b1;") == []
+    assert _fixed("a = EN ? v[99] : 1'b1;", "logic [N+3:0] v") == []
+    assert _fixed("a = EN ? v[99] : 1'b1;", "data_t v") == []
+
+
+def test_a_select_in_a_case_item_the_instance_does_not_select_is_judged() -> None:
+    text = (
+        "module leaf #(parameter int SEL = 0, parameter int W = 8)(input logic [W-1:0] v, output logic a);\n"
+        "  always_comb begin\n    a = 1'b0;\n    case (SEL)\n      1: a = v[W];\n      default: a = 1'b0;\n    endcase\n  end\nendmodule\n"
+        "module top(input logic [7:0] v, output logic a);\n  leaf #(.SEL(0), .W(8)) u (.v(v), .a(a));\nendmodule\n"
+    )
+
+    assert len(_diagnostics(text, CODE)) == 1
