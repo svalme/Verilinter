@@ -1,19 +1,15 @@
-"""A module with sites to judge and no elaborated instance is reported once, so the gap is not a silent skip.
+"""A module with sites to judge and no elaborated instance is listed once in the limits report, so the gap is not a silent skip.
 
 A module that no instantiation reaches is a top and is elaborated. A module instantiated only where the design does not elaborate
 the instantiation (a generate branch the parameters switch off, or a module that is itself not elaborated) is not a top and has no
-instance. `MODULE_NOT_ELABORATED` says that the rules which judge each instance did not check it.
+instance. The limits report says that the rules which judge each instance did not check it. It is not a finding.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
 from src.pkg.elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
-from src.pkg.elaboration.not_elaborated_diagnostics import (
-    MODULE_NOT_ELABORATED_CODE,
-    not_elaborated_modules,
-    unelaborated_modules,
-)
+from src.pkg.elaboration.not_elaborated_modules import not_elaborated_modules, unelaborated_modules
 from src.pkg.engine import LintPipeline, analyze
 from src.pkg.source_keys.keys import ModuleKey, SourceKey
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
@@ -32,23 +28,27 @@ def _holder(enabled: str) -> str:
     )
 
 
-def _notices(text: str, tmp_path: Path, selection: RuleSelection | None = None, **options) -> list[dict]:
+def _notices(text: str, tmp_path: Path, selection: RuleSelection | None = None, **options) -> list[tuple]:
     path = tmp_path / "design.sv"
     path.write_text(text, encoding="utf-8")
     result = analyze([path], jobs=1, rule_selection=selection, **options)
-    return [d for d in result.diagnostics if d["code"] == MODULE_NOT_ELABORATED_CODE]
+    return list(result.limits.unelaborated_modules)
 
 
 def test_a_module_instantiated_only_in_a_branch_the_design_does_not_select_is_reported(tmp_path: Path) -> None:
     found = _notices(CHILD + LIVE + _holder("0"), tmp_path, use_cache=False)
 
-    assert [(d["line"], "'dead'" in d["message"]) for d in found] == [(1, True)]
+    assert [(name, line) for name, _, line, _ in found] == [("dead", 1)]
 
 
-def test_the_notice_makes_an_analysis_limit_claim_not_a_defect_claim(tmp_path: Path) -> None:
-    (found,) = _notices(CHILD + LIVE + _holder("0"), tmp_path, use_cache=False)
+def test_the_gap_is_in_the_limits_and_not_among_the_findings(tmp_path: Path) -> None:
+    path = tmp_path / "design.sv"
+    path.write_text(CHILD + LIVE + _holder("0"), encoding="utf-8")
 
-    assert (found["category"], found["confidence"], found["severity"]) == ("analysis_limits", "analysis_limit", "warning")
+    result = analyze([path], jobs=1, use_cache=False)
+
+    assert [name for name, *_ in result.limits.unelaborated_modules] == ["dead"]
+    assert not any("ELABORATED" in d["code"] for d in result.diagnostics)
 
 
 def test_the_same_module_in_a_branch_the_design_selects_is_not_reported(tmp_path: Path) -> None:
@@ -67,7 +67,7 @@ def test_a_module_instantiated_only_by_a_module_that_is_not_elaborated_is_report
 
     found = _notices(text, tmp_path, use_cache=False)
 
-    assert sorted(d["message"].split("'")[1] for d in found) == ["dead", "middle"]
+    assert sorted(name for name, *_ in found) == ["dead", "middle"]
 
 
 def test_a_module_with_no_site_to_judge_is_not_reported(tmp_path: Path) -> None:
@@ -77,19 +77,19 @@ def test_a_module_with_no_site_to_judge_is_not_reported(tmp_path: Path) -> None:
     assert _notices(text, tmp_path, use_cache=False) == []
 
 
-def test_a_selection_that_names_only_the_notice_reports_it(tmp_path: Path) -> None:
-    selection = RuleSelection(enabled_codes=frozenset({MODULE_NOT_ELABORATED_CODE}))
+def test_a_run_that_asks_only_for_the_limits_report_lists_it(tmp_path: Path) -> None:
+    selection = RuleSelection(enabled_codes=frozenset({"MISSING_TIMESCALE_DIRECTIVE"}))  # no rule of it judges a site
 
-    assert len(_notices(CHILD + LIVE + _holder("0"), tmp_path, selection, use_cache=False)) == 1
+    assert len(_notices(CHILD + LIVE + _holder("0"), tmp_path, selection, use_cache=False, report_kind="limits")) == 1
 
 
-def test_the_notice_follows_the_design_through_the_stored_set(tmp_path: Path) -> None:
+def test_the_gap_follows_the_design_through_the_stored_set(tmp_path: Path) -> None:
     store = tmp_path / "store.db"
     path = tmp_path / "design.sv"
     path.write_text(CHILD + LIVE + _holder("0"), encoding="utf-8")
 
-    def run() -> list[dict]:
-        return [d for d in analyze([path], jobs=1, store_path=store).diagnostics if d["code"] == MODULE_NOT_ELABORATED_CODE]
+    def run() -> list[tuple]:
+        return list(analyze([path], jobs=1, store_path=store).limits.unelaborated_modules)
 
     first, replayed = run(), run()
     path.write_text(CHILD + LIVE + _holder("1"), encoding="utf-8")
@@ -98,23 +98,22 @@ def test_the_notice_follows_the_design_through_the_stored_set(tmp_path: Path) ->
     assert run() == []
 
 
-def test_the_in_memory_analysis_reports_it_as_the_analysis_of_files_does() -> None:
+def test_the_in_memory_analysis_lists_it_as_the_analysis_of_files_does() -> None:
     text = CHILD + LIVE + _holder("0")
 
     result = LintPipeline().analyze_trees([("design.sv", parse_text(text, name="design.sv"))], allow_parse_errors=True, assignment_sources={"design.sv": text})
 
-    found = [d for d in result.diagnostics if d["code"] == MODULE_NOT_ELABORATED_CODE]
-    assert [(d["file"], d["line"]) for d in found] == [("design.sv", 1)]
+    assert [(file, line) for _, file, line, _ in result.limits.unelaborated_modules] == [("design.sv", 1)]
 
 
-def test_the_notice_sits_in_the_file_that_declares_the_module(tmp_path: Path) -> None:
+def test_the_gap_names_the_file_that_declares_the_module(tmp_path: Path) -> None:
     child, rest = tmp_path / "child.sv", tmp_path / "rest.sv"
     child.write_text(CHILD, encoding="utf-8")
     rest.write_text(LIVE + _holder("0"), encoding="utf-8")
 
-    found = [d for d in analyze([child, rest], jobs=1, use_cache=False).diagnostics if d["code"] == MODULE_NOT_ELABORATED_CODE]
+    found = analyze([child, rest], jobs=1, use_cache=False).limits.unelaborated_modules
 
-    assert [Path(d["file"]).name for d in found] == ["child.sv"]
+    assert [Path(file).name for _, file, _, _ in found] == ["child.sv"]
 
 
 def _key(name: str) -> ModuleKey:

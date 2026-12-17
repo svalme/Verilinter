@@ -86,6 +86,8 @@ def _counts(path: Path, text: str, codes: frozenset[str]) -> dict[str, int]:
     for diagnostic in result.diagnostics:
         if diagnostic["code"] in counts:
             counts[diagnostic["code"]] += 1
+    if "ELABORATION_LIMIT" in counts:  # the capped modules are in the limits report, counted here under their old name
+        counts["ELABORATION_LIMIT"] = len(result.limits.capped_modules)
     return counts
 
 
@@ -149,7 +151,7 @@ def test_the_parameter_free_bodies_report_when_every_width_is_established(code: 
     assert free_elaborated[code] == 1
 
 
-def test_the_warning_stays_visible_whatever_the_rules_do(dependent_in_capped: dict[str, int], free_in_capped: dict[str, int]) -> None:
+def test_the_limit_stays_visible_whatever_the_rules_do(dependent_in_capped: dict[str, int], free_in_capped: dict[str, int]) -> None:
     assert dependent_in_capped["ELABORATION_LIMIT"] == 1
     assert free_in_capped["ELABORATION_LIMIT"] == 1
 
@@ -322,7 +324,7 @@ def test_the_same_concatenated_targets_are_both_judged_when_every_width_is_estab
 
 def _lines_of(path: Path, text: str, code: str) -> list[int]:
     path.write_bytes(text.encode("utf-8"))
-    result = analyze([path], jobs=1, use_cache=False, rule_selection=RuleSelection(enabled_codes=frozenset({code, "ELABORATION_LIMIT"})))
+    result = analyze([path], jobs=1, use_cache=False, rule_selection=RuleSelection(enabled_codes=frozenset({code})))
     return sorted(d["line"] for d in result.diagnostics if d["code"] == code)
 
 

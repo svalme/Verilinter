@@ -8,8 +8,7 @@ from typing import Any, Sequence
 from .analysis_store import FileHashCache
 from .config import OutputFormat
 from .diagnostics import sort_diagnostics
-from .elaboration.limit_diagnostics import whole_set_limit_diagnostics
-from .elaboration.not_elaborated_diagnostics import whole_set_not_elaborated_diagnostics
+from .elaboration.limits_report import AnalysisLimits, limits_of
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.parse import extract_parse_diagnostics
 from .pipeline_assignments import judge_assignments, judge_text_assignments
@@ -51,6 +50,8 @@ class AnalysisResult:
     cache_stats: dict[str, int] | None = None
     truncations: list[dict[str, Any]] = field(default_factory=list)
     suppressed_by_baseline: int = 0
+    # what the rules that judge each instance did not check; listed by `--report limits`, not among the findings
+    limits: AnalysisLimits = field(default_factory=AnalysisLimits)
 
 
 def run(
@@ -189,15 +190,13 @@ class LintPipeline:
         diagnostics, truncations = collect_worker_outputs(worker_results)
         diagnostics.extend(module_diagnostics)
         judgments = cross_file_symbol_table.stage2.assignments
-        if judgments is not None:
-            diagnostics.extend(whole_set_limit_diagnostics(judgments, [file_name for file_name, _ in file_inputs], diagnostics))
-            diagnostics.extend(whole_set_not_elaborated_diagnostics(judgments, [file_name for file_name, _ in file_inputs]))
         diagnostics = sort_diagnostics(diagnostics)
 
         return AnalysisResult(
             diagnostics=diagnostics,
             symbol_table=cross_file_symbol_table,
             truncations=truncations,
+            limits=limits_of(judgments),
         )
 
     def analyze_paths(
@@ -240,6 +239,7 @@ class LintPipeline:
             symbol_rule_runner_inst=active_symbol_runner,
             module_rule_runner_inst=active_module_runner,
             elaborated_widths=elaborated_widths,
+            report_kind=report_kind,
         )
         fingerprint_for = make_registry_fingerprint(
             package_registry, module_ports, instantiated_by_path, width_plan.width_key
@@ -294,9 +294,6 @@ class LintPipeline:
             if width_plan.judge_assignments
             else None
         )
-        if judgments is not None:
-            diagnostics.extend(whole_set_limit_diagnostics(judgments, [str(path) for path in paths], diagnostics))
-            diagnostics.extend(whole_set_not_elaborated_diagnostics(judgments, [str(path) for path in paths]))
         cross_file_symbol_table = build_cross_file_symbol_table(results)
         cross_file_symbol_table.stage2.assignments = judgments
         cross_file_symbol_table.stage2.assignments_skipped = width_plan.judgments_skipped
@@ -325,6 +322,7 @@ class LintPipeline:
             else None,
             truncations=truncations,
             suppressed_by_baseline=suppressed_by_baseline,
+            limits=limits_of(judgments),
         )
 
 

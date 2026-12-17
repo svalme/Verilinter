@@ -4,7 +4,7 @@ from pathlib import Path
 
 from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
-from src.pkg.elaboration.limit_diagnostics import limit_diagnostics
+from src.pkg.elaboration.limits_report import render_limits_report
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.engine import analyze
 from tests.support.termination import terminates_within
@@ -192,7 +192,6 @@ def test_tree_whose_parameters_differ_on_every_path_stops_at_the_body_cap(tmp_pa
 
     assert record.error_count >= 1
     assert {name for name, *_ in record.limited_modules} == {"tree"}
-    assert "more than 200 distinct parameter assignments" in limit_diagnostics(record, path)[0]["message"]
 
 
 def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(tmp_path: Path, monkeypatch) -> None:
@@ -214,10 +213,8 @@ def test_module_past_the_body_cap_is_reported_once_through_the_pipeline(tmp_path
     path.write_bytes(code.encode("utf-8"))
     result = analyze([path], jobs=1, use_cache=False)
 
-    limits = [d for d in result.diagnostics if d["code"] == "ELABORATION_LIMIT"]
-    assert len(limits) == 1
-    assert "'t'" in limits[0]["message"]
-    assert "more than 200 distinct" in limits[0]["message"]
+    assert [name for name, *_ in result.limits.capped_modules] == ["t"]
+    assert "more than 200 distinct parameter assignments" in render_limits_report(result.limits)
 
 
 def test_the_body_cap_of_a_module_is_ten_thousand() -> None:

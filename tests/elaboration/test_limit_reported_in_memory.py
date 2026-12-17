@@ -1,7 +1,7 @@
-"""The elaboration limit is reported by the in-memory analysis as it is by the analysis of files.
+"""The elaboration limit is listed by the in-memory analysis as it is by the analysis of files.
 
-`analyze_trees` and `analyze_paths` build the combinations the same way, and both write the `ELABORATION_LIMIT` warning of a
-capped module from them. The cap is lowered for the test, so the check runs in a moment.
+`analyze_trees` and `analyze_paths` build the combinations the same way, and both list a capped module in the limits
+report from them. The cap is lowered for the test, so the check runs in a moment.
 """
 from __future__ import annotations
 
@@ -33,11 +33,7 @@ def capped(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_capped_module_is_reported_once_with_its_place(capped: None) -> None:
     result = LintPipeline().analyze_trees([("tree.sv", parse_text(TREE.strip() + "\n"))], allow_parse_errors=True, assignment_sources={"tree.sv": TREE.strip() + "\n"})
 
-    limits = [d for d in result.diagnostics if d.get("code") == "ELABORATION_LIMIT"]
-    assert len(limits) == 1
-    assert "'t'" in limits[0]["message"]
-    assert limits[0]["file"] == "tree.sv"
-    assert limits[0]["line"] == 4  # where module t is declared
+    assert [(name, file, line) for name, file, line, _ in result.limits.capped_modules] == [("t", "tree.sv", 4)]  # line 4: where module t is declared
 
 
 def test_a_module_below_the_cap_is_not_reported(capped: None) -> None:
@@ -45,4 +41,4 @@ def test_a_module_below_the_cap_is_not_reported(capped: None) -> None:
 
     result = LintPipeline().analyze_trees([("tree.sv", parse_text(source))], allow_parse_errors=True, assignment_sources={"tree.sv": source})
 
-    assert not [d for d in result.diagnostics if d.get("code") == "ELABORATION_LIMIT"]
+    assert result.limits.capped_modules == ()

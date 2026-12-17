@@ -10,6 +10,7 @@ try:
     from src.pkg.analysis_store import AnalysisStore
     from src.pkg.config import LintConfig, OutputFormat, config_from_cli, find_default_config, load_config, merge_config
     from src.pkg.diagnostics import write_baseline
+    from src.pkg.elaboration.limits_report import AnalysisLimits, limits_note, render_limits_report
     from src.pkg.engine import (
         AnalysisResult,
         WorkerResult,
@@ -27,6 +28,7 @@ except ImportError:
     from pkg.analysis_store import AnalysisStore
     from pkg.config import LintConfig, OutputFormat, config_from_cli, find_default_config, load_config, merge_config
     from pkg.diagnostics import write_baseline
+    from pkg.elaboration.limits_report import AnalysisLimits, limits_note, render_limits_report
     from pkg.engine import (
         AnalysisResult,
         WorkerResult,
@@ -150,8 +152,8 @@ def _build_lint_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--report",
-        choices=("connections",),
-        help="print a structural report instead of diagnostics",
+        choices=("connections", "limits"),
+        help="print a report instead of diagnostics: the module connections, or what the analysis did not check (modules with no elaborated instance, modules past the body cap, places no instance holds)",
     )
     parser.add_argument(
         "--store",
@@ -419,6 +421,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.report == "connections":
         rendered = render_connection_report(analysis.symbol_table)
+    elif args.report == "limits":
+        rendered = render_limits_report(getattr(analysis, "limits", AnalysisLimits()))
     else:
         rendered = render_diagnostics(analysis.diagnostics, config.fmt)
 
@@ -429,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         sys.stdout.write(rendered)
 
-    if config.fmt is OutputFormat.TEXT and args.report != "connections":
+    if config.fmt is OutputFormat.TEXT and args.report is None:
         sys.stderr.write(
             format_summary(
                 analysis.diagnostics,
@@ -438,6 +442,9 @@ def main(argv: list[str] | None = None) -> int:
                 suppressed=getattr(analysis, "suppressed_by_baseline", 0),
             )
         )
+
+    if args.report is None:
+        sys.stderr.write(limits_note(getattr(analysis, "limits", AnalysisLimits())))
 
     # Compute exit code
     if config.exit_zero:

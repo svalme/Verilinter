@@ -51,7 +51,7 @@ Within a single analysis run, source files and included headers are hashed at mo
 
 A worker collects, from the syntax of its file alone, the width sites that the whole-set judgment reads (assignments, comparisons, shifts, case statements, array index selects and bit or part selects of named vectors). The sites are part of the file's cached result, and a run that judges them keys the result by the form of the sites, so a result stored without them is not read by a run that needs them. The widths, signs, constants and array sizes that decide each site come from the elaborated record of the file set, never from the file's key: an edit of a package file changes no cached file result unless the package's exported declarations changed.
 
-A run compiles the file set for the judgments only when an enabled rule declares `needs_assignment_judgments`, or the selection names `ELABORATION_LIMIT`. The connection report compiles nothing.
+A run compiles the file set for the judgments only when an enabled rule declares `needs_assignment_judgments`, or the run asks for `--report limits`. The connection report compiles nothing.
 
 The source fingerprint means any edit to Verilinter's code, and any pyslang upgrade, refreshes cached rows on the next run without a manual step. The analyzer cache version is a small internal compatibility token that remains for changes the source hash cannot see, such as a deliberate change to what a row means.
 When parser behavior, symbol-building behavior, cached payload shape, or rule logic changes in a way that

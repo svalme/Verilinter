@@ -2,16 +2,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 
 from .analysis_store import AnalysisStore, FileHashCache
 from .combos_cache import combos_for_set
-from .elaboration.not_elaborated_diagnostics import (
+from .elaboration.not_elaborated_modules import (
     NotElaborated,
     declared_places,
     not_elaborated_modules,
     unelaborated_modules,
 )
+from .elaboration.skipped_places import SkippedPlace, skipped_places, spelled_places
 from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
 from .rules.width_and_signedness.combination_facts import wanted_of
@@ -50,9 +52,15 @@ class AssignmentJudgments:
     limited_modules: frozenset = frozenset()
     # the modules that hold a site and have no elaborated instance, as (name, path, line, column): the `MODULE_NOT_ELABORATED` notices
     unelaborated_modules: frozenset[NotElaborated] = frozenset()
+    # the places of the sites in an elaborated module that no instance holds (a generate branch the parameters switch off), as (module, path, line)
+    skipped_places: frozenset[SkippedPlace] = frozenset()
 
     def file_of(self, site_path: str) -> str:
         return self.paths.get(site_path, site_path)
+
+    def skipped_places_spelled(self) -> tuple[SkippedPlace, ...]:
+        """The skipped places with each file spelled as the user gave it, in a fixed order."""
+        return spelled_places(self.skipped_places, self.file_of)
 
 
 @dataclass(frozen=True)
@@ -98,19 +106,31 @@ class _FamilySites:
 
     def judge(self, record, spelled: dict[str, str], results: list[WorkerResult]) -> "AssignmentJudgments":
         missing = unelaborated_modules(self.site_modules(), record)
+        assignments = judge_sites(self.assignments, record)
+        shifts = judge_shift_sites(self.shifts, record)
+        comparisons = judge_comparison_sites(self.comparisons, record)
+        indexes = judge_index_sites(self.indexes, record)
+        selects = judge_select_sites(self.selects, record)
+        part_widths = judge_part_select_width_sites(self.part_widths, record)
+        div_mods = judge_div_mod_sites(self.div_mods, record)
+        case_items = judge_case_items_sites(self.case_items, record)
+        port_connections = judge_port_sites(self.port_connections, record)
         return AssignmentJudgments(
-            judge_sites(self.assignments, record),
+            assignments,
             spelled,
-            judge_shift_sites(self.shifts, record),
-            judge_comparison_sites(self.comparisons, record),
-            judge_index_sites(self.indexes, record),
-            judge_select_sites(self.selects, record),
-            judge_part_select_width_sites(self.part_widths, record),
-            judge_div_mod_sites(self.div_mods, record),
-            judge_case_items_sites(self.case_items, record),
-            judge_port_sites(self.port_connections, record),
+            shifts,
+            comparisons,
+            indexes,
+            selects,
+            part_widths,
+            div_mods,
+            case_items,
+            port_connections,
             frozenset(record.limited_modules),
             not_elaborated_modules(missing, declared_places(module for result in results for module in result.modules) if missing else {}),
+            skipped_places(
+                chain(assignments, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections), record
+            ),
         )
 
 

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import shutil
 import uuid
 
+from src.pkg.elaboration.limits_report import AnalysisLimits
 from src.pkg.parser.parse import parse_file, parse_text
 from src.pkg.parser.types import SyntaxTree
 
@@ -34,6 +35,7 @@ class LintCaseResult:
     """Convenience wrapper around end-to-end lint diagnostics."""
 
     diagnostics: list[Diagnostic]
+    limits: AnalysisLimits = field(default_factory=AnalysisLimits)  # what the analysis did not check, apart from the findings
 
     def for_code(self, code: str) -> list[Diagnostic]:
         return [diagnostic for diagnostic in self.diagnostics if diagnostic.get("code") == code]
@@ -217,7 +219,7 @@ def _run_walked_files(
         jobs=jobs,
         assignment_sources=assignment_sources,
     )
-    return LintCaseResult(diagnostics=result.diagnostics)
+    return LintCaseResult(diagnostics=result.diagnostics, limits=result.limits)
 
 
 def run_inline_lint_case(

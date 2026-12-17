@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.rules.records_needed import assignment_judgments_needed, elaboration_limit_named
+from src.pkg.rules.records_needed import assignment_judgments_needed, limits_report_requested
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from tests.support.breadth_catalog import BREADTH_ROOT, parse_breadth_cases
@@ -66,12 +66,10 @@ def test_a_selection_with_a_site_rule_needs_the_judgments() -> None:
     assert _need(None) is True
 
 
-def test_the_elaboration_limit_is_named_by_the_selection_that_enables_it() -> None:
-    naming = frozenset({"CLOCK_SIGNAL_NAMING"})
-
-    assert elaboration_limit_named(RuleSelection(enabled_codes=naming | {"ELABORATION_LIMIT"})) is True
-    assert elaboration_limit_named(RuleSelection(enabled_codes=naming)) is False
-    assert elaboration_limit_named(None) is False
+def test_the_limits_report_is_asked_for_by_the_report_kind() -> None:
+    assert limits_report_requested("limits") is True
+    assert limits_report_requested("connections") is False
+    assert limits_report_requested(None) is False
 
 
 def test_a_rule_that_reads_the_judgments_without_declaring_it_is_found_when_it_runs_alone(

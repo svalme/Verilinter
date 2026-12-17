@@ -1,0 +1,140 @@
+"""`--report limits` lists what the analysis did not check; a normal run writes one line when there is something to list.
+
+The gaps are not findings: they are not in the diagnostics, in the JSON or SARIF, in the run summary or in the exit code.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from src.pkg.elaboration.limits_report import AnalysisLimits, limits_note, render_limits_report
+from src.run_lint import main
+
+HOLDER = """module holder #(parameter bit EN = 1'b0) (input logic [3:0] a_i, output logic [3:0] y_o);
+  if (EN) begin : g_on
+    assign y_o = a_i[6];
+  end else begin : g_off
+    assign y_o = a_i;
+  end
+endmodule
+module dead (input logic [3:0] a_i, output logic [3:0] y_o);
+  assign y_o = a_i;
+endmodule
+module top (input logic [3:0] a_i, output logic [3:0] y_o);
+  holder u_h (.a_i(a_i), .y_o(y_o));
+  if (1'b0) begin : g_dead
+    dead u_d (.a_i(a_i), .y_o());
+  end
+endmodule
+"""
+
+PLAIN = """module plain (input logic [3:0] a_i, output logic [3:0] y_o);
+  assign y_o = a_i;
+endmodule
+"""
+
+
+def _write(tmp_path: Path, text: str, name: str = "design.sv") -> Path:
+    path = tmp_path / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_the_report_lists_the_modules_with_no_instance_and_the_places_not_checked(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, HOLDER)
+
+    main(["--report", "limits", str(path)])
+    out = capsys.readouterr().out
+
+    assert "Modules with no elaborated instance (1)" in out
+    assert "module 'dead'" in out
+    assert "Places not checked" in out
+    assert "design.sv:3 module 'holder'" in out
+
+
+def test_the_report_replaces_the_findings_and_the_run_summary(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, HOLDER)
+
+    main(["--report", "limits", str(path)])
+    captured = capsys.readouterr()
+
+    assert "[WARNING]" not in captured.out
+    assert "Verilinter 0.1.0" not in captured.err
+    assert "note: analysis limits" not in captured.err
+
+
+def test_a_design_with_no_gap_says_so(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, PLAIN)
+
+    main(["--report", "limits", str(path)])
+
+    assert capsys.readouterr().out.startswith("No analysis limits")
+
+
+def test_a_normal_run_writes_one_line_after_the_summary_when_there_is_a_gap(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, HOLDER)
+
+    main([str(path)])
+    lines = capsys.readouterr().err.splitlines()
+
+    assert lines[0].startswith("Verilinter 0.1.0")
+    assert lines[1] == "note: analysis limits: 1 module with no elaborated instance, 2 places not checked; run with --report limits to list them"
+    assert len(lines) == 2
+
+
+def test_a_normal_run_with_no_gap_writes_no_line(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, PLAIN)
+
+    main([str(path)])
+
+    assert "analysis limits" not in capsys.readouterr().err
+
+
+def test_the_gaps_are_in_no_format_of_the_findings(tmp_path: Path, capsys) -> None:
+    path = _write(tmp_path, HOLDER)
+
+    main(["--format", "json", str(path)])
+    captured = capsys.readouterr()
+    codes = {d["code"] for d in json.loads(captured.out)} if isinstance(json.loads(captured.out), list) else set()
+
+    assert "MODULE_NOT_ELABORATED" not in captured.out
+    assert "ELABORATION_LIMIT" not in captured.out
+    assert not codes & {"MODULE_NOT_ELABORATED", "ELABORATION_LIMIT"}
+    assert "note: analysis limits" in captured.err
+
+
+def test_the_gaps_do_not_change_the_exit_code(tmp_path: Path) -> None:
+    gap = _write(tmp_path, HOLDER, "a.sv")
+    plain = _write(tmp_path, PLAIN, "b.sv")
+
+    assert main(["--fail-on-warning", str(gap), "--rule", "NO_LATCH_IN_ALWAYS_COMB"]) == main(
+        ["--fail-on-warning", str(plain), "--rule", "NO_LATCH_IN_ALWAYS_COMB"]
+    )
+
+
+def test_the_note_counts_each_kind_and_agrees_in_number() -> None:
+    limits = AnalysisLimits(
+        unelaborated_modules=(("a", "f.sv", 1, 1), ("b", "f.sv", 5, 1)),
+        capped_modules=(("c", "f.sv", 9, 1),),
+        skipped_places=(("a", "f.sv", 3), ("a", "f.sv", 4), ("b", "f.sv", 6)),
+    )
+
+    assert limits_note(limits) == (
+        "note: analysis limits: 2 modules with no elaborated instance, 1 module past the body cap, 3 places not checked; "
+        "run with --report limits to list them\n"
+    )
+    assert limits_note(AnalysisLimits()) == ""
+
+
+def test_the_report_lists_every_gap_in_a_fixed_order() -> None:
+    limits = AnalysisLimits(
+        unelaborated_modules=(("a", "f.sv", 1, 1),),
+        capped_modules=(("c", "f.sv", 9, 2),),
+        skipped_places=(("a", "f.sv", 3), ("b", "g.sv", 6)),
+    )
+
+    text = render_limits_report(limits)
+
+    assert text.index("Modules with no elaborated instance (1)") < text.index("Modules past the body cap (1)") < text.index("Places not checked (2 in 2 modules)")
+    assert "  f.sv:9:2 module 'c'" in text
+    assert "  g.sv:6 module 'b'" in text

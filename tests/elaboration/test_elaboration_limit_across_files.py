@@ -1,7 +1,7 @@
-"""A module past the body cap is reported when only the walk of the whole file set reaches the cap.
+"""A module past the body cap is listed in the limits report when only the walk of the whole file set reaches the cap.
 
 The record of one file walks that file's modules; the whole-set record walks every file together. A module that another
-file instantiates with many width-affecting parameter values reaches the cap in the whole set alone, and its warning
+file instantiates with many width-affecting parameter values reaches the cap in the whole set alone, and the report
 has to come from that record. The cap is lowered for the tests so a run takes a moment.
 """
 from __future__ import annotations
@@ -11,8 +11,6 @@ from pathlib import Path
 import pytest
 
 from src.pkg.elaboration import width_walker
-from src.pkg.elaboration.limit_diagnostics import ELABORATION_LIMIT_CODE, whole_set_limit_diagnostics
-from src.pkg.elaboration.elaborated_widths import ElaboratedWidths, _normal_path
 from src.pkg.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
@@ -35,12 +33,12 @@ endmodule
 """
 
 
-def _limits(root: Path, top: str, child: str = CHILD, **options) -> list[dict]:
+def _limits(root: Path, top: str, child: str = CHILD, **options) -> list[tuple]:
     root.mkdir(parents=True, exist_ok=True)
     (root / "a_top.sv").write_bytes(top.encode("utf-8"))
     (root / "b_child.sv").write_bytes(child.encode("utf-8"))
     result = analyze([root / "a_top.sv", root / "b_child.sv"], jobs=1, **{"use_cache": False, **options})
-    return [d for d in result.diagnostics if d["code"] == ELABORATION_LIMIT_CODE]
+    return list(result.limits.capped_modules)
 
 
 @pytest.fixture(autouse=True)
@@ -52,9 +50,9 @@ def test_a_module_instantiated_from_another_file_with_more_widths_than_the_cap_i
     limits = _limits(tmp_path, _top(CAP + 1, "#(.W(i + 1))"))
 
     assert len(limits) == 1
-    assert limits[0]["file"].endswith("b_child.sv")
-    assert limits[0]["line"] == 1  # the line of the module declaration
-    assert f"more than {CAP} distinct" in limits[0]["message"] and "'t'" in limits[0]["message"]
+    name, file, line, _ = limits[0]
+    assert (name, line) == ("t", 1)  # the line of the module declaration
+    assert file.endswith("b_child.sv")
 
 
 def test_the_same_design_with_exactly_the_cap_of_distinct_widths_is_not_reported(tmp_path: Path) -> None:
@@ -82,9 +80,9 @@ endmodule
 """
 
 
-def _tree_limits(path: Path, **options) -> list[dict]:
+def _tree_limits(path: Path, **options) -> list[tuple]:
     result = analyze([path], jobs=1, **{"use_cache": False, **options})
-    return [d for d in result.diagnostics if d["code"] == ELABORATION_LIMIT_CODE]
+    return list(result.limits.capped_modules)
 
 
 def test_a_module_that_reaches_the_cap_is_reported_once_whichever_rules_are_selected(
@@ -99,7 +97,7 @@ def test_a_module_that_reaches_the_cap_is_reported_once_whichever_rules_are_sele
     assert judged_only == both
 
 
-def test_the_warning_of_a_selection_of_judged_rules_comes_back_from_the_store(tmp_path: Path) -> None:
+def test_the_limit_of_a_selection_of_judged_rules_comes_back_from_the_store(tmp_path: Path) -> None:
     path = tmp_path / "tree.sv"
     path.write_bytes(TREE.encode("utf-8"))
     store = tmp_path / "store.sqlite"
@@ -112,7 +110,7 @@ def test_the_warning_of_a_selection_of_judged_rules_comes_back_from_the_store(tm
     assert second == first
 
 
-def test_a_second_run_from_the_store_reports_the_same_warning(tmp_path: Path) -> None:
+def test_a_second_run_from_the_store_reports_the_same_limit(tmp_path: Path) -> None:
     store = tmp_path / "store.sqlite"
     top = _top(CAP + 1, "#(.W(i + 1))")
 
@@ -123,22 +121,7 @@ def test_a_second_run_from_the_store_reports_the_same_warning(tmp_path: Path) ->
     assert second == first
 
 
-def test_a_selection_that_names_only_the_limit_reports_the_whole_set_case(tmp_path: Path) -> None:
-    selection = RuleSelection(enabled_codes=frozenset({ELABORATION_LIMIT_CODE}))
+def test_a_run_that_asks_only_for_the_limits_report_walks_the_whole_set_case(tmp_path: Path) -> None:
+    selection = RuleSelection(enabled_codes=frozenset({"MISSING_TIMESCALE_DIRECTIVE"}))  # no rule of it judges a site
 
-    assert len(_limits(tmp_path, _top(CAP + 1, "#(.W(i + 1))"), rule_selection=selection)) == 1
-
-
-def test_the_whole_set_warnings_leave_out_a_module_the_per_file_record_already_named(tmp_path: Path) -> None:
-    child, other = str(tmp_path / "b_child.sv"), str(tmp_path / "c_other.sv")
-    record = ElaboratedWidths()
-    record.add_limited_module("t", _normal_path(child), 1, 8)
-    record.add_limited_module("u", _normal_path(other), 4, 8)
-    reported = [
-        {"code": ELABORATION_LIMIT_CODE, "file": child, "line": 1, "col": 8},
-        {"code": "OTHER_CODE", "file": other, "line": 4, "col": 8},
-    ]
-
-    found = whole_set_limit_diagnostics(record, [child, other], reported)
-
-    assert [(d["file"], d["line"]) for d in found] == [(other, 4)]
+    assert len(_limits(tmp_path, _top(CAP + 1, "#(.W(i + 1))"), rule_selection=selection, report_kind="limits")) == 1

@@ -230,6 +230,4 @@ def test_tree_with_other_parameters_on_every_path_is_stopped_and_reported_per_mo
     with terminates_within(budget_s=30):
         result = run_inline_lint_case({"tree.sv": code}, allow_parse_errors=True)
 
-    limits = result.for_code("ELABORATION_LIMIT")
-    assert len(limits) == 1
-    assert "'t'" in limits[0]["message"]
+    assert [name for name, *_ in result.limits.capped_modules] == ["t"]

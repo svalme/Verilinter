@@ -5,8 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .elaboration.limit_diagnostics import ELABORATION_LIMIT_CODE
-from .elaboration.not_elaborated_diagnostics import MODULE_NOT_ELABORATED_CODE
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from .vocabulary.findings.category import RuleCategory
 from .vocabulary.findings.confidence import Confidence
@@ -32,20 +30,6 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
             default_severity=Severity.ERROR,
             message="Syntax error or parser failure reported by the parser.",
             confidence=Confidence.DEFINITE,
-        ),
-        ELABORATION_LIMIT_CODE: RuleMetadata(
-            code=ELABORATION_LIMIT_CODE,
-            category=RuleCategory.SYNTAX_AND_STRUCTURE,
-            default_severity=Severity.WARNING,
-            message="A module has more distinct parameter assignments than the width walk covers.",
-            confidence=Confidence.DEFINITE,
-        ),
-        MODULE_NOT_ELABORATED_CODE: RuleMetadata(
-            code=MODULE_NOT_ELABORATED_CODE,
-            category=RuleCategory.ANALYSIS_LIMITS,
-            default_severity=Severity.WARNING,
-            message="A module has no elaborated instance, so the rules that judge each instance did not check it.",
-            confidence=Confidence.ANALYSIS_LIMIT,
         ),
     }
 

@@ -52,11 +52,8 @@ def test_every_rule_compiles_the_set_once_for_the_judgments_and_the_connection_r
     assert counts == {"width_walker.py:build_from_trees": 1}
 
 
-LIMIT_ONLY = RuleSelection(enabled_codes=frozenset({"ELABORATION_LIMIT"}))
-
-
-def test_a_selection_that_names_the_elaboration_limit_builds_the_whole_set_record(tmp_path: Path) -> None:
-    counts = _counts(tmp_path, rule_selection=LIMIT_ONLY)
+def test_a_run_that_asks_for_the_limits_report_builds_the_whole_set_record(tmp_path: Path) -> None:
+    counts = _counts(tmp_path, rule_selection=NAMING_RULE, report_kind="limits")
 
     assert counts == {"width_walker.py:build_from_trees": 1}
 
