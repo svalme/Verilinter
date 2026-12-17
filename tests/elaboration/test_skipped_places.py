@@ -166,3 +166,41 @@ def test_the_places_outside_modules_are_spelled_with_the_users_file_and_sorted()
         ("dir/f.sv", 9),
         ("dir/g.sv", 1),
     )
+
+
+LITERAL_INDEX = """module lit (input logic [7:0] m_i [4], output logic [7:0] y_o);
+  assign y_o = m_i[2];
+endmodule
+"""
+
+LITERAL_INDEX_IN_BRANCH = """module lit #(parameter bit EN = 1'b0) (input logic [7:0] m_i [4], output logic [7:0] y_o);
+  if (EN) begin : g_on
+    assign y_o = m_i[2];
+  end else begin : g_off
+    assign y_o = 8'd0;
+  end
+endmodule
+"""
+
+
+def test_a_literal_index_in_a_plain_module_is_not_a_place_no_instance_holds(tmp_path: Path) -> None:
+    result = analyze([_write(tmp_path, LITERAL_INDEX)], jobs=1, use_cache=False)
+
+    assert result.limits.skipped_places == ()
+
+
+def test_a_literal_index_in_a_branch_the_parameters_switch_off_is_still_a_skipped_place(tmp_path: Path) -> None:
+    result = analyze([_write(tmp_path, LITERAL_INDEX_IN_BRANCH)], jobs=1, use_cache=False)
+
+    assert [(module, line) for module, _, line in result.limits.skipped_places] == [("lit", 3)]
+
+
+def test_a_shift_of_two_literals_in_a_plain_module_is_not_a_skipped_place(tmp_path: Path) -> None:
+    text = """module sh (output logic [31:0] y_o);
+  assign y_o = 1 << 31;
+endmodule
+"""
+
+    result = analyze([_write(tmp_path, text)], jobs=1, use_cache=False)
+
+    assert result.limits.skipped_places == ()

@@ -1,7 +1,8 @@
 """Judges index sites against the combinations of their module: Stage 2 for the array index width rule.
 
 A site is judged once for each combination of its module and each generate scope the site was elaborated in. A site no
-combination has an entry for is dead code and has no verdicts. Nothing here reads a syntax tree or a scope, and nothing falls
+combination has an entry for is dead code and has no verdicts. A site whose indexes name nothing (a literal index) has no leaf to place it in a scope: it is
+unplaced, not dead. Nothing here reads a syntax tree or a scope, and nothing falls
 back on a declared default.
 """
 from __future__ import annotations
@@ -59,6 +60,8 @@ def judge_index_site(site: IndexWidthSite, record: ModuleCombosRecord) -> IndexO
         return IndexOutcome(site, SiteStatus.DEAD)
     judged = _known_selects(site, found)
     leaves = [leaf for select in site.selects for leaf in leaves_of(select.index)]
+    if not leaves:
+        return IndexOutcome(site, SiteStatus.UNPLACED)
     verdicts = _verdicts(judged, found, leaves)
     return IndexOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 

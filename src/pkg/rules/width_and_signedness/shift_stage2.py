@@ -58,6 +58,8 @@ def judge_shift_site(site: ShiftWidthSite, record: ModuleCombosRecord) -> ShiftO
     if found is None:
         return ShiftOutcome(site, SiteStatus.DEAD)
     leaves = leaves_of(site.operand) + leaves_of(site.amount)
+    if not leaves:
+        return ShiftOutcome(site, SiteStatus.UNPLACED)
     verdicts = _verdicts(site, found, leaves)
     return ShiftOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 

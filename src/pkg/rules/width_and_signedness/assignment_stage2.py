@@ -23,6 +23,7 @@ class SiteStatus(StrEnum):
     NO_MODULE = "no_module"  # the site is not in a module, so there is no combination to judge it in
     DEAD = "dead"  # the module, or the scope the site is in, is elaborated by no instance
     JUDGED = "judged"  # at least one combination and scope has the site's leaves
+    UNPLACED = "unplaced"  # the site has no leaf, so no generate scope can be tied to it: whether an instance elaborates it is not known
 
 
 @dataclass(frozen=True)
