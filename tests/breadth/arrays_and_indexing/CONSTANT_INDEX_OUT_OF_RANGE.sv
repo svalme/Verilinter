@@ -193,3 +193,112 @@ module top(output logic o);
   localparam logic [3:0] P = 4'b1010;
   assign o = P[7];
 endmodule
+
+// breadth: reports | The right operand of && is evaluated because the left operand is true in the instance, and the vector width follows a parameter.
+module leaf #(parameter int N = 8)(input logic [N-1:0] v, output logic y);
+  assign y = (N > 3) && v[6];
+endmodule
+module top(input logic [3:0] v, output logic y);
+  leaf #(.N(4)) u (.v(v), .y(y));
+endmodule
+
+// breadth: overreport | The left operand of && is false in the instance, so the right operand is not evaluated, and the vector is wide enough in the instance that evaluates it (the compiler reports nothing).
+module leaf #(parameter int N = 8)(input logic [N-1:0] v, output logic y);
+  assign y = (N > 6) && v[6];
+endmodule
+module top(input logic [3:0] v, output logic y);
+  leaf #(.N(4)) u (.v(v), .y(y));
+endmodule
+
+// breadth: reports | The right operand of && is not evaluated in the instance, and the vector has a fixed width that no parameter changes: no configuration makes the index valid.
+module leaf #(parameter int N = 4)(input logic [7:0] v, output logic y);
+  assign y = (N > 6) && v[99];
+endmodule
+module top(input logic [7:0] v, output logic y);
+  leaf #(.N(4)) u (.v(v), .y(y));
+endmodule
+
+// breadth: overreport | The same unevaluated right operand of && when the vector width follows the parameter that the guard reads: a configuration that evaluates the operand makes the index valid.
+module leaf #(parameter int N = 4)(input logic [N-1:0] v, output logic y);
+  assign y = (N > 6) && v[6];
+endmodule
+module top(input logic [3:0] v, output logic y);
+  leaf #(.N(4)) u (.v(v), .y(y));
+endmodule
+
+// breadth: reports | The right operand of || is evaluated because the left operand is false in the instance.
+module leaf #(parameter int N = 8)(input logic [N-1:0] v, output logic y);
+  assign y = (N > 6) || v[6];
+endmodule
+module top(input logic [3:0] v, output logic y);
+  leaf #(.N(4)) u (.v(v), .y(y));
+endmodule
+
+// breadth: overreport | The left operand of || is true in the instance, so the right operand is not evaluated, and the vector is wide enough in the instance that evaluates it (the compiler reports nothing).
+module leaf #(parameter int N = 8)(input logic [N-1:0] v, output logic y);
+  assign y = (N < 6) || v[6];
+endmodule
+module top(input logic [3:0] v, output logic y);
+  leaf #(.N(4)) u (.v(v), .y(y));
+endmodule
+
+// breadth: reports | A case item that the instance selects holds a select past the end of a vector whose width follows a parameter.
+module leaf #(parameter int SEL = 0, parameter int W = 8)(input logic [W-1:0] v, output logic y);
+  always_comb begin
+    y = 1'b0;
+    case (SEL)
+      1: y = v[W];
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+module top(input logic [7:0] v, output logic y);
+  leaf #(.SEL(1), .W(8)) u (.v(v), .y(y));
+endmodule
+
+// breadth: overreport | The same case item in an instance whose selector matches no item, on a vector whose width follows a parameter; the compiler also reports this item, and the text of the standard says nothing about an item that does not match.
+module leaf #(parameter int SEL = 0, parameter int W = 8)(input logic [W-1:0] v, output logic y);
+  always_comb begin
+    y = 1'b0;
+    case (SEL)
+      1: y = v[W];
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+module top(input logic [7:0] v, output logic y);
+  leaf #(.SEL(0), .W(8)) u (.v(v), .y(y));
+endmodule
+
+// breadth: reports | A case item that no instance selects holds a select past the end of a vector with a fixed width: no configuration makes the index valid, and the compiler reports it too.
+module leaf #(parameter int SEL = 0)(input logic [7:0] v, output logic y);
+  always_comb begin
+    y = 1'b0;
+    case (SEL)
+      1: y = v[99];
+      default: y = 1'b0;
+    endcase
+  end
+endmodule
+module top(input logic [7:0] v, output logic y);
+  leaf #(.SEL(0)) u (.v(v), .y(y));
+endmodule
+
+// breadth: gap | The arm of a conditional expression that the instance never takes holds a select past the end of a vector with a fixed width: no configuration makes the index valid, and the compiler does not report it.
+module leaf #(parameter bit EN = 1'b0)(input logic [7:0] v, output logic y);
+  assign y = EN ? v[99] : 1'b1;
+endmodule
+module top(input logic [7:0] v, output logic y);
+  leaf #(.EN(1'b0)) u (.v(v), .y(y));
+endmodule
+
+// breadth: gap | The branch of an if statement that the instance never takes holds a select past the end of a vector with a fixed width: no configuration makes the index valid, and the compiler does not report it.
+module leaf #(parameter bit EN = 1'b0)(input logic [7:0] v, output logic y);
+  always_comb begin
+    y = 1'b0;
+    if (EN) y = v[99];
+  end
+endmodule
+module top(input logic [7:0] v, output logic y);
+  leaf #(.EN(1'b0)) u (.v(v), .y(y));
+endmodule
