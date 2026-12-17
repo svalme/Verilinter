@@ -336,6 +336,13 @@ Verilinter employs dependency injection (DI) across its analysis pipeline, walke
 
 Injected runners are executed identically across in-memory syntax trees (`analyze_trees`) and on-disk files (`analyze_paths`).
 
+### A2. The command line (`cli/`)
+`cli/` is the top layer: nothing in the package imports it, and it imports the pipeline, the configuration, the output formatters, the profiles and the limits report. `src/run_lint.py` is the entry point and hands `cli/run.py` its own `analyze` function, so a caller that replaces `run_lint.analyze` changes what the command runs. The pieces:
+- `cli/arguments.py` builds the parsers of the lint command and of the `store` subcommand. The choices and help text of `--report` come from the registered reports.
+- `cli/reports.py` holds the `Report` type and `build_reports()`, the explicit list of reports. A report names itself, renders an analysis, lists the `AnalysisNeed` values it asks the analysis to record (`vocabulary/runs/analysis_need.py`, passed through `analyze` to `pipeline_plan.plan_width_records`) and may supply the note a normal run writes.
+- `cli/notes.py` holds the two kinds of `stderr` line: the ones written as soon as the analysis ends (traversal depth limits) and the ones a normal run writes after its output (the summary, the report notes).
+- `cli/run.py` is the sequence: arguments, configuration, analysis, output, notes, exit code. `cli/config_args.py` merges the configuration file with the flags, and `cli/store_commands.py` runs the store maintenance commands.
+
 ### B. AST Walker Decoupling (`walker.py`)
 `Walker` accepts injectable:
 - `dispatch`: Custom `Dispatch` registry for routing AST nodes to handlers without modifying the global dispatch table.

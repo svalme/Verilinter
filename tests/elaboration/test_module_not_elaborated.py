@@ -13,6 +13,7 @@ from src.pkg.elaboration.not_elaborated_modules import not_elaborated_modules, u
 from src.pkg.engine import LintPipeline, analyze
 from src.pkg.source_keys.keys import ModuleKey, SourceKey
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
+from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 from tests.support.lint_harness import parse_text
 
 CHILD = "module dead(input logic [7:0] a, output logic [3:0] b);\n  assign b = a;\nendmodule\n"
@@ -80,7 +81,7 @@ def test_a_module_with_no_site_to_judge_is_not_reported(tmp_path: Path) -> None:
 def test_a_run_that_asks_only_for_the_limits_report_lists_it(tmp_path: Path) -> None:
     selection = RuleSelection(enabled_codes=frozenset({"MISSING_TIMESCALE_DIRECTIVE"}))  # no rule of it judges a site
 
-    assert len(_notices(CHILD + LIVE + _holder("0"), tmp_path, selection, use_cache=False, report_kind="limits")) == 1
+    assert len(_notices(CHILD + LIVE + _holder("0"), tmp_path, selection, use_cache=False, needs=frozenset({AnalysisNeed.ANALYSIS_LIMITS}))) == 1
 
 
 def test_the_gap_follows_the_design_through_the_stored_set(tmp_path: Path) -> None:

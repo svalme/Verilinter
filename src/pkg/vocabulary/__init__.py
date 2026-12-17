@@ -10,7 +10,7 @@ A type that one folder alone uses stays in that folder with its logic, and a typ
 behavior stays with the behavior. Import a type from the module that defines it; this package re-exports nothing, so a name
 has one import path.
 
-Three folders group the types by what they describe. Each has an `__init__.py` with no code.
+Four folders group the types by what they describe. Each has an `__init__.py` with no code.
 
 Each type below is listed with who produces it and who stores or reads it.
 
@@ -65,4 +65,10 @@ Each type below is listed with who produces it and who stores or reads it.
   `binding_style.POSITIONAL_STYLES`: how an instance binds a port or parameter and the summary style of its binding list.
   Produced by the instantiation queries of the parser and the instantiation handlers; stored on `PortConnection`,
   `ParameterOverride` and `InstanceRecord`; read by the resolvers, the connection rules and the output formatter.
+
+`runs/`: what a run asks of the analysis.
+
+- `analysis_need.AnalysisNeed`: a record or judgment that a caller asks for and no enabled rule declares (the limits report asks
+  for the judgments of the whole set). Produced by the reports of `cli/`; passed to `engine.analyze` and read by
+  `pipeline_plan.plan_width_records`.
 """

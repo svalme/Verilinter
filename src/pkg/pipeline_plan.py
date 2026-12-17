@@ -9,9 +9,10 @@ from typing import Any
 from .analysis_store import FileHashCache
 from .prescans import file_fingerprint
 from .rules.profiles import rule_selection_for_profile
-from .rules.records_needed import assignment_judgments_needed, limits_report_requested
+from .rules.records_needed import assignment_judgments_needed
 from .vocabulary.findings.rule_selection import RuleSelection
 from .vocabulary.findings.profile import RuleProfile
+from .vocabulary.runs.analysis_need import AnalysisNeed
 
 
 @dataclass(frozen=True)
@@ -90,10 +91,13 @@ def plan_width_records(
     symbol_rule_runner_inst: Any,
     module_rule_runner_inst: Any,
     elaborated_widths: bool,
-    report_kind: str | None = None,
+    needs: frozenset[AnalysisNeed] = frozenset(),
 ) -> WidthPlan:
-    """Decide which whole-set records and judgments an analysis needs for the active selection."""
-    report_limit = elaborated_widths and limits_report_requested(report_kind)
+    """Decide which whole-set records and judgments an analysis needs for the active selection and the `needs` the caller adds.
+
+    A run that judges sites has the judgments already. A run that asks only for the limits report has no site to judge, but the
+    set is still walked for it."""
+    report_limit = elaborated_widths and AnalysisNeed.ANALYSIS_LIMITS in needs
     judge_assignments = elaborated_widths and (
         report_limit
         or assignment_judgments_needed(resolved_selection, rule_runner_inst, symbol_rule_runner_inst, module_rule_runner_inst)

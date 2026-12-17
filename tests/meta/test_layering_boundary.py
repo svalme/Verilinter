@@ -28,6 +28,7 @@ FOLDER_DEPENDENCIES = frozenset(
         ("(root)", "store"), ("(root)", "walk"),
         ("analysis", "parser"), ("analysis", "semantic"),
         ("classifiers", "analysis"), ("classifiers", "parser"), ("classifiers", "semantic"),
+        ("cli", "elaboration"), ("cli", "rules"),  # the command line (decided): the top layer, above everything it runs; its reports read the limits the elaboration finds and its parser lists the rule profiles
         ("constructs", "analysis"), ("constructs", "parser"),  # the views of language constructs (decided): above `parser` and `analysis`, beneath what reads them
         ("handlers", "analysis"), ("handlers", "classifiers"), ("handlers", "elaboration"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
         ("handlers", "vnodes"), ("handlers", "walk"),

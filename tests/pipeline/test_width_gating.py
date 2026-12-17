@@ -6,6 +6,7 @@ from pathlib import Path
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
+from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 from tests.pipeline.test_pass_counts import _write
 from tests.support.pass_counting import count_calls
 
@@ -53,7 +54,7 @@ def test_every_rule_compiles_the_set_once_for_the_judgments_and_the_connection_r
 
 
 def test_a_run_that_asks_for_the_limits_report_builds_the_whole_set_record(tmp_path: Path) -> None:
-    counts = _counts(tmp_path, rule_selection=NAMING_RULE, report_kind="limits")
+    counts = _counts(tmp_path, rule_selection=NAMING_RULE, needs=frozenset({AnalysisNeed.ANALYSIS_LIMITS}))
 
     assert counts == {"width_walker.py:build_from_trees": 1}
 

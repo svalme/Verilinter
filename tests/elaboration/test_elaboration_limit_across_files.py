@@ -13,6 +13,7 @@ import pytest
 from src.pkg.elaboration import width_walker
 from src.pkg.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
+from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 
 CAP = 20
 
@@ -124,4 +125,4 @@ def test_a_second_run_from_the_store_reports_the_same_limit(tmp_path: Path) -> N
 def test_a_run_that_asks_only_for_the_limits_report_walks_the_whole_set_case(tmp_path: Path) -> None:
     selection = RuleSelection(enabled_codes=frozenset({"MISSING_TIMESCALE_DIRECTIVE"}))  # no rule of it judges a site
 
-    assert len(_limits(tmp_path, _top(CAP + 1, "#(.W(i + 1))"), rule_selection=selection, report_kind="limits")) == 1
+    assert len(_limits(tmp_path, _top(CAP + 1, "#(.W(i + 1))"), rule_selection=selection, needs=frozenset({AnalysisNeed.ANALYSIS_LIMITS}))) == 1

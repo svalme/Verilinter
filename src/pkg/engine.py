@@ -40,6 +40,7 @@ from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_r
 from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
 from .vocabulary.findings.profile import RuleProfile
+from .vocabulary.runs.analysis_need import AnalysisNeed
 from .workers import WorkerResult, get_override, lint_single_tree, run_workers, worker_result_from_payload
 
 
@@ -214,6 +215,7 @@ class LintPipeline:
         include_dirs: list[str] | None = None,
         defines: Sequence[str] | None = None,
         elaborated_widths: bool = True,
+        needs: frozenset[AnalysisNeed] = frozenset(),
     ) -> AnalysisResult:
         validate_path_inputs(paths, jobs)
         resolved_selection = build_rule_selection(rule_selection, rule_profile)
@@ -239,7 +241,7 @@ class LintPipeline:
             symbol_rule_runner_inst=active_symbol_runner,
             module_rule_runner_inst=active_module_runner,
             elaborated_widths=elaborated_widths,
-            report_kind=report_kind,
+            needs=needs,
         )
         fingerprint_for = make_registry_fingerprint(
             package_registry, module_ports, instantiated_by_path, width_plan.width_key
@@ -340,6 +342,7 @@ def analyze(
     include_dirs: list[str] | None = None,
     defines: Sequence[str] | None = None,
     elaborated_widths: bool = True,
+    needs: frozenset[AnalysisNeed] = frozenset(),
 ) -> AnalysisResult:
     return LintPipeline().analyze_paths(
         paths=paths,
@@ -355,4 +358,5 @@ def analyze(
         include_dirs=include_dirs,
         defines=defines,
         elaborated_widths=elaborated_widths,
+        needs=needs,
     )

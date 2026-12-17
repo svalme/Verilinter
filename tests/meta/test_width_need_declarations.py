@@ -10,9 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.rules.records_needed import assignment_judgments_needed, limits_report_requested
+from src.pkg.pipeline_plan import plan_width_records
+from src.pkg.rules.records_needed import assignment_judgments_needed
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
+from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 from tests.support.breadth_catalog import BREADTH_ROOT, parse_breadth_cases
 from src.pkg.engine import analyze
 from src.pkg.semantic.scope import UndeclaredRecordRead
@@ -66,10 +68,25 @@ def test_a_selection_with_a_site_rule_needs_the_judgments() -> None:
     assert _need(None) is True
 
 
-def test_the_limits_report_is_asked_for_by_the_report_kind() -> None:
-    assert limits_report_requested("limits") is True
-    assert limits_report_requested("connections") is False
-    assert limits_report_requested(None) is False
+def test_the_limits_need_makes_the_plan_record_the_limits_and_judge_the_set() -> None:
+    plan = plan_width_records(
+        resolved_selection=RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"})),
+        rule_runner_inst=rule_runner,
+        symbol_rule_runner_inst=symbol_rule_runner,
+        module_rule_runner_inst=module_rule_runner,
+        elaborated_widths=True,
+        needs=frozenset({AnalysisNeed.ANALYSIS_LIMITS}),
+    )
+    without = plan_width_records(
+        resolved_selection=RuleSelection(enabled_codes=frozenset({"CLOCK_SIGNAL_NAMING"})),
+        rule_runner_inst=rule_runner,
+        symbol_rule_runner_inst=symbol_rule_runner,
+        module_rule_runner_inst=module_rule_runner,
+        elaborated_widths=True,
+    )
+
+    assert (plan.report_limit, plan.judge_assignments) == (True, True)
+    assert (without.report_limit, without.judge_assignments) == (False, False)
 
 
 def test_a_rule_that_reads_the_judgments_without_declaring_it_is_found_when_it_runs_alone(

@@ -296,5 +296,7 @@ When adding or changing a command-line option, use this checklist by default:
 - update the relevant domain documentation when the option changes a workflow, lifecycle, storage format, or configuration behavior
 - update `README.md` when the option is part of the primary user workflow or deserves a quick-start example
 
+To add a report, add one `Report` to `build_reports()` in `src/pkg/cli/reports.py` (its name, help text, render function, the `AnalysisNeed` values it asks for, and a note if a normal run should point to it) and a section headed `--report NAME` to `CLI.md`. The parser, the dispatch and the planning read the registry. `tests/meta/test_cli_doc_flags.py` fails when a flag or report is missing from `CLI.md` or documented without existing.
+
 For options that perform maintenance or make destructive changes, document what data is affected, whether the
 operation can be combined with other options, and any follow-up step needed to reclaim resources or restore state.
