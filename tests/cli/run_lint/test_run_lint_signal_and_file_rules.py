@@ -2,6 +2,7 @@
 from pathlib import Path
 import pytest
 import src.run_lint as run_lint_module
+from src.pkg.pipeline_parts import PipelineParts
 from src.pkg.parser.parse import parse_file
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.run_lint import run
@@ -247,9 +248,7 @@ class TestRunReportsSignalAndFileRules:
                 assert root is tree.root
                 assert getattr(symbol_table, "current_file", None) == tree.path
 
-        monkeypatch.setattr(run_lint_module, "parse_file", fake_parse_file)
-        monkeypatch.setattr(run_lint_module, "file_uses_default_nettype_none", lambda path: False)
-        monkeypatch.setattr(run_lint_module, "Walker", FakeWalker)
+        parts = PipelineParts(walker=FakeWalker, parse_file=fake_parse_file, file_uses_default_nettype_none=lambda path: False)
         monkeypatch.setattr(
             run_lint_module.symbol_rule_runner,
             "run",
@@ -261,7 +260,7 @@ class TestRunReportsSignalAndFileRules:
             lambda symbol_table, _selection=None: [],
         )
 
-        diagnostics = run([first, second], jobs=1)
+        diagnostics = run([first, second], jobs=1, parts=parts)
 
         assert diagnostics == []
         # Each file is parsed once to record its module ports, then once for its own lint.
@@ -329,9 +328,7 @@ class TestRunReportsSignalAndFileRules:
                 }
             ]
 
-        monkeypatch.setattr(run_lint_module, "parse_file", fake_parse_file)
-        monkeypatch.setattr(run_lint_module, "file_uses_default_nettype_none", lambda path: False)
-        monkeypatch.setattr(run_lint_module, "Walker", FakeWalker)
+        parts = PipelineParts(walker=FakeWalker, parse_file=fake_parse_file, file_uses_default_nettype_none=lambda path: False)
         monkeypatch.setattr(run_lint_module.rule_runner, "check", fake_rule_check)
         monkeypatch.setattr(
             run_lint_module.symbol_rule_runner,
@@ -360,7 +357,7 @@ class TestRunReportsSignalAndFileRules:
             ],
         )
 
-        diagnostics = run([first, second], jobs=1)
+        diagnostics = run([first, second], jobs=1, parts=parts)
 
         assert parse_calls == [str(first), str(second), str(first), str(second)]
         assert walked_paths == [str(first), str(second)]

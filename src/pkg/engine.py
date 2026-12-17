@@ -40,8 +40,9 @@ from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_r
 from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.symbol_table import SymbolTable
 from .vocabulary.findings.profile import RuleProfile
+from .pipeline_parts import DEFAULT_PARTS, PipelineParts
 from .vocabulary.runs.analysis_need import AnalysisNeed
-from .workers import WorkerResult, get_override, lint_single_tree, run_workers, worker_result_from_payload
+from .workers import WorkerResult, lint_single_tree, run_workers, worker_result_from_payload
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ def run(
     baseline_path: Path | None = None,
     include_dirs: list[str] | None = None,
     defines: Sequence[str] | None = None,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> list[dict[str, Any]]:
     return analyze(
         paths,
@@ -74,6 +76,7 @@ def run(
         baseline_path=baseline_path,
         include_dirs=include_dirs,
         defines=defines,
+        parts=parts,
     ).diagnostics
 
 
@@ -95,11 +98,13 @@ class LintPipeline:
         symbol_rule_runner: Any = None,
         module_rule_runner: Any = None,
         store: Any = None,
+        parts: PipelineParts = DEFAULT_PARTS,
     ) -> None:
         self._rule_runner = rule_runner
         self._symbol_rule_runner = symbol_rule_runner
         self._module_rule_runner = module_rule_runner
         self._store = store
+        self._parts = parts
 
     def analyze_trees(
         self,
@@ -125,7 +130,7 @@ class LintPipeline:
 
         # Phase 1: Scan packages and module ports across all input trees
         package_registry = scan_packages_from_trees(
-            file_inputs, default_nettype_none_by_file=default_nettype_none_by_file
+            file_inputs, default_nettype_none_by_file=default_nettype_none_by_file, parts=self._parts
         )
         module_ports = scan_module_ports_from_trees(file_inputs)
 
@@ -162,6 +167,7 @@ class LintPipeline:
                     collect_div_mod_sites=assignment_sources is not None,
                     collect_case_item_sites=assignment_sources is not None,
                     collect_port_connection_sites=assignment_sources is not None,
+                    parts=self._parts,
                 )
                 if parse_errors and allow_parse_errors:
                     res = WorkerResult(
@@ -184,7 +190,7 @@ class LintPipeline:
         cross_file_symbol_table.recursion_check = make_recursion_check(lambda: [tree for _, tree in file_inputs])
 
         # Phase 5: Cross-file module rules
-        _mod_runner = self._module_rule_runner or get_override("module_rule_runner", module_rule_runner)
+        _mod_runner = self._module_rule_runner or module_rule_runner
         module_diagnostics = _mod_runner.run(cross_file_symbol_table, selection)
 
         # Phase 6: Diagnostics aggregation
@@ -225,15 +231,17 @@ class LintPipeline:
         hash_cache = FileHashCache()
 
         package_registry = scan_packages(
-            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache, hash_cache=hash_cache
+            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache, hash_cache=hash_cache,
+            parts=self._parts,
         )
         module_ports, instantiated_by_path = scan_module_ports(
-            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache, hash_cache=hash_cache
+            paths, include_dirs, defines=normalized_defines, store=store, use_cache=use_cache, hash_cache=hash_cache,
+            parts=self._parts,
         )
 
-        active_rule_runner = self._rule_runner or get_override("rule_runner", rule_runner)
-        active_symbol_runner = self._symbol_rule_runner or get_override("symbol_rule_runner", symbol_rule_runner)
-        active_module_runner = self._module_rule_runner or get_override("module_rule_runner", module_rule_runner)
+        active_rule_runner = self._rule_runner or rule_runner
+        active_symbol_runner = self._symbol_rule_runner or symbol_rule_runner
+        active_module_runner = self._module_rule_runner or module_rule_runner
 
         width_plan = plan_width_records(
             resolved_selection=resolved_selection,
@@ -270,6 +278,7 @@ class LintPipeline:
                 module_ports=module_ports,
                 collect_sites=width_plan.judge_assignments,
                 hash_cache=hash_cache,
+                parts=self._parts,
             )
             if cached.missed_paths
             else []
@@ -343,8 +352,9 @@ def analyze(
     defines: Sequence[str] | None = None,
     elaborated_widths: bool = True,
     needs: frozenset[AnalysisNeed] = frozenset(),
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> AnalysisResult:
-    return LintPipeline().analyze_paths(
+    return LintPipeline(parts=parts).analyze_paths(
         paths=paths,
         jobs=jobs,
         rule_selection=rule_selection,

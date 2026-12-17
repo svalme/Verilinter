@@ -5,7 +5,8 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
-from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file
+from .parser.parse import extract_header_dependencies, extract_parse_diagnostics
+from .pipeline_parts import DEFAULT_PARTS, PipelineParts
 from .parser.traversal.traversal_guard import collect_truncations
 from .rules.register_rules import rule_runner, symbol_rule_runner
 from .rules.width_and_signedness.site_collector import WidthSiteCollector
@@ -17,17 +18,9 @@ from .semantic.package_registry import seed_cross_file_packages
 from .semantic.symbol_serialization import symbol_to_dict
 from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
-from .walk.walker import Walker
 from .handlers.register_handlers import dispatch
 import inspect
 import sys
-
-
-def get_override(attr: str, default: Any) -> Any:
-    rl = sys.modules.get("src.run_lint")
-    if rl is not None and hasattr(rl, attr):
-        return getattr(rl, attr)
-    return default
 
 
 def call_parse_file(
@@ -88,16 +81,14 @@ def lint_single_tree(
     collect_div_mod_sites: bool = False,
     collect_case_item_sites: bool = False,
     collect_port_connection_sites: bool = False,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> WorkerResult:
-    _Walker = get_override("Walker", Walker)
-    _rule_runner = rule_runner_inst or get_override("rule_runner", rule_runner)
-    _symbol_rule_runner = symbol_rule_runner_inst or get_override(
-        "symbol_rule_runner", symbol_rule_runner
-    )
+    _rule_runner = rule_runner_inst or rule_runner
+    _symbol_rule_runner = symbol_rule_runner_inst or symbol_rule_runner
 
     symbol_table = SymbolTable()
     ctx = Context(scope=symbol_table.global_scope)
-    walker = _Walker(dispatch)
+    walker = parts.walker(dispatch)
     ast_diagnostics: list[dict[str, Any]] = []
 
     site_collector = (
@@ -174,13 +165,9 @@ def _lint_single_file(
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     collect_sites: bool = False,
     hash_cache: Any = None,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> WorkerResult:
-    _parse_file = get_override("parse_file", parse_file)
-    _file_uses_default_nettype_none = get_override(
-        "file_uses_default_nettype_none", file_uses_default_nettype_none
-    )
-
-    tree = call_parse_file(_parse_file, path, include_dirs=include_dirs, defines=defines)
+    tree = call_parse_file(parts.parse_file, path, include_dirs=include_dirs, defines=defines)
     header_dependencies = extract_header_dependencies(
         tree, hash_file=hash_cache.sha256 if hash_cache is not None else None
     )
@@ -201,7 +188,7 @@ def _lint_single_file(
         tree=tree,
         rule_selection=rule_selection,
         package_registry=package_registry,
-        default_nettype_none=_file_uses_default_nettype_none(path),
+        default_nettype_none=parts.file_uses_default_nettype_none(path),
         header_dependencies=header_dependencies,
         rule_runner_inst=rule_runner_inst,
         symbol_rule_runner_inst=symbol_rule_runner_inst,
@@ -215,6 +202,7 @@ def _lint_single_file(
         collect_div_mod_sites=collect_sites,
         collect_case_item_sites=collect_sites,
         collect_port_connection_sites=collect_sites,
+        parts=parts,
     )
 
 
@@ -230,10 +218,11 @@ def run_workers(
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     collect_sites: bool = False,
     hash_cache: Any = None,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> list[WorkerResult]:
     ordered_paths = [str(path) for path in paths]
 
-    if jobs == 1 or rule_runner_inst is not None or symbol_rule_runner_inst is not None:
+    if jobs == 1 or rule_runner_inst is not None or symbol_rule_runner_inst is not None or parts != DEFAULT_PARTS:
         return [
             _lint_single_file(
                 path,
@@ -246,6 +235,7 @@ def run_workers(
                 module_ports=module_ports,
                 collect_sites=collect_sites,
                 hash_cache=hash_cache,
+                parts=parts,
             )
             for path in ordered_paths
         ]

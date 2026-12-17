@@ -2,6 +2,7 @@
 from pathlib import Path
 import pytest
 import src.run_lint as run_lint_module
+from src.pkg.pipeline_parts import PipelineParts
 from src.pkg.parser.parse import parse_file
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.run_lint import collect_paths, main, run
@@ -221,10 +222,9 @@ class TestIncludeDirs:
             def walk(self, root, tree, ctx, symbol_table, on_node=None) -> None:
                 pass
 
-        monkeypatch.setattr(run_lint_module, "parse_file", fake_parse_file)
-        monkeypatch.setattr(run_lint_module, "Walker", FakeWalker)
+        parts = PipelineParts(walker=FakeWalker, parse_file=fake_parse_file)
 
-        run([DATA], include_dirs=["/some/vendored/headers"])
+        run([DATA], include_dirs=["/some/vendored/headers"], parts=parts)
 
         assert received == [["/some/vendored/headers"]] * 2
 
@@ -378,14 +378,12 @@ class TestRunRuleSelection:
             seen["selection"] = passed_selection
             return []
 
-        monkeypatch.setattr(run_lint_module, "parse_file", fake_parse_file)
-        monkeypatch.setattr(run_lint_module, "file_uses_default_nettype_none", lambda path: False)
-        monkeypatch.setattr(run_lint_module, "Walker", FakeWalker)
+        parts = PipelineParts(walker=FakeWalker, parse_file=fake_parse_file, file_uses_default_nettype_none=lambda path: False)
         monkeypatch.setattr(run_lint_module.rule_runner, "check", fake_rule_check)
         monkeypatch.setattr(run_lint_module.symbol_rule_runner, "run", lambda symbol_table, passed_selection=None: [])
         monkeypatch.setattr(run_lint_module.module_rule_runner, "run", lambda symbol_table, passed_selection=None: [])
 
-        diagnostics = run([DATA], jobs=1, rule_profile="sv_rtl_subset")
+        diagnostics = run([DATA], jobs=1, rule_profile="sv_rtl_subset", parts=parts)
 
         assert diagnostics == []
         selection = seen["selection"]
@@ -448,14 +446,12 @@ class TestRunRuleSelection:
             seen["module"] = passed_selection
             return []
 
-        monkeypatch.setattr(run_lint_module, "parse_file", fake_parse_file)
-        monkeypatch.setattr(run_lint_module, "file_uses_default_nettype_none", lambda path: False)
-        monkeypatch.setattr(run_lint_module, "Walker", FakeWalker)
+        parts = PipelineParts(walker=FakeWalker, parse_file=fake_parse_file, file_uses_default_nettype_none=lambda path: False)
         monkeypatch.setattr(run_lint_module.rule_runner, "check", fake_rule_check)
         monkeypatch.setattr(run_lint_module.symbol_rule_runner, "run", fake_symbol_run)
         monkeypatch.setattr(run_lint_module.module_rule_runner, "run", fake_module_run)
 
-        diagnostics = run([DATA], jobs=1, rule_selection=selection)
+        diagnostics = run([DATA], jobs=1, rule_selection=selection, parts=parts)
 
         assert diagnostics == []
         assert seen == {

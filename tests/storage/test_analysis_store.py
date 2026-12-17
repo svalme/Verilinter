@@ -10,7 +10,8 @@ import src.pkg.analysis_store as analysis_store_module
 import src.pkg.store.connection as connection_module
 from src.pkg.config import OutputFormat
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
-import src.run_lint as run_lint_module
+from src.pkg.parser.parse import parse_file
+from src.pkg.pipeline_parts import PipelineParts
 from src.run_lint import analyze
 from tests.support.scratch import make_scratch
 
@@ -60,8 +61,8 @@ def test_analyze_reuses_cached_worker_result(monkeypatch: pytest.MonkeyPatch) ->
     def fail_parse(path: str):
         raise AssertionError(f"parse_file should not be called for cached file {path}")
 
-    monkeypatch.setattr(run_lint_module, "parse_file", fail_parse)
-    second = analyze([source], store_path=store_path)
+    parts = PipelineParts(parse_file=fail_parse)
+    second = analyze([source], store_path=store_path, parts=parts)
 
     assert second.cache_stats == {"hits": 1, "misses": 0}
     assert [d["code"] for d in second.diagnostics] == [d["code"] for d in first.diagnostics]
@@ -76,14 +77,14 @@ def test_analyze_can_disable_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     analyze([source], store_path=store_path)
 
     calls: list[str] = []
-    real_parse = run_lint_module.parse_file
+    real_parse = parse_file
 
     def track_parse(path: str, include_dirs=None):
         calls.append(path)
         return real_parse(path)
 
-    monkeypatch.setattr(run_lint_module, "parse_file", track_parse)
-    analyze([source], store_path=store_path, use_cache=False)
+    parts = PipelineParts(parse_file=track_parse)
+    analyze([source], store_path=store_path, use_cache=False, parts=parts)
 
     assert calls == [str(source), str(source)]
 
@@ -101,14 +102,14 @@ def test_analyze_refreshes_when_file_contents_change(monkeypatch: pytest.MonkeyP
     )
 
     calls: list[str] = []
-    real_parse = run_lint_module.parse_file
+    real_parse = parse_file
 
     def track_parse(path: str, include_dirs=None):
         calls.append(path)
         return real_parse(path)
 
-    monkeypatch.setattr(run_lint_module, "parse_file", track_parse)
-    result = analyze([source], store_path=store_path)
+    parts = PipelineParts(parse_file=track_parse)
+    result = analyze([source], store_path=store_path, parts=parts)
 
     assert result.cache_stats == {"hits": 0, "misses": 1}
     assert calls == [str(source), str(source)]
@@ -123,17 +124,18 @@ def test_analyze_refreshes_when_rule_selection_changes(monkeypatch: pytest.Monke
     analyze([source], store_path=store_path)
 
     calls: list[str] = []
-    real_parse = run_lint_module.parse_file
+    real_parse = parse_file
 
     def track_parse(path: str, include_dirs=None):
         calls.append(path)
         return real_parse(path)
 
-    monkeypatch.setattr(run_lint_module, "parse_file", track_parse)
+    parts = PipelineParts(parse_file=track_parse)
     result = analyze(
         [source],
         store_path=store_path,
         rule_selection=RuleSelection(enabled_codes=frozenset({"NO_SELF_ASSIGNMENT"})),
+        parts=parts,
     )
 
     assert result.cache_stats == {"hits": 0, "misses": 1}
@@ -149,15 +151,15 @@ def test_analyze_refreshes_when_analyzer_cache_version_changes(monkeypatch: pyte
     analyze([source], store_path=store_path)
 
     calls: list[str] = []
-    real_parse = run_lint_module.parse_file
+    real_parse = parse_file
 
     def track_parse(path: str, include_dirs=None):
         calls.append(path)
         return real_parse(path)
 
-    monkeypatch.setattr(run_lint_module, "parse_file", track_parse)
+    parts = PipelineParts(parse_file=track_parse)
     monkeypatch.setattr("src.pkg.store.keys.ANALYZER_CACHE_VERSION", "2026-08-28-test-bump")
-    result = analyze([source], store_path=store_path)
+    result = analyze([source], store_path=store_path, parts=parts)
 
     assert result.cache_stats == {"hits": 0, "misses": 1}
     assert calls == [str(source), str(source)]

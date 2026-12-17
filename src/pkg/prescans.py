@@ -6,7 +6,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Sequence
 from .analysis_store import FileHashCache, file_sha256
-from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, file_uses_default_nettype_none, parse_file, tree_has_package_declaration
+from .parser.parse import extract_header_dependencies, extract_parse_diagnostics, tree_has_package_declaration
+from .pipeline_parts import DEFAULT_PARTS, PipelineParts
 from .parser.syntax import instantiated_module_names, module_ports_in_file
 from .store.keys import MODULE_PORT_SCAN_FINGERPRINT, PACKAGE_SCAN_FINGERPRINT
 from .semantic.models.port_direction import stored_port_direction
@@ -14,9 +15,8 @@ from .semantic.module_registry import fingerprint_module_ports, record_module_po
 from .semantic.package_registry import fingerprint_package_registry, record_packages_from_symbol_table
 from .semantic.symbol_table import SymbolTable
 from .walk.context import Context
-from .walk.walker import Walker
 from .handlers.register_handlers import dispatch
-from .workers import call_parse_file, get_override, warn_store_unavailable
+from .workers import call_parse_file, warn_store_unavailable
 
 
 def _file_may_declare_package(path: Path) -> bool:
@@ -48,6 +48,7 @@ def scan_packages(
     store: Any = None,
     use_cache: bool = True,
     hash_cache: FileHashCache | None = None,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> dict[str, list[dict[str, Any]]]:
     """First pass over the corpus: find every `package ... endpackage`
     declaration and what it exports, before any per-file lint worker runs.
@@ -86,17 +87,14 @@ def scan_packages(
             for name, entries in payload["packages"].items():
                 registry.setdefault(name, []).extend(entries)
             continue
-        _Walker = get_override("Walker", Walker)
-        _parse_file = get_override("parse_file", parse_file)
-        _file_uses_default_nettype_none = get_override("file_uses_default_nettype_none", file_uses_default_nettype_none)
-        tree = call_parse_file(_parse_file, str(path), include_dirs=include_dirs, defines=defines)
+        tree = call_parse_file(parts.parse_file, str(path), include_dirs=include_dirs, defines=defines)
         file_registry: dict[str, list[dict[str, Any]]] = {}
         if not extract_parse_diagnostics(tree, str(path)) and tree_has_package_declaration(tree):
             symbol_table = SymbolTable()
             ctx = Context(scope=symbol_table.global_scope)
-            walker = _Walker(dispatch)
+            walker = parts.walker(dispatch)
             symbol_table.set_current_file(str(path))
-            symbol_table.set_current_file_default_nettype_none(_file_uses_default_nettype_none(path))
+            symbol_table.set_current_file_default_nettype_none(parts.file_uses_default_nettype_none(path))
             walker.walk(tree.root, tree, ctx, symbol_table, on_node=_ignore_node)
             record_packages_from_symbol_table(str(path), symbol_table, file_registry)
         if store is not None:
@@ -120,13 +118,13 @@ def _ignore_node(_vnode: object, _ctx: object) -> None:
 def scan_packages_from_trees(
     file_inputs: Sequence[tuple[str, Any]],
     default_nettype_none_by_file: dict[str, bool] | None = None,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> dict[str, list[dict[str, Any]]]:
     registry: dict[str, list[dict[str, Any]]] = {}
-    _Walker = get_override("Walker", Walker)
     for file_name, tree in file_inputs:
         symbol_table = SymbolTable()
         ctx = Context(scope=symbol_table.global_scope)
-        walker = _Walker(dispatch)
+        walker = parts.walker(dispatch)
         symbol_table.set_current_file(file_name)
         symbol_table.set_current_file_default_nettype_none(
             (default_nettype_none_by_file or {}).get(file_name, False)
@@ -143,6 +141,7 @@ def scan_module_ports(
     store: Any = None,
     use_cache: bool = True,
     hash_cache: FileHashCache | None = None,
+    parts: PipelineParts = DEFAULT_PARTS,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[str]]]:
     """First pass over the corpus: record the ports of every module and the modules each file instantiates,
     from the syntax alone, so a file's own walk knows the port directions of the modules it instantiates
@@ -151,7 +150,6 @@ def scan_module_ports(
     hash_file = hash_cache.sha256 if hash_cache is not None else file_sha256
     registry: dict[str, list[dict[str, Any]]] = {}
     children_by_path: dict[str, list[str]] = {}
-    _parse_file = get_override("parse_file", parse_file)
     for path in paths:
         key = {
             "file_path": str(path),
@@ -173,7 +171,7 @@ def scan_module_ports(
             }
             children = [str(name) for name in payload.get("instantiated", [])]
         else:
-            tree = call_parse_file(_parse_file, str(path), include_dirs=include_dirs, defines=defines)
+            tree = call_parse_file(parts.parse_file, str(path), include_dirs=include_dirs, defines=defines)
             if extract_parse_diagnostics(tree, str(path)):
                 continue
             ports_by_module = module_ports_in_file(tree)
