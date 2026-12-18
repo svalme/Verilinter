@@ -10,6 +10,7 @@ from __future__ import annotations
 import pyslang as sl
 
 from ..source_keys.keys import ModuleKey, module_key, source_key
+from .call_bindings import call_arguments
 from .combos_slices import Wanted
 from .constants.generate_conditions import condition_entries, constant_entry, default_entries
 from .limit_effects import parameter_free
@@ -250,6 +251,8 @@ class ComboRecorder:
                 self._record.names_outside_instance = True
         if self._symbol is not None and self._symbol.kind == sl.SymbolKind.Parameter and self._symbol.isOverridden:
             return  # the value an instantiation gave is written in the instantiating module, which records it
+        if node.kind == sl.ExpressionKind.Call:
+            self._record_call(node)
         if node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
             return
         if node.kind == sl.ExpressionKind.Assignment and node.left.sourceRange == node.sourceRange:
@@ -301,6 +304,18 @@ class ComboRecorder:
             return constant_entry(node.type.bitWidth, bool(node.type.isSigned), _value_of(node, context), from_value, ranges)
 
         self._current.add_ports(scope, (key, True), port_bindings(instance, child, entry_of, self._array_size_of(instance)))
+
+    def _record_call(self, call: object) -> None:
+        """The formal each actual argument of a call is passed to, under the key of the actual's text: what the called function or
+        task declares for it in this combination. A call in a generate block no instance elaborates has none."""
+        scope = self._scope_of_symbol()
+        if scope is None:
+            return
+        for operand, binding in call_arguments(call):
+            key = source_key(self._manager, operand.sourceRange)
+            is_name = operand.kind == sl.ExpressionKind.NamedValue
+            if key is not None and (self._keep is None or (key, is_name) in self._keep):
+                self._current.add_argument(scope, (key, is_name), binding)
 
     def _array_size_of(self, instance: object) -> int:
         """The number of instances in the array `instance` is an element of, 1 when it is not an element of one."""

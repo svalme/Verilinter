@@ -66,6 +66,23 @@ class PortBinding(NamedTuple):
     is_integral: bool = True
 
 
+class ArgumentBinding(NamedTuple):
+    """The formal argument a call passes one actual argument to, in one combination: what the called function or task declares
+    for it. The actual is a leaf of its site, and the compiler's width for it is its own (an implicit conversion to the formal's
+    type wraps an input, an assignment wraps an output).
+
+    `width` and `signed` are None for a formal that is not an integral vector (a real, a string, an unpacked aggregate), which
+    `is_integral` says: it has no bit width to compare, and that is not an unknown width. `direction` is the formal's: an input
+    is assigned from the actual on entry, an output to the actual on return, an inout both ways. `formal_name` is the name the
+    callee declares."""
+
+    formal_name: str
+    direction: PortDirection
+    width: int | None
+    signed: bool | None
+    is_integral: bool = True
+
+
 ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the expression is a bare name: a name inside a member access or select has the range of the whole access
 
 
@@ -90,6 +107,18 @@ class Combination:
     # the ports of each instance, by generate scope and by the key of the instance's name, in the order the child declares them;
     # None when two declarations at one place (an instance array, a generate loop) gave different ports
     ports: dict[str, dict[ExpressionKey, tuple[PortBinding, ...] | None]] = field(default_factory=dict)
+
+    # the formal argument each actual argument of a call is passed to, by generate scope and by the key of the actual's text; None
+    # when two calls with the same text in one scope (a function body reached with two types) gave different formals
+    arguments: dict[str, dict[ExpressionKey, ArgumentBinding | None]] = field(default_factory=dict)
+
+    def add_argument(self, scope: str, key: ExpressionKey, binding: ArgumentBinding) -> None:
+        """Record the formal the actual argument at `key` is passed to. Two answers that differ leave None: nothing is known."""
+        found = self.arguments.setdefault(scope, {})
+        if key not in found:
+            found[key] = binding
+        elif found[key] != binding:
+            found[key] = None
 
     def add_ports(self, scope: str, key: ExpressionKey, bindings: tuple[PortBinding, ...]) -> None:
         """Record the ports of the instance named at `key`. Two answers that differ leave None: nothing is known."""

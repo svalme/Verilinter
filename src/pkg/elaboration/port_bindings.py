@@ -12,7 +12,7 @@ from .module_combos import ExpressionEntry, PortBinding
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 _INVALID = sl.ExpressionKind.Invalid
 _OPEN_PAREN = sl.TokenKind.OpenParenthesis
-_DIRECTIONS = {
+ARGUMENT_DIRECTIONS = {
     sl.ArgumentDirection.In: PortDirection.INPUT,
     sl.ArgumentDirection.Out: PortDirection.OUTPUT,
     sl.ArgumentDirection.InOut: PortDirection.INOUT,
@@ -60,9 +60,10 @@ def connected_operand(expression: object) -> object | None:
     return node
 
 
-def _written_in(expression: object, syntax: object) -> bool:
-    """Whether the text of `expression` lies inside the instance's own port list. A connection the instance wrote (a name, an
-    expression, the `.*` token) does; the default value of a port is written in the module's declaration."""
+def written_in(expression: object, syntax: object) -> bool:
+    """Whether the text of `expression` lies inside the text of `syntax`: the instance's own port list, or a call. A connection or
+    an argument the author wrote there (a name, an expression, the `.*` token) does; the default value of a port or of a formal
+    argument is written in the declaration of the module or of the callee."""
     inner, outer = expression.sourceRange, syntax.sourceRange
     return inner.start.buffer == outer.start.buffer and outer.start.offset <= inner.start.offset and inner.end.offset <= outer.end.offset
 
@@ -85,7 +86,7 @@ def port_bindings(
         operand_four_state = None
         expression = connection.expression
         # an expression the compiler could not make (an undeclared name) has no range of its own: it is the connection the instance wrote
-        uses_default = expression is not None and expression.kind != _INVALID and not _written_in(expression, instance.syntax)
+        uses_default = expression is not None and expression.kind != _INVALID and not written_in(expression, instance.syntax)
         if not uses_default and ((wildcard and port.name not in named) or port.name in shorthand):
             node = connected_operand(connection.expression)
             # the signal of a shorthand `.p` is a leaf of its site, so only a `.*` connection keeps the entry; both keep its kind
@@ -94,7 +95,7 @@ def port_bindings(
         bindings.append(
             PortBinding(
                 port.name,
-                _DIRECTIONS.get(port.direction, PortDirection.INPUT),
+                ARGUMENT_DIRECTIONS.get(port.direction, PortDirection.INPUT),
                 port_type.bitWidth if integral else None,
                 bool(port_type.isSigned) if integral else None,
                 _typed_by_type_parameter(port),
