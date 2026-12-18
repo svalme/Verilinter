@@ -43,9 +43,9 @@ class ComparisonSignednessMismatchStage2Rule(_ComparisonStage2Rule):
 
 
 class ComparisonAlwaysConstantStage2Rule(_ComparisonStage2Rule):
-    """Flags a comparison of an unsigned operand with the limit of its range, which has one outcome for every value."""
+    """Flags a comparison of an operand with the limit of its range, which has one outcome for every value."""
 
     code = "COMPARISON_ALWAYS_CONSTANT"
     rule = ComparisonRule.ALWAYS_CONSTANT
-    message = "Comparison of an unsigned operand against the limit of its range always has the same result"
+    message = "Comparison of an operand against the limit of its range always has the same result"
     confidence = Confidence.HEURISTIC

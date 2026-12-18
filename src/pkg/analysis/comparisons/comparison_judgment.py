@@ -149,14 +149,30 @@ def _always_constant(operator: ComparisonOperator, left: _Side, right: _Side) ->
         if variable.is_constant_symbol and not variable.is_checkable_constant:
             continue
         width = variable.width
-        if width is None or width <= 0 or variable.signed is not False:
+        if width is None or width <= 0 or variable.signed is None:
             continue
         constant = limit.operand.value
-        high = (1 << width) - 1
         bounded = variable.operand.kind is OperandKind.WIDTH_BOUNDED or variable.is_checkable_constant
+        if variable.signed:
+            # a signed literal against a signed operand is a signed comparison; an unsigned literal (`4'd7`) makes it unsigned
+            if limit.signed is False or not bounded:
+                continue
+            low, high = -(1 << (width - 1)), (1 << (width - 1)) - 1
+            if low <= constant <= high and _is_signed_limit(effective, constant, low, high):
+                return True
+            continue
+        high = (1 << width) - 1
         if 0 <= constant <= high and _is_limit(effective, constant, high, bounded):
             return True
     return False
+
+
+def _is_signed_limit(operator: ComparisonOperator, constant: int, low: int, high: int) -> bool:
+    """True when `variable <operator> constant` has one outcome for every value in `[low, high]`, the range of a signed
+    operand whose width bounds it."""
+    if operator in (ComparisonOperator.LESS, ComparisonOperator.GREATER_EQUAL):
+        return constant == low
+    return constant == high
 
 
 def _is_limit(operator: ComparisonOperator, constant: int, high: int, bounded: bool) -> bool:

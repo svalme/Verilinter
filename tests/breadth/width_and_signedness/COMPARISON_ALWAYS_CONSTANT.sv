@@ -197,12 +197,14 @@ module top(input wire [7:0] a, output wire o);
   assign o = a[3:0] < 0;
 endmodule
 
-// breadth: gap | A signed 4-bit operand can never exceed 7, so this is always false; no rule reports it.
+// breadth: reports | A signed 4-bit operand can never exceed 7 (its largest value), so this is always false.
+// pair: signed-upper-limit
 module top(input wire signed [3:0] sa, output wire o);
   assign o = sa > 7;
 endmodule
 
-// breadth: gap | A signed 4-bit operand is never below -8, so this is always true; the rule does not report it.
+// breadth: reports | A signed 4-bit operand is never below -8 (its smallest value), so this is always true.
+// pair: signed-lower-limit
 module top(input wire signed [3:0] sa, output wire o);
   assign o = sa >= -8;
 endmodule
@@ -271,4 +273,40 @@ endmodule
 // pair: parameter-upper-limit
 module top #(parameter [3:0] P = 4'd3)(output wire o);
   assign o = P <= 14;
+endmodule
+
+// breadth: clean | One below the upper limit of a signed 4-bit operand: `sa > 6` is true for 7 only.
+// pair: signed-upper-limit
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = sa > 6;
+endmodule
+
+// breadth: clean | One above the lower limit of a signed 4-bit operand: `sa >= -7` is false for -8 only.
+// pair: signed-lower-limit
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = sa >= -7;
+endmodule
+
+// breadth: reports | The constant may be on the left: `7 < sa` is always false for a signed 4-bit operand.
+// pair: signed-constant-on-left
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = 7 < sa;
+endmodule
+
+// breadth: clean | An unsigned literal (`4'd7`) makes the comparison unsigned, so a negative `sa` reads as a large value and `sa > 4'd7` is not constant.
+// pair: signed-constant-on-left
+module top(input wire signed [3:0] sa, output wire o);
+  assign o = sa > 4'd7;
+endmodule
+
+// breadth: reports | The same limit on an `int` operand: nothing is larger than 2147483647.
+// pair: signed-limit-width
+module top(input int si, output wire o);
+  assign o = si > 2147483647;
+endmodule
+
+// breadth: clean | A signed 8-bit operand compared with 7 is not at its limit (127).
+// pair: signed-limit-width
+module top(input wire signed [7:0] sb, output wire o);
+  assign o = sb > 7;
 endmodule

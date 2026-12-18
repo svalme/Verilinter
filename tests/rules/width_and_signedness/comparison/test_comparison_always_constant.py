@@ -42,3 +42,31 @@ class TestComparisonAlwaysConstantRule:
     @pytest.mark.parametrize("condition", ["(u + u) < 0", "(r + r) >= 0"])
     def test_flags_lower_bound_of_arithmetic_operand(self, condition: str) -> None:
         assert len(_diagnostics(condition)) == 1
+
+
+def _count_limits(condition: str) -> int:
+    code = f"""
+    module top;
+      wire signed [3:0] s;
+      wire signed [7:0] sw;
+      wire [3:0] u;
+      wire out;
+      assign out = ({condition});
+    endmodule
+    """
+    return len(_run(code, "COMPARISON_ALWAYS_CONSTANT"))
+
+
+class TestSignedOperandLimits:
+    """A signed operand of known width has a smallest and a largest value; a signed constant at one of them gives one outcome."""
+
+    def test_the_limits_of_a_signed_operand_are_reported(self) -> None:
+        for condition in ("s > 7", "s <= 7", "s < -8", "s >= -8", "7 < s", "-8 <= s", "sw > 127", "sw < -128"):
+            assert _count_limits(condition) == 1, condition
+
+    def test_a_constant_next_to_a_limit_is_not_reported(self) -> None:
+        for condition in ("s > 6", "s >= -7", "s < -7", "s <= 6", "s <= -8", "s >= 7", "sw > 7"):
+            assert _count_limits(condition) == 0, condition
+
+    def test_an_unsigned_literal_makes_the_comparison_unsigned(self) -> None:
+        assert _count_limits("s > 4'd7") == 0
