@@ -14,7 +14,7 @@ from ...semantic.expr_type import ExprType, WidthDetermination
 from ...semantic.models.assignment_record import AssignmentKind
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ..expressions.site_guards import guard_blocks
-from ..expressions.width_shape_constants import is_non_negative_constant, taken_arms
+from ..expressions.width_shape_constants import is_non_negative_constant, shape_constant, taken_arms
 from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
 from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
 from .width_capacity import evaluate_capacity, evaluate_simple_width
@@ -48,11 +48,12 @@ class AssignmentJudgment:
     width: tuple[int, int] | None = None
     signedness: tuple[bool, bool] | None = None
     capacity: tuple[int, int] | None = None  # (target width, arithmetic capacity of the value) when the capacity exceeds both
+    value_fits: bool = False  # the value is a constant in this instance and its bits all fit in the target: nothing is lost
 
     @property
     def truncates(self) -> bool:
-        """True when the value is wider than the target: the lossy direction of a width mismatch."""
-        return self.width is not None and self.width[1] > self.width[0]
+        """True when the value is wider than the target and is not a constant that fits it: the lossy direction of a width mismatch."""
+        return self.width is not None and self.width[1] > self.width[0] and not self.value_fits
 
 
 def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJudgment | None:
@@ -77,7 +78,13 @@ def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJ
         _width_verdict(site, taken, target, taken_value),
         _signedness_verdict(site, target, value, facts),
         _capacity_verdict(site, target, taken_value, facts, taken_arms(site.capacity_shape, constants) if site.capacity_shape is not None else None),
+        _fits(shape_constant(taken, constants), target.width),
     )
+
+
+def _fits(value: int | None, target_width: int) -> bool:
+    """True when `value` is a constant that is not negative and needs no more bits than the target has."""
+    return value is not None and 0 <= value < (1 << target_width)
 
 
 def shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:

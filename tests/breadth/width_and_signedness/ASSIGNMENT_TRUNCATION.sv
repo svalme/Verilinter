@@ -106,8 +106,8 @@ module top(output logic [1:0] o);
   end
 endmodule
 
-// breadth: reports | A 32-bit typed parameter assigned to a narrow net.
-module top #(parameter int P = 3)(output wire [3:0] o);
+// breadth: reports | A 32-bit typed parameter assigned to a narrow net, with a value that does not fit it.
+module top #(parameter int P = 300)(output wire [3:0] o);
   assign o = P;
 endmodule
 
@@ -246,7 +246,7 @@ endmodule
 // breadth: reports | A package constant is sized by its declared width, so a 12-bit package constant assigned to an 8-bit target is reported.
 // pair: package-constant-width
 package pk;
-  localparam logic [11:0] WIDE = 12'd5;
+  localparam logic [11:0] WIDE = 12'd500;
 endpackage
 module top(output logic [7:0] o);
   assign o = pk::WIDE;
@@ -255,7 +255,7 @@ endmodule
 // breadth: clean | A package constant assigned to a target of its declared width is not reported.
 // pair: package-constant-width
 package pk;
-  localparam logic [11:0] WIDE = 12'd5;
+  localparam logic [11:0] WIDE = 12'd500;
 endpackage
 module top(output logic [11:0] o);
   assign o = pk::WIDE;
@@ -264,42 +264,42 @@ endmodule
 // breadth: reports | An enum member takes the width of the enum's base type, so a member of a 12-bit enum assigned to an 8-bit target is reported.
 // pair: enum-member-width
 module top(output logic [7:0] o);
-  typedef enum logic [11:0] {E0, E1} e_t;
+  typedef enum logic [11:0] {E0, E1 = 12'd900} e_t;
   assign o = E1;
 endmodule
 
 // breadth: clean | An enum member assigned to a target of the enum's base width is not reported.
 // pair: enum-member-width
 module top(output logic [11:0] o);
-  typedef enum logic [11:0] {E0, E1} e_t;
+  typedef enum logic [11:0] {E0, E1 = 12'd900} e_t;
   assign o = E1;
 endmodule
 
 // breadth: reports | An enum written with no base type has the base type `int`, so its 32-bit member assigned to an 8-bit target is truncated and reported.
 // pair: default-enum-member-width
 module top(output logic [7:0] o);
-  typedef enum {D0, D1} d_t;
+  typedef enum {D0, D1 = 300} d_t;
   assign o = D1;
 endmodule
 
 // breadth: clean | A member of an enum with no base type assigned to a 32-bit target is not reported.
 // pair: default-enum-member-width
 module top(output logic [31:0] o);
-  typedef enum {D0, D1} d_t;
+  typedef enum {D0, D1 = 300} d_t;
   assign o = D1;
 endmodule
 
 // breadth: reports | A localparam declared with a width is sized by it, so a 12-bit localparam assigned to an 8-bit target is reported.
 // pair: localparam-declared-width
 module top(output logic [7:0] o);
-  localparam logic [11:0] LIMIT = 12'd3;
+  localparam logic [11:0] LIMIT = 12'd900;
   assign o = LIMIT;
 endmodule
 
 // breadth: clean | A localparam declared with a width assigned to a target of that width is not reported.
 // pair: localparam-declared-width
 module top(output logic [11:0] o);
-  localparam logic [11:0] LIMIT = 12'd3;
+  localparam logic [11:0] LIMIT = 12'd900;
   assign o = LIMIT;
 endmodule
 
@@ -439,4 +439,45 @@ module leaf #(parameter int SEL = 0)(input logic [15:0] wide_i, output logic [7:
 endmodule
 module top(input logic [15:0] wide_i, output logic [7:0] y_o);
   leaf #(.SEL(0)) u (.wide_i(wide_i), .y_o(y_o));
+endmodule
+
+// breadth: reports | A parameter wider than the target whose value does not fit in the target: the upper bits are lost.
+// pair: constant-value-fits
+module leaf #(parameter int V = 300)(output logic [3:0] y_o);
+  assign y_o = V;
+endmodule
+module top(output logic [3:0] y_o);
+  leaf #(.V(300)) u (.y_o(y_o));
+endmodule
+
+// breadth: clean | A parameter as wide as an int whose value fits in the 4-bit target: no bit is lost (the compiler reports nothing).
+// pair: constant-value-fits
+module leaf #(parameter int V = 3)(output logic [3:0] y_o);
+  assign y_o = V;
+endmodule
+module top(output logic [3:0] y_o);
+  leaf #(.V(3)) u (.y_o(y_o));
+endmodule
+
+// breadth: reports | A negative constant does not fit an unsigned target: its upper bits are ones that are cut off.
+// pair: constant-value-sign
+module leaf #(parameter int V = -1)(output logic [3:0] y_o);
+  assign y_o = V;
+endmodule
+module top(output logic [3:0] y_o);
+  leaf #(.V(-1)) u (.y_o(y_o));
+endmodule
+
+// breadth: clean | The same parameter with a non-negative value that fits.
+// pair: constant-value-sign
+module leaf #(parameter int V = 1)(output logic [3:0] y_o);
+  assign y_o = V;
+endmodule
+module top(output logic [3:0] y_o);
+  leaf #(.V(1)) u (.y_o(y_o));
+endmodule
+
+// breadth: reports | A wide signal whose value is not a constant is reported whatever it holds.
+module top(input logic [31:0] v_i, output logic [3:0] y_o);
+  assign y_o = v_i;
 endmodule

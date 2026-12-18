@@ -314,7 +314,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 0 | 1 | 13 |
 | `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 36 | 22 | 3 | 1 | 18 |
 | `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 20 | 0 | 0 | 12 |
-| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 43 | 23 | 0 | 1 | 18 |
+| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 46 | 25 | 0 | 1 | 20 |
 | `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 18 | 17 | 0 | 0 | 13 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 0 | 17 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 28 | 26 | 0 | 1 | 21 |
@@ -337,7 +337,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 663 | 184 |
+| (no category tag) | 665 | 184 |
 
 <!-- END BREADTH COVERAGE -->
 
