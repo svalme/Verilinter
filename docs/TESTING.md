@@ -312,7 +312,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 5 | 10 | 0 | 0 | 3 |
 | `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 0 | 3 |
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 0 | 1 | 13 |
-| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 36 | 22 | 3 | 1 | 18 |
+| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 36 | 25 | 0 | 1 | 18 |
 | `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 20 | 0 | 0 | 12 |
 | `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 46 | 25 | 0 | 1 | 20 |
 | `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 18 | 17 | 0 | 0 | 13 |

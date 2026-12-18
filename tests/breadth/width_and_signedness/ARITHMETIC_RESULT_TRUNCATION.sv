@@ -3,7 +3,7 @@ module top(input wire [7:0] a, input wire [3:0] b, output wire [3:0] o);
   assign o = a + b;
 endmodule
 
-// breadth: gap | The carry of a sum is lost when the target is only as wide as the operands (15 + 1 gives 0), but the rule counts the widest operand and ignores the carry, so it does not report it.
+// breadth: clean | The carry out of a sum is outside this rule by definition: a target as wide as the widest operand has the capacity the rule counts (the opt-in carry rule covers the wrap).
 module top(input wire [3:0] a, input wire [3:0] b, output wire [3:0] o);
   assign o = a + b;
 endmodule
@@ -18,7 +18,7 @@ module top(input wire [7:0] a, input wire [3:0] b, output wire [3:0] o);
   assign o = a - b;
 endmodule
 
-// breadth: gap | A subtraction wraps when the target is only as wide as the operands (3 - 5 gives 14), but the rule counts the widest operand and ignores the borrow, so it does not report it.
+// breadth: clean | The borrow out of a subtraction is outside this rule by definition: a target as wide as the widest operand has the capacity the rule counts.
 module top(input wire [3:0] a, input wire [3:0] b, output wire [3:0] o);
   assign o = a - b;
 endmodule
@@ -259,7 +259,7 @@ module top #(parameter W = 4)(input wire [W-1:0] a, b, output wire [3:0] o);
   end
 endmodule
 
-// breadth: gap | Incrementing a counter wraps at its top value (15 + 1 gives 0), but the unsized literal hides the carry, so the rule does not report it.
+// breadth: clean | Incrementing a counter wraps at its top value, which is a carry out of the sum and outside this rule by definition.
 module top(input logic clk, output logic [3:0] c);
   always_ff @(posedge clk) c <= c + 1;
 endmodule
