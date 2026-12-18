@@ -18,7 +18,7 @@ from ...analysis.port_connections.port_connection_sites import PortConnectionSit
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
-from ...analysis.expressions.width_shape_leaves import leaves_of
+from ...analysis.expressions.width_shape_leaves import condition_leaves_of, leaves_of
 from ...analysis.expressions.width_shapes import Leaf
 from ...elaboration.combos_slices import Wanted
 from ...elaboration.module_combos import Combination, ExpressionKey, ModuleCombinations
@@ -62,6 +62,8 @@ def wanted_of(
         keys = wanted.setdefault(site.module, set())
         for shape in (site.lhs, site.rhs, site.capacity_rhs):
             keys.update(leaf_key(leaf) for leaf in leaves_of(shape))
+            keys.update(leaf_key(leaf) for leaf in condition_leaves_of(shape))
+        keys.update(leaf_key(guard.condition) for guard in site.guards)
     for shift in shifts:
         if shift.module is None:
             continue

@@ -3,6 +3,7 @@ the elaborated design."""
 from __future__ import annotations
 
 from ...analysis.assignments.assignment_records import assignment_record
+from ...analysis.expressions.site_guards import guards_above
 from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
@@ -62,7 +63,7 @@ class WidthSiteCollector:
             if record is not None:
                 manager = vnode.tree.sourceManager
                 if self._assignments:
-                    site = assignment_width_site(record, manager, self._module_of(ctx, manager))
+                    site = assignment_width_site(record, manager, self._module_of(ctx, manager), guards_above(ctx, manager))
                     if site is not None:
                         self._sites.append(site)
                 if self._indexes:

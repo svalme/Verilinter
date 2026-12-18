@@ -119,10 +119,12 @@ class BinaryShape:
 
 @dataclass(frozen=True)
 class ConditionalShape:
-    """`condition ? then : otherwise`. The condition does not size the result, so it is not recorded."""
+    """`condition ? then : otherwise`. The condition does not size the result. It is kept as a leaf, when it is one plain
+    expression with a key, so that an instance where it is a constant can say which arm is taken."""
 
     then: "ExprShape"
     otherwise: "ExprShape"
+    condition: "Leaf | None" = None
 
 
 ExprShape = Leaf | WidthlessLiteral | UnaryShape | BinaryShape | ConditionalShape
@@ -155,11 +157,14 @@ def shape_to_payload(shape: ExprShape, depth: int = 0) -> dict:
             "left": shape_to_payload(shape.left, depth + 1),
             "right": shape_to_payload(shape.right, depth + 1),
         }
-    return {
+    payload = {
         "kind": ShapeKind.CONDITIONAL,
         "then": shape_to_payload(shape.then, depth + 1),
         "else": shape_to_payload(shape.otherwise, depth + 1),
     }
+    if shape.condition is not None:
+        payload["condition"] = shape_to_payload(shape.condition, depth + 1)
+    return payload
 
 
 def shape_from_payload(payload: dict, depth: int = 0) -> ExprShape:
@@ -187,6 +192,11 @@ def shape_from_payload(payload: dict, depth: int = 0) -> ExprShape:
             return BinaryShape(
                 BinaryShapeOp(payload["op"]), shape_from_payload(payload["left"], depth + 1), shape_from_payload(payload["right"], depth + 1)
             )
-        return ConditionalShape(shape_from_payload(payload["then"], depth + 1), shape_from_payload(payload["else"], depth + 1))
+        condition = payload.get("condition")
+        return ConditionalShape(
+            shape_from_payload(payload["then"], depth + 1),
+            shape_from_payload(payload["else"], depth + 1),
+            None if condition is None else shape_from_payload(condition, depth + 1),
+        )
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"width shape payload is malformed: {error}") from error

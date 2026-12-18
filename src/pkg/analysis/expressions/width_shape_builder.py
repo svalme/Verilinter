@@ -16,6 +16,7 @@ from ...parser.syntax import (
     conditional_arms,
     constant_integer_value,
     literal_width_and_signed,
+    plain_condition,
     signedness_cast,
     unwrap_parentheses,
 )
@@ -91,6 +92,15 @@ def _is_one_name(expr: object, kind: object) -> bool:
     return kind == SCOPED_NAME_KIND and kind_of(getattr(expr, "separator", None)) == DOUBLE_COLON_TOKEN_KIND
 
 
+def condition_leaf(condition: object, manager: object) -> Leaf | None:
+    """The leaf of a condition: its text, with the parentheses around it removed. None when there is no condition (it is not
+    one plain expression) or it has no key."""
+    if condition is None:
+        return None
+    condition = unwrap_parentheses(condition)
+    return leaf_for_range(condition.sourceRange, _is_one_name(condition, kind_of(condition)), manager)
+
+
 def build_shape(expr: object, manager: object) -> ExprShape | None:
     """The shape of `expr`, or None when any part of it is unknown. `manager` is the source manager of the syntax tree."""
     return _build(expr, manager, 0, False, None)
@@ -132,7 +142,7 @@ def _build(expr: object, manager: object, depth: int, through_casts: bool, seen_
     if arms is not None:
         then = _build(arms[0], manager, depth + 1, through_casts, seen_casts)
         otherwise = _build(arms[1], manager, depth + 1, through_casts, seen_casts)
-        return None if then is None or otherwise is None else ConditionalShape(then, otherwise)
+        return None if then is None or otherwise is None else ConditionalShape(then, otherwise, condition_leaf(plain_condition(expr), manager))
     literal = literal_width_and_signed(expr)
     if literal is not None and literal[0] is None:
         return WidthlessLiteral(constant_integer_value(expr), bool(literal[1]))

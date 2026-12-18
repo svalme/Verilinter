@@ -21,6 +21,7 @@ from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expre
 from ...parser.syntax_kinds import SHIFT_ASSIGNMENT_KINDS
 from ...parser.node_access import kind_of
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
+from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..expressions.width_shape_builder import build_shape, build_shape_with_capacity, leaf_for_range
 from ..expressions.width_shapes import ExprShape, shape_from_payload, shape_to_payload
 from .assignment_records import assignment_view
@@ -52,6 +53,7 @@ class AssignmentWidthSite:
     lhs_is_concatenation: bool = False  # a concatenation has no declared signedness, so there is none to compare
     capacity_differs: bool = False  # the right side holds a signedness cast: `capacity_rhs` is its shape without the casts
     capacity_rhs: ExprShape | None = None  # None with `capacity_differs` set means that shape is unknown
+    guards: tuple[SiteGuard, ...] = ()  # the `if` and `?:` conditions above the assignment, innermost first
 
     @property
     def capacity_shape(self) -> ExprShape | None:
@@ -77,6 +79,7 @@ class AssignmentWidthSite:
             "lhs_is_concatenation": self.lhs_is_concatenation,
             "capacity_differs": self.capacity_differs,
             "capacity_rhs": None if self.capacity_rhs is None else shape_to_payload(self.capacity_rhs),
+            "guards": guards_to_payload(self.guards),
         }
 
     @classmethod
@@ -99,6 +102,7 @@ class AssignmentWidthSite:
                 bool(payload.get("lhs_is_concatenation", False)),
                 bool(payload.get("capacity_differs", False)),
                 None if capacity is None else shape_from_payload(capacity),
+                guards_from_payload(payload.get("guards", [])),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"assignment width site payload is malformed: {error}") from error
@@ -112,7 +116,7 @@ def _left_shape(record: AssignmentRecord, manager: object) -> ExprShape | None:
 
 
 def assignment_width_site(
-    record: AssignmentRecord, manager: object, module: ModuleKey | None = None
+    record: AssignmentRecord, manager: object, module: ModuleKey | None = None, guards: tuple[SiteGuard, ...] = ()
 ) -> AssignmentWidthSite | None:
     """The site of `record`, or None when the construct has no position (it was not written in a file)."""
     if record.rhs is None:
@@ -134,5 +138,6 @@ def assignment_width_site(
         lhs_is_concatenation=len(record.targets) > 1,
         capacity_differs=capacity_differs,
         capacity_rhs=capacity_rhs,
+        guards=guards,
     )
 

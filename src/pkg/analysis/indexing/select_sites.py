@@ -15,6 +15,7 @@ from ...parser.syntax import SelectShape
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
+from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload, leaf_from_payload, leaf_to_payload
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
 
 
@@ -29,16 +30,6 @@ class SelectSelector:
 
 
 @dataclass(frozen=True)
-class SelectGuard:
-    """A condition the select sits under: the `if`, `?:`, `&&` or `||` whose arm holds it. `when` is the value the condition has when this
-    arm is taken. When the condition is a constant in an instance that does not give it that value, the select is never
-    reached there."""
-
-    condition: Leaf
-    when: bool
-
-
-@dataclass(frozen=True)
 class SelectWidthSite:
     """One select of a named vector, ready to be judged against an elaborated design."""
 
@@ -48,7 +39,7 @@ class SelectWidthSite:
     # the signal is an unpacked array, the element the leading selectors pick (`arr[1]` in `arr[1][4]`)
     unpacked: int  # the leading selectors that pick an element of an unpacked array; they are not judged
     selectors: tuple[SelectSelector, ...]
-    guards: tuple[SelectGuard, ...] = ()  # the conditions above the select, innermost first
+    guards: tuple[SiteGuard, ...] = ()  # the conditions above the select, innermost first
     fixed_bounds: bool = False  # the vector's declared ranges and every constant part of the selectors are literals: a guard cannot make the index valid
 
     @property
@@ -61,9 +52,9 @@ class SelectWidthSite:
             "family": WidthSiteFamily.SELECT,
             **position_to_payload(self.position),
             "module": None if self.module is None else module_to_payload(self.module),
-            "base": _leaf_payload(self.base),
+            "base": leaf_to_payload(self.base),
             "unpacked": self.unpacked,
-            "guards": [{"condition": _leaf_payload(item.condition), "when": item.when} for item in self.guards],
+            "guards": guards_to_payload(self.guards),
             "fixed_bounds": self.fixed_bounds,
             "selectors": [
                 {"dimension": item.dimension, "shape": str(item.shape), "operands": [shape_to_payload(shape) for shape in item.operands]}
@@ -78,7 +69,7 @@ class SelectWidthSite:
             if WidthSiteFamily(payload["family"]) is not WidthSiteFamily.SELECT:
                 raise ValueError("not a select site")
             module = payload["module"]
-            base = _leaf_from_payload(payload["base"])
+            base = leaf_from_payload(payload["base"])
             selectors = tuple(
                 SelectSelector(int(item["dimension"]), SelectShape(item["shape"]), tuple(shape_from_payload(shape) for shape in item["operands"]))
                 for item in payload["selectors"]
@@ -89,17 +80,9 @@ class SelectWidthSite:
                 base,
                 int(payload["unpacked"]),
                 selectors,
-                tuple(SelectGuard(_leaf_from_payload(item["condition"]), bool(item["when"])) for item in payload["guards"]),
+                guards_from_payload(payload["guards"]),
                 bool(payload["fixed_bounds"]),
             )
         except (KeyError, TypeError, ValueError, IndexError) as error:
             raise ValueError(f"select width site payload is malformed: {error}") from error
 
-
-def _leaf_payload(leaf: Leaf) -> list:
-    return [leaf.path, list(leaf.span), leaf.call_site and list(leaf.call_site), leaf.is_name]
-
-
-def _leaf_from_payload(payload: list) -> Leaf:
-    path, span, call_site, is_name = payload
-    return Leaf(str(path), (int(span[0]), int(span[1])), bool(is_name), None if call_site is None else (str(call_site[0]), int(call_site[1])))
