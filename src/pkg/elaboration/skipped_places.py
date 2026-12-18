@@ -23,7 +23,8 @@ PlaceOutsideModule = tuple[str, int]  # the normalized path of the file the site
 
 
 def skipped_places(outcomes: Iterable[object], record: object) -> frozenset[SkippedPlace]:
-    """The places of the sites in `outcomes` that are judged `dead` although their module is elaborated and complete. A design
+    """The places of the sites in `outcomes` that are judged `dead` although their module is elaborated and complete (a module
+    that was never built is listed as a module, not by its places). A design
     with no elaborated module at all (nothing could be compiled) says nothing about any one place."""
     elaborated = record.modules
     if not elaborated:
@@ -34,7 +35,7 @@ def skipped_places(outcomes: Iterable[object], record: object) -> frozenset[Skip
             continue
         site = outcome.site
         module = elaborated.get(site.module) if site.module is not None else None
-        if module is None or module.limited:
+        if module is None or module.limited or module.never_built:
             continue
         found.add((site.module.name, site.position.path, site.position.line))
     return frozenset(found)

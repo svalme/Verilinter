@@ -12,10 +12,11 @@ from src.pkg.cli.reports import build_reports, report_named
 from src.pkg.cli.run import main
 from src.pkg.elaboration.limits_report import AnalysisLimits
 from src.pkg.semantic.symbol_table import SymbolTable
+from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 
 TRUNCATION = {"reason": "depth", "query_name": "walk", "file": "a.sv", "line": 3, "col": 4, "depth": 9, "limit": 8}
-LIMITS = AnalysisLimits(unelaborated_modules=(("dead", "a.sv", 1, 8),))
+LIMITS = AnalysisLimits(unelaborated_modules=(("dead", "a.sv", 1, 8, ConstantUnknownReason.NO_ELABORATED_INSTANCE),))
 
 
 def _fake(limits: AnalysisLimits = AnalysisLimits(), truncations: tuple = ()) -> SimpleNamespace:
@@ -67,7 +68,7 @@ def test_a_normal_run_writes_the_summary_then_the_note_of_each_report_with_somet
     _, err, _ = _run(tmp_path, capsys, [], _fake(limits=LIMITS))
 
     lines = err.splitlines()
-    assert lines[0].startswith("Verilinter") and lines[1].startswith("note: analysis limits: 1 module with no elaborated instance")
+    assert lines[0].startswith("Verilinter") and lines[1].startswith("note: instance checks skipped 1 unelaborated module")
 
 
 def test_a_report_run_writes_neither_the_summary_nor_the_notes(tmp_path: Path, capsys) -> None:

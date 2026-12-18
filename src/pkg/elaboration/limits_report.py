@@ -3,7 +3,7 @@
 Four kinds of gap are collected from the judgments of the whole file set:
 
 - a module the design does not elaborate at all (every instantiation of it sits in a generate branch the parameter values switch
-  off, or in a module that is itself not elaborated),
+  off, or in a module that is itself not elaborated, or a parameter has no default and nothing instantiates the module),
 - a module that has more distinct parameter assignments than the walk covers (the widths recorded inside it may be incomplete),
 - a place (a statement or expression) in an elaborated module that no instance holds, because it sits in a generate branch the
   parameter values switch off,
@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 from . import width_walker
 from .not_elaborated_modules import NotElaborated
+from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from .skipped_places import PlaceOutsideModule, SkippedPlace
 
 CappedModule = tuple[str, str, int, int]  # the module's name, the file spelled as the user gave it, and the line and column it starts at
@@ -45,7 +46,7 @@ def limits_of(judgments: object | None) -> AnalysisLimits:
     analysed = set(judgments.paths)
     return AnalysisLimits(
         unelaborated_modules=tuple(
-            sorted((name, judgments.file_of(path), line, column) for name, path, line, column in judgments.unelaborated_modules if path in analysed)
+            sorted((name, judgments.file_of(path), line, column, reason) for name, path, line, column, reason in judgments.unelaborated_modules if path in analysed)
         ),
         capped_modules=tuple(
             sorted((name, judgments.file_of(path), line, column) for name, path, line, column in judgments.limited_modules if path in analysed)
@@ -56,20 +57,40 @@ def limits_of(judgments: object | None) -> AnalysisLimits:
 
 
 def limits_note(limits: AnalysisLimits) -> str:
-    """The one line of a normal run, or nothing when there is no gap."""
+    """The one line of a normal run, or nothing when there is no gap. It counts modules and files, the units a reader can act on;
+    the places themselves are in the report."""
     if limits.empty:
         return ""
+    modules_with_gaps = {(module, path) for module, path, _ in limits.skipped_places}
+    files_outside = {path for path, _ in limits.outside_places}
     parts = [
         text
         for text in (
-            _counted(len(limits.unelaborated_modules), "module", "with no elaborated instance"),
-            _counted(len(limits.capped_modules), "module", "past the body cap"),
-            _counted(len(limits.skipped_places), "place", "not checked"),
-            _counted(len(limits.outside_places), "place", "outside any module"),
+            _unit(len(limits.unelaborated_modules), "{count} unelaborated {noun}", "module"),
+            _unit(len(limits.capped_modules), "part of {count} {noun} past the body cap", "module"),
+            _unit(len(modules_with_gaps), "unelaborated code in {count} {noun}", "module"),
+            _unit(len(files_outside), "code outside modules in {count} {noun}", "file"),
         )
         if text
     ]
-    return f"note: analysis limits: {', '.join(parts)}; run with --report limits to list them\n"
+    return f"note: instance checks skipped {_joined(parts)}; run --report limits for details\n"
+
+
+_NOT_ELABORATED_CAUSE = {
+    ConstantUnknownReason.NO_ELABORATED_INSTANCE: "instantiated only in places no instance elaborates",
+    ConstantUnknownReason.NO_INSTANCE: "a parameter has no default and nothing instantiates the module",
+}
+
+
+def _unit(count: int, template: str, noun: str) -> str:
+    return template.format(count=count, noun=_plural(count, noun)) if count else ""
+
+
+def _joined(parts: list[str]) -> str:
+    """The parts as a list in words: "a", "a and b", "a, b, and c"."""
+    if len(parts) <= 2:
+        return " and ".join(parts)
+    return ", ".join(parts[:-1]) + ", and " + parts[-1]
 
 
 def render_limits_report(limits: AnalysisLimits) -> str:
@@ -81,11 +102,13 @@ def render_limits_report(limits: AnalysisLimits) -> str:
     ]
     if limits.unelaborated_modules:
         out.append(
-            f"\nModules with no elaborated instance ({len(limits.unelaborated_modules)}): every instantiation of the module sits in a "
-            "generate branch the parameter values switch off, or in a module that is itself not elaborated. A different parameter value "
-            "or top module may elaborate it.\n"
+            f"\nModules with no elaborated instance ({len(limits.unelaborated_modules)}): the design elaborates no instance of them, so "
+            "the rules that judge each instance did not check them. A different parameter value or top module may elaborate them.\n"
         )
-        out.extend(f"  {path}:{line}:{column} module '{name}'\n" for name, path, line, column in limits.unelaborated_modules)
+        out.extend(
+            f"  {path}:{line}:{column} module '{name}' ({_NOT_ELABORATED_CAUSE[reason]})\n"
+            for name, path, line, column, reason in limits.unelaborated_modules
+        )
     if limits.capped_modules:
         out.append(
             f"\nModules past the body cap ({len(limits.capped_modules)}): the module has more than "
@@ -111,10 +134,6 @@ def render_limits_report(limits: AnalysisLimits) -> str:
         )
         out.extend(f"  {path}:{line}\n" for path, line in limits.outside_places)
     return "".join(out)
-
-
-def _counted(count: int, noun: str, what: str) -> str:
-    return f"{count} {_plural(count, noun)} {what}" if count else ""
 
 
 def _plural(count: int, word: str) -> str:

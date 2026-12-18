@@ -396,17 +396,17 @@ When an input file contains syntax errors or invalid Verilog/SystemVerilog const
 
 Some of the rules judge each instance of a module: the assignment, comparison, shift, case, array index, select and port connection rules. They read the elaborated design, which is walked once for each distinct parameter assignment of every module. Four kinds of gap can leave part of the design unchecked. None of them is a finding: they say what was skipped, not that the code is wrong. They are not in the diagnostics, in the JSON or SARIF output, in the run summary or in the exit code. They are listed by `--report limits`.
 
-- **A module with no elaborated instance.** A module that no instantiation reaches is a top module and is elaborated by itself. A module that is instantiated only where the design does not elaborate the instantiation (inside a generate branch the parameter values switch off, or inside a module that is itself not elaborated) is not a top module and has no instance. The rules above have nothing to say about it. The module is legal, and a different parameter value or top module may elaborate it. A module with no site for these rules to judge is not listed, because nothing was skipped.
+- **A module with no elaborated instance.** A module that no instantiation reaches is a top module and is elaborated by itself, unless a parameter has no default: nothing gives the parameter a value, so the module is never built. A module that is instantiated only where the design does not elaborate the instantiation (inside a generate branch the parameter values switch off, or inside a module that is itself not elaborated) is not a top module and has no instance. The rules above have nothing to say about either. The report gives the cause beside each module: `instantiated only in places no instance elaborates`, or `a parameter has no default and nothing instantiates the module`. The places inside a module that was never built are not listed again under the places not checked. The module is legal, and a different parameter value or top module may elaborate it. A module with no site for these rules to judge is not listed, because nothing was skipped.
 - **A module past the body cap.** A module that has more than 10000 distinct parameter assignments (for example a module that instantiates itself twice per level with different parameters on every path, which has no end) is walked for its first 10000 assignments only, and the widths recorded inside it may be incomplete. A width that depends on the assignments the walk skipped is reported as unresolved, not replaced by an estimate from the declared parameter values. This covers an expression inside the capped module, an expression inside a module that takes a width-affecting parameter value from it (directly or through other modules), and a port connection inside such a module that no walked assignment recorded. The width rules do not make a comparison that needs such a width: a width mismatch, an always-constant comparison, a result truncation, a shift amount and a case coverage claim are skipped for it. Findings that do not need the width stay: an expression whose width cannot depend on a parameter (literals, and variables declared with fixed bounds) is still checked, and so is the sign of an operand. Modules that take no parameter value from the capped module are not affected. The run ends.
 - **A place no instance holds.** A module that the design elaborates can still hold a statement or expression in a generate branch that the parameter values switch off. The language does not elaborate such a branch, so the rules report nothing inside it. A defect in it appears only when a different parameter value switches the branch on. Two sites on one line count as one place. A module with no elaborated instance, and a module past the cap, are not counted here.
 - **A place outside every module.** A statement or expression inside a package, an interface or a class belongs to no module, so no instance of a module can judge it, and the rules above do not check it. Two sites on one line count as one place. A place in a module is never counted here.
 
 The gaps are known whenever the walk of the elaborated design runs: for a rule judged from the elaborated instances, and for `--report limits`. A selection of rules that read no width runs no walk, and the report is empty unless it asks for one: `--report limits` always runs the walk.
 
-A normal run writes one line to `stderr`, after the run summary, when there is at least one gap. No line is written when there is none, and none with `--report`:
+A normal run writes one line to `stderr`, after the run summary, when there is at least one gap. The line counts modules and files, not places, so that it stays short on a large design; `--report limits` lists every place. No line is written when there is none, and none with `--report`:
 
 ```text
-note: analysis limits: 1 module with no elaborated instance, 3 places not checked, 2 places outside any module; run with --report limits to list them
+note: instance checks skipped 2 unelaborated modules, unelaborated code in 3 modules, and code outside modules in 2 files; run --report limits for details
 ```
 
 `--report limits` prints the list instead of the findings and the run summary. The output goes to standard output or to `-o`, in text, whatever `--format` says.
@@ -414,8 +414,9 @@ note: analysis limits: 1 module with no elaborated instance, 3 places not checke
 ```text
 Analysis limits: what the rules that judge each instance did not check. These are not findings and say nothing about the code.
 
-Modules with no elaborated instance (1): every instantiation of the module sits in a generate branch the parameter values switch off, or in a module that is itself not elaborated. A different parameter value or top module may elaborate it.
-  rtl/dead.sv:1:8 module 'dead'
+Modules with no elaborated instance (2): the design elaborates no instance of them, so the rules that judge each instance did not check them. A different parameter value or top module may elaborate them.
+  rtl/dead.sv:1:8 module 'dead' (instantiated only in places no instance elaborates)
+  rtl/old_tree.sv:39:1 module 'old_tree' (a parameter has no default and nothing instantiates the module)
 
 Places not checked (3 in 1 module): no elaborated instance holds them, usually because they sit in a generate branch the parameter values switch off. The language does not elaborate such a branch, so no finding is made inside it.
   rtl/fifo.sv:88 module 'fifo'

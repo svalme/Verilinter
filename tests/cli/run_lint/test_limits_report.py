@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from src.pkg.elaboration.limits_report import AnalysisLimits, limits_note, render_limits_report
+from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from src.run_lint import main
 
 HOLDER = """module holder #(parameter bit EN = 1'b0) (input logic [3:0] a_i, output logic [3:0] y_o);
@@ -60,7 +61,7 @@ def test_the_report_replaces_the_findings_and_the_run_summary(tmp_path: Path, ca
 
     assert "[WARNING]" not in captured.out
     assert "Verilinter 0.1.0" not in captured.err
-    assert "note: analysis limits" not in captured.err
+    assert "note: instance checks skipped" not in captured.err
 
 
 def test_a_design_with_no_gap_says_so(tmp_path: Path, capsys) -> None:
@@ -78,7 +79,7 @@ def test_a_normal_run_writes_one_line_after_the_summary_when_there_is_a_gap(tmp_
     lines = capsys.readouterr().err.splitlines()
 
     assert lines[0].startswith("Verilinter 0.1.0")
-    assert lines[1] == "note: analysis limits: 1 module with no elaborated instance, 2 places not checked; run with --report limits to list them"
+    assert lines[1] == "note: instance checks skipped 1 unelaborated module and unelaborated code in 2 modules; run --report limits for details"
     assert len(lines) == 2
 
 
@@ -100,7 +101,7 @@ def test_the_gaps_are_in_no_format_of_the_findings(tmp_path: Path, capsys) -> No
     assert "MODULE_NOT_ELABORATED" not in captured.out
     assert "ELABORATION_LIMIT" not in captured.out
     assert not codes & {"MODULE_NOT_ELABORATED", "ELABORATION_LIMIT"}
-    assert "note: analysis limits" in captured.err
+    assert "note: instance checks skipped" in captured.err
 
 
 def test_the_gaps_do_not_change_the_exit_code(tmp_path: Path) -> None:
@@ -114,22 +115,22 @@ def test_the_gaps_do_not_change_the_exit_code(tmp_path: Path) -> None:
 
 def test_the_note_counts_each_kind_and_agrees_in_number() -> None:
     limits = AnalysisLimits(
-        unelaborated_modules=(("a", "f.sv", 1, 1), ("b", "f.sv", 5, 1)),
+        unelaborated_modules=(("a", "f.sv", 1, 1, ConstantUnknownReason.NO_ELABORATED_INSTANCE), ("b", "f.sv", 5, 1, ConstantUnknownReason.NO_INSTANCE)),
         capped_modules=(("c", "f.sv", 9, 1),),
         skipped_places=(("a", "f.sv", 3), ("a", "f.sv", 4), ("b", "f.sv", 6)),
         outside_places=(("p.sv", 2),),
     )
 
     assert limits_note(limits) == (
-        "note: analysis limits: 2 modules with no elaborated instance, 1 module past the body cap, 3 places not checked, "
-        "1 place outside any module; run with --report limits to list them\n"
+        "note: instance checks skipped 2 unelaborated modules, part of 1 module past the body cap, unelaborated code in 2 modules, "
+        "and code outside modules in 1 file; run --report limits for details\n"
     )
     assert limits_note(AnalysisLimits()) == ""
 
 
 def test_the_report_lists_every_gap_in_a_fixed_order() -> None:
     limits = AnalysisLimits(
-        unelaborated_modules=(("a", "f.sv", 1, 1),),
+        unelaborated_modules=(("a", "f.sv", 1, 1, ConstantUnknownReason.NO_ELABORATED_INSTANCE),),
         capped_modules=(("c", "f.sv", 9, 2),),
         skipped_places=(("a", "f.sv", 3), ("b", "g.sv", 6)),
         outside_places=(("p.sv", 2), ("p.sv", 7)),
@@ -174,4 +175,30 @@ def test_a_normal_run_counts_the_places_outside_every_module(tmp_path: Path, cap
 
     main([str(path)])
 
-    assert "note: analysis limits: 2 places outside any module; run with --report limits to list them" in capsys.readouterr().err
+    assert "note: instance checks skipped code outside modules in 1 file; run --report limits for details" in capsys.readouterr().err
+
+
+def test_the_note_counts_modules_and_files_not_places() -> None:
+    limits = AnalysisLimits(
+        skipped_places=tuple(("busy", "f.sv", line) for line in range(1, 40)),
+        outside_places=tuple(("p.sv", line) for line in range(1, 30)),
+    )
+
+    note = limits_note(limits)
+
+    assert note == "note: instance checks skipped unelaborated code in 1 module and code outside modules in 1 file; run --report limits for details" + chr(10)
+    assert "39" not in note and "29" not in note
+
+
+def test_each_module_with_no_elaborated_instance_says_why() -> None:
+    limits = AnalysisLimits(
+        unelaborated_modules=(
+            ("a", "f.sv", 1, 1, ConstantUnknownReason.NO_ELABORATED_INSTANCE),
+            ("b", "f.sv", 5, 1, ConstantUnknownReason.NO_INSTANCE),
+        ),
+    )
+
+    text = render_limits_report(limits)
+
+    assert "  f.sv:1:1 module 'a' (instantiated only in places no instance elaborates)" in text
+    assert "  f.sv:5:1 module 'b' (a parameter has no default and nothing instantiates the module)" in text

@@ -72,6 +72,9 @@ ExpressionKey = tuple[SourceKey, bool]  # the key of the text, and whether the e
 ArrayKey = tuple[str, int, int]  # the normalized path, line and column of the declarator of an array
 
 
+UNSET_PARAMETER_VALUE = "<unset>"  # how the compiler prints a parameter that has no default and was given no value
+
+
 @dataclass
 class Combination:
     """One distinct assignment of the width-affecting parameters of a module, and the expressions under it."""
@@ -133,6 +136,17 @@ class ModuleCombinations:
     # the place the analysis limits report names it at
     capped_at: tuple[str, int, int] | None = None
     parameter_free: set[ExpressionKey] = field(default_factory=set)
+
+    @property
+    def never_built(self) -> bool:
+        """No combination of the module was built: every one has a parameter with no value (no default, and no instance gives it
+        one) and recorded no expression. A module whose body was built is not this, even when one of its parameters has no
+        value (a parameter whose default the compiler could not evaluate), and neither is a module whose sites all sit in
+        generate branches no instance takes."""
+        return bool(self.combinations) and all(
+            not combination.scopes and any(value == UNSET_PARAMETER_VALUE for _, value in combination.params)
+            for combination in self.combinations
+        )
 
 
 class ModuleCombosRecord:

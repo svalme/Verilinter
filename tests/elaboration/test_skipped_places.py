@@ -85,14 +85,14 @@ def _outcome(module: object, line: int, status: str = "dead") -> SimpleNamespace
 
 def test_a_module_the_cap_cut_short_is_not_counted_here() -> None:
     key = _key("m")
-    record = SimpleNamespace(modules={key: SimpleNamespace(limited=True)})
+    record = SimpleNamespace(modules={key: SimpleNamespace(limited=True, never_built=False)})
 
     assert skipped_places([_outcome(key, 3)], record) == frozenset()
 
 
 def test_a_judged_site_and_a_site_outside_any_module_are_not_counted() -> None:
     key = _key("m")
-    record = SimpleNamespace(modules={key: SimpleNamespace(limited=False)})
+    record = SimpleNamespace(modules={key: SimpleNamespace(limited=False, never_built=False)})
 
     assert skipped_places([_outcome(key, 3, "judged"), _outcome(None, 4)], record) == frozenset()
 
@@ -103,7 +103,7 @@ def test_a_design_with_no_elaborated_module_says_nothing_about_a_place() -> None
 
 def test_two_sites_on_one_line_make_one_place() -> None:
     key = _key("m")
-    record = SimpleNamespace(modules={key: SimpleNamespace(limited=False)})
+    record = SimpleNamespace(modules={key: SimpleNamespace(limited=False, never_built=False)})
 
     assert skipped_places([_outcome(key, 3), _outcome(key, 3), _outcome(key, 9)], record) == {("m", "f.sv", 3), ("m", "f.sv", 9)}
 
@@ -204,3 +204,10 @@ endmodule
     result = analyze([_write(tmp_path, text)], jobs=1, use_cache=False)
 
     assert result.limits.skipped_places == ()
+
+
+def test_a_site_in_a_module_that_was_never_built_is_not_a_skipped_place() -> None:
+    key = _key("m")
+    record = SimpleNamespace(modules={key: SimpleNamespace(limited=False, never_built=True)})
+
+    assert skipped_places([_outcome(key, 3)], record) == frozenset()

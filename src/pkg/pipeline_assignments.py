@@ -11,6 +11,7 @@ from .elaboration.not_elaborated_modules import (
     NotElaborated,
     declared_places,
     not_elaborated_modules,
+    unbuilt_modules,
     unelaborated_modules,
 )
 from .elaboration.skipped_places import (
@@ -37,6 +38,7 @@ from .rules.arrays_and_indexing.part_select_width_stage2 import PartSelectWidthO
 from .rules.arrays_and_indexing.select_stage2 import SelectOutcome, judge_select_sites, select_sites_of_payloads
 from .rules.width_and_signedness.shift_stage2 import ShiftOutcome, judge_shift_sites, shift_sites_of_payloads
 from .source_keys.keys import normal_path
+from .vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from .workers import WorkerResult
 
 
@@ -118,7 +120,9 @@ class _FamilySites:
         return [site.module for family in families for site in family]
 
     def judge(self, record, spelled: dict[str, str], results: list[WorkerResult]) -> "AssignmentJudgments":
-        missing = unelaborated_modules(self.site_modules(), record)
+        site_modules = self.site_modules()
+        missing = unelaborated_modules(site_modules, record)
+        unbuilt = unbuilt_modules(site_modules, record)
         assignments = judge_sites(self.assignments, record)
         shifts = judge_shift_sites(self.shifts, record)
         comparisons = judge_comparison_sites(self.comparisons, record)
@@ -128,6 +132,7 @@ class _FamilySites:
         div_mods = judge_div_mod_sites(self.div_mods, record)
         case_items = judge_case_items_sites(self.case_items, record)
         port_connections = judge_port_sites(self.port_connections, record)
+        places = declared_places(module for result in results for module in result.modules) if missing or unbuilt else {}
         outcomes = list(chain(assignments, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections))
         return AssignmentJudgments(
             assignments,
@@ -141,7 +146,8 @@ class _FamilySites:
             case_items,
             port_connections,
             frozenset(record.limited_modules),
-            not_elaborated_modules(missing, declared_places(module for result in results for module in result.modules) if missing else {}),
+            not_elaborated_modules(missing, places, ConstantUnknownReason.NO_ELABORATED_INSTANCE)
+            | not_elaborated_modules(unbuilt, places, ConstantUnknownReason.NO_INSTANCE),
             skipped_places(outcomes, record),
             places_outside_modules(outcomes),
         )
