@@ -312,10 +312,10 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 5 | 10 | 0 | 0 | 3 |
 | `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 0 | 3 |
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 0 | 1 | 13 |
-| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 34 | 20 | 3 | 1 | 16 |
-| `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 17 | 19 | 0 | 0 | 11 |
-| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 38 | 20 | 0 | 1 | 15 |
-| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 16 | 15 | 0 | 0 | 11 |
+| `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 36 | 22 | 3 | 1 | 18 |
+| `ASSIGNMENT_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 18 | 20 | 0 | 0 | 12 |
+| `ASSIGNMENT_TRUNCATION` | `width_and_signedness` | 43 | 23 | 0 | 1 | 18 |
+| `ASSIGNMENT_WIDTH_MISMATCH` | `width_and_signedness` | 18 | 17 | 0 | 0 | 13 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 19 | 21 | 2 | 0 | 17 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 28 | 26 | 0 | 1 | 21 |
 | `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 37 | 32 | 0 | 0 | 27 |
@@ -337,7 +337,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 655 | 184 |
+| (no category tag) | 663 | 184 |
 
 <!-- END BREADTH COVERAGE -->
 

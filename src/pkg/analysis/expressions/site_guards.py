@@ -6,11 +6,12 @@ read the guards the same way, through the walk's own memo (`Context.collect_abov
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from ...parser.syntax import guarded_arm, plain_condition, short_circuit_guard
 from .width_shape_builder import condition_leaf
-from .width_shapes import Leaf
+from .width_shapes import Leaf, shape_from_payload, shape_to_payload
 
 
 @dataclass(frozen=True)
@@ -22,21 +23,26 @@ class SiteGuard:
     when: bool
 
 
-def leaf_to_payload(leaf: Leaf) -> list:
-    return [leaf.path, list(leaf.span), leaf.call_site and list(leaf.call_site), leaf.is_name]
-
-
-def leaf_from_payload(payload: list) -> Leaf:
-    path, span, call_site, is_name = payload
-    return Leaf(str(path), (int(span[0]), int(span[1])), bool(is_name), None if call_site is None else (str(call_site[0]), int(call_site[1])))
-
-
 def guards_to_payload(guards: tuple[SiteGuard, ...]) -> list[dict]:
-    return [{"condition": leaf_to_payload(item.condition), "when": item.when} for item in guards]
+    return [{"condition": shape_to_payload(item.condition), "when": item.when} for item in guards]
 
 
 def guards_from_payload(payload: list[dict]) -> tuple[SiteGuard, ...]:
-    return tuple(SiteGuard(leaf_from_payload(item["condition"]), bool(item["when"])) for item in payload)
+    conditions = [shape_from_payload(item["condition"]) for item in payload]
+    if not all(isinstance(condition, Leaf) for condition in conditions):
+        raise ValueError("a guard condition is not a leaf")
+    return tuple(SiteGuard(condition, bool(item["when"])) for condition, item in zip(conditions, payload))
+
+
+def guard_blocks(guards: tuple[SiteGuard, ...], constant_of: Callable[[Leaf], int | None]) -> bool:
+    """True when a guard has a constant condition in the instance behind `constant_of` that does not give it the value the arm
+    of the site needs: the instance never takes the arm, so the site is not reached there. A condition that is not a constant
+    there blocks nothing."""
+    for guard in guards:
+        condition = constant_of(guard.condition)
+        if condition is not None and (condition != 0) != guard.when:
+            return True
+    return False
 
 
 def guards_above(ctx: object, manager: object) -> tuple[SiteGuard, ...]:

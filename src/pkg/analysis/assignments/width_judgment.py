@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from ...semantic.expr_type import ExprType, WidthDetermination
 from ...semantic.models.assignment_record import AssignmentKind
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..expressions.width_shape_constants import is_non_negative_constant
+from ..expressions.site_guards import guard_blocks
+from ..expressions.width_shape_constants import is_non_negative_constant, taken_arms
 from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
 from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
 from .width_capacity import evaluate_capacity, evaluate_simple_width
@@ -55,17 +56,27 @@ class AssignmentJudgment:
 
 
 def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJudgment | None:
-    """The verdict of `site` in the instance behind `facts`, or None when a leaf of either side is unknown there."""
+    """The verdict of `site` in the instance behind `facts`, or None when a leaf of either side is unknown there. An instance
+    that does not reach the site (a guard condition is a constant that keeps its arm from being taken) has no verdict to give."""
     if site.lhs is None or site.rhs is None:
         return None
+    if guard_blocks(site.guards, constant_of(facts)):
+        return AssignmentJudgment()  # a constant condition keeps the instance from reaching the assignment: nothing to judge there
     target = shape_width(site.lhs, facts)
     value = shape_width(site.rhs, facts)
     if target is None or target.width is None or value is None:
         return None
+    # the width and the capacity are those of the arm each constant condition takes in this instance; the sign is the
+    # language's, which a conditional takes from both of its arms
+    constants = constant_of(facts)
+    taken = taken_arms(site.rhs, constants)
+    taken_value = value if taken is site.rhs else shape_width(taken, facts)
+    if taken_value is None:
+        return None
     return AssignmentJudgment(
-        _width_verdict(site, target, value),
+        _width_verdict(site, taken, target, taken_value),
         _signedness_verdict(site, target, value, facts),
-        _capacity_verdict(site, target, value, facts),
+        _capacity_verdict(site, target, taken_value, facts, taken_arms(site.capacity_shape, constants) if site.capacity_shape is not None else None),
     )
 
 
@@ -79,7 +90,7 @@ def shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
     return evaluate_shape(shape, leaf_width)
 
 
-def _width_verdict(site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth) -> tuple[int, int] | None:
+def _width_verdict(site: AssignmentWidthSite, rhs: ExprShape, target: ShapeWidth, value: ShapeWidth) -> tuple[int, int] | None:
     target_width = target.width
     if value.width is None:
         # no width, but a known floor (a conditional with an unsized arm) still loses the bits past the target
@@ -89,18 +100,18 @@ def _width_verdict(site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWi
         # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
         return (target_width, value.width) if value.width > target_width else None
     intentional_extension = value.width < target_width and site.has_explicit_signedness_cast
-    determination = WidthDetermination.of(grows_with_context(site.rhs))
+    determination = WidthDetermination.of(grows_with_context(rhs))
     if ExprType(value.width, value.signed, determination).differs_from(target_width) and not intentional_extension:
         return (target_width, value.width)
     return None
 
 
 def _capacity_verdict(
-    site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth, facts: LeafFacts
+    site: AssignmentWidthSite, target: ShapeWidth, value: ShapeWidth, facts: LeafFacts, capacity_shape: ExprShape | None
 ) -> tuple[int, int] | None:
     if site.kind is AssignmentKind.COMPOUND:
         return None
-    return capacity_verdict(site.capacity_shape, target.width, value.lower_bound, facts)
+    return capacity_verdict(capacity_shape, target.width, value.lower_bound, facts)
 
 
 def capacity_verdict(shape: ExprShape | None, target_width: int, value_lower_bound: int, facts: LeafFacts) -> tuple[int, int] | None:

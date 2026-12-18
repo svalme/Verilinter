@@ -201,3 +201,45 @@ module top(output reg [4:0] rw);
     initial rw = w;
   end
 endmodule
+
+// breadth: reports | The wide arm of a conditional expression is the one the instance takes: its width differs from the target's.
+// pair: conditional-arm-taken
+module leaf #(parameter bit KEEP = 1'b1)(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  assign y_o = KEEP ? wide_i : narrow_i;
+endmodule
+module top(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  leaf #(.KEEP(1'b1)) u (.wide_i(wide_i), .narrow_i(narrow_i), .y_o(y_o));
+endmodule
+
+// breadth: clean | The wide arm is one the instance does not take, and the arm it takes is as wide as the target: the instance assigns equal widths.
+// pair: conditional-arm-taken
+module leaf #(parameter bit KEEP = 1'b0)(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  assign y_o = KEEP ? wide_i : narrow_i;
+endmodule
+module top(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  leaf #(.KEEP(1'b0)) u (.wide_i(wide_i), .narrow_i(narrow_i), .y_o(y_o));
+endmodule
+
+// breadth: reports | The if branch holding the mismatched assignment is the one the instance takes.
+// pair: if-branch-reached
+module leaf #(parameter bit EN = 1'b1)(input logic [15:0] w, output logic [7:0] y);
+  always_comb begin
+    y = 8'd0;
+    if (EN) y = w;
+  end
+endmodule
+module top(input logic [15:0] w, output logic [7:0] y);
+  leaf #(.EN(1'b1)) u (.w(w), .y(y));
+endmodule
+
+// breadth: clean | The if branch holding the mismatched assignment is one the instance never takes (the compiler reports nothing there).
+// pair: if-branch-reached
+module leaf #(parameter bit EN = 1'b0)(input logic [15:0] w, output logic [7:0] y);
+  always_comb begin
+    y = 8'd0;
+    if (EN) y = w;
+  end
+endmodule
+module top(input logic [15:0] w, output logic [7:0] y);
+  leaf #(.EN(1'b0)) u (.w(w), .y(y));
+endmodule

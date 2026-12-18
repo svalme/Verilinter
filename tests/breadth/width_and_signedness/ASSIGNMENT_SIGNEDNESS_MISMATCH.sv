@@ -208,3 +208,27 @@ endmodule
 module top(input wire signed [3:0] s, output wire [3:0] o);
   assign o = unsigned'(s);
 endmodule
+
+// breadth: reports | The if branch holding the signed-to-unsigned assignment is the one the instance takes.
+// pair: if-branch-reached
+module leaf #(parameter bit EN = 1'b1)(input logic signed [7:0] s, output logic [7:0] y);
+  always_comb begin
+    y = 8'd0;
+    if (EN) y = s;
+  end
+endmodule
+module top(input logic signed [7:0] s, output logic [7:0] y);
+  leaf #(.EN(1'b1)) u (.s(s), .y(y));
+endmodule
+
+// breadth: clean | The if branch holding the signed-to-unsigned assignment is one the instance never takes.
+// pair: if-branch-reached
+module leaf #(parameter bit EN = 1'b0)(input logic signed [7:0] s, output logic [7:0] y);
+  always_comb begin
+    y = 8'd0;
+    if (EN) y = s;
+  end
+endmodule
+module top(input logic signed [7:0] s, output logic [7:0] y);
+  leaf #(.EN(1'b0)) u (.s(s), .y(y));
+endmodule

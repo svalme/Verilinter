@@ -46,6 +46,27 @@ def shape_constant(shape: ExprShape, constant_of: ConstantLookup, depth: int = 0
     return None  # a conditional with a runtime condition has no one value
 
 
+def taken_arms(shape: ExprShape, constant_of: ConstantLookup, depth: int = 0) -> ExprShape:
+    """`shape` with every conditional whose condition is a constant in the instance replaced by the arm that condition takes. A
+    conditional whose condition is not a constant, or has none recorded, stays whole. The same object comes back when nothing
+    was replaced. This is the shape the instance evaluates; the language's own sizing of the expression is the shape as written."""
+    if depth >= MAX_SHAPE_DEPTH:
+        return shape
+    if isinstance(shape, ConditionalShape):
+        condition = None if shape.condition is None else constant_of(shape.condition)
+        if condition is not None:
+            return taken_arms(shape.then if condition != 0 else shape.otherwise, constant_of, depth + 1)
+        then, otherwise = taken_arms(shape.then, constant_of, depth + 1), taken_arms(shape.otherwise, constant_of, depth + 1)
+        return shape if then is shape.then and otherwise is shape.otherwise else ConditionalShape(then, otherwise, shape.condition)
+    if isinstance(shape, UnaryShape):
+        operand = taken_arms(shape.operand, constant_of, depth + 1)
+        return shape if operand is shape.operand else UnaryShape(shape.op, operand)
+    if isinstance(shape, BinaryShape):
+        left, right = taken_arms(shape.left, constant_of, depth + 1), taken_arms(shape.right, constant_of, depth + 1)
+        return shape if left is shape.left and right is shape.right else BinaryShape(shape.op, left, right)
+    return shape
+
+
 def is_non_negative_constant(shape: ExprShape, constant_of: ConstantLookup, depth: int = 0) -> bool:
     """True when every value `shape` can take is a constant that is not negative: it has a value that is at least zero,
     or it is a conditional whose arms all are (`c ? 8 : 9`). Such a value reads the same signed or unsigned."""

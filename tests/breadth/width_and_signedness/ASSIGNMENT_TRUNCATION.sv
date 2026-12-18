@@ -355,3 +355,88 @@ endmodule
 module top(input wire [7:0] a, output wire [3:0] o);
   assign o = signed'(a);
 endmodule
+
+// breadth: reports | The wide arm of a conditional expression is the one the instance takes: the value loses its upper bits.
+// pair: conditional-arm-taken
+module leaf #(parameter bit KEEP = 1'b1)(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  assign y_o = KEEP ? wide_i : narrow_i;
+endmodule
+module top(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  leaf #(.KEEP(1'b1)) u (.wide_i(wide_i), .narrow_i(narrow_i), .y_o(y_o));
+endmodule
+
+// breadth: clean | The wide arm is the one the instance does not take: the narrow arm is extended and cut back, and no bit is lost (the compiler reports no truncation either).
+// pair: conditional-arm-taken
+module leaf #(parameter bit KEEP = 1'b0)(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  assign y_o = KEEP ? wide_i : narrow_i;
+endmodule
+module top(input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  leaf #(.KEEP(1'b0)) u (.wide_i(wide_i), .narrow_i(narrow_i), .y_o(y_o));
+endmodule
+
+// breadth: reports | The condition is a runtime signal, so either arm can be taken and the wide one can lose bits.
+module top(input logic sel_i, input logic [15:0] wide_i, input logic [7:0] narrow_i, output logic [7:0] y_o);
+  assign y_o = sel_i ? wide_i : narrow_i;
+endmodule
+
+// breadth: reports | The if branch holding the wide assignment is the one the instance takes.
+// pair: if-branch-taken
+module leaf #(parameter bit EN = 1'b1)(input logic [15:0] wide_i, output logic [7:0] y_o);
+  always_comb begin
+    y_o = 8'd0;
+    if (EN) y_o = wide_i;
+  end
+endmodule
+module top(input logic [15:0] wide_i, output logic [7:0] y_o);
+  leaf #(.EN(1'b1)) u (.wide_i(wide_i), .y_o(y_o));
+endmodule
+
+// breadth: clean | The if branch holding the wide assignment is one the instance never takes (the compiler reports no truncation there).
+// pair: if-branch-taken
+module leaf #(parameter bit EN = 1'b0)(input logic [15:0] wide_i, output logic [7:0] y_o);
+  always_comb begin
+    y_o = 8'd0;
+    if (EN) y_o = wide_i;
+  end
+endmodule
+module top(input logic [15:0] wide_i, output logic [7:0] y_o);
+  leaf #(.EN(1'b0)) u (.wide_i(wide_i), .y_o(y_o));
+endmodule
+
+// breadth: clean | The else branch holds the wide assignment and the instance takes the if branch.
+// pair: else-branch-taken
+module leaf #(parameter bit EN = 1'b1)(input logic [15:0] wide_i, output logic [7:0] y_o);
+  always_comb begin
+    if (EN) y_o = 8'd0;
+    else y_o = wide_i;
+  end
+endmodule
+module top(input logic [15:0] wide_i, output logic [7:0] y_o);
+  leaf #(.EN(1'b1)) u (.wide_i(wide_i), .y_o(y_o));
+endmodule
+
+// breadth: reports | The else branch holds the wide assignment and the instance takes it.
+// pair: else-branch-taken
+module leaf #(parameter bit EN = 1'b0)(input logic [15:0] wide_i, output logic [7:0] y_o);
+  always_comb begin
+    if (EN) y_o = 8'd0;
+    else y_o = wide_i;
+  end
+endmodule
+module top(input logic [15:0] wide_i, output logic [7:0] y_o);
+  leaf #(.EN(1'b0)) u (.wide_i(wide_i), .y_o(y_o));
+endmodule
+
+// breadth: reports | A case item the constant selector does not match is still reported: the compiler reports its truncation too.
+module leaf #(parameter int SEL = 0)(input logic [15:0] wide_i, output logic [7:0] y_o);
+  always_comb begin
+    y_o = 8'd0;
+    case (SEL)
+      1: y_o = wide_i;
+      default: y_o = 8'd0;
+    endcase
+  end
+endmodule
+module top(input logic [15:0] wide_i, output logic [7:0] y_o);
+  leaf #(.SEL(0)) u (.wide_i(wide_i), .y_o(y_o));
+endmodule

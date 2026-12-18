@@ -10,7 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...parser.syntax import SelectShape
-from ..assignments.width_judgment import LeafFacts
+from ..assignments.width_judgment import LeafFacts, constant_of
+from ..expressions.site_guards import guard_blocks
 from ..expressions.width_shape_constants import shape_constant
 from .select_sites import SelectWidthSite
 
@@ -32,14 +33,9 @@ def judge_select(site: SelectWidthSite, facts: LeafFacts) -> SelectJudgment | No
     if fact is None:
         return None
 
-    def constant_of(leaf):
-        found = facts(leaf)
-        return None if found is None else found.constant
-
-    for guard in site.guards:
-        condition = constant_of(guard.condition)
-        if condition is not None and (condition != 0) != guard.when and not site.fixed_bounds:
-            return None  # the instance never takes the arm, and another configuration that takes it could make the index valid
+    constants = constant_of(facts)
+    if not site.fixed_bounds and guard_blocks(site.guards, constants):
+        return None  # the instance never takes the arm, and another configuration that takes it could make the index valid
 
     for selector in site.selectors:
         if fact.ranges:
@@ -49,7 +45,7 @@ def judge_select(site: SelectWidthSite, facts: LeafFacts) -> SelectJudgment | No
             low, high = min(left, right), max(left, right)
         else:
             low, high = 0, fact.width - 1
-        values = [shape_constant(operand, constant_of) for operand in selector.operands]
+        values = [shape_constant(operand, constants) for operand in selector.operands]
         if selector.shape in (SelectShape.ASCENDING, SelectShape.DESCENDING):
             width = values[0]
             if width is not None and width > high - low + 1:

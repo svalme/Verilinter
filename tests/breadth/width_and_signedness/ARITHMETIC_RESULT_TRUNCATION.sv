@@ -338,3 +338,45 @@ endmodule
 module top(input wire [3:0] a, b, output wire [3:0] o);
   assign o = unsigned'(a * b);
 endmodule
+
+// breadth: reports | The if branch holding the product is the one the instance takes.
+// pair: if-branch-reached
+module leaf #(parameter bit EN = 1'b1)(input logic [7:0] a, input logic [7:0] b, output logic [7:0] y);
+  always_comb begin
+    y = 8'd0;
+    if (EN) y = a * b;
+  end
+endmodule
+module top(input logic [7:0] a, input logic [7:0] b, output logic [7:0] y);
+  leaf #(.EN(1'b1)) u (.a(a), .b(b), .y(y));
+endmodule
+
+// breadth: clean | The if branch holding the product is one the instance never takes.
+// pair: if-branch-reached
+module leaf #(parameter bit EN = 1'b0)(input logic [7:0] a, input logic [7:0] b, output logic [7:0] y);
+  always_comb begin
+    y = 8'd0;
+    if (EN) y = a * b;
+  end
+endmodule
+module top(input logic [7:0] a, input logic [7:0] b, output logic [7:0] y);
+  leaf #(.EN(1'b0)) u (.a(a), .b(b), .y(y));
+endmodule
+
+// breadth: reports | The arm of a conditional expression that the instance takes is a product wider than the target.
+// pair: conditional-arm-taken
+module leaf #(parameter bit KEEP = 1'b1)(input logic [7:0] a, input logic [7:0] b, input logic [7:0] n, output logic [7:0] y);
+  assign y = KEEP ? a * b : n;
+endmodule
+module top(input logic [7:0] a, input logic [7:0] b, input logic [7:0] n, output logic [7:0] y);
+  leaf #(.KEEP(1'b1)) u (.a(a), .b(b), .n(n), .y(y));
+endmodule
+
+// breadth: clean | The product is the arm the instance does not take: the arm it takes fits the target.
+// pair: conditional-arm-taken
+module leaf #(parameter bit KEEP = 1'b0)(input logic [7:0] a, input logic [7:0] b, input logic [7:0] n, output logic [7:0] y);
+  assign y = KEEP ? a * b : n;
+endmodule
+module top(input logic [7:0] a, input logic [7:0] b, input logic [7:0] n, output logic [7:0] y);
+  leaf #(.KEEP(1'b0)) u (.a(a), .b(b), .n(n), .y(y));
+endmodule

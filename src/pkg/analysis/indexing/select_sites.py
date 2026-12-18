@@ -15,7 +15,7 @@ from ...parser.syntax import SelectShape
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload, leaf_from_payload, leaf_to_payload
+from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
 
 
@@ -52,7 +52,7 @@ class SelectWidthSite:
             "family": WidthSiteFamily.SELECT,
             **position_to_payload(self.position),
             "module": None if self.module is None else module_to_payload(self.module),
-            "base": leaf_to_payload(self.base),
+            "base": shape_to_payload(self.base),
             "unpacked": self.unpacked,
             "guards": guards_to_payload(self.guards),
             "fixed_bounds": self.fixed_bounds,
@@ -69,7 +69,7 @@ class SelectWidthSite:
             if WidthSiteFamily(payload["family"]) is not WidthSiteFamily.SELECT:
                 raise ValueError("not a select site")
             module = payload["module"]
-            base = leaf_from_payload(payload["base"])
+            base = shape_from_payload(payload["base"])
             selectors = tuple(
                 SelectSelector(int(item["dimension"]), SelectShape(item["shape"]), tuple(shape_from_payload(shape) for shape in item["operands"]))
                 for item in payload["selectors"]
