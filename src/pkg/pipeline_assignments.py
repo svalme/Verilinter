@@ -30,6 +30,7 @@ from .rules.width_and_signedness.comparison_stage2 import (
     comparison_sites_of_payloads,
     judge_comparison_sites,
 )
+from .rules.width_and_signedness.call_argument_stage2 import call_argument_sites_of_payloads
 from .rules.width_and_signedness.port_connection_stage2 import PortSiteOutcome, judge_port_sites, port_connection_sites_of_payloads
 from .rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
 from .rules.conditional_and_case_statements.case_items_stage2 import CaseItemsOutcome, case_items_sites_of_payloads, judge_case_items_sites
@@ -91,6 +92,7 @@ class _FamilySites:
     div_mods: list
     case_items: list
     port_connections: list
+    call_arguments: list
 
     @classmethod
     def of(cls, results: list[WorkerResult]) -> "_FamilySites":
@@ -105,18 +107,19 @@ class _FamilySites:
             div_mod_sites_of_payloads(payloads),
             case_items_sites_of_payloads(payloads),
             port_connection_sites_of_payloads(payloads),
+            call_argument_sites_of_payloads(payloads),
         )
 
     @property
     def empty(self) -> bool:
-        return not (self.assignments or self.shifts or self.comparisons or self.indexes or self.selects or self.part_widths or self.div_mods or self.case_items or self.port_connections)
+        return not (self.assignments or self.shifts or self.comparisons or self.indexes or self.selects or self.part_widths or self.div_mods or self.case_items or self.port_connections or self.call_arguments)
 
     def wanted(self):
-        return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections)
+        return wanted_of(self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections, self.call_arguments)
 
     def site_modules(self) -> list:
         """The module each site is in."""
-        families = (self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections)
+        families = (self.assignments, self.shifts, self.comparisons, self.indexes, self.selects, self.part_widths, self.div_mods, self.case_items, self.port_connections, self.call_arguments)
         return [site.module for family in families for site in family]
 
     def judge(self, record, spelled: dict[str, str], results: list[WorkerResult]) -> "AssignmentJudgments":

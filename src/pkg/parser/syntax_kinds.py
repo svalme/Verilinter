@@ -103,6 +103,7 @@ FUNCTION_PORT_KIND = _syntax_kind("FunctionPort")
 ARGUMENT_LIST_KIND = _syntax_kind("ArgumentList")
 ORDERED_ARGUMENT_KIND = _syntax_kind("OrderedArgument")
 NAMED_ARGUMENT_KIND = _syntax_kind("NamedArgument")
+EMPTY_ARGUMENT_KIND = _syntax_kind("EmptyArgument")
 NAMED_PORT_CONNECTION_KIND = _syntax_kind("NamedPortConnection")
 ORDERED_PORT_CONNECTION_KIND = _syntax_kind("OrderedPortConnection")
 WILDCARD_PORT_CONNECTION_KIND = _syntax_kind("WildcardPortConnection")
@@ -865,6 +866,7 @@ __all__ = [
     "MEMBER_ACCESS_EXPRESSION_KIND",
     "ELEMENT_SELECT_KIND",
     "ELSE_CLAUSE_KIND",
+    "EMPTY_ARGUMENT_KIND",
     "EMPTY_NON_ANSI_PORT_KIND",
     "EMPTY_PORT_CONNECTION_KIND",
     "EMPTY_STATEMENT_KIND",

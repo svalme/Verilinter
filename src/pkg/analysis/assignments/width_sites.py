@@ -39,6 +39,7 @@ class WidthSiteFamily(StrEnum):
     DIV_MOD = "div_mod"
     CASE_ITEMS = "case_items"
     PORT_CONNECTION = "port_connection"
+    CALL_ARGUMENT = "call_argument"
 
 
 @dataclass(frozen=True)

@@ -9,7 +9,7 @@ import pytest
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.combos_cache import CombosResult, ElaborationTier, combos_for_set
 from src.pkg.rules.width_and_signedness.combination_facts import wanted_of
-from tests.support.width_site_helpers import port_connection_sites_of, sites_of, write
+from tests.support.width_site_helpers import call_argument_sites_of, port_connection_sites_of, sites_of, write
 
 CHILD = """module child #(parameter int N = 4, parameter int M = 2)(input logic [N-1:0] a, output logic [3:0] c);
   logic [M-1:0] t;
@@ -45,7 +45,8 @@ def run(store: AnalysisStore | None, paths: list[Path], defines: list[str] | Non
     hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     sites = [site for path in paths for site in sites_of(path)]
     connections = [site for path in paths for site in port_connection_sites_of(path)]  # the ports of every instance are stored and replayed too
-    return combos_for_set(store, paths, hashes, [], None, defines, wanted_of(sites, port_connections=connections))
+    calls = [site for path in paths for site in call_argument_sites_of(path)]  # the formal of every call argument is stored and replayed too
+    return combos_for_set(store, paths, hashes, [], None, defines, wanted_of(sites, port_connections=connections, call_arguments=calls))
 
 
 def rows(store: AnalysisStore) -> dict[str, tuple[str, str, dict]]:

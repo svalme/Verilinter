@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ...analysis.assignments.width_judgment import LeafFact
+from ...analysis.call_arguments.call_argument_sites import CallArgumentSite
 from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
@@ -39,18 +40,22 @@ def wanted_of(
     div_mods: list[DivModSite] = (),
     case_items: list[CaseItemsSite] = (),
     port_connections: list[PortConnectionSite] = (),
+    call_arguments: list[CallArgumentSite] = (),
 ) -> Wanted:
     """The expressions Stage 2 looks up, by module: every leaf each site says its judgment reads (`leaves()`), and the key of the
-    instance of each port connection. A module with a site is in the answer even when the site has no leaf: its combinations say
+    instance of each port connection and of each call argument. A module with a site is in the answer even when the site has no leaf: its combinations say
     where the compiler rejected a width or an index."""
     wanted: Wanted = {}
-    for family in (sites, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections):
+    for family in (sites, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections, call_arguments):
         for site in family:
             if site.module is not None:
                 wanted.setdefault(site.module, set()).update(leaf_key(leaf) for leaf in site.leaves())
     for connection in port_connections:
         if connection.module is not None:
             wanted[connection.module].add(leaf_key(connection.instance))  # the ports of the instance are recorded under its name
+    for call in call_arguments:
+        if call.module is not None:
+            wanted[call.module].add(leaf_key(call.argument))  # the formal of the argument is recorded under its text
     return wanted
 
 

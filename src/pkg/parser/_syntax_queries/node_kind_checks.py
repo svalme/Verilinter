@@ -16,6 +16,9 @@ from ..syntax_kinds import (
     FINAL_BLOCK_KIND,
     FUNCTION_DECLARATION_KIND,
     HIERARCHY_INSTANTIATION_KIND,
+    INVOCATION_EXPRESSION_KIND,
+    NAMED_ARGUMENT_KIND,
+    ORDERED_ARGUMENT_KIND,
     IF_GENERATE_KIND,
     INITIAL_BLOCK_KIND,
     INTERFACE_DECLARATION_KIND,
@@ -281,6 +284,18 @@ def is_shift_expression(raw: object) -> bool:
 
 def is_hierarchy_instantiation(raw: object) -> bool:
     return kind_of(raw) == HIERARCHY_INSTANTIATION_KIND
+
+
+def is_ordered_argument(raw: object) -> bool:
+    return kind_of(raw) == ORDERED_ARGUMENT_KIND
+
+
+def is_named_argument(raw: object) -> bool:
+    return kind_of(raw) == NAMED_ARGUMENT_KIND
+
+
+def is_invocation_expression(raw: object) -> bool:
+    return kind_of(raw) == INVOCATION_EXPRESSION_KIND
 
 
 def is_divide_or_mod_expression(raw: object) -> bool:

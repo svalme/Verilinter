@@ -9,12 +9,13 @@ from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...analysis.indexing.index_sites import IndexWidthSite
 from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.operators.div_mod_sites import DivModSite
+from ...analysis.call_arguments.call_argument_sites import CallArgumentSite
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...parser.syntax import comparison_operands, is_case_statement
-from ...parser.syntax import is_divide_or_mod_expression, is_hierarchy_instantiation, is_indexed_part_select, is_shift_expression
+from ...parser.syntax import is_divide_or_mod_expression, is_hierarchy_instantiation, is_indexed_part_select, is_invocation_expression, is_shift_expression
 from ...source_keys.keys import ModuleKey, module_key
 from ..arrays_and_indexing.index_site_collection import index_width_site
 from ..conditional_and_case_statements.case_item_site_collection import case_items_site
@@ -22,6 +23,7 @@ from ..operators_and_expressions.div_mod_site_collection import div_mod_site
 from ..arrays_and_indexing.part_select_width_collection import part_select_width_site
 from ..arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
 from .comparison_site_collection import comparison_width_site
+from .call_argument_site_collection import call_argument_sites
 from .port_connection_site_collection import port_connection_sites
 from .shift_site_collection import shift_width_site
 
@@ -35,7 +37,7 @@ class WidthSiteCollector:
     nothing for them.
     """
 
-    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, indexes: bool = False, selects: bool = False, part_widths: bool = False, div_mods: bool = False, case_items: bool = False, port_connections: bool = False) -> None:
+    def __init__(self, assignments: bool = True, comparisons: bool = False, shifts: bool = False, indexes: bool = False, selects: bool = False, part_widths: bool = False, div_mods: bool = False, case_items: bool = False, port_connections: bool = False, call_arguments: bool = False) -> None:
         self._assignments = assignments
         self._comparisons = comparisons
         self._shifts = shifts
@@ -45,6 +47,7 @@ class WidthSiteCollector:
         self._div_mods = div_mods
         self._case_items = case_items
         self._port_connections = port_connections
+        self._call_arguments = call_arguments
         self._sites: list[AssignmentWidthSite] = []
         self._comparison_sites: list[ComparisonWidthSite] = []
         self._shift_sites: list[ShiftWidthSite] = []
@@ -54,6 +57,7 @@ class WidthSiteCollector:
         self._div_mod_sites: list[DivModSite] = []
         self._case_item_sites: list[CaseItemsSite] = []
         self._port_connection_sites: list[PortConnectionSite] = []
+        self._call_argument_sites: list[CallArgumentSite] = []
         self._frame: object | None = None  # the module frame of the last site, and the key of its module
         self._module: ModuleKey | None = None
 
@@ -100,6 +104,9 @@ class WidthSiteCollector:
         if self._port_connections and is_hierarchy_instantiation(vnode.raw):
             manager = vnode.tree.sourceManager
             self._port_connection_sites.extend(port_connection_sites(vnode, manager, self._module_of(ctx, manager)))
+        if self._call_arguments and is_invocation_expression(vnode.raw):
+            manager = vnode.tree.sourceManager
+            self._call_argument_sites.extend(call_argument_sites(vnode, manager, self._module_of(ctx, manager)))
         if self._case_items and is_case_statement(vnode.raw):
             manager = vnode.tree.sourceManager
             items = case_items_site(vnode, manager, self._module_of(ctx, manager))
@@ -126,4 +133,5 @@ class WidthSiteCollector:
         payloads.extend(site.to_payload() for site in sorted(self._div_mod_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._case_item_sites, key=lambda site: site.order))
         payloads.extend(site.to_payload() for site in sorted(self._port_connection_sites, key=lambda site: site.order))
+        payloads.extend(site.to_payload() for site in sorted(self._call_argument_sites, key=lambda site: site.order))
         return payloads

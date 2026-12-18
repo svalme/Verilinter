@@ -205,6 +205,9 @@ from ._syntax_queries.node_kind_checks import (
     is_divide_or_mod_expression,
     is_hierarchy_instantiation,
     is_identifier_name_node,
+    is_invocation_expression,
+    is_named_argument,
+    is_ordered_argument,
     is_procedural_block,
     is_read_write_assignment_expression,
     is_read_write_unary_expression,
@@ -379,6 +382,13 @@ from ._syntax_queries.system_tasks import (
 
 from ._syntax_queries.access import syntax_identifier_access_modes
 from ._syntax_queries.call_context import call_context
+from ._syntax_queries.call_arguments import (
+    argument_expression,
+    invocation_argument_items,
+    invocation_callee,
+    is_system_invocation,
+    named_argument_name,
+)
 from ._syntax_queries.literals import is_all_wildcard_text
 from ._syntax_queries.module_ports import module_port_directions
 from ._syntax_queries.node_chain import chain_value
@@ -550,6 +560,7 @@ __all__ = [
     "is_disable_token",
     "is_divide_or_mod_expression",
     "is_hierarchy_instantiation",
+    "is_invocation_expression",
     "is_dpi_import_export_node",
     "is_dynamic_array_dimension_node",
     "is_else_clause_node",
@@ -721,6 +732,13 @@ __all__ = [
     "signal_leaf",
     "syntax_identifier_access_modes",
     "call_context",
+    "argument_expression",
+    "invocation_argument_items",
+    "invocation_callee",
+    "is_named_argument",
+    "is_ordered_argument",
+    "is_system_invocation",
+    "named_argument_name",
     "is_all_wildcard_text",
     "module_port_directions",
     "chain_value",

@@ -81,6 +81,7 @@ def lint_single_tree(
     collect_div_mod_sites: bool = False,
     collect_case_item_sites: bool = False,
     collect_port_connection_sites: bool = False,
+    collect_call_argument_sites: bool = False,
     parts: PipelineParts = DEFAULT_PARTS,
 ) -> WorkerResult:
     _rule_runner = rule_runner_inst or rule_runner
@@ -100,8 +101,9 @@ def lint_single_tree(
             div_mods=collect_div_mod_sites,
             case_items=collect_case_item_sites,
             port_connections=collect_port_connection_sites,
+            call_arguments=collect_call_argument_sites,
         )
-        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_index_sites or collect_select_sites or collect_part_width_sites or collect_div_mod_sites or collect_case_item_sites or collect_port_connection_sites
+        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_index_sites or collect_select_sites or collect_part_width_sites or collect_div_mod_sites or collect_case_item_sites or collect_port_connection_sites or collect_call_argument_sites
         else None
     )
 
