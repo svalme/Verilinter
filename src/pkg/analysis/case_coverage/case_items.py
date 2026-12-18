@@ -21,6 +21,7 @@ from ...source_keys.payloads import module_from_payload, module_to_payload, posi
 from ...vocabulary.expressions.case_style import CaseStyle
 from ..assignments.width_sites import WidthSiteFamily
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import leaves_of
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,17 @@ class CaseItemsSite:
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
         return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0, 0))
+
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of the site looks up: the selector, the text of every item and the parts of every shape."""
+        leaves = [] if self.selector is None else leaves_of(self.selector)
+        for item in self.items:
+            leaves.append(item.text)
+            if isinstance(item, ValueItem):
+                leaves.extend([*leaves_of(item.shape), *item.names])
+            elif isinstance(item, RangeItem):
+                leaves.extend(leaves_of(item.low) + leaves_of(item.high))
+        return leaves
 
     def to_payload(self) -> dict:
         return {

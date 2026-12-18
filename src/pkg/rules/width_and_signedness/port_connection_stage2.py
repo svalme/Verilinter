@@ -6,7 +6,6 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
-from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.port_connections.port_connection_judgment import PortFacts, PortJudgment, PortOperand, is_equivalence_style, judge_port_connection
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord, PortBinding
@@ -134,7 +133,7 @@ def _bindings_of(site: PortConnectionSite, bindings: tuple[PortBinding, ...], na
 
 def _port_verdicts(site: PortConnectionSite, found: ModuleCombinations, record: ModuleCombosRecord, named: _NamedPorts) -> list[PortVerdict]:
     users = users_of_combinations(found)
-    leaves = leaves_of(site.expr) + leaves_of(site.capacity_expr)
+    leaves = site.leaves()
     # a module the walk's cap left incomplete has the widths of the bodies walked: they stand for the bodies not walked only for
     # an expression that cannot depend on a parameter. A port of a child the cap left incomplete has no width that stands for it.
     expression_known = not found.limited or all(leaf_key(leaf) in found.parameter_free for leaf in leaves)

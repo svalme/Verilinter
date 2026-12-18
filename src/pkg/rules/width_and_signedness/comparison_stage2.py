@@ -12,7 +12,6 @@ from enum import StrEnum
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.comparisons.comparison_judgment import ComparisonJudgment, judge_comparison
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
-from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...elaboration.module_combos import ModuleCombosRecord
 from .assignment_stage2 import SiteStatus
 from .combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
@@ -69,7 +68,7 @@ def judge_comparison_site(site: ComparisonWidthSite, record: ModuleCombosRecord)
     found = record.modules.get(site.module)
     if found is None:
         return ComparisonOutcome(site, SiteStatus.DEAD)
-    leaves = [leaf for operand in (site.left, site.right) if operand.shape is not None for leaf in leaves_of(operand.shape)]
+    leaves = site.leaves()
     users = users_of_combinations(found)
     # a module the walk's cap left incomplete has the widths of the bodies walked: they stand for the bodies not walked only
     # for an expression that cannot depend on a parameter

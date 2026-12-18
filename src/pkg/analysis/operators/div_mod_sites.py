@@ -12,6 +12,7 @@ from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import leaves_of
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,11 @@ class DivModSite:
             self.position.origin or ("", 0, 0, 0),
             -1 if self.operator_offset is None else self.operator_offset,
         )
+
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of the site looks up: the divisor as written, which says whether the instance elaborates the
+        site, and the leaves of its shape."""
+        return [self.text, *leaves_of(self.divisor)]
 
     def to_payload(self) -> dict:
         return {

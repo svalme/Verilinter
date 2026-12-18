@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.shifts.shift_judgment import ShiftJudgment, judge_shift
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...analysis.assignments.width_sites import WidthSiteFamily
@@ -57,7 +56,7 @@ def judge_shift_site(site: ShiftWidthSite, record: ModuleCombosRecord) -> ShiftO
     found = record.modules.get(site.module)
     if found is None:
         return ShiftOutcome(site, SiteStatus.DEAD)
-    leaves = leaves_of(site.operand) + leaves_of(site.amount)
+    leaves = site.leaves()
     if not leaves:
         return ShiftOutcome(site, SiteStatus.UNPLACED)
     verdicts = _verdicts(site, found, leaves)

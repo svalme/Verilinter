@@ -23,7 +23,8 @@ from ...parser.node_access import kind_of
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..expressions.width_shape_builder import build_shape, build_shape_with_capacity, leaf_for_range
-from ..expressions.width_shapes import ExprShape, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import condition_leaves_of, leaves_of
+from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
 from .assignment_records import assignment_view
 
 
@@ -65,6 +66,13 @@ class AssignmentWidthSite:
     def order(self) -> tuple[str, int, tuple[str, int, int, int], str]:
         """Where the site sorts among the sites of one file, so their order does not depend on the walk."""
         return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0, 0), str(self.kind))
+
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of the site looks up: the leaves of both sides, the conditions of the conditionals in them and
+        the conditions the assignment sits under. Stage 2 asks the compiler for each of them and places the site by them."""
+        leaves = [leaf for shape in (self.lhs, self.rhs, self.capacity_rhs) for leaf in leaves_of(shape)]
+        leaves += [leaf for shape in (self.lhs, self.rhs, self.capacity_rhs) for leaf in condition_leaves_of(shape)]
+        return leaves + [guard.condition for guard in self.guards]
 
     def to_payload(self) -> dict:
         return {

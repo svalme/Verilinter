@@ -10,7 +10,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
-from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.indexing.select_judgment import SelectJudgment, judge_select
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
@@ -46,12 +45,6 @@ def select_sites_of_payloads(payloads: Iterable[dict]) -> list[SelectWidthSite]:
     return [SelectWidthSite.from_payload(payload) for payload in payloads if payload["family"] == WidthSiteFamily.SELECT]
 
 
-def site_leaves(site: SelectWidthSite) -> list:
-    """The leaves a select site looks up: the vector, the conditions above it and every part of every selector."""
-    parts = (leaf for selector in site.selectors for operand in selector.operands for leaf in leaves_of(operand))
-    return [site.base, *(guard.condition for guard in site.guards), *parts]
-
-
 def judge_select_sites(sites: Iterable[SelectWidthSite], record: ModuleCombosRecord) -> list[SelectOutcome]:
     return [judge_select_site(site, record) for site in sites]
 
@@ -63,7 +56,7 @@ def judge_select_site(site: SelectWidthSite, record: ModuleCombosRecord) -> Sele
     found = record.modules.get(site.module)
     if found is None:
         return SelectOutcome(site, SiteStatus.DEAD)
-    leaves = site_leaves(site)
+    leaves = site.leaves()
     if found.limited and not _independent_of_parameters(leaves, found):
         # the walk's cap left the bodies incomplete: the widths and values of the bodies walked stand for the others only
         # when none of them can depend on a parameter

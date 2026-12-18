@@ -15,6 +15,7 @@ from ...source_keys.payloads import module_from_payload, module_to_payload, posi
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ..assignments.width_sites import WidthSiteFamily
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import leaves_of
 
 # The styles of a connection that has a site: a wildcard has one for the whole instance.
 SITE_STYLES = frozenset({BindingStyle.NAMED, BindingStyle.ORDERED, BindingStyle.WILDCARD})
@@ -70,6 +71,11 @@ class PortConnectionSite:
             -1 if self.port_index is None else self.port_index,
             self.port_name or "",
         )
+
+    def leaves(self) -> list[Leaf]:
+        """The leaves of the connected expression and of its capacity shape. The instance leaf is not among them: it is looked up
+        for the ports of the instance, not for a width, so Stage 2 asks for it by itself."""
+        return leaves_of(self.expr) + leaves_of(self.capacity_expr)
 
     def to_payload(self) -> dict:
         return {

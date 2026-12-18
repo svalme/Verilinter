@@ -24,6 +24,10 @@ class PartSelectWidthSite:
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
         return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0, 0))
 
+    def leaves(self) -> list[Leaf]:
+        """No leaf is looked up: Stage 2 reads where the compiler rejected the width, not a value."""
+        return []
+
     def to_payload(self) -> dict:
         return {
             "family": WidthSiteFamily.PART_SELECT_WIDTH,

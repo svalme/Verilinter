@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes import ExprShape, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import leaves_of
+from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,10 @@ class IndexWidthSite:
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
         """Where the site sorts among the sites of one file, so their order does not depend on the walk."""
         return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0, 0))
+
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of the site looks up: the leaves of the index of each select."""
+        return [leaf for select in self.selects for leaf in leaves_of(select.index)]
 
     def to_payload(self) -> dict:
         return {

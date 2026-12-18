@@ -18,7 +18,8 @@ from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...vocabulary.expressions.operand_kind import OperandKind
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes import ExprShape, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import leaves_of
+from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
 
 
 class ComparisonOperator(StrEnum):
@@ -103,6 +104,10 @@ class ComparisonWidthSite:
             -1 if self.operator_offset is None else self.operator_offset,
             str(self.operator),
         )
+
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of the site looks up: the leaves of each operand that has a shape."""
+        return [leaf for operand in (self.left, self.right) if operand.shape is not None for leaf in leaves_of(operand.shape)]
 
     def to_payload(self) -> dict:
         return {

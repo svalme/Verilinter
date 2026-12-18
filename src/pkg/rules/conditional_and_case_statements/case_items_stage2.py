@@ -10,9 +10,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
-from ...analysis.case_coverage.case_items import CaseItemsSite, RangeItem, ValueItem
+from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.case_coverage.case_items_judgment import CaseItemsJudgment, judge_case_items
-from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...elaboration.module_combos import ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
 from ..width_and_signedness.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
@@ -57,18 +56,6 @@ def case_items_sites_of_payloads(payloads: Iterable[dict]) -> list[CaseItemsSite
     return [CaseItemsSite.from_payload(payload) for payload in payloads if payload["family"] == WidthSiteFamily.CASE_ITEMS]
 
 
-def site_leaves(site: CaseItemsSite) -> list:
-    """The leaves a site looks up: the text of every item and the parts of every shape."""
-    leaves = [] if site.selector is None else leaves_of(site.selector)
-    for item in site.items:
-        leaves.append(item.text)
-        if isinstance(item, ValueItem):
-            leaves.extend([*leaves_of(item.shape), *item.names])
-        elif isinstance(item, RangeItem):
-            leaves.extend(leaves_of(item.low) + leaves_of(item.high))
-    return leaves
-
-
 def judge_case_items_sites(sites: Iterable[CaseItemsSite], record: ModuleCombosRecord) -> list[CaseItemsOutcome]:
     return [judge_case_items_site(site, record) for site in sites]
 
@@ -79,7 +66,7 @@ def judge_case_items_site(site: CaseItemsSite, record: ModuleCombosRecord) -> Ca
     found = record.modules.get(site.module)
     if found is None:
         return CaseItemsOutcome(site, SiteStatus.DEAD)
-    leaves = site_leaves(site)
+    leaves = site.leaves()
     # a module the walk's cap left incomplete: the constants of the bodies walked stand for the others only when no item can
     # depend on a parameter
     known = not found.limited or all(leaf_key(leaf) in found.parameter_free for leaf in leaves)

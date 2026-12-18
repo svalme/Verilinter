@@ -59,7 +59,7 @@ def judge_index_site(site: IndexWidthSite, record: ModuleCombosRecord) -> IndexO
     if found is None:
         return IndexOutcome(site, SiteStatus.DEAD)
     judged = _known_selects(site, found)
-    leaves = [leaf for select in site.selects for leaf in leaves_of(select.index)]
+    leaves = site.leaves()
     if not leaves:
         return IndexOutcome(site, SiteStatus.UNPLACED)
     verdicts = _verdicts(judged, found, leaves)

@@ -17,6 +17,7 @@ from ...source_keys.payloads import module_from_payload, module_to_payload, posi
 from ..assignments.width_sites import WidthSiteFamily
 from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shape_leaves import leaves_of
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,11 @@ class SelectWidthSite:
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
         """Where the site sorts among the sites of one file, so their order does not depend on the walk."""
         return (self.position.path, self.position.offset, self.position.origin or ("", 0, 0, 0))
+
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of the site looks up: the vector, the conditions above it and every part of every selector."""
+        parts = [leaf for selector in self.selectors for operand in selector.operands for leaf in leaves_of(operand)]
+        return [self.base, *(guard.condition for guard in self.guards), *parts]
 
     def to_payload(self) -> dict:
         return {

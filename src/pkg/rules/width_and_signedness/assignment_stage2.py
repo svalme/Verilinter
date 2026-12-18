@@ -14,7 +14,6 @@ from enum import StrEnum
 
 from ...analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
 from ...analysis.assignments.width_sites import AssignmentWidthSite, WidthSiteFamily
-from ...analysis.expressions.width_shape_leaves import condition_leaves_of, leaves_of
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
 from .combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
@@ -77,10 +76,7 @@ def judge_site(site: AssignmentWidthSite, record: ModuleCombosRecord) -> SiteOut
     found = record.modules.get(site.module)
     if found is None:
         return SiteOutcome(site, SiteStatus.DEAD)
-    leaves = leaves_of(site.lhs) + leaves_of(site.rhs) + leaves_of(site.capacity_rhs)
-    # the conditions the judgment reads to tell which arm an instance takes: they are placed and checked like any other leaf
-    leaves += [guard.condition for guard in site.guards]
-    leaves += condition_leaves_of(site.rhs) + condition_leaves_of(site.capacity_rhs)
+    leaves = site.leaves()
     verdicts = _verdicts(site, found, leaves)
     return SiteOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 

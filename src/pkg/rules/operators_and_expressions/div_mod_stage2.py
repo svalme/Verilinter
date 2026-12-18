@@ -10,7 +10,6 @@ from dataclasses import dataclass
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.expressions.width_shape_constants import shape_constant
-from ...analysis.expressions.width_shape_leaves import leaves_of
 from ...analysis.operators.div_mod_sites import DivModSite
 from ...elaboration.module_combos import ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
@@ -63,7 +62,7 @@ def judge_div_mod_site(site: DivModSite, record: ModuleCombosRecord) -> DivModOu
     found = record.modules.get(site.module)
     if found is None:
         return DivModOutcome(site, SiteStatus.DEAD)
-    leaves = [site.text, *leaves_of(site.divisor)]
+    leaves = site.leaves()
     # a module the walk's cap left incomplete: the constants of the bodies walked stand for the others only when the divisor
     # cannot depend on a parameter
     known = not found.limited or all(leaf_key(leaf) in found.parameter_free for leaf in leaves)
