@@ -45,6 +45,7 @@ class _Side:
     is_checkable_constant: bool  # a named constant whose type was written or supplied by the language
     is_from_value: bool  # a named constant whose type came from its own value
     non_negative_fixed: bool  # a constant no instance can override, with a value that is not negative
+    non_negative_signed: bool  # a signed operand whose compile-time value in this instance is not negative
 
     @property
     def is_literal(self) -> bool:
@@ -82,7 +83,11 @@ def _side(operand: ComparisonOperand, facts: LeafFacts, width_known: bool) -> _S
     if shape is not None and isinstance(shape, Leaf) and operand.kind is OperandKind.CONSTANT_SYMBOL:
         fact = facts(shape)
         from_value = fact is not None and fact.from_value
-    constant = None if shape is None or not operand.is_fixed_constant else shape_constant(shape, constant_of)
+    value = None if shape is None else shape_constant(shape, constant_of)
+    constant = value if operand.is_fixed_constant else None
+    # the value of an operand that is not fixed (a parameter, an expression of parameters) is the instance's: it counts only when
+    # the walk gave the module's constants completely
+    signed_value = typed is not None and typed.signed is True and value is not None and value >= 0 and width_known
     return _Side(
         operand,
         None if typed is None or not width_known else typed.width,
@@ -90,6 +95,7 @@ def _side(operand: ComparisonOperand, facts: LeafFacts, width_known: bool) -> _S
         operand.kind is OperandKind.CONSTANT_SYMBOL and not from_value,
         from_value,
         constant is not None and constant >= 0,
+        signed_value,
     )
 
 
@@ -120,6 +126,9 @@ def _signedness_mismatch(site: ComparisonWidthSite, left: _Side, right: _Side) -
     if any(s.is_constant_symbol and not s.is_checkable_constant for s in (left, right)):
         return False
     if left.non_negative_fixed or right.non_negative_fixed:
+        return False
+    # a signed value that is not negative in this instance reads the same converted to unsigned, so the mix changes no result
+    if left.non_negative_signed or right.non_negative_signed:
         return False
     if left.operand.is_non_negative_loop_variable or right.operand.is_non_negative_loop_variable:
         return False

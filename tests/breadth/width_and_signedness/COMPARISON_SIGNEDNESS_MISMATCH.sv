@@ -190,7 +190,7 @@ module top(input wire signed [7:0] sa, input wire signed [3:0] sb, output wire o
   assign o = sa[3:0] < sb;
 endmodule
 
-// breadth: overreport | A non-negative sized signed literal (4'sd1) has the same value signed or unsigned, so it should be skipped like an unsized literal; the rule still reports it.
+// breadth: clean | A non-negative sized signed literal (4'sd1) has the same value signed or unsigned, so it is skipped like an unsized literal.
 module top(input wire [3:0] ua, output wire o);
   assign o = ua < 4'sd1;
 endmodule
@@ -286,10 +286,13 @@ module top(input logic [3:0] u, output logic o);
   assign o = signed'(u) < signed'(u);
 endmodule
 
-// breadth: reports | A parameter written with a signed type can be overridden with a negative value, so comparing it relationally with an unsigned vector mixes signedness (an override is converted to the declared type).
+// breadth: reports | A parameter written with a signed type that an instance overrides with a negative value: the instance compares it relationally with an unsigned vector, so signedness mixes (an override is converted to the declared type).
 // pair: typed-parameter-sign
-module top #(parameter int P = 3)(input wire [3:0] ua, output wire o);
+module leaf #(parameter int P = 3)(input wire [3:0] ua, output wire o);
   assign o = ua < P;
+endmodule
+module top(input wire [3:0] ua, output wire o);
+  leaf #(.P(-1)) u (.ua(ua), .o(o));
 endmodule
 
 // breadth: clean | The same parameter written with an unsigned type is unsigned on both sides.
@@ -366,3 +369,40 @@ module top #(parameter int unsigned N = 4)(output logic [3:0] y);
     assign y[g] = 1'b1;
   end
 endmodule
+
+// breadth: reports | A signed parameter whose value in the instance is negative, compared relationally with an unsigned vector.
+// pair: signed-constant-value
+module top #(parameter int P = -1)(input wire [3:0] ua, output wire o);
+  assign o = ua < P;
+endmodule
+
+// breadth: clean | The same parameter with a value in the instance that is not negative: it reads the same signed or unsigned (the compiler still reports it).
+// pair: signed-constant-value
+module top #(parameter int P = 3)(input wire [3:0] ua, output wire o);
+  assign o = ua < P;
+endmodule
+
+// breadth: reports | A constant expression of parameters whose value in the instance is negative, compared relationally with an unsigned vector.
+// pair: signed-constant-expression
+module top #(parameter int W = 4)(input wire [3:0] ua, output wire o);
+  assign o = ua < (W - 5);
+endmodule
+
+// breadth: clean | A constant expression of parameters whose value in the instance is not negative (a power of two, as a FIFO pointer limit is written).
+// pair: signed-constant-expression
+module top #(parameter int W = 4)(input wire [3:0] ua, output wire o);
+  assign o = ua < 2**(W-1);
+endmodule
+
+// breadth: reports | An unsigned constant against a signed variable is still reported whatever its value: the variable is read as an unsigned value.
+// pair: unsigned-constant-expression
+module top #(parameter int unsigned W = 4)(input wire signed [3:0] sa, output wire o);
+  assign o = sa < (W - 1);
+endmodule
+
+// breadth: clean | The same expression written signed (an int parameter) has a value that is not negative and no unsigned operand.
+// pair: unsigned-constant-expression
+module top #(parameter int W = 4)(input wire signed [3:0] sa, output wire o);
+  assign o = sa < (W - 1);
+endmodule
+
