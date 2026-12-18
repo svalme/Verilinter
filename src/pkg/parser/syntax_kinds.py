@@ -295,6 +295,9 @@ READ_WRITE_ASSIGNMENT_KINDS = {
     if kind is not None
 }
 
+ADD_ASSIGNMENT_KIND = _syntax_kind("AddAssignmentExpression")
+SUBTRACT_ASSIGNMENT_KIND = _syntax_kind("SubtractAssignmentExpression")
+
 SHIFT_ASSIGNMENT_KINDS = {
     kind
     for kind in (
@@ -979,6 +982,8 @@ __all__ = [
     "REDUCTION_EXPRESSION_KINDS",
     "READ_WRITE_ASSIGNMENT_KINDS",
     "SHIFT_ASSIGNMENT_KINDS",
+    "ADD_ASSIGNMENT_KIND",
+    "SUBTRACT_ASSIGNMENT_KIND",
     "READ_WRITE_UNARY_KINDS",
     "REAL_LITERAL_EXPRESSION_KIND",
     "REAL_TYPE_KINDS",

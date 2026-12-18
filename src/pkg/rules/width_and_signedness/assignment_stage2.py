@@ -58,6 +58,8 @@ class AssignmentRule(StrEnum):
     SIGNEDNESS_MISMATCH = "ASSIGNMENT_SIGNEDNESS_MISMATCH"
     TRUNCATION = "ASSIGNMENT_TRUNCATION"
     ARITHMETIC_TRUNCATION = "ARITHMETIC_RESULT_TRUNCATION"
+    OVERFLOW_CARRY = "ARITHMETIC_OVERFLOW_CARRY"
+    UNDERFLOW_BORROW = "ARITHMETIC_UNDERFLOW_BORROW"
 
     def reports(self, judgment: AssignmentJudgment) -> bool:
         if self is AssignmentRule.WIDTH_MISMATCH:
@@ -66,6 +68,10 @@ class AssignmentRule(StrEnum):
             return judgment.truncates
         if self is AssignmentRule.ARITHMETIC_TRUNCATION:
             return judgment.capacity is not None
+        if self is AssignmentRule.OVERFLOW_CARRY:
+            return judgment.carries
+        if self is AssignmentRule.UNDERFLOW_BORROW:
+            return judgment.borrows
         return judgment.signedness is not None
 
 

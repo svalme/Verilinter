@@ -18,13 +18,14 @@ from enum import StrEnum
 from ...source_keys.keys import ModuleKey, SourcePosition, assignment_anchor, source_position
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...parser.syntax import has_explicit_signedness_cast, is_sign_neutral_expression
-from ...parser.syntax_kinds import SHIFT_ASSIGNMENT_KINDS
+from ...parser.syntax_kinds import ADD_ASSIGNMENT_KIND, SHIFT_ASSIGNMENT_KINDS, SUBTRACT_ASSIGNMENT_KIND
 from ...parser.node_access import kind_of
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
+from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..expressions.width_shape_builder import build_shape, build_shape_with_capacity, leaf_for_range
 from ..expressions.width_shape_leaves import condition_leaves_of, leaves_of
-from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes import BinaryShapeOp, ExprShape, Leaf, shape_from_payload, shape_to_payload
 from .assignment_records import assignment_view
 
 
@@ -55,6 +56,8 @@ class AssignmentWidthSite:
     capacity_differs: bool = False  # the right side holds a signedness cast: `capacity_rhs` is its shape without the casts
     capacity_rhs: ExprShape | None = None  # None with `capacity_differs` set means that shape is unknown
     guards: tuple[SiteGuard, ...] = ()  # the `if` and `?:` conditions above the assignment, innermost first
+    compound_op: BinaryShapeOp | None = None  # `+=` or `-=`: the operator `x op= y` applies to the target and the right side
+    target_is_genvar: bool = False  # every written reference is a genvar: an elaboration-time value, which cannot wrap
 
     @property
     def capacity_shape(self) -> ExprShape | None:
@@ -88,6 +91,8 @@ class AssignmentWidthSite:
             "capacity_differs": self.capacity_differs,
             "capacity_rhs": None if self.capacity_rhs is None else shape_to_payload(self.capacity_rhs),
             "guards": guards_to_payload(self.guards),
+            "compound_op": None if self.compound_op is None else str(self.compound_op),
+            "target_is_genvar": self.target_is_genvar,
         }
 
     @classmethod
@@ -99,6 +104,7 @@ class AssignmentWidthSite:
             module = payload["module"]
             lhs, rhs = payload["lhs"], payload["rhs"]
             capacity = payload.get("capacity_rhs")
+            compound_op = payload.get("compound_op")
             return cls(
                 position_from_payload(payload),
                 None if module is None else module_from_payload(module),
@@ -111,9 +117,14 @@ class AssignmentWidthSite:
                 bool(payload.get("capacity_differs", False)),
                 None if capacity is None else shape_from_payload(capacity),
                 guards_from_payload(payload.get("guards", [])),
+                None if compound_op is None else BinaryShapeOp(compound_op),
+                bool(payload.get("target_is_genvar", False)),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"assignment width site payload is malformed: {error}") from error
+
+
+_COMPOUND_OPS = {ADD_ASSIGNMENT_KIND: BinaryShapeOp.ADD, SUBTRACT_ASSIGNMENT_KIND: BinaryShapeOp.SUB}
 
 
 def _left_shape(record: AssignmentRecord, manager: object) -> ExprShape | None:
@@ -147,5 +158,8 @@ def assignment_width_site(
         capacity_differs=capacity_differs,
         capacity_rhs=capacity_rhs,
         guards=guards,
+        compound_op=_COMPOUND_OPS.get(kind_of(record.node)) if record.kind is AssignmentKind.COMPOUND else None,
+        target_is_genvar=bool(record.targets)
+        and all(target.base_symbol is not None and target.base_symbol.kind is SymbolKind.GENVAR for target in record.targets),
     )
 

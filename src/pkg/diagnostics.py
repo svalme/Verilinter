@@ -46,6 +46,11 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
     return metadata
 
 
+def opt_in_codes() -> frozenset[str]:
+    """The codes of the rules that run only when a selection names them (`BaseDiagnostic.opt_in`)."""
+    return frozenset(rule.code for runner in (rule_runner, symbol_rule_runner, module_rule_runner) for rule in runner._rules if rule.opt_in)
+
+
 def enrich_diagnostics(
     diagnostics: list[Diagnostic],
     severity_overrides: dict[str, Severity] | None = None,

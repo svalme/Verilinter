@@ -24,6 +24,9 @@ class BaseDiagnostic(ABC):
     # is defined; a further value is added when a rule needs one.
     mechanism: str | None = None
     default_profiles: tuple[RuleProfile, ...] = ()
+    # A rule that runs only when a selection names its code (`--rule`, or `rules` in the configuration). No profile, category
+    # or empty selection enables it; `rules/rule_selection.allows_rule` is the one place that says so.
+    opt_in: bool = False
     # The width judgments a rule reads. The engine builds them only when an enabled rule says it needs them:
     # `needs_assignment_judgments` for the verdicts of the assignment width sites in every instance of the file set
     # (Stage 2): the workers collect the sites and the run judges them once the whole set is known.

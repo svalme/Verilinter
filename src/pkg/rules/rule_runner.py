@@ -54,8 +54,6 @@ class RuleRunner:
         return list(self._selected_rules(selection))
 
     def _selected_rules(self, selection: RuleSelection | None) -> list[Rule]:
-        if selection is None:
-            return self._rules
         return [rule for rule in self._rules if allows_rule(selection, rule)]
 
     def _get_applicable_rules(
@@ -73,7 +71,7 @@ class RuleRunner:
 
         applicable: list[Rule] = [
             r for r in self._untargeted_rules
-            if selection is None or allows_rule(selection, r)
+            if allows_rule(selection, r)
         ]
         seen_ids: set[int] = {id(r) for r in applicable}
 
@@ -81,7 +79,7 @@ class RuleRunner:
         for cls in raw_type.__mro__:
             if cls in self._indexed_rules:
                 for rule in self._indexed_rules[cls]:
-                    if id(rule) not in seen_ids and (selection is None or allows_rule(selection, rule)):
+                    if id(rule) not in seen_ids and allows_rule(selection, rule):
                         applicable.append(rule)
                         seen_ids.add(id(rule))
 
@@ -89,7 +87,7 @@ class RuleRunner:
         for cls in vnode_type.__mro__:
             if cls in self._indexed_rules:
                 for rule in self._indexed_rules[cls]:
-                    if id(rule) not in seen_ids and (selection is None or allows_rule(selection, rule)):
+                    if id(rule) not in seen_ids and allows_rule(selection, rule):
                         applicable.append(rule)
                         seen_ids.add(id(rule))
 
@@ -113,8 +111,6 @@ class RuleRunner:
         return diagnostics
 
     def for_selection(self, selection: RuleSelection | None) -> RuleRunner:
-        if selection is None:
-            return self
         filtered_rules = [r for r in self._rules if allows_rule(selection, r)]
         return RuleRunner(filtered_rules)
 

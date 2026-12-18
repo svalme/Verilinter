@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg.diagnostics import opt_in_codes
 from src.pkg.engine import analyze
+from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 from src.pkg.parser.parse import text_uses_default_nettype_none
 from tests.support.lint_harness import LintCaseFile, run_inline_lint_case_spec
@@ -22,10 +24,15 @@ BREADTH_CASES = all_breadth_cases()
 ELABORATED_RULES = {"PORT_CONNECTION_WIDTH_MISMATCH", "PORT_CONNECTION_WIDTH_UNKNOWN"}
 
 
+def _selection_for(rule: str) -> RuleSelection | None:
+    """A rule that runs only when named is run by naming it; every other breadth case runs under the default selection."""
+    return RuleSelection(enabled_codes=frozenset({rule})) if rule in opt_in_codes() else None
+
+
 def _count_from_files(breadth, tmp_path: Path) -> int:
     path = tmp_path / "top.sv"
     path.write_bytes(breadth.source.encode("utf-8"))
-    result = analyze([path], rule_profile="rtl_strict")
+    result = analyze([path], rule_profile="rtl_strict", rule_selection=_selection_for(breadth.rule))
     return sum(1 for d in result.diagnostics if d["code"] == breadth.rule)
 
 
@@ -34,7 +41,7 @@ def _count(breadth, tmp_path: Path) -> int:
         return _count_from_files(breadth, tmp_path)
     # The command line decides `default_nettype none` per file from its text; do the same here.
     case_file = LintCaseFile(breadth.source, default_nettype_none=text_uses_default_nettype_none(breadth.source))
-    result = run_inline_lint_case_spec({"top.sv": case_file})
+    result = run_inline_lint_case_spec({"top.sv": case_file}, selection=_selection_for(breadth.rule))
     return sum(1 for d in result.diagnostics if d["code"] == breadth.rule)
 
 

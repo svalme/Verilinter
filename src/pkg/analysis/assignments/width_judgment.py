@@ -18,6 +18,7 @@ from ..expressions.width_shape_constants import is_non_negative_constant, shape_
 from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
 from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
 from .width_capacity import evaluate_capacity, evaluate_simple_width
+from .wrap_judgment import judge_wrap
 from .width_sites import AssignmentWidthSite
 
 
@@ -49,6 +50,8 @@ class AssignmentJudgment:
     signedness: tuple[bool, bool] | None = None
     capacity: tuple[int, int] | None = None  # (target width, arithmetic capacity of the value) when the capacity exceeds both
     value_fits: bool = False  # the value is a constant in this instance and its bits all fit in the target: nothing is lost
+    carries: bool = False  # a sum can be larger than the target holds, although the target is as wide as its operands
+    borrows: bool = False  # a difference can be smaller than the target holds (below zero for an unsigned one)
 
     @property
     def truncates(self) -> bool:
@@ -79,7 +82,29 @@ def judge_assignment(site: AssignmentWidthSite, facts: LeafFacts) -> AssignmentJ
         _signedness_verdict(site, target, value, facts),
         _capacity_verdict(site, target, taken_value, facts, taken_arms(site.capacity_shape, constants) if site.capacity_shape is not None else None),
         _fits(shape_constant(taken, constants), target.width),
+        *_wrap_verdict(site, target, facts, constants),
     )
+
+
+def _wrap_verdict(site: AssignmentWidthSite, target: ShapeWidth, facts: LeafFacts, constants: Callable[[Leaf], int | None]) -> tuple[bool, bool]:
+    """`(carries, borrows)` of the sums and differences of the value: see `wrap_judgment`. A compound `x += y` is the sum of
+    the target and the right side."""
+    if site.target_is_genvar:
+        return False, False  # a genvar is a value of elaboration: it counts, and does not wrap
+    shape = site.capacity_shape
+    if site.kind is AssignmentKind.COMPOUND:
+        if site.compound_op is None or site.lhs is None or site.rhs is None:
+            return False, False
+        shape = BinaryShape(site.compound_op, site.lhs, site.rhs)
+    if shape is None:
+        return False, False
+
+    def widths(leaf: Leaf) -> tuple[int | None, bool] | None:
+        fact = facts(leaf)
+        return None if fact is None else (None if fact.from_value else fact.width, fact.signed)
+
+    wrap = judge_wrap(taken_arms(shape, constants), target.width, widths, constants)
+    return wrap.carries, wrap.borrows
 
 
 def _fits(value: int | None, target_width: int) -> bool:

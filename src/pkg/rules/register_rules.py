@@ -109,7 +109,9 @@ from .syntax_and_structure.one_module_per_file import OneModulePerFileRule
 from .naming_and_style.module_filename_mismatch import ModuleFilenameMismatchRule
 from .arrays_and_indexing.array_index_width_too_narrow import ArrayIndexWidthTooNarrowRule
 from .width_and_signedness.assignment_stage2_rules import (
+    ArithmeticOverflowCarryStage2Rule,
     ArithmeticResultTruncationStage2Rule,
+    ArithmeticUnderflowBorrowStage2Rule,
     AssignmentSignednessMismatchStage2Rule,
     AssignmentTruncationStage2Rule,
     AssignmentWidthMismatchStage2Rule,
@@ -366,6 +368,8 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     AssignmentSignednessMismatchStage2Rule,
     AssignmentTruncationStage2Rule,
     ArithmeticResultTruncationStage2Rule,
+    ArithmeticOverflowCarryStage2Rule,
+    ArithmeticUnderflowBorrowStage2Rule,
     ShiftAmountOutOfRangeStage2Rule,
     ArrayIndexWidthTooNarrowRule,
     ConstantIndexOutOfRangeRule,

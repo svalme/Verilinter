@@ -71,6 +71,12 @@ Repeat the flag to allow multiple rules.
 verilinter --rule NO_SELF_ASSIGNMENT --rule NO_DUPLICATE_CASE_ITEM tests/data
 ```
 
+A few rules are opt-in: they run only when a rule list names their code, and no run without `--rule` (or the `rules` configuration field) includes them, whatever the profile or category. Today they are `ARITHMETIC_OVERFLOW_CARRY` (a sum that can be larger than its target holds) and `ARITHMETIC_UNDERFLOW_BORROW` (a difference that can be smaller than its target holds): a counter wraps by design, so the two ask for the wrap to be looked at, and each is switched on by itself.
+
+```bash
+verilinter --rule ARITHMETIC_OVERFLOW_CARRY --rule ARITHMETIC_UNDERFLOW_BORROW rtl
+```
+
 ### `--category CATEGORY`
 
 Enable only the listed rule category or categories.

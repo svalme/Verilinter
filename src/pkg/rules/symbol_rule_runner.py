@@ -27,8 +27,6 @@ class SymbolRuleRunner:
         return rule_cls
 
     def for_selection(self, selection: RuleSelection | None) -> SymbolRuleRunner:
-        if selection is None:
-            return self
         return SymbolRuleRunner([rule for rule in self._rules if allows_rule(selection, rule)])
 
     def rules_for(self, selection: RuleSelection | None) -> list:
@@ -36,8 +34,6 @@ class SymbolRuleRunner:
         return list(self._selected_rules(selection))
 
     def _selected_rules(self, selection: RuleSelection | None) -> list[BaseSymbolRule]:
-        if selection is None:
-            return self._rules
         return [rule for rule in self._rules if allows_rule(selection, rule)]
 
     def run(
