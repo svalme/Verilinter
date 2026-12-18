@@ -122,8 +122,8 @@ def test_the_note_counts_each_kind_and_agrees_in_number() -> None:
     )
 
     assert limits_note(limits) == (
-        "note: instance checks skipped 2 unelaborated modules, part of 1 module past the body cap, unelaborated code in 2 modules, "
-        "and code outside modules in 1 file; run --report limits for details\n"
+        "note: instance checks skipped 2 unelaborated modules, part of 1 module past the body cap, unelaborated code in" + chr(10)
+        + "      2 modules, and code outside modules in 1 file; run --report limits for details\n"
     )
     assert limits_note(AnalysisLimits()) == ""
 
@@ -186,7 +186,10 @@ def test_the_note_counts_modules_and_files_not_places() -> None:
 
     note = limits_note(limits)
 
-    assert note == "note: instance checks skipped unelaborated code in 1 module and code outside modules in 1 file; run --report limits for details" + chr(10)
+    assert note == (
+        "note: instance checks skipped unelaborated code in 1 module and code outside modules in 1 file;" + chr(10)
+        + "      run --report limits for details" + chr(10)
+    )
     assert "39" not in note and "29" not in note
 
 

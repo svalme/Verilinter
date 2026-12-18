@@ -15,6 +15,7 @@ normal run writes one line saying how many there are.
 """
 from __future__ import annotations
 
+import textwrap
 from dataclasses import dataclass
 
 from . import width_walker
@@ -56,9 +57,13 @@ def limits_of(judgments: object | None) -> AnalysisLimits:
     )
 
 
+NOTE_WIDTH = 120  # the columns of the note: a longer one continues on the next line, indented under its text
+_GLUE = " "  # keeps a count with its noun on one line while the note is wrapped; it is written as a plain space
+
+
 def limits_note(limits: AnalysisLimits) -> str:
-    """The one line of a normal run, or nothing when there is no gap. It counts modules and files, the units a reader can act on;
-    the places themselves are in the report."""
+    """The note of a normal run, or nothing when there is no gap. It counts modules and files, the units a reader can act on;
+    the places themselves are in the report. A note longer than `NOTE_WIDTH` continues on indented lines."""
     if limits.empty:
         return ""
     modules_with_gaps = {(module, path) for module, path, _ in limits.skipped_places}
@@ -66,14 +71,17 @@ def limits_note(limits: AnalysisLimits) -> str:
     parts = [
         text
         for text in (
-            _unit(len(limits.unelaborated_modules), "{count} unelaborated {noun}", "module"),
-            _unit(len(limits.capped_modules), "part of {count} {noun} past the body cap", "module"),
-            _unit(len(modules_with_gaps), "unelaborated code in {count} {noun}", "module"),
-            _unit(len(files_outside), "code outside modules in {count} {noun}", "file"),
+            _unit(len(limits.unelaborated_modules), "{count}\xa0unelaborated {noun}", "module"),
+            _unit(len(limits.capped_modules), "part of {count_noun} past the body cap", "module"),
+            _unit(len(modules_with_gaps), "unelaborated code in {count_noun}", "module"),
+            _unit(len(files_outside), "code outside modules in {count_noun}", "file"),
         )
         if text
     ]
-    return f"note: instance checks skipped {_joined(parts)}; run --report limits for details\n"
+    pointer = _GLUE.join("run --report limits for details".split())  # the pointer is never split across lines
+    text = f"note: instance checks skipped {_joined(parts)}; {pointer}"
+    wrapped = textwrap.fill(text, width=NOTE_WIDTH, subsequent_indent=" " * len("note: "), break_on_hyphens=False)
+    return wrapped.replace(_GLUE, " ") + "\n"
 
 
 _NOT_ELABORATED_CAUSE = {
@@ -83,7 +91,8 @@ _NOT_ELABORATED_CAUSE = {
 
 
 def _unit(count: int, template: str, noun: str) -> str:
-    return template.format(count=count, noun=_plural(count, noun)) if count else ""
+    plural = _plural(count, noun)
+    return template.format(count=count, noun=plural, count_noun=f"{count}{_GLUE}{plural}") if count else ""
 
 
 def _joined(parts: list[str]) -> str:

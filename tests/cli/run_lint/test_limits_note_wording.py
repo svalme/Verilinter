@@ -1,7 +1,7 @@
 """The normal-run limits note, pinned for every combination of its four parts in singular and plural form.
 
 The note has four optional parts (modules with no elaborated instance, modules past the body cap, modules with code no instance
-elaborates, files with code outside any module), so there are 15 combinations and 30 lines in all. The golden table makes any
+elaborates, files with code outside any module), so there are 15 combinations and 30 notes in all. The golden table makes any
 wording change a visible diff; the property checks hold for every combination whatever the wording is.
 """
 from __future__ import annotations
@@ -18,37 +18,37 @@ from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnkno
 GOLDEN: list[tuple[tuple[int, int, int, int], int, str]] = [
     ((0, 0, 0, 1), 1, 'note: instance checks skipped code outside modules in 1 file; run --report limits for details'),
     ((0, 0, 1, 0), 1, 'note: instance checks skipped unelaborated code in 1 module; run --report limits for details'),
-    ((0, 0, 1, 1), 1, 'note: instance checks skipped unelaborated code in 1 module and code outside modules in 1 file; run --report limits for details'),
+    ((0, 0, 1, 1), 1, 'note: instance checks skipped unelaborated code in 1 module and code outside modules in 1 file;\n      run --report limits for details'),
     ((0, 1, 0, 0), 1, 'note: instance checks skipped part of 1 module past the body cap; run --report limits for details'),
-    ((0, 1, 0, 1), 1, 'note: instance checks skipped part of 1 module past the body cap and code outside modules in 1 file; run --report limits for details'),
-    ((0, 1, 1, 0), 1, 'note: instance checks skipped part of 1 module past the body cap and unelaborated code in 1 module; run --report limits for details'),
-    ((0, 1, 1, 1), 1, 'note: instance checks skipped part of 1 module past the body cap, unelaborated code in 1 module, and code outside modules in 1 file; run --report limits for details'),
+    ((0, 1, 0, 1), 1, 'note: instance checks skipped part of 1 module past the body cap and code outside modules in 1 file;\n      run --report limits for details'),
+    ((0, 1, 1, 0), 1, 'note: instance checks skipped part of 1 module past the body cap and unelaborated code in 1 module;\n      run --report limits for details'),
+    ((0, 1, 1, 1), 1, 'note: instance checks skipped part of 1 module past the body cap, unelaborated code in 1 module, and code outside\n      modules in 1 file; run --report limits for details'),
     ((1, 0, 0, 0), 1, 'note: instance checks skipped 1 unelaborated module; run --report limits for details'),
     ((1, 0, 0, 1), 1, 'note: instance checks skipped 1 unelaborated module and code outside modules in 1 file; run --report limits for details'),
     ((1, 0, 1, 0), 1, 'note: instance checks skipped 1 unelaborated module and unelaborated code in 1 module; run --report limits for details'),
-    ((1, 0, 1, 1), 1, 'note: instance checks skipped 1 unelaborated module, unelaborated code in 1 module, and code outside modules in 1 file; run --report limits for details'),
-    ((1, 1, 0, 0), 1, 'note: instance checks skipped 1 unelaborated module and part of 1 module past the body cap; run --report limits for details'),
-    ((1, 1, 0, 1), 1, 'note: instance checks skipped 1 unelaborated module, part of 1 module past the body cap, and code outside modules in 1 file; run --report limits for details'),
-    ((1, 1, 1, 0), 1, 'note: instance checks skipped 1 unelaborated module, part of 1 module past the body cap, and unelaborated code in 1 module; run --report limits for details'),
-    ((1, 1, 1, 1), 1, 'note: instance checks skipped 1 unelaborated module, part of 1 module past the body cap, unelaborated code in 1 module, and code outside modules in 1 file; run --report limits for details'),
+    ((1, 0, 1, 1), 1, 'note: instance checks skipped 1 unelaborated module, unelaborated code in 1 module, and code outside modules in 1 file;\n      run --report limits for details'),
+    ((1, 1, 0, 0), 1, 'note: instance checks skipped 1 unelaborated module and part of 1 module past the body cap;\n      run --report limits for details'),
+    ((1, 1, 0, 1), 1, 'note: instance checks skipped 1 unelaborated module, part of 1 module past the body cap, and code outside modules in\n      1 file; run --report limits for details'),
+    ((1, 1, 1, 0), 1, 'note: instance checks skipped 1 unelaborated module, part of 1 module past the body cap, and unelaborated code in\n      1 module; run --report limits for details'),
+    ((1, 1, 1, 1), 1, 'note: instance checks skipped 1 unelaborated module, part of 1 module past the body cap, unelaborated code in 1 module,\n      and code outside modules in 1 file; run --report limits for details'),
     ((0, 0, 0, 1), 2, 'note: instance checks skipped code outside modules in 2 files; run --report limits for details'),
     ((0, 0, 1, 0), 2, 'note: instance checks skipped unelaborated code in 2 modules; run --report limits for details'),
-    ((0, 0, 1, 1), 2, 'note: instance checks skipped unelaborated code in 2 modules and code outside modules in 2 files; run --report limits for details'),
+    ((0, 0, 1, 1), 2, 'note: instance checks skipped unelaborated code in 2 modules and code outside modules in 2 files;\n      run --report limits for details'),
     ((0, 1, 0, 0), 2, 'note: instance checks skipped part of 2 modules past the body cap; run --report limits for details'),
-    ((0, 1, 0, 1), 2, 'note: instance checks skipped part of 2 modules past the body cap and code outside modules in 2 files; run --report limits for details'),
-    ((0, 1, 1, 0), 2, 'note: instance checks skipped part of 2 modules past the body cap and unelaborated code in 2 modules; run --report limits for details'),
-    ((0, 1, 1, 1), 2, 'note: instance checks skipped part of 2 modules past the body cap, unelaborated code in 2 modules, and code outside modules in 2 files; run --report limits for details'),
+    ((0, 1, 0, 1), 2, 'note: instance checks skipped part of 2 modules past the body cap and code outside modules in 2 files;\n      run --report limits for details'),
+    ((0, 1, 1, 0), 2, 'note: instance checks skipped part of 2 modules past the body cap and unelaborated code in 2 modules;\n      run --report limits for details'),
+    ((0, 1, 1, 1), 2, 'note: instance checks skipped part of 2 modules past the body cap, unelaborated code in 2 modules, and code outside\n      modules in 2 files; run --report limits for details'),
     ((1, 0, 0, 0), 2, 'note: instance checks skipped 2 unelaborated modules; run --report limits for details'),
-    ((1, 0, 0, 1), 2, 'note: instance checks skipped 2 unelaborated modules and code outside modules in 2 files; run --report limits for details'),
+    ((1, 0, 0, 1), 2, 'note: instance checks skipped 2 unelaborated modules and code outside modules in 2 files;\n      run --report limits for details'),
     ((1, 0, 1, 0), 2, 'note: instance checks skipped 2 unelaborated modules and unelaborated code in 2 modules; run --report limits for details'),
-    ((1, 0, 1, 1), 2, 'note: instance checks skipped 2 unelaborated modules, unelaborated code in 2 modules, and code outside modules in 2 files; run --report limits for details'),
-    ((1, 1, 0, 0), 2, 'note: instance checks skipped 2 unelaborated modules and part of 2 modules past the body cap; run --report limits for details'),
-    ((1, 1, 0, 1), 2, 'note: instance checks skipped 2 unelaborated modules, part of 2 modules past the body cap, and code outside modules in 2 files; run --report limits for details'),
-    ((1, 1, 1, 0), 2, 'note: instance checks skipped 2 unelaborated modules, part of 2 modules past the body cap, and unelaborated code in 2 modules; run --report limits for details'),
-    ((1, 1, 1, 1), 2, 'note: instance checks skipped 2 unelaborated modules, part of 2 modules past the body cap, unelaborated code in 2 modules, and code outside modules in 2 files; run --report limits for details'),
+    ((1, 0, 1, 1), 2, 'note: instance checks skipped 2 unelaborated modules, unelaborated code in 2 modules, and code outside modules in\n      2 files; run --report limits for details'),
+    ((1, 1, 0, 0), 2, 'note: instance checks skipped 2 unelaborated modules and part of 2 modules past the body cap;\n      run --report limits for details'),
+    ((1, 1, 0, 1), 2, 'note: instance checks skipped 2 unelaborated modules, part of 2 modules past the body cap, and code outside modules in\n      2 files; run --report limits for details'),
+    ((1, 1, 1, 0), 2, 'note: instance checks skipped 2 unelaborated modules, part of 2 modules past the body cap, and unelaborated code in\n      2 modules; run --report limits for details'),
+    ((1, 1, 1, 1), 2, 'note: instance checks skipped 2 unelaborated modules, part of 2 modules past the body cap, unelaborated code in\n      2 modules, and code outside modules in 2 files; run --report limits for details'),
 ]
 
-COMMON_LENGTH_CAP = 160  # for a note of at most two parts; a note of three or four parts is longer and unlikely in practice
+LINE_WIDTH = 120  # no line of a note is longer; a longer note continues on indented lines
 
 
 def _limits(mask: tuple[int, ...], count: int) -> AnalysisLimits:
@@ -72,7 +72,7 @@ def _all_notes() -> list[tuple[tuple[int, ...], int, str]]:
     ]
 
 
-def test_the_thirty_lines_are_the_golden_table() -> None:
+def test_the_thirty_notes_are_the_golden_table() -> None:
     assert [(mask, count, note.rstrip("\n")) for mask, count, note in _all_notes()] == GOLDEN
 
 
@@ -81,8 +81,10 @@ def test_no_gap_gives_no_note() -> None:
 
 
 @pytest.mark.parametrize("mask,count,note", _all_notes(), ids=lambda value: str(value)[:40])
-def test_each_note_is_one_line(mask: tuple[int, ...], count: int, note: str) -> None:
-    assert note.endswith("\n") and note.count("\n") == 1
+def test_each_note_starts_with_its_label_and_continues_indented(mask: tuple[int, ...], count: int, note: str) -> None:
+    lines = note.rstrip("\n").split("\n")
+    assert note.endswith("\n") and lines[0].startswith("note: ")
+    assert all(line.startswith(" " * len("note: ")) and not line.startswith(" " * (len("note: ") + 1)) for line in lines[1:])
 
 
 @pytest.mark.parametrize("mask,count,note", _all_notes(), ids=lambda value: str(value)[:40])
@@ -95,6 +97,12 @@ def test_a_singular_count_never_takes_a_plural_noun(mask: tuple[int, ...], count
     assert (re.search(r"\b1 (modules|files)\b", note) is None) if count == 1 else (re.search(r"\b2 (module|file)\b", note) is None)
 
 
-@pytest.mark.parametrize("mask,count,note", [item for item in _all_notes() if sum(item[0]) <= 2], ids=lambda value: str(value)[:40])
-def test_a_note_of_at_most_two_parts_stays_under_the_length_cap(mask: tuple[int, ...], count: int, note: str) -> None:
-    assert len(note.rstrip("\n")) <= COMMON_LENGTH_CAP
+@pytest.mark.parametrize("mask,count,note", _all_notes(), ids=lambda value: str(value)[:40])
+def test_no_line_is_wider_than_the_line_width(mask: tuple[int, ...], count: int, note: str) -> None:
+    assert max(len(line) for line in note.split("\n")) <= LINE_WIDTH
+
+
+@pytest.mark.parametrize("mask,count,note", _all_notes(), ids=lambda value: str(value)[:40])
+def test_a_line_break_never_separates_a_count_from_its_noun_or_splits_the_pointer(mask: tuple[int, ...], count: int, note: str) -> None:
+    assert re.search(r"\d\n", note) is None
+    assert "run --report limits for details" in note.replace("\n      ", " ").replace("\n", " ") and "run\n" not in note
