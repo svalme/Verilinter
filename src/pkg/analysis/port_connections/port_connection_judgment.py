@@ -15,11 +15,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ...semantic.expr_type import ExprType, WidthDetermination
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ...vocabulary.symbols.port_direction import PortDirection
-from ..assignments.width_judgment import LeafFacts, capacity_verdict, constant_of, grows_with_context, shape_width
-from ..expressions.width_shape_constants import is_non_negative_constant
+from ..assignments.width_judgment import (
+    LeafFacts,
+    capacity_verdict,
+    constant_of,
+    shape_width,
+    transfer_signedness_verdict,
+    transfer_width_verdict,
+)
 from ..expressions.width_shape_evaluation import ShapeWidth
 from .port_connection_sites import PortConnectionSite
 
@@ -160,17 +165,11 @@ def _unknown(port: PortFacts, port_width: int | None, value: ShapeWidth | None) 
 def _width_verdict(site: PortConnectionSite, port: PortFacts, port_width: int | None, value: ShapeWidth) -> tuple[int, int] | None:
     if port_width is None or port.direction in (PortDirection.REF, PortDirection.INOUT):
         return None
-    if value.width is None:
-        # no width, but a known floor (a conditional with an unsized arm) still loses the bits past the port
-        floor = ExprType(lower_bound=value.lower_bound)
-        return (port_width, value.lower_bound) if floor.exceeds(port_width) else None
-    # only a value read into an input is sized by its context; an output is the target of the port's value
-    grows = port.direction is PortDirection.INPUT and site.expr is not None and grows_with_context(site.expr)
-    if port.array_size > 1 and value.width == port.width:
+    if value.width is not None and port.array_size > 1 and value.width == port.width:
         return None  # a connection as wide as one element is the same signal for every element of an instance array
-    if ExprType(value.width, value.signed, WidthDetermination.of(grows)).differs_from(port_width):
-        return (port_width, value.width)
-    return None
+    # only a value read into an input is sized by its context; an output is the target of the port's value
+    rhs = site.expr if port.direction is PortDirection.INPUT else None
+    return transfer_width_verdict(rhs, port_width, value)
 
 
 def _signedness_verdict(
@@ -178,9 +177,6 @@ def _signedness_verdict(
 ) -> tuple[bool, bool] | None:
     if site.has_explicit_signedness_cast or site.is_sign_neutral or port.signed == value.signed:
         return None
-    if value.signed and not port.signed:
-        if constant is not None and constant >= 0:
-            return None  # a non-negative constant reads the same in an unsigned port
-        if site.expr is not None and is_non_negative_constant(site.expr, constant_of(facts)):
-            return None
-    return (bool(port.signed), value.signed)
+    if value.signed and not port.signed and constant is not None and constant >= 0:
+        return None  # a non-negative constant reads the same in an unsigned port
+    return transfer_signedness_verdict(bool(port.signed), value.signed, site.expr, constant_of(facts))
