@@ -249,7 +249,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `PORT_DIRECTION_SUFFIX` | `naming_and_style` | 5 | 6 | 0 | 0 | 5 |
 | `RESET_SIGNAL_NAMING` | `naming_and_style` | 5 | 6 | 0 | 0 | 4 |
 | `SIGNAL_NAME_CASING` | `naming_and_style` | 6 | 7 | 0 | 0 | 5 |
-| `SYSTEM_TASK_NAME_SHADOWING` | `naming_and_style` | 6 | 7 | 0 | 0 | 6 |
+| `SYSTEM_TASK_NAME_COLLISION` | `naming_and_style` | 6 | 7 | 0 | 0 | 6 |
 | `ASSIGNEQEXPR` | `operators_and_expressions` | 4 | 12 | 0 | 0 | 4 |
 | `DIVISION_BY_ZERO_CONSTANT` | `operators_and_expressions` | 8 | 10 | 1 | 0 | 8 |
 | `PARENTHESIZED_ASSIGNMENT_EXPRESSION` | `operators_and_expressions` | 6 | 6 | 0 | 0 | 3 |

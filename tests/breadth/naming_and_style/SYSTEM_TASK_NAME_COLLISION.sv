@@ -1,4 +1,4 @@
-// Breadth tests for SYSTEM_TASK_NAME_SHADOWING
+// Breadth tests for SYSTEM_TASK_NAME_COLLISION
 // Rule: Flags declared identifiers whose names match built-in system task/function names without '$'.
 
 // breadth: reports | A net named display matches the system task name $display without its dollar sign and is reported.

@@ -136,7 +136,7 @@ from .naming_and_style.port_direction_suffix import PortDirectionSuffixRule
 from .naming_and_style.reset_signal_naming import ResetSignalNamingRule
 from .naming_and_style.clock_signal_naming import ClockSignalNamingRule
 from .naming_and_style.instance_name_prefix import InstanceNamePrefixRule
-from .naming_and_style.system_task_name_shadowing import SystemTaskNameShadowingRule
+from .naming_and_style.system_task_name_collision import SystemTaskNameCollisionRule
 from .width_and_signedness.comparison_stage2_rules import (
     ComparisonAlwaysConstantStage2Rule,
     ComparisonSignednessMismatchStage2Rule,
@@ -328,7 +328,7 @@ SYNTAX_RULE_CLASSES: tuple[type[Rule], ...] = (
     ResetSignalNamingRule,
     ClockSignalNamingRule,
     InstanceNamePrefixRule,
-    SystemTaskNameShadowingRule,
+    SystemTaskNameCollisionRule,
     SelfComparisonRule,
     ReversedIndexedPartSelectRule,
     DeeplyNestedBlockRule,

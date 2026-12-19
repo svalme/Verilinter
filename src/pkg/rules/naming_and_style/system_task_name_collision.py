@@ -13,13 +13,13 @@ if TYPE_CHECKING:
     from ...walk.context import Context
 
 
-class SystemTaskNameShadowingRule(Rule):
+class SystemTaskNameCollisionRule(Rule):
     """A naming convention: a declared name (a variable, net, function or task) that equals a system task or
     function name without its `$` (`display`, `finish`, `random`) is easy to confuse with that system task at a
     call site. Nothing is hidden, since a system task has its own namespace (`$display` and `display` are different
     names), so the finding makes no claim about behavior."""
 
-    code = "SYSTEM_TASK_NAME_SHADOWING"
+    code = "SYSTEM_TASK_NAME_COLLISION"
     claim = Claim.CONVENTION
     message = "Name matches a built-in system task or function name without its '$', which is easy to confuse with it"
     category = RuleCategory.RTL_STYLE
