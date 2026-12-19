@@ -8,14 +8,18 @@ from __future__ import annotations
 from ...caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 from ...parser.syntax import (
+    chain_value,
     expression_statement_expression,
     is_block_statement,
     is_case_statement,
     is_conditional_statement,
     is_module_declaration_node,
+    is_procedural_block,
     iter_identifier_nodes,
     iter_statement_nodes,
     module_port_directions,
+    parent_of,
+    syntax_enclosing_procedural_block,
     syntax_identifier_access_modes,
 )
 from ...parser.traversal.visited_once import VisitedOnce
@@ -24,6 +28,7 @@ from .assignment_records import assignment_target_names
 
 _MODULE_IDENTIFIERS_TAG = cache_tag("module_identifier_index", __name__)
 _UNCONDITIONAL_TARGETS_TAG = cache_tag("unconditional_assignment_targets", __name__)
+_WRITTEN_BEFORE_TAG = cache_tag("written_before_in_enclosing_lists", __name__)
 
 
 def unconditional_assignment_targets(statement: SyntaxNode) -> set[str]:
@@ -47,7 +52,10 @@ def unconditional_assignment_targets(statement: SyntaxNode) -> set[str]:
     return names
 
 
-def _is_inside(node: SyntaxNode, container: SyntaxNode) -> bool:
+def _is_inside(node: SyntaxNode, container: SyntaxNode, cache: NodeCacheLike | None = None) -> bool:
+    if is_procedural_block(container):
+        # procedural blocks do not nest, so the node is inside exactly when its nearest block is the container
+        return syntax_enclosing_procedural_block(node, cache) is container
     current: object | None = node
     seen = VisitedOnce()
     while current is not None and seen.first_time(current):
@@ -97,18 +105,24 @@ def _written_before_in_enclosing_lists(
 ) -> bool:
     """True when a statement ahead of `read`, in the statement list that holds it or in one that encloses
     that, assigns `name` on every path."""
-    child: object = read
-    current: object | None = getattr(read, "parent", None)
-    seen = VisitedOnce()
-    while current is not None and current is not block and seen.first_time(current):
-        if is_block_statement(current):
-            for statement in iter_statement_nodes(current):
-                if statement is child:
-                    break
-                if name in _unconditional_targets(statement, cache):
-                    return True
-        child, current = current, getattr(current, "parent", None)
-    return False
+
+    def up(node: object) -> object | None:
+        above = parent_of(node)
+        return None if above is block else above
+
+    def step(child: object, above: object, written: bool) -> bool:
+        if written or not is_block_statement(above):
+            return written
+        for statement in iter_statement_nodes(above):
+            if statement is child:
+                return False
+            if name in _unconditional_targets(statement, cache):
+                return True
+        return False
+
+    # the answer for a node is the answer for the node above it, or a statement ahead of it in the list that holds it,
+    # so with a cache each node keeps its answer for this name and the reads of one name share the climb
+    return chain_value(read, cache, f"{_WRITTEN_BEFORE_TAG}:{name}", lambda _last: False, step, up)
 
 
 def is_block_local_temporary(block: SyntaxNode, name: str, cache: object | None = None) -> bool:
@@ -133,8 +147,8 @@ def is_block_local_temporary(block: SyntaxNode, name: str, cache: object | None 
             occurrence for occurrence_name, occurrence in iter_identifier_nodes(module) if occurrence_name == name
         )
     for occurrence in occurrences:  # type: ignore[attr-defined]
-        reads, writes = syntax_identifier_access_modes(occurrence)
-        if not _is_inside(occurrence, block):
+        reads, writes = syntax_identifier_access_modes(occurrence, module_cache)
+        if not _is_inside(occurrence, block, module_cache):
             if reads or writes:
                 return False
             continue

@@ -7,14 +7,17 @@ from ..syntax_kinds import (
 from ..traversal.preorder import preorder
 from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode, ProceduralBlockNode
+from ...caching.tags import cache_tag
+from .node_chain import chain_value
 from .shared import identifier_name
 from .node_kind_checks import (
+    is_procedural_block,
     is_identifier_name_node,
     is_assignment_expression,
     is_read_write_assignment_expression,
     is_read_write_unary_expression,
 )
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from .procedural.syntax_walks import node_syntax_children, syntax_children
 from ..node_access import kind_of
 
@@ -78,7 +81,7 @@ def _selectors_containing_identifier(raw: object, raw_identifier: SyntaxNode) ->
 _WriteAnchor = tuple[object, object, "SyntaxNode | None", "SyntaxNode | None"]
 
 
-def _access_modes_from_anchors(anchors: list[_WriteAnchor], raw_identifier: SyntaxNode) -> tuple[bool, bool]:
+def _access_modes_from_anchors(anchors: Iterable[_WriteAnchor], raw_identifier: SyntaxNode) -> tuple[bool, bool]:
 
     for ancestor, next_node, left, operand in anchors:
         if left is not None:
@@ -133,15 +136,43 @@ def identifier_access_modes(ctx: "Context", raw_identifier: SyntaxNode) -> tuple
     return _access_modes_from_anchors(anchors, raw_identifier)
 
 
-def syntax_identifier_access_modes(raw_identifier: SyntaxNode) -> tuple[bool, bool]:
-    """`(reads, writes)` of an identifier occurrence, from its syntax ancestors alone."""
-    ancestors: list[object] = []
-    current = getattr(raw_identifier, "parent", None)
-    seen = VisitedOnce()
-    while current is not None and seen.first_time(current):
-        ancestors.append(current)
-        current = getattr(current, "parent", None)
-    return _identifier_access_modes_over_ancestors(ancestors, raw_identifier)
+_ANCHORS_ABOVE_TAG = cache_tag("write_anchors_above", __name__)
+_PROCEDURAL_BLOCK_ABOVE_TAG = cache_tag("procedural_block_above", __name__)
+
+# The anchors above a node as a linked list, innermost first: `(anchor, rest)` or None when there are none.
+_AnchorsAbove = "tuple[_WriteAnchor, object] | None"
+
+
+def _anchors_above_step(child: object, above: object, anchors: _AnchorsAbove) -> _AnchorsAbove:
+    left, operand = assignment_left(above), unary_write_operand(above)
+    if left is None and operand is None:
+        return anchors
+    return (above, child, left, operand), anchors  # type: ignore[return-value]
+
+
+def syntax_identifier_access_modes(raw_identifier: SyntaxNode, cache: object | None = None) -> tuple[bool, bool]:
+    """`(reads, writes)` of an identifier occurrence, from its syntax ancestors alone. With `cache` (the module cache,
+    or a context that holds one) each node keeps the anchors above it, so the occurrences of one module look at the few
+    ancestors that are assignments or unary writes and share the climb to the root."""
+    chain = chain_value(raw_identifier, cache, _ANCHORS_ABOVE_TAG, lambda _last: None, _anchors_above_step)
+
+    def anchors() -> Iterator[_WriteAnchor]:
+        link = chain
+        while link is not None:
+            yield link[0]  # type: ignore[index]
+            link = link[1]  # type: ignore[index]
+
+    return _access_modes_from_anchors(anchors(), raw_identifier)
+
+
+def syntax_enclosing_procedural_block(raw: object, cache: object | None = None) -> object | None:
+    """The nearest procedural block above `raw`, or None. With `cache` each node keeps its answer, so a use under a
+    deep nest does not climb to the root again."""
+
+    def step(_child: object, above: object, block: object | None) -> object | None:
+        return above if is_procedural_block(above) else block
+
+    return chain_value(raw, cache, _PROCEDURAL_BLOCK_ABOVE_TAG, lambda _last: None, step)
 
 
 def is_nonblocking_assignment_node(raw: object) -> bool:

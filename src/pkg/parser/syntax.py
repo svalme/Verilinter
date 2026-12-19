@@ -381,7 +381,7 @@ from ._syntax_queries.system_tasks import (
     system_task_name,
 )
 
-from ._syntax_queries.access import syntax_identifier_access_modes
+from ._syntax_queries.access import syntax_enclosing_procedural_block, syntax_identifier_access_modes
 from ._syntax_queries.call_context import call_context
 from ._syntax_queries.call_arguments import (
     argument_expression,
@@ -392,7 +392,7 @@ from ._syntax_queries.call_arguments import (
 )
 from ._syntax_queries.literals import is_all_wildcard_text
 from ._syntax_queries.module_ports import module_port_directions
-from ._syntax_queries.node_chain import chain_value
+from ._syntax_queries.node_chain import chain_value, parent_of
 from ._syntax_queries.port_direction import port_direction_of_token
 from ._syntax_queries.procedural.syntax_walks import iter_identifier_nodes, iter_name_nodes, syntax_children
 
@@ -732,6 +732,7 @@ __all__ = [
     "reference_path",
     "referenced_signal_names",
     "signal_leaf",
+    "syntax_enclosing_procedural_block",
     "syntax_identifier_access_modes",
     "call_context",
     "argument_expression",
@@ -744,6 +745,7 @@ __all__ = [
     "is_all_wildcard_text",
     "module_port_directions",
     "chain_value",
+    "parent_of",
     "port_direction_of_token",
     "iter_identifier_nodes",
     "iter_name_nodes",

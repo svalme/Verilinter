@@ -159,3 +159,17 @@ def nested_generate_writes(depth: int) -> str:
     lines.extend(["  end"] * depth)
     lines.append("endmodule")
     return "\n".join(lines) + "\n"
+
+
+def nested_temporary_reads(depth: int) -> str:
+    """One `always_comb` block of `depth` nested `if` levels. A temporary is written at the top and read at every level,
+    and each level assigns its own signal conditionally."""
+    decls = "  logic [3:0] t;\n" + "".join(f"  logic [3:0] v_{i};\n" for i in range(depth))
+    body = "    if (cond) begin\n      t = a;\n"
+    for i in range(depth):
+        body += f"      if (cond) begin\n        v_{i} = t;\n"
+    body += "      end\n" * depth + "    end\n"
+    return (
+        "module top(input logic cond, input logic [3:0] a, output logic [3:0] y);\n"
+        f"{decls}  always_comb begin\n{body}  end\n  assign y = v_0;\nendmodule\n"
+    )
