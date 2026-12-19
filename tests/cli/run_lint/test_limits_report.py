@@ -79,7 +79,7 @@ def test_a_normal_run_writes_one_line_after_the_summary_when_there_is_a_gap(tmp_
     lines = capsys.readouterr().err.splitlines()
 
     assert lines[0].startswith("Verilinter 0.1.0")
-    assert lines[1] == "note: instance checks skipped 1 unelaborated module and unelaborated code in 2 modules; run --report limits for details"
+    assert lines[1] == "note: instance checks skipped 1 unelaborated module and inactive branches in 2 modules; run --report limits for details"
     assert len(lines) == 2
 
 
@@ -117,13 +117,15 @@ def test_the_note_counts_each_kind_and_agrees_in_number() -> None:
     limits = AnalysisLimits(
         unelaborated_modules=(("a", "f.sv", 1, 1, ConstantUnknownReason.NO_ELABORATED_INSTANCE), ("b", "f.sv", 5, 1, ConstantUnknownReason.NO_INSTANCE)),
         capped_modules=(("c", "f.sv", 9, 1),),
+        capped_loops=(("g", "f.sv", 12, 1),),
         skipped_places=(("a", "f.sv", 3), ("a", "f.sv", 4), ("b", "f.sv", 6)),
         outside_places=(("p.sv", 2),),
     )
 
     assert limits_note(limits) == (
-        "note: instance checks skipped 2 unelaborated modules, part of 1 module past the body cap, unelaborated code in" + chr(10)
-        + "      2 modules, and code outside modules in 1 file; run --report limits for details\n"
+        "note: instance checks skipped 2 unelaborated modules, parameter combinations in 1 module (per-module limit), generate" + chr(10)
+        + "      loops in 1 module (expansion limit), inactive branches in 2 modules, and code outside modules in 1 file;" + chr(10)
+        + "      run --report limits for details\n"
     )
     assert limits_note(AnalysisLimits()) == ""
 
@@ -132,6 +134,7 @@ def test_the_report_lists_every_gap_in_a_fixed_order() -> None:
     limits = AnalysisLimits(
         unelaborated_modules=(("a", "f.sv", 1, 1, ConstantUnknownReason.NO_ELABORATED_INSTANCE),),
         capped_modules=(("c", "f.sv", 9, 2),),
+        capped_loops=(("g", "f.sv", 12, 3),),
         skipped_places=(("a", "f.sv", 3), ("b", "g.sv", 6)),
         outside_places=(("p.sv", 2), ("p.sv", 7)),
     )
@@ -140,12 +143,14 @@ def test_the_report_lists_every_gap_in_a_fixed_order() -> None:
 
     assert (
         text.index("Modules with no elaborated instance (1)")
-        < text.index("Modules past the body cap (1)")
+        < text.index("Modules at the per-module parameter limit (1)")
+        < text.index("Modules with generate loops past the expansion limit (1)")
         < text.index("Places not checked (2 in 2 modules)")
         < text.index("Places outside any module (2 in 1 file)")
     )
     assert "  p.sv:7\n" in text
     assert "  f.sv:9:2 module 'c'" in text
+    assert "  f.sv:12:3 module 'g'" in text
     assert "  g.sv:6 module 'b'" in text
 
 
@@ -187,7 +192,7 @@ def test_the_note_counts_modules_and_files_not_places() -> None:
     note = limits_note(limits)
 
     assert note == (
-        "note: instance checks skipped unelaborated code in 1 module and code outside modules in 1 file;" + chr(10)
+        "note: instance checks skipped inactive branches in 1 module and code outside modules in 1 file;" + chr(10)
         + "      run --report limits for details" + chr(10)
     )
     assert "39" not in note and "29" not in note

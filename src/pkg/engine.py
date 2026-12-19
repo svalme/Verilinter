@@ -1,7 +1,7 @@
 """The analysis pipeline: pre-scans, workers, merge, module rules, aggregation."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -9,6 +9,7 @@ from .analysis_store import FileHashCache
 from .config import OutputFormat
 from .diagnostics import sort_diagnostics
 from .elaboration.limits_report import AnalysisLimits, limits_of
+from .resolvers.capped_generate_writes import modules_with_capped_writes
 from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from .parser.parse import extract_parse_diagnostics
 from .pipeline_assignments import judge_assignments, judge_text_assignments
@@ -78,6 +79,13 @@ def run(
         defines=defines,
         parts=parts,
     ).diagnostics
+
+
+def _limits_of_run(judgments: object | None, symbol_table: SymbolTable) -> AnalysisLimits:
+    """The gaps of the judgments of the whole set, and the modules of the symbols whose generate loops ran past a limit."""
+    limits = limits_of(judgments)
+    spelled = judgments.file_of if judgments is not None else str
+    return replace(limits, capped_loops=modules_with_capped_writes(symbol_table, spelled))
 
 
 class LintPipeline:
@@ -204,7 +212,7 @@ class LintPipeline:
             diagnostics=diagnostics,
             symbol_table=cross_file_symbol_table,
             truncations=truncations,
-            limits=limits_of(judgments),
+            limits=_limits_of_run(judgments, cross_file_symbol_table),
         )
 
     def analyze_paths(
@@ -334,7 +342,7 @@ class LintPipeline:
             else None,
             truncations=truncations,
             suppressed_by_baseline=suppressed_by_baseline,
-            limits=limits_of(judgments),
+            limits=_limits_of_run(judgments, cross_file_symbol_table),
         )
 
 

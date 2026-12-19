@@ -25,11 +25,10 @@ from ...parser.syntax_kinds import (
     SUBTRACT_ASSIGNMENT_KIND,
 )
 from ...parser.traversal.visited_once import VisitedOnce
+from ...vocabulary.runs.generate_loop_limits import COMBINATION_LIMIT, ITERATION_LIMIT
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...parser.node_access import kind_of
 
-_MAX_ITERATIONS = 256
-_MAX_BINDINGS = 1024
 _CHAIN_TAG = cache_tag("generate_chain", __name__)
 _BINDINGS_TAG = cache_tag("generate_bindings", __name__)
 
@@ -131,7 +130,7 @@ def _iteration_values(loop: object, scope: object, outer: Binding) -> tuple[list
         return None, False
     value = _evaluate(getattr(loop, "initialExpr", None), scope, outer)
     values: list[int] = []
-    for _ in range(_MAX_ITERATIONS):
+    for _ in range(ITERATION_LIMIT):
         if value is None:
             return None, False
         inner = {**outer, name: value}
@@ -232,7 +231,7 @@ def _evaluate_chain(chain: _GenerateChain, scope: object) -> GenerateBindings:
                     capped.add(name)
                 continue
             extended.extend({**binding, name: value} for value in values)  # type: ignore[dict-item]
-            if len(extended) > _MAX_BINDINGS:
+            if len(extended) > COMBINATION_LIMIT:
                 return GenerateBindings(None, frozenset(n for n in map(_loop_variable, loops) if n is not None))
         bindings = extended
 

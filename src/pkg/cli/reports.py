@@ -41,7 +41,7 @@ def build_reports() -> tuple[Report, ...]:
         ),
         Report(
             name="limits",
-            help="what the analysis did not check: modules with no elaborated instance, modules past the body cap, places no instance holds",
+            help="what the analysis did not check: modules with no elaborated instance, modules at a parameter or generate-loop limit, places no instance holds",
             render=lambda analysis: render_limits_report(_limits_of(analysis)),
             needs=frozenset({AnalysisNeed.ANALYSIS_LIMITS}),
             note=lambda analysis: limits_note(_limits_of(analysis)),
