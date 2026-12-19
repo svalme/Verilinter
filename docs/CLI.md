@@ -221,6 +221,8 @@ Design note:
 Override the severity of a rule.
 Repeat the flag to apply multiple overrides.
 
+Without an override, a rule that reports a defect, a risk or an analysis limit reports at `warning`, a rule that enforces a convention (naming, layout, a restricted subset) reports at `info`, and a syntax error (`PARSER_ERROR`) is `error`. A convention finding therefore does not fail `--fail-on-warning` unless it is raised with `--severity` or `[verilinter.severity]`.
+
 Allowed levels:
 - `error`
 - `warning`

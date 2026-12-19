@@ -5,7 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .rules.base_diagnostic import BaseDiagnostic
 from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
+from .vocabulary.findings.claim import Claim
 from .vocabulary.findings.category import RuleCategory
 from .vocabulary.findings.confidence import Confidence
 from .vocabulary.findings.severity import Severity
@@ -20,6 +22,15 @@ class RuleMetadata:
     default_severity: Severity
     message: str
     confidence: Confidence = Confidence.UNREVIEWED
+
+
+def default_severity_of(rule: BaseDiagnostic) -> Severity:
+    """The severity a rule reports at when no override names it: its own `severity` when it sets one, `info` for a convention
+    (nothing in the code is wrong), `warning` for every other claim."""
+    explicit = getattr(rule, "severity", None)
+    if explicit is not None:
+        return explicit
+    return Severity.INFO if rule.claim is Claim.CONVENTION else Severity.WARNING
 
 
 def metadata_by_code() -> dict[str, RuleMetadata]:
@@ -38,7 +49,7 @@ def metadata_by_code() -> dict[str, RuleMetadata]:
             metadata[rule.code] = RuleMetadata(
                 code=rule.code,
                 category=rule.category,
-                default_severity=getattr(rule, "severity", Severity.WARNING),
+                default_severity=default_severity_of(rule),
                 message=rule.message,
                 confidence=getattr(rule, "confidence", Confidence.UNREVIEWED),
             )
