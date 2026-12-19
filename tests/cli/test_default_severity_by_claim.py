@@ -42,10 +42,37 @@ def test_every_registered_rule_without_its_own_severity_follows_its_claim() -> N
             if getattr(rule, "severity", None) is None:
                 assert metadata_by_code()[rule.code].default_severity is expected, rule.code
                 assert default_severity_of(rule) is expected, rule.code
+    assert metadata_by_code()["PARSER_ERROR"].default_severity is Severity.ERROR
 
 
 def test_a_convention_finding_is_reported_as_info(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert _severities(tmp_path, capsys, CONVENTION_SOURCE, CONVENTION_RULE) == ["info"]
+
+
+@pytest.mark.parametrize("fmt", ["text", "json", "sarif"])
+def test_each_output_format_shows_the_convention_info_severity(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    fmt: str,
+) -> None:
+    path = tmp_path / "a.sv"
+    path.write_text(CONVENTION_SOURCE, encoding="utf-8")
+
+    assert main(["--format", fmt, "--rule", CONVENTION_RULE, str(path)]) == 0
+    output = capsys.readouterr().out
+
+    if fmt == "text":
+        assert f"[{CONVENTION_RULE}] [INFO]" in output
+    elif fmt == "json":
+        [finding] = json.loads(output)
+        assert finding["severity"] == "info"
+    else:
+        payload = json.loads(output)
+        run = payload["runs"][0]
+        rule = next(rule for rule in run["tool"]["driver"]["rules"] if rule["id"] == CONVENTION_RULE)
+        [finding] = [item for item in run["results"] if item["ruleId"] == CONVENTION_RULE]
+        assert rule["properties"]["defaultSeverity"] == "info"
+        assert finding["level"] == "note"
 
 
 def test_a_risk_finding_and_a_defect_finding_are_reported_as_warning(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
