@@ -116,6 +116,19 @@ class Symbol:
         self.is_used_in_port_connection |= in_port_connection
         self.in_unclassified_port_connection |= in_port_connection
 
+    def discount_port_connection_reads(self, count: int) -> None:
+        """Take `count` of the reads recorded for port connections back, once the connections are known to be to output ports.
+        The walk records the expression of every port connection as a read, because it does not yet know the port's direction;
+        an output port only writes the signal. The events stay (they are still uses of the signal); they stop counting as reads."""
+        for event in self.use_events:
+            if count <= 0:
+                break
+            if event.get("in_port_connection") and event["read"] and not event["write"]:
+                event["read"] = False
+                self.read_count -= 1
+                count -= 1
+        self.is_read = self.read_count > 0
+
     @property
     def is_compile_time_constant(self) -> bool:
         """True for a parameter, localparam or enum member: a value fixed at elaboration, so its declared

@@ -113,6 +113,7 @@ def apply_instance_port_effects(symbol_table: SymbolTable) -> None:
     """Give each signal connected to an output or inout port a write event owned by the instance, and clear
     the open-driver mark on a signal whose every port connection has a known direction."""
     classified: dict[tuple[object, ...], tuple[Symbol, int]] = {}
+    output_connections: dict[tuple[object, ...], tuple[Symbol, int]] = {}
     modules = ModuleResolver(symbol_table)
     for instance in symbol_table.instantiations:
         if instance.in_inactive_generate_branch:
@@ -140,11 +141,16 @@ def apply_instance_port_effects(symbol_table: SymbolTable) -> None:
             key = _symbol_key(instance, symbol)
             known, count = classified.get(key, (symbol, 0))
             classified[key] = (known, count + (1 if connected.listed else 0))
+            if direction is PortDirection.OUTPUT and connected.listed:
+                known_output, outputs = output_connections.get(key, (symbol, 0))
+                output_connections[key] = (known_output, outputs + 1)
 
     for symbol, count in classified.values():
         wired = sum(1 for event in symbol.use_events if event.get("in_port_connection"))
         if wired == count:
             symbol.in_unclassified_port_connection = False
+    for symbol, outputs in output_connections.values():
+        symbol.discount_port_connection_reads(outputs)
 
 
 def release_walk_state(symbol_table: SymbolTable) -> None:

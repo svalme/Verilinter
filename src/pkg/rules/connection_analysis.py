@@ -203,9 +203,9 @@ def unread_instance_output_details(
             # is for. There being no *further* local read is expected, not a
             # sign the driven value is thrown away.
             continue
-        # Conservative first pass: only flag when the connected signal appears to
-        # exist solely for this structural connection.
-        if symbol.read_count <= 1:
+        # Conservative first pass: only flag when nothing reads the connected signal. The connection
+        # itself is not a read of it (an output port only writes it).
+        if symbol.read_count == 0:
             details.append((port.name, expr_name))
     return details
 

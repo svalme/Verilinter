@@ -310,7 +310,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ONE_MODULE_PER_FILE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |
 | `NO_UNUSED_PARAMETER` | `unused_and_dead_code` | 6 | 10 | 1 | 0 | 3 |
 | `NO_WRITE_ONLY_INPUT_PORT` | `unused_and_dead_code` | 5 | 10 | 0 | 0 | 3 |
-| `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 7 | 20 | 1 | 0 | 3 |
+| `NO_WRITE_ONLY_VARIABLE` | `unused_and_dead_code` | 9 | 22 | 0 | 0 | 5 |
 | `UNUSED_VARIABLE` | `unused_and_dead_code` | 18 | 25 | 0 | 1 | 13 |
 | `ARITHMETIC_OVERFLOW_CARRY` | `width_and_signedness` | 10 | 10 | 0 | 0 | 10 |
 | `ARITHMETIC_RESULT_TRUNCATION` | `width_and_signedness` | 37 | 26 | 0 | 0 | 19 |
@@ -342,7 +342,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 717 | 189 |
+| (no category tag) | 719 | 189 |
 
 <!-- END BREADTH COVERAGE -->
 

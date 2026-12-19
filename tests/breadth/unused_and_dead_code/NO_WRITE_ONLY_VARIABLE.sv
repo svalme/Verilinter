@@ -232,7 +232,8 @@ module top(output logic o);
   child u(.y(o));
 endmodule
 
-// breadth: gap | A variable written by a local assign and never read is write-only even when an instance output also drives it, but the output port connection is recorded as a read of the variable, so the rule does not report it.
+// breadth: reports | A variable written by a local assign and never read is write-only even when an instance output also drives it, because an output port connection writes the variable and does not read it.
+// pair: instance-output-also-drives
 module sub(output logic p);
   assign p = 1'b0;
 endmodule
@@ -240,5 +241,43 @@ module top(input logic i, output logic o);
   logic a;
   assign a = i;
   sub u(.p(a));
+  assign o = 1'b0;
+endmodule
+
+// breadth: clean | The same variable is read by the module, so the instance output beside the local write does not make it write-only.
+// pair: instance-output-also-drives
+module sub(output logic p);
+  assign p = 1'b0;
+endmodule
+module top(input logic i, output logic o);
+  logic a;
+  assign a = i;
+  sub u(.p(a));
+  assign o = a;
+endmodule
+
+// breadth: reports | A variable written and never read is write-only; the output connection beside it selects a fixed bit, so the connection does not use the variable.
+// pair: output-connection-index
+module sub(output logic p);
+  assign p = 1'b0;
+endmodule
+module top(input logic i, output logic o);
+  logic [3:0] m;
+  logic [1:0] idx;
+  assign idx = {i, i};
+  sub u(.p(m[1]));
+  assign o = 1'b0;
+endmodule
+
+// breadth: clean | A variable used as the index of an output port connection is read by that connection, which is the same position as a signal an output port writes.
+// pair: output-connection-index
+module sub(output logic p);
+  assign p = 1'b0;
+endmodule
+module top(input logic i, output logic o);
+  logic [3:0] m;
+  logic [1:0] idx;
+  assign idx = {i, i};
+  sub u(.p(m[idx]));
   assign o = 1'b0;
 endmodule
