@@ -195,8 +195,15 @@ module top(input wire [3:0] a = 4'd15 * 4'd15, output wire [3:0] o);
   assign o = a;
 endmodule
 
-// breadth: overreport | A constant product whose value fits the port (4'd2 * 4'd3 is 6) loses nothing, but the rule reports it from the operand widths alone.
+// breadth: reports | The rule judges the width capacity of the operands, not the value: 4'd2 * 4'd3 can fill 8 bits, so a 4-bit port is reported even though this product is 6.
+// pair: constant-product
 module top(input wire [3:0] a = 4'd2 * 4'd3, output wire [3:0] o);
+  assign o = a;
+endmodule
+
+// breadth: clean | A port wide enough for the full capacity of 4'd2 * 4'd3 holds every bit the operands can fill.
+// pair: constant-product
+module top(input wire [7:0] a = 4'd2 * 4'd3, output wire [7:0] o);
   assign o = a;
 endmodule
 
