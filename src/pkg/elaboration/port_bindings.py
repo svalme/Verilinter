@@ -47,15 +47,16 @@ def _typed_by_type_parameter(port: object) -> bool:
     return found is not None and found.kind == sl.SymbolKind.TypeParameter
 
 
-def connected_operand(expression: object) -> object | None:
-    """The expression a port connection names, with the assignment compiler wraps an output in and the implicit conversion it
-    wraps an input in taken off, or None when nothing is connected or the result is not an integral vector."""
+def connected_operand(expression: object, integral_only: bool = True) -> object | None:
+    """The expression a port connection or a call argument names, with the assignment compiler wraps an output in and the
+    implicit conversion it wraps an input in taken off, or None when nothing is connected or (with `integral_only`) the result
+    is not an integral vector."""
     node = expression
     if node is not None and node.kind == sl.ExpressionKind.Assignment:
         node = node.left
     while node is not None and node.kind == sl.ExpressionKind.Conversion and node.conversionKind != _EXPLICIT_CONVERSION:
         node = node.operand
-    if node is None or node.type is None or not node.type.isIntegral:
+    if node is None or node.type is None or (integral_only and not node.type.isIntegral):
         return None
     return node
 

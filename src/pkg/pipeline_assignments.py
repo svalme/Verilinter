@@ -30,7 +30,7 @@ from .rules.width_and_signedness.comparison_stage2 import (
     comparison_sites_of_payloads,
     judge_comparison_sites,
 )
-from .rules.width_and_signedness.call_argument_stage2 import call_argument_sites_of_payloads
+from .rules.width_and_signedness.call_argument_stage2 import CallArgumentOutcome, call_argument_sites_of_payloads, judge_call_argument_sites
 from .rules.width_and_signedness.port_connection_stage2 import PortSiteOutcome, judge_port_sites, port_connection_sites_of_payloads
 from .rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
 from .rules.conditional_and_case_statements.case_items_stage2 import CaseItemsOutcome, case_items_sites_of_payloads, judge_case_items_sites
@@ -58,6 +58,7 @@ class AssignmentJudgments:
     div_mod_outcomes: list[DivModOutcome] = field(default_factory=list)
     case_items_outcomes: list[CaseItemsOutcome] = field(default_factory=list)
     port_connection_outcomes: list[PortSiteOutcome] = field(default_factory=list)
+    call_argument_outcomes: list[CallArgumentOutcome] = field(default_factory=list)
     # the modules the walk capped, as (name, path, line, column): the analysis limits report is written from them
     limited_modules: frozenset = frozenset()
     # the modules that hold a site and have no elaborated instance, as (name, path, line, column): the analysis limits report lists them
@@ -135,8 +136,9 @@ class _FamilySites:
         div_mods = judge_div_mod_sites(self.div_mods, record)
         case_items = judge_case_items_sites(self.case_items, record)
         port_connections = judge_port_sites(self.port_connections, record)
+        call_arguments = judge_call_argument_sites(self.call_arguments, record)
         places = declared_places(module for result in results for module in result.modules) if missing or unbuilt else {}
-        outcomes = list(chain(assignments, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections))
+        outcomes = list(chain(assignments, shifts, comparisons, indexes, selects, part_widths, div_mods, case_items, port_connections, call_arguments))
         return AssignmentJudgments(
             assignments,
             spelled,
@@ -148,6 +150,7 @@ class _FamilySites:
             div_mods,
             case_items,
             port_connections,
+            call_arguments,
             frozenset(record.limited_modules),
             not_elaborated_modules(missing, places, ConstantUnknownReason.NO_ELABORATED_INSTANCE)
             | not_elaborated_modules(unbuilt, places, ConstantUnknownReason.NO_INSTANCE),

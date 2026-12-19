@@ -6,6 +6,7 @@ from ..syntax_kinds import (
     ALWAYS_LATCH_BLOCK_KIND,
     BIND_DIRECTIVE_KIND,
     CHANDLE_TYPE_KIND,
+    CONCATENATION_EXPRESSION_KIND,
     CHECKER_DECLARATION_KIND,
     CLASS_DECLARATION_KIND,
     CLOCKING_DECLARATION_KIND,
@@ -284,6 +285,10 @@ def is_shift_expression(raw: object) -> bool:
 
 def is_hierarchy_instantiation(raw: object) -> bool:
     return kind_of(raw) == HIERARCHY_INSTANTIATION_KIND
+
+
+def is_concatenation_expression(raw: object) -> bool:
+    return kind_of(raw) == CONCATENATION_EXPRESSION_KIND
 
 
 def is_ordered_argument(raw: object) -> bool:

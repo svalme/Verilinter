@@ -204,6 +204,7 @@ def _lint_single_file(
         collect_div_mod_sites=collect_sites,
         collect_case_item_sites=collect_sites,
         collect_port_connection_sites=collect_sites,
+        collect_call_argument_sites=collect_sites,
         parts=parts,
     )
 

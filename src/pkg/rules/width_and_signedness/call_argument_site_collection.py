@@ -2,24 +2,28 @@
 from __future__ import annotations
 
 from ...analysis.call_arguments.call_argument_sites import CallArgumentSite
+from ...analysis.expressions.site_guards import guards_above
 from ...analysis.expressions.width_shape_builder import build_shape_with_capacity, condition_leaf
+from ...analysis.expressions.width_shapes import ExprShape
 from ...parser.syntax import (
     argument_expression,
     has_explicit_signedness_cast,
     invocation_argument_items,
     invocation_callee,
+    is_concatenation_expression,
     is_named_argument,
     is_ordered_argument,
     is_sign_neutral_expression,
     is_system_invocation,
     named_argument_name,
     source_text_for_node,
+    unwrap_parentheses,
 )
 from ...source_keys.keys import ModuleKey, node_position
 from ...vocabulary.symbols.binding_style import BindingStyle
 
 
-def call_argument_sites(vnode: object, manager: object, module: ModuleKey | None) -> list[CallArgumentSite]:
+def call_argument_sites(vnode: object, ctx: object, manager: object, module: ModuleKey | None) -> list[CallArgumentSite]:
     """The sites of the arguments of the call `vnode`, in the order they are written.
 
     An ordered argument has a site with its position in the list (an empty position counts, so the index is the formal's), a
@@ -30,6 +34,7 @@ def call_argument_sites(vnode: object, manager: object, module: ModuleKey | None
     callee = source_text_for_node(invocation_callee(vnode.raw), vnode.tree)
     if callee is None:
         return []
+    guards = guards_above(ctx, manager)
     sites: list[CallArgumentSite] = []
     for index, item in enumerate(invocation_argument_items(vnode.raw)):
         expr = argument_expression(item)
@@ -64,6 +69,8 @@ def call_argument_sites(vnode: object, manager: object, module: ModuleKey | None
                 is_sign_neutral_expression(expr),
                 differs,
                 capacity,
+                is_concatenation_expression(unwrap_parentheses(expr)),
+                guards,
             )
         )
     return sites

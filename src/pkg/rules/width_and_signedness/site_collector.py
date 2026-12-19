@@ -106,7 +106,7 @@ class WidthSiteCollector:
             self._port_connection_sites.extend(port_connection_sites(vnode, manager, self._module_of(ctx, manager)))
         if self._call_arguments and is_invocation_expression(vnode.raw):
             manager = vnode.tree.sourceManager
-            self._call_argument_sites.extend(call_argument_sites(vnode, manager, self._module_of(ctx, manager)))
+            self._call_argument_sites.extend(call_argument_sites(vnode, ctx, manager, self._module_of(ctx, manager)))
         if self._case_items and is_case_statement(vnode.raw):
             manager = vnode.tree.sourceManager
             items = case_items_site(vnode, manager, self._module_of(ctx, manager))

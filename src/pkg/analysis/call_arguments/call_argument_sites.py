@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...vocabulary.symbols.binding_style import BindingStyle
+from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..assignments.width_sites import WidthSiteFamily
 from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
 from ..expressions.width_shape_leaves import leaves_of
@@ -39,9 +40,11 @@ class CallArgumentSite:
     expr: ExprShape | None = None
     expr_text: str | None = None
     has_explicit_signedness_cast: bool = False  # the expression is written with `$signed`, `$unsigned` or a signing cast
-    is_sign_neutral: bool = False  # the expression's sign cannot differ from the formal's (a comparison, a reduction)
+    is_sign_neutral: bool = False  # the expression's sign cannot change what it means (an unsized decimal literal)
     capacity_differs: bool = False  # the expression holds a signedness cast: `capacity_expr` is its shape without the casts
     capacity_expr: ExprShape | None = None  # None with `capacity_differs` set means that shape is unknown
+    is_concatenation: bool = False  # the argument is a concatenation, which takes no declared signedness, so an output has none to compare
+    guards: tuple[SiteGuard, ...] = ()  # the `if` and `?:` conditions above the call, innermost first
 
     @property
     def capacity_shape(self) -> ExprShape | None:
@@ -61,8 +64,9 @@ class CallArgumentSite:
 
     def leaves(self) -> list[Leaf]:
         """The leaves of the argument expression and of its capacity shape. `argument` is not among them: it is looked up for
-        the formal of the call, not for a width, so Stage 2 asks for it by itself."""
-        return leaves_of(self.expr) + leaves_of(self.capacity_expr)
+        the formal of the call, not for a width, so Stage 2 asks for it by itself. The conditions of the guards are looked up for
+        their value."""
+        return leaves_of(self.expr) + leaves_of(self.capacity_expr) + [guard.condition for guard in self.guards]
 
     def to_payload(self) -> dict:
         return {
@@ -80,6 +84,8 @@ class CallArgumentSite:
             "is_sign_neutral": self.is_sign_neutral,
             "capacity_differs": self.capacity_differs,
             "capacity_expr": None if self.capacity_expr is None else shape_to_payload(self.capacity_expr),
+            "is_concatenation": self.is_concatenation,
+            "guards": guards_to_payload(self.guards),
         }
 
     @classmethod
@@ -112,6 +118,8 @@ class CallArgumentSite:
                 bool(payload["is_sign_neutral"]),
                 bool(payload.get("capacity_differs", False)),
                 None if capacity is None else shape_from_payload(capacity),
+                bool(payload.get("is_concatenation", False)),
+                guards_from_payload(payload.get("guards", [])),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"call argument site payload is malformed: {error}") from error

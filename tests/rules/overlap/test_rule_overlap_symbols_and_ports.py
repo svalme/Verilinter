@@ -238,6 +238,28 @@ def test_assignment_truncation_also_flagged_as_assignment_width_mismatch(
     result.expect_code_once("ASSIGNMENT_TRUNCATION")
 
 
+def test_call_argument_truncation_also_flagged_as_call_argument_width_mismatch(
+    lint_inline_case: Callable[[dict[str, str]], LintCaseResult],
+) -> None:
+    result = lint_inline_case(
+        {
+            "truncation.sv": """
+            module top;
+              function automatic logic [3:0] f4(input logic [3:0] a);
+                return a;
+              endfunction
+              logic [7:0] w8;
+              logic [3:0] r4;
+              initial r4 = f4(w8);
+            endmodule
+            """
+        }
+    )
+
+    result.expect_code_once("CALL_ARGUMENT_WIDTH_MISMATCH")
+    result.expect_code_once("CALL_ARGUMENT_TRUNCATION")
+
+
 def test_input_port_read_with_no_local_write_does_not_trigger_read_before_write(
     lint_inline_case: Callable[[dict[str, str]], LintCaseResult],
 ) -> None:

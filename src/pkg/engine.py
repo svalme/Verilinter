@@ -167,6 +167,7 @@ class LintPipeline:
                     collect_div_mod_sites=assignment_sources is not None,
                     collect_case_item_sites=assignment_sources is not None,
                     collect_port_connection_sites=assignment_sources is not None,
+                    collect_call_argument_sites=assignment_sources is not None,
                     parts=self._parts,
                 )
                 if parse_errors and allow_parse_errors:

@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
+from src.pkg.elaboration.call_bindings import NO_FORMAL
 from src.pkg.elaboration.module_combos import ArgumentBinding, Combination, ModuleCombosRecord
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.vocabulary.symbols.port_direction import PortDirection
@@ -74,10 +75,17 @@ def test_an_output_actual_that_is_a_select_is_keyed_by_its_whole_text(tmp_path: 
     assert _arguments(tmp_path)[("", "r8[3:0]")] == ArgumentBinding("o", PortDirection.OUTPUT, 4, False)
 
 
-def test_an_argument_the_call_leaves_out_and_a_system_call_have_no_entry(tmp_path: Path) -> None:
+def test_an_argument_the_call_leaves_out_has_no_entry(tmp_path: Path) -> None:
     texts = {text for _scope, text in _arguments(tmp_path)}
     assert "4'd1" not in texts  # the default of `b` is written in the callee
-    assert not any("$clog2" in text for text in texts)
+
+
+def test_the_argument_of_a_system_call_is_stored_with_no_formal(tmp_path: Path) -> None:
+    record = _record(tmp_path)
+    (found,) = [found for key, found in record.modules.items() if key.name == "top"]
+    (combination,) = found.combinations
+    system = [binding for key, binding in combination.arguments[""].items() if TEXT[key[0].start : key[0].end] == "w8" and binding == NO_FORMAL]
+    assert len(system) == 1  # `$clog2(w8)`: the other two `w8` are passed to formals
 
 
 def test_two_calls_written_with_the_same_text_are_two_entries_because_a_key_holds_the_place(tmp_path: Path) -> None:
@@ -85,11 +93,12 @@ def test_two_calls_written_with_the_same_text_are_two_entries_because_a_key_hold
     (found,) = [found for key, found in record.modules.items() if key.name == "top"]
     (combination,) = found.combinations
     keys = [key for key in combination.arguments[""] if TEXT[key[0].start : key[0].end] == "w8"]
-    assert len(keys) == 2  # `f4(.a(w8))` and `t(w8, ...)`; the `$clog2(w8)` of a system call has none
+    assert len(keys) == 3  # `f4(.a(w8))`, `t(w8, ...)` and `$clog2(w8)`
 
 
-def test_an_actual_that_is_not_an_integral_expression_has_no_entry(tmp_path: Path) -> None:
-    assert ("", "rv") not in _arguments(tmp_path)  # `fr(rv)`: a real has no bit width
+def test_a_formal_that_is_not_an_integral_vector_says_so(tmp_path: Path) -> None:
+    binding = _arguments(tmp_path)[("", "rv")]  # `fr(rv)`: a real has no bit width
+    assert binding is not None and (binding.width, binding.signed, binding.is_integral) == (None, None, False)
 
 
 def test_two_formals_that_differ_for_one_key_leave_nothing_known() -> None:

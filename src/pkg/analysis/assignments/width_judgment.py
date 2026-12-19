@@ -124,14 +124,24 @@ def shape_width(shape: ExprShape, facts: LeafFacts) -> ShapeWidth | None:
 
 def _width_verdict(site: AssignmentWidthSite, rhs: ExprShape, target: ShapeWidth, value: ShapeWidth) -> tuple[int, int] | None:
     target_width = target.width
+    if site.kind is AssignmentKind.COMPOUND and value.width is not None:
+        # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
+        return (target_width, value.width) if value.width > target_width else None
+    return transfer_width_verdict(rhs, target_width, value, site.has_explicit_signedness_cast)
+
+
+def transfer_width_verdict(
+    rhs: ExprShape | None, target_width: int, value: ShapeWidth, has_explicit_signedness_cast: bool = False
+) -> tuple[int, int] | None:
+    """`(target width, value width)` when a value is transferred into a target of another width, by an assignment or by the
+    passing of an argument (both are assignment-like contexts). `rhs` is the shape the value is written as, or None for a value
+    that is not an expression (the formal of an output argument). A value that grows with its context is sized at the target, so
+    only an operand wider than the target differs; a value narrower than the target by an explicit signedness cast is intended."""
     if value.width is None:
         # no width, but a known floor (a conditional with an unsized arm) still loses the bits past the target
         floor = ExprType(lower_bound=value.lower_bound)
         return (target_width, value.lower_bound) if floor.exceeds(target_width) else None
-    if site.kind is AssignmentKind.COMPOUND:
-        # `x op= y` is `x = x op y`: a narrower `y` is extended inside the operation and nothing is lost
-        return (target_width, value.width) if value.width > target_width else None
-    intentional_extension = value.width < target_width and site.has_explicit_signedness_cast
+    intentional_extension = value.width < target_width and has_explicit_signedness_cast
     determination = WidthDetermination.of(grows_with_context(rhs))
     if ExprType(value.width, value.signed, determination).differs_from(target_width) and not intentional_extension:
         return (target_width, value.width)
@@ -182,11 +192,19 @@ def _signedness_verdict(
         return None
     if site.lhs_is_concatenation:
         return None  # a concatenation takes no declared signedness
-    if target.signed == value.signed:
+    return transfer_signedness_verdict(target.signed, value.signed, site.rhs, constant_of(facts))
+
+
+def transfer_signedness_verdict(
+    target_signed: bool, value_signed: bool, rhs: ExprShape | None, constants: Callable[[Leaf], int | None]
+) -> tuple[bool, bool] | None:
+    """`(target signed, value signed)` when a value is transferred into a target of the other signedness. A signed value that
+    is a non-negative constant reads the same in an unsigned target. `rhs` is None for a value that is not an expression."""
+    if target_signed == value_signed:
         return None
-    if value.signed and not target.signed and is_non_negative_constant(site.rhs, constant_of(facts)):
-        return None  # a signed value that is a non-negative constant reads the same in an unsigned target
-    return (target.signed, value.signed)
+    if value_signed and not target_signed and rhs is not None and is_non_negative_constant(rhs, constants):
+        return None
+    return (target_signed, value_signed)
 
 
 def constant_of(facts: LeafFacts) -> Callable[[Leaf], int | None]:
