@@ -107,7 +107,7 @@ class RuleRunner:
                 continue
             if rule.skip_in_inactive_generate_branch and in_inactive_generate_branch(vnode.raw, ctx.scope(), ctx):
                 continue
-            diagnostics.append(rule.report(vnode))
+            diagnostics.append(rule.report_in(vnode, ctx))
         return diagnostics
 
     def for_selection(self, selection: RuleSelection | None) -> RuleRunner:

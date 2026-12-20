@@ -187,3 +187,14 @@ def nested_assignments_in_block(depth: int, block_keyword: str = "always_comb") 
         "module top(input logic clk, input logic c, input logic [3:0] a, output logic y);\n"
         f"{decls}  {block_keyword}{sensitivity} begin\n{body}  end\n  assign y = v_0[0];\nendmodule\n"
     )
+
+
+def deeply_nested_late_branch_block(links: int) -> str:
+    """An `if ... else if` chain of `links` links inside one `if` block, the last branch a block. The chain crosses the
+    nesting threshold, so the finding is placed on the head of the chain, `links` conditionals above that block."""
+    chain = "      if (c) y = a;\n" + "".join(f"      else if (c) y = a + 4'd{i};\n" for i in range(1, links))
+    chain += "      else begin y = 4'd0; end\n"
+    return (
+        "module top(input logic c, input logic [3:0] a, output logic [3:0] y);\n  always_comb begin\n"
+        f"    if (c) begin\n{chain}    end\n  end\nendmodule\n"
+    )

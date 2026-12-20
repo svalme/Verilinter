@@ -48,6 +48,12 @@ class DeeplyNestedBlockRule(Rule):
         return not is_later_branch_block_of_chain(vnode.raw, cache=ctx)
 
     def report(self, vnode: BaseVNode) -> dict[str, Any]:
-        head = chain_head_of_branch_block(vnode.raw)
+        return self._report(vnode, None)
+
+    def report_in(self, vnode: BaseVNode, ctx: "Context") -> dict[str, Any]:
+        return self._report(vnode, ctx)
+
+    def _report(self, vnode: BaseVNode, cache: "Context | None") -> dict[str, Any]:
+        head = chain_head_of_branch_block(vnode.raw, cache=cache)
         location = node_location(head, vnode.tree) if head is not None else None
         return self.report_at(location or vnode.location or {})

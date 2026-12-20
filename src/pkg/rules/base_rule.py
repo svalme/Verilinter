@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..vnodes.base_vnode import BaseVNode
 from .base_diagnostic import BaseDiagnostic
@@ -16,4 +16,10 @@ class Rule(BaseDiagnostic):
 
     @abstractmethod
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool: ...
+
+    def report_in(self, vnode: BaseVNode, ctx: "Context") -> dict[str, Any]:
+        """The finding for a node the rule applies to, made with the walk's context. A rule whose location needs a
+        question that `applies` asked through the context overrides this to ask it through the context again, so
+        the answer kept there is read and not worked out a second time. The default is `report`."""
+        return self.report(vnode)
 

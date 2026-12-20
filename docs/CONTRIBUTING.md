@@ -90,6 +90,11 @@ rule needs a dynamic, per-instance message (the diagnostic needs to name a speci
 passes the message to `report_at()` in `run()`; `NoIncompleteSensitivityListRule` overrides `report()`. Don't invent a second diagnostic-shaping
 mechanism alongside `BaseDiagnostic` for that case.
 
+The runner makes a syntax rule's finding with `report_in(vnode, ctx)`, which calls `report(vnode)` unless the rule overrides it.
+A rule whose location needs a question that `applies()` already asked through the context (the head of an else-if chain,
+for example) overrides `report_in()` and asks it through the same context, so the answer kept there is read and not
+worked out a second time (`DeeplyNestedBlockRule`).
+
 ## Code Style for Parser Helpers & Syntax Queries
 
 All CST/AST syntax node inspection, shape normalization, and attribute extraction must be implemented as clean, reusable functions in `src/pkg/parser/_syntax_queries/` and re-exported via `src/pkg/parser/syntax.py` (or exposed as a typed view in `src/pkg/constructs/`). Handlers, rules, and engine components must **never** inspect raw CST node attributes or import `pyslang` or `syntax_kinds` directly.
