@@ -13,7 +13,7 @@ from ...analysis.expressions.width_shapes.constants import shape_constant
 from ...analysis.operators.div_mod_sites import DivModSite
 from ...elaboration.module_combos import ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
-from ..width_and_signedness.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 @dataclass(frozen=True)

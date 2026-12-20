@@ -14,7 +14,7 @@ from ...analysis.comparisons.comparison_judgment import ComparisonJudgment, judg
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
 from ...elaboration.module_combos import ModuleCombosRecord
 from .assignment_stage2 import SiteStatus
-from .combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 class ComparisonRule(StrEnum):

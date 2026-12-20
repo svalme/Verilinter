@@ -7,7 +7,7 @@ from typing import Any
 
 from ...source_keys.keys import SourcePosition
 from .assignment_stage2 import AssignmentRule, InstanceVerdict
-from .stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 
 
 class _AssignmentStage2Rule(Stage2WidthRule):

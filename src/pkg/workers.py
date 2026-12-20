@@ -9,7 +9,7 @@ from .parser.parse import extract_header_dependencies, extract_parse_diagnostics
 from .pipeline_parts import DEFAULT_PARTS, PipelineParts
 from .parser.traversal.traversal_guard import collect_truncations
 from .rules.register_rules import rule_runner, symbol_rule_runner
-from .rules.width_and_signedness.site_collector import WidthSiteCollector
+from .rules.stage2.site_collector import WidthSiteCollector
 from .vocabulary.findings.rule_selection import RuleSelection
 from .semantic.models import InstanceRecord
 from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state

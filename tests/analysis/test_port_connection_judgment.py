@@ -6,7 +6,7 @@ from pathlib import Path
 
 from src.pkg.analysis.port_connections.port_connection_judgment import PortUnknown
 from src.pkg.elaboration.width_walker import build_elaborated_widths
-from src.pkg.rules.width_and_signedness.combination_facts import wanted_of
+from src.pkg.rules.stage2.combination_facts import wanted_of
 from src.pkg.rules.width_and_signedness.port_connection_stage2 import SiteStatus, judge_port_sites
 from tests.support.width_site_helpers import port_connection_sites_of, write
 

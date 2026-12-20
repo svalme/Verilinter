@@ -7,7 +7,7 @@ from pathlib import Path
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.combos_cache import CombosResult, ElaborationTier, combos_for_set
 from src.pkg.rules.width_and_signedness.assignment_stage2 import AssignmentRule, judge_sites
-from src.pkg.rules.width_and_signedness.combination_facts import wanted_of
+from src.pkg.rules.stage2.combination_facts import wanted_of
 from tests.support.width_site_helpers import sites_of, write
 
 CHILD = "module child #(parameter int N = 4)(input logic [N-1:0] a, output logic [3:0] c);\n  assign c = a;\nendmodule\n"

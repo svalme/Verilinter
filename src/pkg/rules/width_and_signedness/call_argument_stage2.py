@@ -14,7 +14,7 @@ from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.call_arguments.call_argument_judgment import CallArgumentJudgment, FormalFacts, judge_call_argument
 from ...analysis.call_arguments.call_argument_sites import CallArgumentSite
 from ...elaboration.module_combos import ArgumentBinding, ModuleCombosRecord
-from .combination_facts import facts_of, leaf_key, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, users_of_combinations
 
 
 def call_argument_sites_of_payloads(payloads: Iterable[dict]) -> list[CallArgumentSite]:

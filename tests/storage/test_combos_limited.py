@@ -10,7 +10,7 @@ from src.pkg.analysis_store import AnalysisStore
 from src.pkg.combos_cache import combos_for_set
 from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.combos_slices import decode_slice, encode_slice
-from src.pkg.rules.width_and_signedness.combination_facts import wanted_of
+from src.pkg.rules.stage2.combination_facts import wanted_of
 from src.pkg.workers import lint_single_tree
 from src.pkg.parser.parse import parse_file
 from src.pkg.rules.width_and_signedness.assignment_stage2 import sites_of_payloads

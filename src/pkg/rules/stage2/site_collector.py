@@ -1,5 +1,7 @@
-"""Collects the width-check sites of one file during its walk (assignments, and comparisons, shifts and cases when asked), to be judged against
-the elaborated design."""
+"""Collects the Stage 2 check sites of one file during its walk, to be judged against the elaborated design.
+
+The families are assignments, comparisons, shifts, indexes, selects, part widths, divisions and modulos, case items,
+port connections and call arguments. Each is collected only when a rule that needs it is selected."""
 from __future__ import annotations
 
 from ...analysis.assignments.assignment_records import assignment_record
@@ -22,10 +24,10 @@ from ..conditional_and_case_statements.case_item_site_collection import case_ite
 from ..operators_and_expressions.div_mod_site_collection import div_mod_site
 from ..arrays_and_indexing.part_select_width_collection import part_select_width_site
 from ..arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
-from .comparison_site_collection import comparison_width_site
-from .call_argument_site_collection import call_argument_sites
-from .port_connection_site_collection import port_connection_sites
-from .shift_site_collection import shift_width_site
+from ..width_and_signedness.comparison_site_collection import comparison_width_site
+from ..width_and_signedness.call_argument_site_collection import call_argument_sites
+from ..width_and_signedness.port_connection_site_collection import port_connection_sites
+from ..width_and_signedness.shift_site_collection import shift_width_site
 
 
 class WidthSiteCollector:

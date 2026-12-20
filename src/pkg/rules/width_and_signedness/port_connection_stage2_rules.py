@@ -17,7 +17,7 @@ from ...vocabulary.findings.claim import Claim
 from ...vocabulary.findings.confidence import Confidence
 from ...vocabulary.findings.profile import RuleProfile
 from .port_connection_stage2 import PortConnectionRule, PortVerdict
-from .stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 
 
 class _PortConnectionStage2Rule(Stage2WidthRule):

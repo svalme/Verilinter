@@ -8,7 +8,7 @@ from typing import Any
 from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.confidence import Confidence
 from .comparison_stage2 import ComparisonRule, ComparisonVerdict
-from .stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 
 
 class _ComparisonStage2Rule(Stage2WidthRule):

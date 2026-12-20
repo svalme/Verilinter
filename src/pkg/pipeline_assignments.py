@@ -24,7 +24,7 @@ from .elaboration.skipped_places import (
 )
 from .elaboration.width_walker import build_from_trees, parse_texts
 from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
-from .rules.width_and_signedness.combination_facts import wanted_of
+from .rules.stage2.combination_facts import wanted_of
 from .rules.width_and_signedness.comparison_stage2 import (
     ComparisonOutcome,
     comparison_sites_of_payloads,

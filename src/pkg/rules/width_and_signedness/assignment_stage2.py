@@ -15,7 +15,7 @@ from enum import StrEnum
 from ...analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
 from ...analysis.assignments.width_sites import AssignmentWidthSite, WidthSiteFamily
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
-from .combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 class SiteStatus(StrEnum):

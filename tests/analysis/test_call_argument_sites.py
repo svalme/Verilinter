@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis.call_arguments.call_argument_sites import CallArgumentSite
-from src.pkg.rules.width_and_signedness.combination_facts import leaf_key, wanted_of
+from src.pkg.rules.stage2.combination_facts import leaf_key, wanted_of
 from src.pkg.vocabulary.symbols.binding_style import BindingStyle
 from tests.support.width_site_helpers import call_argument_sites_of, write
 

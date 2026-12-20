@@ -14,7 +14,7 @@ from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
 from .assignment_stage2 import SiteStatus
-from .combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 @dataclass(frozen=True)

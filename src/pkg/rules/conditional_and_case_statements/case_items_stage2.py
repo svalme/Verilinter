@@ -14,7 +14,7 @@ from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.case_coverage.case_items_judgment import CaseItemsJudgment, judge_case_items
 from ...elaboration.module_combos import ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
-from ..width_and_signedness.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 @dataclass(frozen=True)

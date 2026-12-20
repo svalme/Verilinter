@@ -16,7 +16,7 @@ from ...analysis.indexing.index_judgment import IndexJudgment, judge_index
 from ...analysis.indexing.index_sites import IndexWidthSite
 from ...elaboration.module_combos import Combination, ModuleCombinations, ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
-from ..width_and_signedness.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 @dataclass(frozen=True)

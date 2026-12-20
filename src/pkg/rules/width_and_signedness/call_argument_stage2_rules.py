@@ -13,7 +13,7 @@ from typing import Any
 
 from ...source_keys.keys import SourcePosition
 from .call_argument_stage2 import CallArgumentRule, CallArgumentVerdict
-from .stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 
 
 class _CallArgumentStage2Rule(Stage2WidthRule):

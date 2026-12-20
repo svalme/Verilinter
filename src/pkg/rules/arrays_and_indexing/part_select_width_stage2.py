@@ -12,7 +12,7 @@ from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...elaboration.module_combos import Combination, ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
-from ..width_and_signedness.combination_facts import users_of_combinations
+from ..stage2.combination_facts import users_of_combinations
 
 
 @dataclass(frozen=True)

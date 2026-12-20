@@ -14,7 +14,7 @@ from ...analysis.indexing.select_judgment import SelectJudgment, judge_select
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
-from ..width_and_signedness.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
 
 @dataclass(frozen=True)

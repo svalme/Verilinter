@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from ...source_keys.keys import SourcePosition
-from ..width_and_signedness.stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 from .index_stage2 import IndexVerdict
 
 

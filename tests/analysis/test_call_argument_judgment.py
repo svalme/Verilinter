@@ -9,7 +9,7 @@ from pathlib import Path
 from src.pkg.analysis.call_arguments.call_argument_judgment import CallArgumentJudgment
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.rules.width_and_signedness.call_argument_stage2 import CallArgumentOutcome, SiteStatus, judge_call_argument_sites
-from src.pkg.rules.width_and_signedness.combination_facts import wanted_of
+from src.pkg.rules.stage2.combination_facts import wanted_of
 from tests.support.width_site_helpers import call_argument_sites_of, write
 
 DECLS = """module top #(parameter int W = 4)(input logic [7:0] w8, input logic [3:0] w4, input logic signed [3:0] s4, output logic [3:0] r4);

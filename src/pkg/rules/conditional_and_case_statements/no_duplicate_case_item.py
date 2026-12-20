@@ -1,11 +1,11 @@
-"""`NO_DUPLICATE_CASE_ITEM` over the verdicts of Stage 2 (see `width_and_signedness/stage2_width_rule`)."""
+"""`NO_DUPLICATE_CASE_ITEM` over the verdicts of Stage 2 (see `stage2/stage2_width_rule`)."""
 from __future__ import annotations
 
 from collections.abc import Iterable
 from typing import Any
 
 from ...source_keys.keys import SourcePosition
-from ..width_and_signedness.stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 from .case_items_stage2 import CaseItemsVerdict
 
 

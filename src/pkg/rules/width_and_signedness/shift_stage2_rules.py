@@ -6,7 +6,7 @@ from typing import Any
 
 from ...source_keys.keys import SourcePosition
 from .shift_stage2 import ShiftVerdict
-from .stage2_width_rule import Stage2WidthRule
+from ..stage2.stage2_width_rule import Stage2WidthRule
 
 
 class ShiftAmountOutOfRangeStage2Rule(Stage2WidthRule):

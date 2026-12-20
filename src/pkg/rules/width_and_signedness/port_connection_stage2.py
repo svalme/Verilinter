@@ -10,7 +10,7 @@ from ...analysis.port_connections.port_connection_judgment import PortFacts, Por
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord, PortBinding
 from ...vocabulary.symbols.binding_style import BindingStyle
-from .combination_facts import facts_of, leaf_key, users_of_combinations
+from ..stage2.combination_facts import facts_of, leaf_key, users_of_combinations
 
 
 def port_connection_sites_of_payloads(payloads: Iterable[dict]) -> list[PortConnectionSite]:
