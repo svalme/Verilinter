@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.analysis.expressions.width_shapes import BinaryShape, Leaf
+from src.pkg.analysis.expressions.width_shapes.model import BinaryShape, Leaf
 from src.pkg.analysis.port_connections.port_connection_sites import PortConnectionSite
 from src.pkg.vocabulary.symbols.binding_style import BindingStyle
 from tests.support.width_site_helpers import port_connection_sites_of, write

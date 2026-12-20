@@ -12,9 +12,9 @@ from dataclasses import dataclass
 
 from ...vocabulary.expressions.operand_kind import OperandKind
 from ..transfers.leaf_facts import LeafFacts
-from ..expressions.width_shape_constants import shape_constant
-from ..expressions.width_shape_evaluation import evaluate_shape
-from ..expressions.width_shapes import Leaf
+from ..expressions.width_shapes.constants import shape_constant
+from ..expressions.width_shapes.evaluation import evaluate_shape
+from ..expressions.width_shapes.model import Leaf
 from .comparison_sites import ComparisonOperand, ComparisonOperator, ComparisonWidthSite
 
 # the operator as seen with the variable on the left -> the operator when it is on the right

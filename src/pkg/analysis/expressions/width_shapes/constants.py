@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .width_shapes import (
+from .model import (
     MAX_SHAPE_DEPTH,
     BinaryShape,
     BinaryShapeOp,

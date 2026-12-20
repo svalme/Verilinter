@@ -4,7 +4,7 @@ from __future__ import annotations
 from src.pkg.analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
 from src.pkg.analysis.transfers.leaf_facts import LeafFact
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
-from src.pkg.analysis.expressions.width_shapes import (
+from src.pkg.analysis.expressions.width_shapes.model import (
     BinaryShape,
     BinaryShapeOp,
     ConditionalShape,

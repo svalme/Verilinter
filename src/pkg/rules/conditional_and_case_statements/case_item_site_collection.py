@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ...analysis.case_coverage.case_bit_patterns import literal_pattern
 from ...analysis.case_coverage.case_items import CaseItem, CaseItemsSite, PatternItem, RangeItem, ValueItem
-from ...analysis.expressions.width_shape_builder import build_shape, leaf_for_range
+from ...analysis.expressions.width_shapes.builder import build_shape, leaf_for_range
 from ...constructs.case_statement import case_statement_view
 from ...parser.syntax import CasePragma, case_item_range_bounds, iter_name_nodes, unwrap_parentheses
 from ...source_keys.keys import ModuleKey, node_position

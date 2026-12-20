@@ -19,7 +19,7 @@ from ...analysis.port_connections.port_connection_sites import PortConnectionSit
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...analysis.indexing.select_sites import SelectWidthSite
 from ...analysis.shifts.shift_sites import ShiftWidthSite
-from ...analysis.expressions.width_shapes import Leaf
+from ...analysis.expressions.width_shapes.model import Leaf
 from ...elaboration.combos_slices import Wanted
 from ...elaboration.module_combos import Combination, ExpressionKey, ModuleCombinations
 from ...source_keys.keys import SourceKey

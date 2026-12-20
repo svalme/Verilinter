@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .width_shapes import (
+from .model import (
     LEFT_OPERAND_ONLY_OPS,
     MAX_SHAPE_DEPTH,
     BinaryShape,

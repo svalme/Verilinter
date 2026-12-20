@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from ..transfers.leaf_facts import LeafFacts
 from ..transfers.width_capacity import evaluate_simple_width
-from ..expressions.width_shape_constants import shape_constant
+from ..expressions.width_shapes.constants import shape_constant
 from .shift_sites import ShiftWidthSite
 
 

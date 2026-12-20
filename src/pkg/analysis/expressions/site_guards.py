@@ -10,8 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ...parser.syntax import guarded_arm, plain_condition, short_circuit_guard
-from .width_shape_builder import condition_leaf
-from .width_shapes import Leaf, shape_from_payload, shape_to_payload
+from .width_shapes.builder import condition_leaf
+from .width_shapes.model import Leaf, shape_from_payload, shape_to_payload
 
 
 @dataclass(frozen=True)

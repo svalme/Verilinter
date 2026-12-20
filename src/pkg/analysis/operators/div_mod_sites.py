@@ -1,6 +1,6 @@
 """The sites of division and modulo, recorded from one file's syntax for a later judgment.
 
-A site keeps what is local to the file: where the operation is and the shape of its divisor (`width_shape_builder`). The value
+A site keeps what is local to the file: where the operation is and the shape of its divisor (`width_shapes.builder`). The value
 of the divisor comes from the elaborated design when the site is judged, so a divisor that names a parameter or a localparam
 is judged on each instance. A divisor with no shape is not recorded: no instance could decide it.
 """
@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
-from ..expressions.width_shape_leaves import leaves_of
+from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.leaves import leaves_of
 
 
 @dataclass(frozen=True)

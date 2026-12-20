@@ -7,7 +7,7 @@ same classification the comparison rules use (`classify_operand`).
 from __future__ import annotations
 
 from ...analysis.comparisons.comparison_sites import ComparisonOperand, ComparisonOperator, ComparisonWidthSite
-from ...analysis.expressions.width_shape_builder import build_shape
+from ...analysis.expressions.width_shapes.builder import build_shape
 from ...analysis.structures.loop_variables import is_non_negative_loop_variable
 from ...parser.syntax import comparison_operands
 from ...source_keys.keys import ModuleKey, node_position, operator_anchor

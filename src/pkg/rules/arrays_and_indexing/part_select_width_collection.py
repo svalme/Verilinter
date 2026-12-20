@@ -1,7 +1,7 @@
 """Builds the width site of an indexed part select from the walk."""
 from __future__ import annotations
 
-from ...analysis.expressions.width_shape_builder import leaf_for_range
+from ...analysis.expressions.width_shapes.builder import leaf_for_range
 from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
 from ...parser.syntax import indexed_part_select_width_expression
 from ...source_keys.keys import ModuleKey, node_position

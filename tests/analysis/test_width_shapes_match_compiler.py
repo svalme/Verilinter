@@ -6,8 +6,8 @@ import itertools
 import pyslang as sl
 import pytest
 
-from src.pkg.analysis.expressions.width_shape_evaluation import evaluate_shape
-from src.pkg.analysis.expressions.width_shapes import (
+from src.pkg.analysis.expressions.width_shapes.evaluation import evaluate_shape
+from src.pkg.analysis.expressions.width_shapes.model import (
     BinaryShape,
     BinaryShapeOp,
     ConditionalShape,

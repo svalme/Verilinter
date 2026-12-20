@@ -1,7 +1,7 @@
 """Builds the site of a division or modulo from the walk."""
 from __future__ import annotations
 
-from ...analysis.expressions.width_shape_builder import build_shape, leaf_for_range
+from ...analysis.expressions.width_shapes.builder import build_shape, leaf_for_range
 from ...analysis.operators.div_mod_sites import DivModSite
 from ...parser.syntax import binary_operands, is_divide_or_mod_expression
 from ...source_keys.keys import ModuleKey, node_position, operator_anchor

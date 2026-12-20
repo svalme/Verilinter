@@ -4,7 +4,7 @@
 widest operand, a product takes the sum of the operand widths, a conditional takes the widest branch, a bitwise operator
 the widest operand. A named constant adds the bits of its value, not of its declared type, because the question is whether
 bits can be lost. This is a lint policy (the full product, not the carry of a sum), not the sizing of the language, so it
-is evaluated apart from `width_shape_evaluation`. It reads no syntax tree and no scope. A leaf the instance has no width for
+is evaluated apart from `width_shapes.evaluation`. It reads no syntax tree and no scope. A leaf the instance has no width for
 makes the answer unknown (None).
 
 With `floor` set an unsized literal that is a direct operand of a sum, a product or a conditional adds nothing instead of
@@ -16,8 +16,8 @@ from __future__ import annotations
 import operator
 from collections.abc import Callable
 
-from ..expressions.width_shape_evaluation import LeafLookup, evaluate_shape
-from ..expressions.width_shapes import (
+from ..expressions.width_shapes.evaluation import LeafLookup, evaluate_shape
+from ..expressions.width_shapes.model import (
     MAX_SHAPE_DEPTH,
     BinaryShape,
     BinaryShapeOp,

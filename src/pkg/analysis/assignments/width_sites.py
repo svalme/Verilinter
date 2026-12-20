@@ -1,6 +1,6 @@
 """The width-check sites of assignments, recorded from one file's syntax for a later width judgment.
 
-A site keeps what is local to the file: where the assignment is, the shape of each side (`width_shape_builder`) and the
+A site keeps what is local to the file: where the assignment is, the shape of each side (`width_shapes.builder`) and the
 syntactic flags the width and signedness rules read. It reads no width. The widths come from the elaborated design
 when the sites are judged, so a module that other files instantiate with other parameters is judged on each instance.
 
@@ -23,9 +23,9 @@ from ...parser.node_access import kind_of
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
-from ..expressions.width_shape_builder import build_shape, build_shape_with_capacity, leaf_for_range
-from ..expressions.width_shape_leaves import condition_leaves_of, leaves_of
-from ..expressions.width_shapes import BinaryShapeOp, ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.builder import build_shape, build_shape_with_capacity, leaf_for_range
+from ..expressions.width_shapes.leaves import condition_leaves_of, leaves_of
+from ..expressions.width_shapes.model import BinaryShapeOp, ExprShape, Leaf, shape_from_payload, shape_to_payload
 from .assignment_records import assignment_view
 
 

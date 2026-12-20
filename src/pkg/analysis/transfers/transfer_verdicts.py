@@ -9,9 +9,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ...semantic.expr_type import ExprType, WidthDetermination
-from ..expressions.width_shape_constants import is_non_negative_constant
-from ..expressions.width_shape_evaluation import ShapeWidth
-from ..expressions.width_shapes import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
+from ..expressions.width_shapes.constants import is_non_negative_constant
+from ..expressions.width_shapes.evaluation import ShapeWidth
+from ..expressions.width_shapes.model import CONTEXT_DETERMINED_OPS, BinaryShape, ConditionalShape, ExprShape, Leaf
 from .leaf_facts import LeafFacts, constant_of
 from .width_capacity import evaluate_capacity, evaluate_simple_width
 

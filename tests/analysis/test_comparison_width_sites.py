@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.analysis.comparisons.comparison_sites import ComparisonOperator, ComparisonWidthSite
-from src.pkg.analysis.expressions.width_shapes import BinaryShape, BinaryShapeOp, Leaf, UnaryShape, WidthlessLiteral
+from src.pkg.analysis.expressions.width_shapes.model import BinaryShape, BinaryShapeOp, Leaf, UnaryShape, WidthlessLiteral
 from src.pkg.parser.parse import parse_file
 from src.pkg.vocabulary.expressions.operand_kind import OperandKind
 from src.pkg.workers import lint_single_tree, worker_result_from_payload

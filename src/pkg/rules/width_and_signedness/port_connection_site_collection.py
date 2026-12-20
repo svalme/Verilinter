@@ -1,7 +1,7 @@
 """Builds the sites of the port connections of one instantiation from the walk."""
 from __future__ import annotations
 
-from ...analysis.expressions.width_shape_builder import build_shape_with_capacity, leaf_for_range
+from ...analysis.expressions.width_shapes.builder import build_shape_with_capacity, leaf_for_range
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
 from ...parser.syntax import (
     has_explicit_signedness_cast,

@@ -17,9 +17,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..expressions.width_shape_constants import ConstantLookup, shape_constant
-from ..expressions.width_shape_evaluation import LeafLookup, evaluate_shape
-from ..expressions.width_shapes import MAX_SHAPE_DEPTH, BinaryShape, BinaryShapeOp, ConditionalShape, ExprShape
+from ..expressions.width_shapes.constants import ConstantLookup, shape_constant
+from ..expressions.width_shapes.evaluation import LeafLookup, evaluate_shape
+from ..expressions.width_shapes.model import MAX_SHAPE_DEPTH, BinaryShape, BinaryShapeOp, ConditionalShape, ExprShape
 from ..transfers.width_capacity import evaluate_capacity
 
 _SUM_OPS = (BinaryShapeOp.ADD, BinaryShapeOp.SUB)

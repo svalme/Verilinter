@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
-from src.pkg.analysis.expressions.width_shapes import ConditionalShape, Leaf
+from src.pkg.analysis.expressions.width_shapes.model import ConditionalShape, Leaf
 from tests.support.width_site_helpers import sites_of, write
 
 GUARDED = """module m #(parameter bit EN = 1'b0)(input logic sel_i);

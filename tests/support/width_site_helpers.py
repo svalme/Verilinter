@@ -13,7 +13,7 @@ from src.pkg.analysis.indexing.index_sites import IndexWidthSite
 from src.pkg.analysis.call_arguments.call_argument_sites import CallArgumentSite
 from src.pkg.analysis.port_connections.port_connection_sites import PortConnectionSite
 from src.pkg.analysis.shifts.shift_sites import ShiftWidthSite
-from src.pkg.analysis.expressions.width_shapes import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
+from src.pkg.analysis.expressions.width_shapes.model import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
 from src.pkg.source_keys.keys import source_key
 from src.pkg.workers import lint_single_tree

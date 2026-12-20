@@ -6,7 +6,7 @@ and the decisions disagreed. `classify_operand` answers once; a rule asks the `O
 from __future__ import annotations
 
 from ...analysis.comparisons.comparison_sites import ComparisonOperand
-from ...analysis.expressions.width_shapes import ExprShape
+from ...analysis.expressions.width_shapes.model import ExprShape
 from ...parser.syntax import constant_integer_value, identifier_name, is_width_bounded_operand, unwrap_parentheses
 from ...vocabulary.expressions.operand_kind import OperandKind
 from ...vocabulary.symbols.symbol_kind import SymbolKind

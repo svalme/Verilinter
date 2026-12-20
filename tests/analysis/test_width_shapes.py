@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.analysis.expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
-from src.pkg.analysis.expressions.width_shapes import (
+from src.pkg.analysis.expressions.width_shapes.evaluation import ShapeWidth, evaluate_shape
+from src.pkg.analysis.expressions.width_shapes.model import (
     BinaryShape,
     BinaryShapeOp,
     MAX_SHAPE_DEPTH,

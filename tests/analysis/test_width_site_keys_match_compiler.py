@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.analysis.expressions.width_shapes import Leaf
+from src.pkg.analysis.expressions.width_shapes.model import Leaf
 from tests.support.width_site_helpers import compiled_keys, leaf_key, leaves_of, sites_of, write
 
 PLAIN = """module m;

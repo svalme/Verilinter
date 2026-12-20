@@ -5,7 +5,7 @@ value of their leaves come from the elaborated design when the site is judged.
 """
 from __future__ import annotations
 
-from ...analysis.expressions.width_shape_builder import build_shape
+from ...analysis.expressions.width_shapes.builder import build_shape
 from ...analysis.shifts.shift_sites import ShiftWidthSite
 from ...parser.syntax import binary_operands, is_shift_expression
 from ...source_keys.keys import ModuleKey, node_position, operator_anchor

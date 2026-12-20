@@ -6,8 +6,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
-from src.pkg.analysis.expressions.width_shape_builder import build_shape
-from src.pkg.analysis.expressions.width_shapes import (
+from src.pkg.analysis.expressions.width_shapes.builder import build_shape
+from src.pkg.analysis.expressions.width_shapes.model import (
     MAX_SHAPE_DEPTH,
     BinaryShape,
     BinaryShapeOp,

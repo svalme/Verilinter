@@ -10,8 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..expressions.width_shape_evaluation import ShapeWidth, evaluate_shape
-from ..expressions.width_shapes import ExprShape, Leaf
+from ..expressions.width_shapes.evaluation import ShapeWidth, evaluate_shape
+from ..expressions.width_shapes.model import ExprShape, Leaf
 
 
 @dataclass(frozen=True)

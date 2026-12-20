@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ...parser.node_access import kind_of
-from ...source_keys.keys import source_key
-from ...parser.syntax import (
+from ....parser.node_access import kind_of
+from ....source_keys.keys import source_key
+from ....parser.syntax import (
     conditional_arms,
     constant_integer_value,
     literal_width_and_signed,
@@ -20,7 +20,7 @@ from ...parser.syntax import (
     signedness_cast,
     unwrap_parentheses,
 )
-from ...parser.syntax_kinds import (
+from ....parser.syntax_kinds import (
     ADD_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_LEFT_EXPRESSION_KIND,
     ARITHMETIC_SHIFT_RIGHT_EXPRESSION_KIND,
@@ -43,7 +43,7 @@ from ...parser.syntax_kinds import (
     UNARY_MINUS_EXPRESSION_KIND,
     UNARY_PLUS_EXPRESSION_KIND,
 )
-from .width_shapes import (
+from .model import (
     MAX_SHAPE_DEPTH,
     BinaryShape,
     BinaryShapeOp,

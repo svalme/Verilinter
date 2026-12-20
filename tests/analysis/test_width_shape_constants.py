@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.analysis.expressions.width_shape_constants import is_non_negative_constant, shape_constant
-from src.pkg.analysis.expressions.width_shapes import (
+from src.pkg.analysis.expressions.width_shapes.constants import is_non_negative_constant, shape_constant
+from src.pkg.analysis.expressions.width_shapes.model import (
     MAX_SHAPE_DEPTH,
     BinaryShape,
     BinaryShapeOp,

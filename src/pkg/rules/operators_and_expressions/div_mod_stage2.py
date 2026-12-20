@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
-from ...analysis.expressions.width_shape_constants import shape_constant
+from ...analysis.expressions.width_shapes.constants import shape_constant
 from ...analysis.operators.div_mod_sites import DivModSite
 from ...elaboration.module_combos import ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus

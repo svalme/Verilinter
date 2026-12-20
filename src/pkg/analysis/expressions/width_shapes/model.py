@@ -3,7 +3,7 @@
 A width-check site keeps the part of an expression that decides its width: where the operands are and how the
 operators between them combine their widths. Operands whose width the compiler states for the whole operand
 (names, selects, concatenations, replications, casts, calls, sized literals) are one `Leaf` that points at a source
-span. Only the operators that take the width of their surroundings need a node of their own. `width_shape_evaluation`
+span. Only the operators that take the width of their surroundings need a node of their own. `evaluation`
 fills the leaves from an elaborated instance and combines them; this module holds only the data and its payload form.
 """
 from __future__ import annotations

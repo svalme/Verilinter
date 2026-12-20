@@ -1,7 +1,7 @@
 """The sites of port connections, recorded from one file's syntax for a later judgment.
 
 A site keeps what is local to the file: where the connection is, which instance and port it names, and the shape of the
-connected expression (`width_shape_builder`). The widths come from the elaborated design when the site is judged, so no
+connected expression (`width_shapes.builder`). The widths come from the elaborated design when the site is judged, so no
 width or signedness is read here. An instance that connects with `.*` has one site of its own, anchored at the instance, that
 lists the ports written by name: the elaborated design says which ports the wildcard supplied. A connection with no
 expression (`.p()`, a blank position) is not a site: `NO_UNCONNECTED_INSTANCE_PORTS` owns it.
@@ -14,8 +14,8 @@ from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
-from ..expressions.width_shape_leaves import leaves_of
+from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.leaves import leaves_of
 
 # The styles of a connection that has a site: a wildcard has one for the whole instance.
 SITE_STYLES = frozenset({BindingStyle.NAMED, BindingStyle.ORDERED, BindingStyle.WILDCARD})

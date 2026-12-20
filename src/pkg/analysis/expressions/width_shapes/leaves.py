@@ -1,7 +1,7 @@
 """The leaves of a shape, left to right."""
 from __future__ import annotations
 
-from .width_shapes import MAX_SHAPE_DEPTH, BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
+from .model import MAX_SHAPE_DEPTH, BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 
 
 def leaves_of(shape: ExprShape | None, depth: int = 0) -> list[Leaf]:

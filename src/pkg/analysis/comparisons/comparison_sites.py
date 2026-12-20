@@ -1,7 +1,7 @@
 """The width-check sites of comparisons, recorded from one file's syntax for a later width judgment.
 
 A site keeps what is local to the file: where the comparison is, the operator, and for each operand its shape
-(`width_shape_builder`) and the facts about the operand that the comparison rules read and that need no elaborated width:
+(`width_shapes.builder`) and the facts about the operand that the comparison rules read and that need no elaborated width:
 what kind of operand it is, the value of a literal, whether it names a constant no instance can override, and whether it
 is a loop variable that never goes negative. The widths, signs and constants of the operands come from the elaborated
 design when the sites are judged, so a module that other files instantiate with other parameters is judged on each
@@ -18,8 +18,8 @@ from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...vocabulary.expressions.operand_kind import OperandKind
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shape_leaves import leaves_of
-from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.leaves import leaves_of
+from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
 
 
 class ComparisonOperator(StrEnum):

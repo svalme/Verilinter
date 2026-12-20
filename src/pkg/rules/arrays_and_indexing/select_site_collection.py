@@ -8,8 +8,8 @@ value of any width, so no select of it is judged.
 from __future__ import annotations
 
 from ...analysis.expressions.literal_folding import is_literal_expression
-from ...analysis.expressions.width_shape_builder import build_shape, leaf_for_range
-from ...analysis.expressions.width_shapes import Leaf
+from ...analysis.expressions.width_shapes.builder import build_shape, leaf_for_range
+from ...analysis.expressions.width_shapes.model import Leaf
 from ...analysis.expressions.site_guards import guards_above
 from ...analysis.indexing.select_sites import SelectSelector, SelectWidthSite
 from ...parser.syntax import (

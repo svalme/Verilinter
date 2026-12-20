@@ -12,9 +12,9 @@ from dataclasses import dataclass
 
 from ...semantic.models.assignment_record import AssignmentKind
 from ..expressions.site_guards import guard_blocks
-from ..expressions.width_shape_constants import shape_constant, taken_arms
-from ..expressions.width_shape_evaluation import ShapeWidth
-from ..expressions.width_shapes import BinaryShape, ExprShape, Leaf
+from ..expressions.width_shapes.constants import shape_constant, taken_arms
+from ..expressions.width_shapes.evaluation import ShapeWidth
+from ..expressions.width_shapes.model import BinaryShape, ExprShape, Leaf
 from ..transfers.leaf_facts import LeafFacts, constant_of, shape_width
 from ..transfers.transfer_verdicts import capacity_verdict, transfer_signedness_verdict, transfer_width_verdict
 from .wrap_judgment import judge_wrap

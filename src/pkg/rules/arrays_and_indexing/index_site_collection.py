@@ -6,7 +6,7 @@ width of the index come from the elaborated design when the site is judged.
 """
 from __future__ import annotations
 
-from ...analysis.expressions.width_shape_builder import build_shape
+from ...analysis.expressions.width_shapes.builder import build_shape
 from ...analysis.indexing.index_sites import IndexSelect, IndexWidthSite
 from ...parser.syntax import SelectShape, element_select_index_or_range, extract_assignment_target_and_selectors
 from ...parser.traversal.visited_once import VisitedOnce

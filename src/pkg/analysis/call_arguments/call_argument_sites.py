@@ -1,7 +1,7 @@
 """The sites of the actual arguments of calls, recorded from one file's syntax for a later judgment.
 
 A site keeps what is local to the file: where the argument is, which call and which formal it names (by position or by name),
-and the shape of the argument expression (`width_shape_builder`). The formal's width, signedness and direction come from the
+and the shape of the argument expression (`width_shapes.builder`). The formal's width, signedness and direction come from the
 elaborated design when the site is judged, so none of them is read here. `argument` is the leaf under which the elaborated
 design stores the formal the compiler passed the expression to. An argument a call leaves out (`f(, x)`, `.a()`) is not a site:
 the callee's default fills it. A call of a system function or task has no site.
@@ -15,8 +15,8 @@ from ...source_keys.payloads import module_from_payload, module_to_payload, posi
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ..expressions.site_guards import SiteGuard, guards_from_payload, guards_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
-from ..expressions.width_shape_leaves import leaves_of
+from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.leaves import leaves_of
 
 # The styles of an argument that has a site: an empty position has none.
 SITE_STYLES = frozenset({BindingStyle.NAMED, BindingStyle.ORDERED})

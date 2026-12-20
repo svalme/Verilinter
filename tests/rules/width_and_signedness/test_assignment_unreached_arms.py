@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.analysis.expressions.site_guards import SiteGuard, guard_blocks
-from src.pkg.analysis.expressions.width_shapes import Leaf
+from src.pkg.analysis.expressions.width_shapes.model import Leaf
 from src.pkg.rules.width_and_signedness.assignment_stage2 import AssignmentRule
 from tests.rules.width_and_signedness.test_assignment_stage2 import instances
 from tests.support.stage2_helpers import outcome_in, outcomes_of

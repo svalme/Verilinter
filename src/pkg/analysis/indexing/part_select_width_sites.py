@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes import Leaf
+from ..expressions.width_shapes.model import Leaf
 
 
 @dataclass(frozen=True)

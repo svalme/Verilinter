@@ -1,7 +1,7 @@
 """The width-check sites of shift expressions, recorded from one file's syntax for a later judgment.
 
 A site keeps what is local to the file: where the shift is, the shape of the shifted operand and the shape of the amount
-(`width_shape_builder`). The width of the shifted operand and the value of the amount come from the elaborated design when the
+(`width_shapes.builder`). The width of the shifted operand and the value of the amount come from the elaborated design when the
 site is judged, so a module that other files instantiate with other parameters is judged on each instance.
 
 A shift whose operand or amount has no shape is not recorded: the judgment could not decide it in any instance.
@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shape_leaves import leaves_of
-from ..expressions.width_shapes import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.leaves import leaves_of
+from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
 
 
 @dataclass(frozen=True)
