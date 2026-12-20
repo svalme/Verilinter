@@ -17,36 +17,20 @@ from ...parser.syntax import (
     is_case_statement,
     is_conditional_statement,
     iter_statement_nodes,
+    syntax_in_for_loop_header,
 )
-from ...parser.syntax_kinds import FOR_LOOP_STATEMENT_KIND
 from ...parser.traversal.iterative_recursion import iterative
-from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import SyntaxNode
 from .assignment_records import assignment_target_names
 from .temporaries import is_block_local_temporary, unconditional_assignment_targets
-from ...parser.node_access import kind_of
 
 _LATCH_TARGETS_INDEX_TAG = cache_tag("latch_assignment_targets_index", __name__)
 
 
-def _is_for_loop_header_assignment(assignment: object) -> bool:
-    """True for an assignment in the init or step clause of a `for` loop (`k = 0`, `k = k + 1`). A loop
-    variable is a temporary, not storage the block leaves unassigned."""
-    child = assignment
-    seen = VisitedOnce()
-    while seen.first_time(child):
-        parent = getattr(child, "parent", None)
-        if parent is None:
-            return False
-        if kind_of(parent) == FOR_LOOP_STATEMENT_KIND:
-            return child is not getattr(parent, "statement", None)
-        child = parent
-    return False
-
-
-def _own_assignment_targets(node: object) -> frozenset[str]:
-
-    if not is_assignment_expression(node) or _is_for_loop_header_assignment(node):
+def _own_assignment_targets(node: object, cache: object | None = None) -> frozenset[str]:
+    """The names an assignment node assigns, none for a loop variable: an assignment in the init or step clause of a
+    `for` loop (`k = 0`, `k = k + 1`) is a temporary, not storage the block leaves unassigned."""
+    if not is_assignment_expression(node) or syntax_in_for_loop_header(node, cache):
         return frozenset()
     return frozenset(assignment_target_names(node))
 
@@ -157,7 +141,7 @@ def _assignment_targets_index(statement: SyntaxNode, cache: object | None = None
     cached = node_cache_get(module_cache, _LATCH_TARGETS_INDEX_TAG, statement)
     if cached is not MISSING:
         return cached  # type: ignore[return-value]
-    index = SubtreeAssignmentTargets(_own_assignment_targets)
+    index = SubtreeAssignmentTargets(lambda node: _own_assignment_targets(node, module_cache))
     node_cache_put(module_cache, _LATCH_TARGETS_INDEX_TAG, statement, index)
     return index
 

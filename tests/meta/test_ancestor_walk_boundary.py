@@ -52,7 +52,6 @@ ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "analysis/structures/loop_variables.py": (1, "unclassified"),
     "analysis/structures/loops.py": (1, "unclassified"),
     "parser/_syntax_queries/procedural/blocks.py": (2, "unclassified"),
-    "analysis/assignments/latch.py": (1, "unclassified"),
     "parser/_syntax_queries/procedural/sensitivity_and_reset.py": (1, "unclassified"),
     "analysis/assignments/temporaries.py": (2, "unclassified"),
     "parser/_syntax_queries/storage_kind.py": (1, "unclassified"),

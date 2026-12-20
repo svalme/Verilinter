@@ -45,7 +45,6 @@ class Reason(StrEnum):
 LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('analysis/assignments/assignment_records.py', "while kind_of(raw) == SCOPED_NAME_KIND and kind_of(getattr(raw, 'separator', None)) == DOT_TOKEN_KIND and seen.first_time(raw)"): (Reason.VISITED_ONCE, 1),
     ('analysis/assignments/assignment_records.py', 'while pending'): (Reason.WORKLIST, 1),
-    ('analysis/assignments/latch.py', 'while seen.first_time(child)'): (Reason.VISITED_ONCE, 1),
     ('analysis/assignments/real_number_conversions.py', "while i < len(s) and (s[i].isdigit() or s[i] == '.')"): (Reason.SCALAR, 1),
     ('analysis/assignments/temporaries.py', 'while pending'): (Reason.WORKLIST, 1),
     ('analysis/assignments/temporaries.py', 'while current is not None and seen.first_time(current)'): (Reason.VISITED_ONCE, 2),

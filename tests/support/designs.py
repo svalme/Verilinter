@@ -173,3 +173,17 @@ def nested_temporary_reads(depth: int) -> str:
         "module top(input logic cond, input logic [3:0] a, output logic [3:0] y);\n"
         f"{decls}  always_comb begin\n{body}  end\n  assign y = v_0;\nendmodule\n"
     )
+
+
+def nested_assignments_in_block(depth: int, block_keyword: str = "always_comb") -> str:
+    """One procedural block of `depth` nested `if` levels with a blocking assignment to its own signal at each level."""
+    sensitivity = " @(posedge clk)" if block_keyword == "always_ff" else ""
+    decls = "".join(f"  logic [3:0] v_{i};\n" for i in range(depth))
+    body = "    if (c) begin\n"
+    for i in range(depth):
+        body += f"      if (c) begin\n        v_{i} = a;\n"
+    body += "      end\n" * depth + "    end\n"
+    return (
+        "module top(input logic clk, input logic c, input logic [3:0] a, output logic y);\n"
+        f"{decls}  {block_keyword}{sensitivity} begin\n{body}  end\n  assign y = v_0[0];\nendmodule\n"
+    )

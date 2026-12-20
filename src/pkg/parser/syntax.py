@@ -381,7 +381,7 @@ from ._syntax_queries.system_tasks import (
     system_task_name,
 )
 
-from ._syntax_queries.access import syntax_enclosing_procedural_block, syntax_identifier_access_modes
+from ._syntax_queries.access import syntax_enclosing_procedural_block, syntax_identifier_access_modes, syntax_in_for_loop_header
 from ._syntax_queries.call_context import call_context
 from ._syntax_queries.call_arguments import (
     argument_expression,
@@ -734,6 +734,7 @@ __all__ = [
     "signal_leaf",
     "syntax_enclosing_procedural_block",
     "syntax_identifier_access_modes",
+    "syntax_in_for_loop_header",
     "call_context",
     "argument_expression",
     "invocation_argument_items",

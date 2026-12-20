@@ -179,24 +179,32 @@ def is_nonblocking_assignment_node(raw: object) -> bool:
     return kind_of(raw) == NONBLOCKING_ASSIGNMENT_KIND
 
 
+_FOR_LOOP_HEADER_TAG = cache_tag("in_for_loop_header", __name__)
+
+
+def syntax_in_for_loop_header(raw: object, cache: object | None = None) -> bool:
+    """True if `raw` sits in the init/stop/iteration clauses of its nearest enclosing `for` loop, not in the loop's
+    body statement. The side is told by which child of the loop the node hangs from. With `cache` (the module cache,
+    or a context that holds one) each node keeps its answer, so the assignments of a deep nest share the climb."""
+
+    def step(child: object, above: object, in_header: bool) -> bool:
+        if kind_of(above) == FOR_LOOP_STATEMENT_KIND:
+            return child is not getattr(above, "statement", None)
+        return in_header
+
+    return chain_value(raw, cache, _FOR_LOOP_HEADER_TAG, lambda _last: False, step)
+
+
 def is_in_for_loop_header(raw: object, ctx: "Context") -> bool:
     """True if `raw` sits in the init/stop/iteration clauses of its nearest
-    enclosing `for` loop, not in the loop's body statement."""
-    for ancestor in ctx.iter_ancestors():
-        if kind_of(ancestor.raw) != FOR_LOOP_STATEMENT_KIND:
-            continue
-        statement = getattr(ancestor.raw, "statement", None)
-        if statement is None:
-            return False
-        s_range = getattr(statement, "sourceRange", None) or getattr(statement, "range", None)
-        n_range = getattr(raw, "range", None) or getattr(raw, "sourceRange", None)
-        if not (s_range and n_range):
-            return False
-        return not (
-            n_range.start.offset >= s_range.start.offset
-            and n_range.end.offset <= s_range.end.offset
-        )
-    return False
+    enclosing `for` loop, not in the loop's body statement. A token has no parent link of its own, so it is
+    answered from the syntax node that holds it."""
+    if isinstance(raw, SyntaxNode):
+        return syntax_in_for_loop_header(raw, ctx)
+    holder = next((ancestor.raw for ancestor in ctx.iter_ancestors() if isinstance(ancestor.raw, SyntaxNode)), None)
+    if holder is None:
+        return False
+    return kind_of(holder) == FOR_LOOP_STATEMENT_KIND or syntax_in_for_loop_header(holder, ctx)
 
 
 def identifier_is_assignment_lhs(ctx: "Context", raw_identifier: SyntaxNode) -> bool:
