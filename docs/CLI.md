@@ -415,8 +415,8 @@ The gaps are known whenever the walk of the elaborated design runs: for a rule j
 A normal run writes one note to `stderr`, after the run summary, when there is at least one gap. The note counts modules and files, not places, so that it stays short on a large design. It is wrapped at 120 columns: a longer note continues on a second line indented under its text, and a count is never separated from its noun; `--report limits` lists every place. No line is written when there is none, and none with `--report`:
 
 ```text
-note: instance checks skipped 2 unelaborated modules, inactive branches in 3 modules, and code outside modules in
-      2 files; run --report limits for details
+note: checks skipped for 2 unelaborated modules, inactive branches in 3 modules, and code outside modules in 2 files;
+      run --report limits for details
 ```
 
 `--report limits` prints the list instead of the findings and the run summary. The output goes to standard output or to `-o`, in text, whatever `--format` says.

@@ -68,7 +68,7 @@ def test_a_normal_run_writes_the_summary_then_the_note_of_each_report_with_somet
     _, err, _ = _run(tmp_path, capsys, [], _fake(limits=LIMITS))
 
     lines = err.splitlines()
-    assert lines[0].startswith("Verilinter") and lines[1].startswith("note: instance checks skipped 1 unelaborated module")
+    assert lines[0].startswith("Verilinter") and lines[1].startswith("note: checks skipped for 1 unelaborated module")
 
 
 def test_a_report_run_writes_neither_the_summary_nor_the_notes(tmp_path: Path, capsys) -> None:

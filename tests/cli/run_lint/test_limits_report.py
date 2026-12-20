@@ -61,7 +61,7 @@ def test_the_report_replaces_the_findings_and_the_run_summary(tmp_path: Path, ca
 
     assert "[WARNING]" not in captured.out
     assert "Verilinter 0.1.0" not in captured.err
-    assert "note: instance checks skipped" not in captured.err
+    assert "note: checks skipped for" not in captured.err
 
 
 def test_a_design_with_no_gap_says_so(tmp_path: Path, capsys) -> None:
@@ -79,7 +79,7 @@ def test_a_normal_run_writes_one_line_after_the_summary_when_there_is_a_gap(tmp_
     lines = capsys.readouterr().err.splitlines()
 
     assert lines[0].startswith("Verilinter 0.1.0")
-    assert lines[1] == "note: instance checks skipped 1 unelaborated module and inactive branches in 2 modules; run --report limits for details"
+    assert lines[1] == "note: checks skipped for 1 unelaborated module and inactive branches in 2 modules; run --report limits for details"
     assert len(lines) == 2
 
 
@@ -101,7 +101,7 @@ def test_the_gaps_are_in_no_format_of_the_findings(tmp_path: Path, capsys) -> No
     assert "MODULE_NOT_ELABORATED" not in captured.out
     assert "ELABORATION_LIMIT" not in captured.out
     assert not codes & {"MODULE_NOT_ELABORATED", "ELABORATION_LIMIT"}
-    assert "note: instance checks skipped" in captured.err
+    assert "note: checks skipped for" in captured.err
 
 
 def test_the_gaps_do_not_change_the_exit_code(tmp_path: Path) -> None:
@@ -123,8 +123,8 @@ def test_the_note_counts_each_kind_and_agrees_in_number() -> None:
     )
 
     assert limits_note(limits) == (
-        "note: instance checks skipped 2 unelaborated modules, parameter combinations in 1 module (per-module limit), generate" + chr(10)
-        + "      loops in 1 module (expansion limit), inactive branches in 2 modules, and code outside modules in 1 file;" + chr(10)
+        "note: checks skipped for 2 unelaborated modules, parameter combinations in 1 module (per-module limit), generate loops" + chr(10)
+        + "      in 1 module (expansion limit), inactive branches in 2 modules, and code outside modules in 1 file;" + chr(10)
         + "      run --report limits for details\n"
     )
     assert limits_note(AnalysisLimits()) == ""
@@ -180,7 +180,7 @@ def test_a_normal_run_counts_the_places_outside_every_module(tmp_path: Path, cap
 
     main([str(path)])
 
-    assert "note: instance checks skipped code outside modules in 1 file; run --report limits for details" in capsys.readouterr().err
+    assert "note: checks skipped for code outside modules in 1 file; run --report limits for details" in capsys.readouterr().err
 
 
 def test_the_note_counts_modules_and_files_not_places() -> None:
@@ -192,7 +192,7 @@ def test_the_note_counts_modules_and_files_not_places() -> None:
     note = limits_note(limits)
 
     assert note == (
-        "note: instance checks skipped inactive branches in 1 module and code outside modules in 1 file;" + chr(10)
+        "note: checks skipped for inactive branches in 1 module and code outside modules in 1 file;" + chr(10)
         + "      run --report limits for details" + chr(10)
     )
     assert "39" not in note and "29" not in note

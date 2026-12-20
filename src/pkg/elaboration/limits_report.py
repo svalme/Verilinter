@@ -88,7 +88,7 @@ def limits_note(limits: AnalysisLimits) -> str:
         if text
     ]
     pointer = _GLUE.join("run --report limits for details".split())  # the pointer is never split across lines
-    text = f"note: instance checks skipped {_joined(parts)}; {pointer}"
+    text = f"note: checks skipped for {_joined(parts)}; {pointer}"
     wrapped = textwrap.fill(text, width=NOTE_WIDTH, subsequent_indent=" " * len("note: "), break_on_hyphens=False)
     return wrapped.replace(_GLUE, " ") + "\n"
 
