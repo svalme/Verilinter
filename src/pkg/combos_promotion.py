@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .elaboration.combos_slices import declaring_file
-from .elaboration.interface_profile import FileProfile
-from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
+from .elaboration.combos.slices import declaring_file
+from .elaboration.combos.interface_profile import FileProfile
+from .elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
 from .elaboration.replay_wrapper import Request, plain_type_spelling
 from .source_keys.keys import ModuleKey
 

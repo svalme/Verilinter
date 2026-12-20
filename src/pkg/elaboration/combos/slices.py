@@ -12,10 +12,10 @@ from __future__ import annotations
 import hashlib
 import json
 
-from ..source_keys.keys import ModuleKey, SourceKey
-from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..vocabulary.symbols.port_direction import PortDirection
-from .module_combos import ArgumentBinding, Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord, PortBinding
+from ...source_keys.keys import ModuleKey, SourceKey
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
+from ...vocabulary.symbols.port_direction import PortDirection
+from .model import ArgumentBinding, Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord, PortBinding
 
 Wanted = dict[ModuleKey, set[ExpressionKey]]
 

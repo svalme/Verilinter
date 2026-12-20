@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import Any
 
 from .analysis_store import AnalysisStore
-from .elaboration.combos_slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
-from .elaboration.interface_profile import EditKind, FileProfile, edit_kind, profile_of
-from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
+from .elaboration.combos.slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
+from .elaboration.combos.interface_profile import EditKind, FileProfile, edit_kind, profile_of
+from .elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
 from .combos_interface import interface_roots, parent_requests, replace_parent_combinations
 from .combos_structure import merge_descendants, representative_paths, stored_paths_of_requests
 from .combos_promotion import PROMOTION_MAX_SHARE, Promotion, depth_of, plan, takes_a_value_the_record_lacks

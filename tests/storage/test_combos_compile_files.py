@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.combos_incremental import _compile_files
-from src.pkg.elaboration.interface_profile import FileProfile
+from src.pkg.elaboration.combos.interface_profile import FileProfile
 
 PATHS = {name: Path(name) for name in ("top.sv", "mid.sv", "leaf.sv", "other.sv", "pkg.sv")}
 FACTS = {

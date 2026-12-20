@@ -21,7 +21,7 @@ SRC_PKG_DIR = Path(__file__).resolve().parents[2] / "src" / "pkg"
 ELABORATED_WALK_MARKERS = ("topInstances", "getRoot(", "SymbolKind.InstanceArray", "SymbolKind.GenerateBlock")
 ELABORATED_WALK_FILES = {
     "elaboration/width_walker.py",
-    "elaboration/combo_recorder.py",  # visits no hierarchy itself: the width walk calls it for each node it reaches, bounded there
+    "elaboration/combos/recorder.py",  # visits no hierarchy itself: the width walk calls it for each node it reaches, bounded there
     "elaboration/recursion_check.py",
     "elaboration/constants/generate_conditions.py",  # visits no hierarchy: the recorder hands it one generate block, and it reads that block's own syntax
 }

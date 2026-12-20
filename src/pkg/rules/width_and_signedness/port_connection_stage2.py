@@ -8,7 +8,7 @@ from enum import StrEnum
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.port_connections.port_connection_judgment import PortFacts, PortJudgment, PortOperand, is_equivalence_style, judge_port_connection
 from ...analysis.port_connections.port_connection_sites import PortConnectionSite
-from ...elaboration.module_combos import ModuleCombinations, ModuleCombosRecord, PortBinding
+from ...elaboration.combos.model import ModuleCombinations, ModuleCombosRecord, PortBinding
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ..stage2.combination_facts import facts_of, leaf_key, users_of_combinations
 

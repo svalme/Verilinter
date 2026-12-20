@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.pkg.elaboration.limits_report import AnalysisLimits, limits_note, render_limits_report
+from src.pkg.elaboration.limits.report import AnalysisLimits, limits_note, render_limits_report
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from src.run_lint import main
 

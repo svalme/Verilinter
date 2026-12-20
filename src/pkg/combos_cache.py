@@ -14,10 +14,10 @@ from pathlib import Path
 
 from .analysis_store import AnalysisStore
 from .combos_incremental import file_facts, single_file_edit
-from .elaboration.combos_slices import Wanted, decode_slice, encode_slice, modules_by_file
+from .elaboration.combos.slices import Wanted, decode_slice, encode_slice, modules_by_file
 from .elaboration.elaborated_widths import ElaboratedWidths
-from .elaboration.module_combos import ModuleCombosRecord
-from .elaboration.interface_profile import FileProfile, profile_of
+from .elaboration.combos.model import ModuleCombosRecord
+from .elaboration.combos.interface_profile import FileProfile, profile_of
 from .elaboration.width_walker import build_from_trees, parse_set
 from .source_keys.keys import normal_path
 from .store.elaboration_slices import SliceToStore

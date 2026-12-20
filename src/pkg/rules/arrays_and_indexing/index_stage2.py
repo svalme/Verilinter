@@ -14,7 +14,7 @@ from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.expressions.width_shapes.leaves import leaves_of
 from ...analysis.indexing.index_judgment import IndexJudgment, judge_index
 from ...analysis.indexing.index_sites import IndexWidthSite
-from ...elaboration.module_combos import Combination, ModuleCombinations, ModuleCombosRecord
+from ...elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
 from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 

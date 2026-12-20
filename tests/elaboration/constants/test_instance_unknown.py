@@ -5,7 +5,7 @@ import pytest
 
 from src.pkg.elaboration.constants.instance_unknown import unknown_reason_of
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason as Reason
-from src.pkg.elaboration.module_combos import Combination, ExpressionEntry, ModuleCombinations
+from src.pkg.elaboration.combos.model import Combination, ExpressionEntry, ModuleCombinations
 from src.pkg.source_keys.keys import SourceKey
 
 KEY = (SourceKey("m.sv", 10, 12, None), True)

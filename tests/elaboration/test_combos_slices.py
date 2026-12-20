@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.pkg.elaboration.combos_slices import decode_slice, declaring_file, encode_slice, modules_by_file
+from src.pkg.elaboration.combos.slices import decode_slice, declaring_file, encode_slice, modules_by_file
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.elaboration.test_module_combos import PARAMETERIZED
 from tests.support.width_site_helpers import leaves_of, sites_of, write

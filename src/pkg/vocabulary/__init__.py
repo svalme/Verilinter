@@ -43,8 +43,8 @@ Each type below is listed with who produces it and who stores or reads it.
   `analysis/case_coverage/`; read by their judgment.
 - `constant_unknown_reason.ConstantUnknownReason`: why an expression has no compile-time value in an instance (not constant,
   unfoldable, conflicting, in a dead branch, past the instance limit, and so on). Produced by the combination recorder
-  (`elaboration/combo_recorder.py`) and `elaboration/constants/instance_unknown.py`; stored on the entries of
-  `elaboration/module_combos.py` and in the stored slices; carried by `LeafFact` in `analysis/assignments/`.
+  (`elaboration/combos/recorder.py`) and `elaboration/constants/instance_unknown.py`; stored on the entries of
+  `elaboration/combos/model.py` and in the stored slices; carried by `LeafFact` in `analysis/assignments/`.
 
 `symbols/`: what the analysis records about declared names, scopes and instances.
 
@@ -73,5 +73,5 @@ Each type below is listed with who produces it and who stores or reads it.
   `pipeline_plan.plan_width_records`.
 - `generate_loop_limits.ITERATION_LIMIT`, `generate_loop_limits.COMBINATION_LIMIT`: how many iterations of a generate loop, and how many
   values of the loops around one statement, the analysis expands before it stops. Applied by `analysis/structures/generate_loops.py`;
-  stated by the limits report of `elaboration/limits_report.py`.
+  stated by the limits report of `elaboration/limits/report.py`.
 """

@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
-from src.pkg.elaboration.module_combos import Combination, ModuleCombinations, ModuleCombosRecord
+from src.pkg.elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
 from src.pkg.rules.width_and_signedness.assignment_stage2 import AssignmentRule, SiteStatus, judge_site
 from src.pkg.semantic.models.assignment_record import AssignmentKind
 from src.pkg.source_keys.keys import ModuleKey, SourceKey, SourcePosition

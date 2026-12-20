@@ -10,7 +10,7 @@ import pyslang as sl
 import pytest
 
 from src.pkg.elaboration import width_walker
-from src.pkg.elaboration.parameter_invariance import ParameterFlow, _declared_parameters
+from src.pkg.elaboration.combos.parameter_invariance import ParameterFlow, _declared_parameters
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 
 LEAF_VECTOR = "module leaf #(parameter int Q = 1) (); logic [Q-1:0] v; endmodule\n"
@@ -89,7 +89,7 @@ def test_two_modules_that_pass_a_parameter_back_and_forth_stay_invariant() -> No
 
 
 def test_one_definition_entry_keeps_every_override_name() -> None:
-    from src.pkg.elaboration.parameter_invariance import find_width_affecting_parameters
+    from src.pkg.elaboration.combos.parameter_invariance import find_width_affecting_parameters
 
     instance, _ = _instance_of(LEAF_PLAIN + "module m #(parameter int P = 1) (); leaf #(.Q(P)) u (); endmodule", "m")
 

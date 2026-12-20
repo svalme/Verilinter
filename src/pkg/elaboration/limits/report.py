@@ -19,10 +19,10 @@ from __future__ import annotations
 import textwrap
 from dataclasses import dataclass
 
-from . import width_walker
+from .. import width_walker
 from .not_elaborated_modules import NotElaborated
-from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..vocabulary.runs.generate_loop_limits import COMBINATION_LIMIT, ITERATION_LIMIT
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
+from ...vocabulary.runs.generate_loop_limits import COMBINATION_LIMIT, ITERATION_LIMIT
 from .skipped_places import PlaceOutsideModule, SkippedPlace
 
 

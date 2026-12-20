@@ -4,15 +4,15 @@ Stage 3e records, for every module definition, the combinations of width-affecti
 the width, sign and compile-time constant that each expression has under each combination (nested under the path of the
 generate scope the expression is in), and which instances use which combination. A module whose widths depend on no
 parameter has one combination however many instances it has. The record holds plain data only: reading it back needs
-no compilation. The stored form, sliced by the file a module is declared in, is in `combos_slices.py`."""
+no compilation. The stored form, sliced by the file a module is declared in, is in `combos/slices.py`."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from ..source_keys.keys import ModuleKey, SourceKey
-from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..vocabulary.symbols.port_direction import PortDirection
+from ...source_keys.keys import ModuleKey, SourceKey
+from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
+from ...vocabulary.symbols.port_direction import PortDirection
 
 
 class ExpressionEntry(NamedTuple):

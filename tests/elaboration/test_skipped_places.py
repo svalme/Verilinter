@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from src.pkg.elaboration.skipped_places import places_outside_modules, skipped_places, spelled_outside_places, spelled_places
+from src.pkg.elaboration.limits.skipped_places import places_outside_modules, skipped_places, spelled_outside_places, spelled_places
 from src.pkg.engine import analyze
 from src.pkg.source_keys.keys import ModuleKey, SourceKey
 

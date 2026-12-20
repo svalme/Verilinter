@@ -9,15 +9,15 @@ from __future__ import annotations
 
 import pyslang as sl
 
-from ..source_keys.keys import ModuleKey, module_key, source_key
-from .call_bindings import call_arguments
-from .combos_slices import Wanted
-from .constants.generate_conditions import condition_entries, constant_entry, default_entries
-from .limit_effects import parameter_free
-from .module_combos import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
-from .port_bindings import port_bindings
-from .symbol_origin import origin_of
-from .type_origin import TypeOrigin
+from ...source_keys.keys import ModuleKey, module_key, source_key
+from ..call_bindings import call_arguments
+from .slices import Wanted
+from ..constants.generate_conditions import condition_entries, constant_entry, default_entries
+from ..limits.effects import parameter_free
+from .model import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
+from ..port_bindings import port_bindings
+from ..symbol_origin import origin_of
+from ..type_origin import TypeOrigin
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 _DECLARED_KINDS = frozenset({sl.SymbolKind.Variable, sl.SymbolKind.Net, sl.SymbolKind.Parameter})

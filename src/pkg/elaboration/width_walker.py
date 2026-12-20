@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pyslang as sl
 
-from .combo_recorder import ComboRecorder
-from .combos_slices import Wanted
+from .combos.recorder import ComboRecorder
+from .combos.slices import Wanted
 from .elaborated_widths import ElaboratedWidths, _normal_path
 from ..source_keys.keys import source_key
-from .module_combos import ModuleCombinations, ModuleCombosRecord
-from .limit_effects import names_something, parameter_free
-from .parameter_invariance import DefinitionKey, ParameterFlow, definition_key
+from .combos.model import ModuleCombinations, ModuleCombosRecord
+from .limits.effects import names_something, parameter_free
+from .combos.parameter_invariance import DefinitionKey, ParameterFlow, definition_key
 from .symbol_origin import origin_of
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit

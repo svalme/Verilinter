@@ -18,8 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .combos_promotion import Promotion, enclosing, instance_index
-from .elaboration.combos_slices import declaring_file
-from .elaboration.module_combos import ModuleCombinations, ModuleCombosRecord
+from .elaboration.combos.slices import declaring_file
+from .elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
 from .elaboration.replay_wrapper import REPLAY_TOP, Request
 from .source_keys.keys import ModuleKey
 

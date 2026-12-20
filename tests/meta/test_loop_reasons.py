@@ -70,17 +70,17 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('classifiers/reset_polarity.py', 'while pending'): (Reason.WORKLIST, 1),
     ('elaboration/constants/declaration.py', 'while pending'): (Reason.WORKLIST, 1),
     ('elaboration/constants/generate_conditions.py', 'while pending'): (Reason.STRUCTURE, 1),
-    ('elaboration/parameter_invariance.py', 'for range(len(dependencies) + 1)'): (Reason.FIXPOINT, 1),
-    ('elaboration/parameter_invariance.py', 'for range(bound)'): (Reason.FIXPOINT, 1),
-    ('elaboration/parameter_invariance.py', 'for range(len(derived) + 1)'): (Reason.FIXPOINT, 1),
+    ('elaboration/combos/parameter_invariance.py', 'for range(len(dependencies) + 1)'): (Reason.FIXPOINT, 1),
+    ('elaboration/combos/parameter_invariance.py', 'for range(bound)'): (Reason.FIXPOINT, 1),
+    ('elaboration/combos/parameter_invariance.py', 'for range(len(derived) + 1)'): (Reason.FIXPOINT, 1),
     # an item is queued again only when the set of names it carries grows, and the names are finite
-    ('elaboration/parameter_invariance.py', 'while queue'): (Reason.FIXPOINT, 1),
+    ('elaboration/combos/parameter_invariance.py', 'while queue'): (Reason.FIXPOINT, 1),
     # a syntax tree has no cycle, and each node is queued from its parent once
-    ('elaboration/limit_effects.py', 'while pending'): (Reason.WORKLIST, 1),
+    ('elaboration/limits/effects.py', 'while pending'): (Reason.WORKLIST, 1),
     # follows the element type of an array type down to a type that is not an array
-    ('elaboration/combo_recorder.py', 'while parts'): (Reason.STRUCTURE, 1),
-    ('elaboration/combo_recorder.py', 'while current.kind == sl.SymbolKind.PackedArrayType'): (Reason.STRUCTURE, 1),
-    ('elaboration/combo_recorder.py', 'while current is not None and current.kind == sl.SymbolKind.InstanceArray'): (Reason.STRUCTURE, 1),
+    ('elaboration/combos/recorder.py', 'while parts'): (Reason.STRUCTURE, 1),
+    ('elaboration/combos/recorder.py', 'while current.kind == sl.SymbolKind.PackedArrayType'): (Reason.STRUCTURE, 1),
+    ('elaboration/combos/recorder.py', 'while current is not None and current.kind == sl.SymbolKind.InstanceArray'): (Reason.STRUCTURE, 1),
     # climbs from the instance path of an error to the instance that holds it, one name of the path at a time
     ('elaboration/port_bindings.py', 'while node is not None and node.kind == sl.ExpressionKind.Conversion and (node.conversionKind != _EXPLICIT_CONVERSION)'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while path and path not in where'): (Reason.STRUCTURE, 1),
@@ -88,7 +88,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('analysis/case_coverage/case_items_judgment.py', 'for range(1 << len(free))'): (Reason.STRUCTURE, 1),
     # a worklist of the nodes under an expression; a node reached twice (a cycle) is skipped
     ('parser/_syntax_queries/procedural/syntax_walks.py', 'while pending'): (Reason.VISITED_ONCE, 1),
-    ('elaboration/interface_profile.py', 'for range(len(node))'): (Reason.STRUCTURE, 1),
+    ('elaboration/combos/interface_profile.py', 'for range(len(node))'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while array_type is not None and array_type.kind == sl.SymbolKind.FixedSizeUnpackedArrayType'): (Reason.STRUCTURE, 1),
     ('elaboration/width_walker.py', 'while pending'): (Reason.WORKLIST, 1),
     ('parser/_syntax_queries/access.py', 'while isinstance(current, SyntaxNode) and seen.first_time(current)'): (Reason.VISITED_ONCE, 1),

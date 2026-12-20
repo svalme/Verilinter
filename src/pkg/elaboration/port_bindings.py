@@ -7,7 +7,7 @@ import pyslang as sl
 
 from ..source_keys.keys import ModuleKey
 from ..vocabulary.symbols.port_direction import PortDirection
-from .module_combos import ExpressionEntry, PortBinding
+from .combos.model import ExpressionEntry, PortBinding
 
 _EXPLICIT_CONVERSION = sl.ConversionKind.Explicit
 _INVALID = sl.ExpressionKind.Invalid

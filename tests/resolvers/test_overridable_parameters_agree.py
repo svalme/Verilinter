@@ -9,7 +9,7 @@ import pyslang as sl
 import pytest
 
 from src.pkg.handlers.register_handlers import *  # noqa: F401,F403
-from src.pkg.elaboration.parameter_invariance import _declared_parameters
+from src.pkg.elaboration.combos.parameter_invariance import _declared_parameters
 from src.pkg.parser.parse import parse_text
 from src.pkg.resolvers.module_resolver import ModuleResolver
 from src.pkg.semantic.symbol_table import SymbolTable

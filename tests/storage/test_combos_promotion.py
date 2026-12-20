@@ -106,8 +106,8 @@ def _shadow_reads(tmp_path: Path, count: int) -> int:
     store = AnalysisStore(tmp_path / f"s{count}.sqlite")
     run(store, paths)
     write(tmp_path / f"work{count}", "mid.sv", MID.replace("assign o = k;", "assign o = top.c8;"))
-    counts = count_calls(lambda: run(store, paths), ["combo_recorder.py:begin_shadow"])
-    return counts["combo_recorder.py:begin_shadow"]
+    counts = count_calls(lambda: run(store, paths), ["recorder.py:begin_shadow"])
+    return counts["recorder.py:begin_shadow"]
 
 
 def test_the_comparison_of_instances_grows_with_the_instances_of_the_changed_module_and_no_faster(tmp_path: Path) -> None:

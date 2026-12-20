@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
+from src.pkg.elaboration.combos.slices import decode_slice, encode_slice, modules_by_file
 from src.pkg.elaboration.call_bindings import NO_FORMAL
-from src.pkg.elaboration.module_combos import ArgumentBinding, Combination, ModuleCombosRecord
+from src.pkg.elaboration.combos.model import ArgumentBinding, Combination, ModuleCombosRecord
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from tests.support.width_site_helpers import write

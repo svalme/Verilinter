@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ..parameter_invariance import declarator_dependencies, parameter_declarators
+from ..combos.parameter_invariance import declarator_dependencies, parameter_declarators
 from ..type_origin import TypeOrigin
 
 

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.case_coverage.case_items import CaseItemsSite
 from ...analysis.case_coverage.case_items_judgment import CaseItemsJudgment, judge_case_items
-from ...elaboration.module_combos import ModuleCombosRecord
+from ...elaboration.combos.model import ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
 from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 

@@ -7,14 +7,14 @@ from pathlib import Path
 
 from .analysis_store import AnalysisStore, FileHashCache
 from .combos_cache import combos_for_set
-from .elaboration.not_elaborated_modules import (
+from .elaboration.limits.not_elaborated_modules import (
     NotElaborated,
     declared_places,
     not_elaborated_modules,
     unbuilt_modules,
     unelaborated_modules,
 )
-from .elaboration.skipped_places import (
+from .elaboration.limits.skipped_places import (
     PlaceOutsideModule,
     SkippedPlace,
     places_outside_modules,

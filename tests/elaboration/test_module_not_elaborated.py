@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration.module_combos import Combination, ModuleCombinations, ModuleCombosRecord
-from src.pkg.elaboration.not_elaborated_modules import not_elaborated_modules, unbuilt_modules, unelaborated_modules
+from src.pkg.elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
+from src.pkg.elaboration.limits.not_elaborated_modules import not_elaborated_modules, unbuilt_modules, unelaborated_modules
 from src.pkg.engine import LintPipeline, analyze
 from src.pkg.source_keys.keys import ModuleKey, SourceKey
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason

@@ -12,7 +12,7 @@ from enum import StrEnum
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.comparisons.comparison_judgment import ComparisonJudgment, judge_comparison
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
-from ...elaboration.module_combos import ModuleCombosRecord
+from ...elaboration.combos.model import ModuleCombosRecord
 from .assignment_stage2 import SiteStatus
 from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 

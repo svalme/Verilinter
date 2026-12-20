@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
-from src.pkg.elaboration.module_combos import ExpressionEntry, ModuleCombosRecord
+from src.pkg.elaboration.combos.slices import decode_slice, encode_slice, modules_by_file
+from src.pkg.elaboration.combos.model import ExpressionEntry, ModuleCombosRecord
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.width_site_helpers import leaves_of, sites_of, write
@@ -193,7 +193,7 @@ def test_leaves_a_macro_wrote_are_recorded_under_their_macro_key(tmp_path: Path)
 
 
 def test_two_answers_for_one_key_keep_what_they_agree_on() -> None:
-    from src.pkg.elaboration.module_combos import Combination
+    from src.pkg.elaboration.combos.model import Combination
     from src.pkg.source_keys.keys import SourceKey
 
     key = (SourceKey("f.sv", 1, 2), True)

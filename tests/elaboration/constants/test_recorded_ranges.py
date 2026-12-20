@@ -7,8 +7,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
-from src.pkg.elaboration.module_combos import Combination, ExpressionEntry, ModuleCombosRecord
+from src.pkg.elaboration.combos.slices import decode_slice, encode_slice, modules_by_file
+from src.pkg.elaboration.combos.model import Combination, ExpressionEntry, ModuleCombosRecord
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from tests.support.width_site_helpers import write

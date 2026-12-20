@@ -4,7 +4,7 @@ from pathlib import Path
 
 from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.elaborated_widths import ElaboratedWidths
-from src.pkg.elaboration.limits_report import render_limits_report
+from src.pkg.elaboration.limits.report import render_limits_report
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.engine import analyze
 from tests.support.termination import terminates_within

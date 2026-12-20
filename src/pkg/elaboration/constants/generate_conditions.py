@@ -20,7 +20,7 @@ import pyslang as sl
 
 from ...source_keys.keys import SourceKey, source_key
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..module_combos import ExpressionEntry
+from ..combos.model import ExpressionEntry
 from ..symbol_origin import origin_of
 from ..type_origin import TypeOrigin
 

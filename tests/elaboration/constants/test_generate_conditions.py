@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration.module_combos import ExpressionEntry, ModuleCombosRecord
+from src.pkg.elaboration.combos.model import ExpressionEntry, ModuleCombosRecord
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason as Reason
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from tests.support.width_site_helpers import write

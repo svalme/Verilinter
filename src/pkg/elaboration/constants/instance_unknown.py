@@ -6,7 +6,7 @@ stored, on demand, so that no judgment changes. An entry with no constant says w
 """
 from __future__ import annotations
 
-from ..module_combos import Combination, ExpressionKey, ModuleCombinations
+from ..combos.model import Combination, ExpressionKey, ModuleCombinations
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 
 

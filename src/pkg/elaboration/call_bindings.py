@@ -5,7 +5,7 @@ from collections.abc import Iterator
 
 import pyslang as sl
 
-from .module_combos import ArgumentBinding
+from .combos.model import ArgumentBinding
 from .port_bindings import ARGUMENT_DIRECTIONS, connected_operand, written_in
 from ..vocabulary.symbols.port_direction import PortDirection
 

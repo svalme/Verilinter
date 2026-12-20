@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.elaboration.combos_slices import decode_slice, encode_slice, modules_by_file
-from src.pkg.elaboration.module_combos import ModuleCombosRecord, PortBinding
+from src.pkg.elaboration.combos.slices import decode_slice, encode_slice, modules_by_file
+from src.pkg.elaboration.combos.model import ModuleCombosRecord, PortBinding
 from src.pkg.elaboration.width_walker import build_elaborated_widths
 from src.pkg.rules.stage2.combination_facts import leaf_key, wanted_of
 from src.pkg.vocabulary.symbols.port_direction import PortDirection
