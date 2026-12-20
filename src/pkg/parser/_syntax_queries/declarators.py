@@ -62,15 +62,23 @@ def declarator_initializer_expression(raw: object) -> SyntaxNode | None:
 
 
 
-def declarator_is_port(ctx: "Context") -> bool:
+_DECLARATION_BOUNDARY_KINDS = frozenset(
+    ALL_PORT_DECLARATION_KINDS | DATA_DECLARATION_KINDS | NET_DECLARATION_KINDS | PARAMETER_DECLARATION_KINDS
+)
+
+
+def declaration_ancestors(ctx: "Context") -> Iterator["BaseVNode"]:
+    """The ancestors of the declarator being processed, innermost first, up to and including the declaration that holds it
+    (a port, a data or net declaration or a parameter). What a declarator is, a port, a parameter or a member, is
+    decided inside its declaration, so a query about it does not look above that."""
     for ancestor in ctx.iter_ancestors():
-        raw = ancestor.raw
-        kind = kind_of(raw)
-        if kind in ALL_PORT_DECLARATION_KINDS:
-            return True
-        if kind in DATA_DECLARATION_KINDS:
-            return False
-    return False
+        yield ancestor
+        if kind_of(ancestor.raw) in _DECLARATION_BOUNDARY_KINDS:
+            return
+
+
+def declarator_is_port(ctx: "Context") -> bool:
+    return any(kind_of(ancestor.raw) in ALL_PORT_DECLARATION_KINDS for ancestor in declaration_ancestors(ctx))
 
 
 def declarator_is_parameter(ctx: "Context") -> bool:
@@ -79,36 +87,13 @@ def declarator_is_parameter(ctx: "Context") -> bool:
     declaration or a port. Both `parameter` and `localparam` share this same node
     kind -- pyslang distinguishes them only via the declaration's own `keyword`
     field, which this project's rules have no current need to tell apart."""
-    for ancestor in ctx.iter_ancestors():
-        raw = ancestor.raw
-        kind = kind_of(raw)
-        if kind in PARAMETER_DECLARATION_KINDS:
-            return True
-        if (
-            kind in DATA_DECLARATION_KINDS
-            or kind in ALL_PORT_DECLARATION_KINDS
-            or kind in NET_DECLARATION_KINDS
-        ):
-            return False
-    return False
+    return any(kind_of(ancestor.raw) in PARAMETER_DECLARATION_KINDS for ancestor in declaration_ancestors(ctx))
 
 
 def declarator_is_enum_member(ctx: "Context") -> bool:
     """True if the declarator being processed belongs to an `enum` definition
     (`EnumTypeSyntax`) rather than an ordinary variable/signal declaration."""
-    for ancestor in ctx.iter_ancestors():
-        raw = ancestor.raw
-        kind = kind_of(raw)
-        if kind == ENUM_TYPE_KIND:
-            return True
-        if (
-            kind in DATA_DECLARATION_KINDS
-            or kind in PARAMETER_DECLARATION_KINDS
-            or kind in ALL_PORT_DECLARATION_KINDS
-            or kind in NET_DECLARATION_KINDS
-        ):
-            return False
-    return False
+    return any(kind_of(ancestor.raw) == ENUM_TYPE_KIND for ancestor in declaration_ancestors(ctx))
 
 
 def declarator_is_struct_or_union_member(ctx: "Context") -> bool:
@@ -116,24 +101,12 @@ def declarator_is_struct_or_union_member(ctx: "Context") -> bool:
     (`StructUnionMemberSyntax`). A member is a name inside a type; only an object declared with the type
     is a variable. A declarator that declares such an object is not a member, even when the struct is
     written in its declaration."""
-    for ancestor in ctx.iter_ancestors():
-        raw = ancestor.raw
-        kind = kind_of(raw)
-        if kind == STRUCT_UNION_MEMBER_KIND:
-            return True
-        if (
-            kind in DATA_DECLARATION_KINDS
-            or kind in PARAMETER_DECLARATION_KINDS
-            or kind in ALL_PORT_DECLARATION_KINDS
-            or kind in NET_DECLARATION_KINDS
-        ):
-            return False
-    return False
+    return any(kind_of(ancestor.raw) == STRUCT_UNION_MEMBER_KIND for ancestor in declaration_ancestors(ctx))
 
 
 def declarator_is_localparam(ctx: "Context") -> bool:
     """True if the declarator being processed belongs to a `localparam` declaration."""
-    for ancestor in ctx.iter_ancestors():
+    for ancestor in declaration_ancestors(ctx):
         raw = ancestor.raw
         kind = kind_of(raw)
         if kind == PARAMETER_DECLARATION_STATEMENT_KIND:
@@ -145,12 +118,6 @@ def declarator_is_localparam(ctx: "Context") -> bool:
             kw = getattr(raw, "keyword", None)
             if kind_of(kw) == LOCALPARAM_TOKEN_KIND:
                 return True
-        if (
-            kind in DATA_DECLARATION_KINDS
-            or kind in ALL_PORT_DECLARATION_KINDS
-            or kind in NET_DECLARATION_KINDS
-        ):
-            return False
     return False
 
 
@@ -282,7 +249,7 @@ def declarator_interface_type_name(ctx: "Context") -> str | None:
     """Name of the interface (or other named type) a port or variable is declared
     with -- `dummy_if d`, `dummy_if.mp d` -- else None. Whether the name denotes an
     interface is only known once its declaration is resolved."""
-    for ancestor in ctx.iter_ancestors():
+    for ancestor in declaration_ancestors(ctx):
         raw = ancestor.raw
         if kind_of(raw) in ANSI_PORT_KINDS or kind_of(raw) == PORT_DECLARATION_KIND:
             header = getattr(raw, "header", None)
