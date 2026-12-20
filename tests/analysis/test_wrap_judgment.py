@@ -1,7 +1,8 @@
 """Whether a sum or a difference can leave the range of its target in one instance: each case with its nearest pair."""
 from __future__ import annotations
 
-from src.pkg.analysis.assignments.width_judgment import AssignmentJudgment, LeafFact, judge_assignment
+from src.pkg.analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
+from src.pkg.analysis.transfers.leaf_facts import LeafFact
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.expressions.width_shapes import BinaryShape, BinaryShapeOp, ConditionalShape, Leaf, WidthlessLiteral
 from src.pkg.semantic.models.assignment_record import AssignmentKind

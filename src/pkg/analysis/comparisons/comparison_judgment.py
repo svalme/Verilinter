@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...vocabulary.expressions.operand_kind import OperandKind
-from ..assignments.width_judgment import LeafFacts
+from ..transfers.leaf_facts import LeafFacts
 from ..expressions.width_shape_constants import shape_constant
 from ..expressions.width_shape_evaluation import evaluate_shape
 from ..expressions.width_shapes import Leaf

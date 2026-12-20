@@ -31,7 +31,7 @@ flowchart TD
     subgraph QueryEngine ["4. Decoupled Query Engine (parser/ queries, analysis/)"]
         Symbols --> RuleDispatch["Rule Walker Dispatch"]
         RuleDispatch --> Shapes["analysis/assignments/assignment_records.py<br/>assignment_target_and_rhs()"]
-        RuleDispatch --> ExprEngine["analysis/assignments/width_judgment.py<br/>elaborated widths, capacity_verdict()"]
+        RuleDispatch --> ExprEngine["analysis/transfers/transfer_verdicts.py<br/>elaborated widths, capacity_verdict()"]
         RuleDispatch --> ScopeQuery["scope.py<br/>lookup_hierarchical()"]
     end
 
@@ -110,7 +110,7 @@ graph TD
         LOOKUP["Scope.lookup_hierarchical(name)"] --> SYM_OBJ
     end
 
-    subgraph ExpressionEngine ["analysis/assignments/width_judgment.py"]
+    subgraph ExpressionEngine ["analysis/transfers/transfer_verdicts.py"]
         OUT_RHS --> EXPR_ENGINE{"AST Dispatch Evaluator"}
         EXPR --> EXPR_ENGINE
         
@@ -191,7 +191,7 @@ In Verilog and SystemVerilog (IEEE 1800-2023), expressions and assignments are n
 - For shifts (`<<`, `>>`, `<<<`, `>>>`), the shift amount is self-determined; the result width follows the left operand after applicable context sizing. The query reports the independently recoverable left-operand width, not a fully elaborated assignment-context type.
 - Conversely, binary arithmetic operations (`+`, `-`, `*`) are **context-determined**: when assigned to an LHS target or used in larger expressions, their bit width expands to match the largest operand or the target width.
 - When an individual rule attempts to evaluate an expression width on its own, it easily conflates self-determined width with natural/contextual width, causing either false positives (e.g. flagging a valid sign-extension) or false negatives (e.g. missing product overflow).
-- **Architecture Solution**: The elaborated design gives the language width of each expression, and `capacity_verdict` (`analysis/assignments/width_judgment.py`) models the operation-specific bit-growth separately, so a rule never mixes the two.
+- **Architecture Solution**: The elaborated design gives the language width of each expression, and `capacity_verdict` (`analysis/transfers/transfer_verdicts.py`) models the operation-specific bit-growth separately, so a rule never mixes the two.
 
 ### B. Multiple Value-Transfer Shapes (LHS & RHS)
 Value transfer occurs across three fundamentally different syntax nodes:
@@ -235,7 +235,7 @@ Each width site is judged against them in stage 2:
 1. The language width and signedness of an operand and of a target are the ones the compiler gives, per combination of
    the parameter values of the instances that use the module.
 2. The capacity of an arithmetic value (add and subtract use the maximum operand capacity, multiply sums operand
-   capacities) is computed by `capacity_verdict` in `analysis/assignments/width_judgment.py` from the shape of the
+   capacities) is computed by `capacity_verdict` in `analysis/transfers/transfer_verdicts.py` from the shape of the
    expression and the elaborated widths of its leaves. Full-product capacity is a truncation policy, not the IEEE
    expression type. Addition carry-out is not estimated.
 

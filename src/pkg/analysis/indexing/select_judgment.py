@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...parser.syntax import SelectShape
-from ..assignments.width_judgment import LeafFacts, constant_of
+from ..transfers.leaf_facts import LeafFacts, constant_of
 from ..expressions.site_guards import guard_blocks
 from ..expressions.width_shape_constants import shape_constant
 from .select_sites import SelectWidthSite

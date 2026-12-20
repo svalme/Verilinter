@@ -17,14 +17,8 @@ from enum import StrEnum
 
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ...vocabulary.symbols.port_direction import PortDirection
-from ..assignments.width_judgment import (
-    LeafFacts,
-    capacity_verdict,
-    constant_of,
-    shape_width,
-    transfer_signedness_verdict,
-    transfer_width_verdict,
-)
+from ..transfers.leaf_facts import LeafFacts, constant_of, shape_width
+from ..transfers.transfer_verdicts import capacity_verdict, transfer_signedness_verdict, transfer_width_verdict
 from ..expressions.width_shape_evaluation import ShapeWidth
 from .port_connection_sites import PortConnectionSite
 

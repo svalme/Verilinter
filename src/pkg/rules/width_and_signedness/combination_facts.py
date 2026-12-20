@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ...analysis.assignments.width_judgment import LeafFact
+from ...analysis.transfers.leaf_facts import LeafFact
 from ...analysis.call_arguments.call_argument_sites import CallArgumentSite
 from ...analysis.assignments.width_sites import AssignmentWidthSite
 from ...analysis.comparisons.comparison_sites import ComparisonWidthSite

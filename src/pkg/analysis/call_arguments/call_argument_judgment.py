@@ -16,7 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...vocabulary.symbols.port_direction import PortDirection
-from ..assignments.width_judgment import LeafFacts, constant_of, shape_width, transfer_signedness_verdict, transfer_width_verdict
+from ..transfers.leaf_facts import LeafFacts, constant_of, shape_width
+from ..transfers.transfer_verdicts import transfer_signedness_verdict, transfer_width_verdict
 from ..expressions.site_guards import guard_blocks
 from ..expressions.width_shape_constants import shape_constant, taken_arms
 from ..expressions.width_shape_evaluation import ShapeWidth

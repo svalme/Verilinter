@@ -11,8 +11,8 @@ from dataclasses import dataclass
 
 from ...vocabulary.expressions.case_style import CaseStyle
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..assignments.width_capacity import evaluate_simple_width
-from ..assignments.width_judgment import LeafFacts
+from ..transfers.leaf_facts import LeafFacts
+from ..transfers.width_capacity import evaluate_simple_width
 from ..expressions.width_shape_constants import shape_constant
 from .case_bit_patterns import Pattern, pattern_of_value, patterns_overlap
 from .case_items import CaseItem, CaseItemsSite, PatternItem, RangeItem, ValueItem

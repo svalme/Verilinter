@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from ..assignments.width_capacity import evaluate_simple_width
-from ..assignments.width_judgment import LeafFacts
+from ..transfers.leaf_facts import LeafFacts
+from ..transfers.width_capacity import evaluate_simple_width
 from .index_sites import IndexWidthSite
 
 

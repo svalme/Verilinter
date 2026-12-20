@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.analysis.assignments.width_judgment import LeafFact
+from src.pkg.analysis.transfers.leaf_facts import LeafFact
 from src.pkg.engine import analyze
 from src.pkg.rules.width_and_signedness import combination_facts
 from src.pkg.rules.width_and_signedness.combination_facts import leaf_key

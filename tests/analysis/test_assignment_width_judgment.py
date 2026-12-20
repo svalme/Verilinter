@@ -1,7 +1,8 @@
 """Judging an assignment width site in one instance: what each live rule reports, each case with its nearest clean pair."""
 from __future__ import annotations
 
-from src.pkg.analysis.assignments.width_judgment import AssignmentJudgment, LeafFact, judge_assignment
+from src.pkg.analysis.assignments.width_judgment import AssignmentJudgment, judge_assignment
+from src.pkg.analysis.transfers.leaf_facts import LeafFact
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.expressions.width_shapes import (
     BinaryShape,

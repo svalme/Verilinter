@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.analysis.assignments.width_capacity import evaluate_capacity, evaluate_simple_width
+from src.pkg.analysis.transfers.width_capacity import evaluate_capacity, evaluate_simple_width
 from src.pkg.analysis.expressions.width_shapes import (
     BinaryShape,
     BinaryShapeOp,

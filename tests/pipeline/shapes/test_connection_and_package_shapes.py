@@ -33,7 +33,7 @@ def test_port_connection_work_grows_linearly_with_ports_of_one_instance(tmp_path
     exact_per_port = [
         "port_connection_stage2.py:_bindings_of",
         "port_connection_judgment.py:judge_port_connection",
-        "width_judgment.py:capacity_verdict",  # the arithmetic capacity of a connection is read once for each connection
+        "transfer_verdicts.py:capacity_verdict",  # the arithmetic capacity of a connection is read once for each connection
     ]
     names = [*per_instance, *exact_per_port]
 

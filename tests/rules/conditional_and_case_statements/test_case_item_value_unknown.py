@@ -5,7 +5,7 @@ judgments did not compare it. A label that reads a runtime signal is a condition
 """
 from __future__ import annotations
 
-from src.pkg.analysis.assignments.width_judgment import LeafFact
+from src.pkg.analysis.transfers.leaf_facts import LeafFact
 from src.pkg.analysis.case_coverage.case_items import CaseItemsSite, PatternItem, ValueItem
 from src.pkg.analysis.case_coverage.case_items_judgment import judge_case_items
 from src.pkg.analysis.expressions.width_shapes import Leaf
