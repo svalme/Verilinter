@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from src.pkg.elaboration import width_walker
-from src.pkg.engine import LintPipeline
+from src.pkg.pipeline.engine import LintPipeline
 from tests.support.lint_harness import parse_text
 
 TREE = """

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 SOURCE = """module t #(parameter int unsigned N = 16) (output logic y);

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.parser._syntax_queries.procedural import branches
 from tests.support.pass_counting import count_items_scanned
 

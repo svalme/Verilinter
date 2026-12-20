@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.elaboration import width_walker
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 

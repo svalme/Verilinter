@@ -5,16 +5,16 @@ from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path
 
-from .analysis_store import AnalysisStore, FileHashCache
-from .combos_cache import combos_for_set
-from .elaboration.limits.not_elaborated_modules import (
+from ..analysis_store import AnalysisStore, FileHashCache
+from ..combos_cache import combos_for_set
+from ..elaboration.limits.not_elaborated_modules import (
     NotElaborated,
     declared_places,
     not_elaborated_modules,
     unbuilt_modules,
     unelaborated_modules,
 )
-from .elaboration.limits.skipped_places import (
+from ..elaboration.limits.skipped_places import (
     PlaceOutsideModule,
     SkippedPlace,
     places_outside_modules,
@@ -22,24 +22,24 @@ from .elaboration.limits.skipped_places import (
     spelled_outside_places,
     spelled_places,
 )
-from .elaboration.width_walker import build_from_trees, parse_texts
-from .rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
-from .rules.stage2.combination_facts import wanted_of
-from .rules.width_and_signedness.comparison_stage2 import (
+from ..elaboration.width_walker import build_from_trees, parse_texts
+from ..rules.width_and_signedness.assignment_stage2 import SiteOutcome, judge_sites, sites_of_payloads
+from ..rules.stage2.combination_facts import wanted_of
+from ..rules.width_and_signedness.comparison_stage2 import (
     ComparisonOutcome,
     comparison_sites_of_payloads,
     judge_comparison_sites,
 )
-from .rules.width_and_signedness.call_argument_stage2 import CallArgumentOutcome, call_argument_sites_of_payloads, judge_call_argument_sites
-from .rules.width_and_signedness.port_connection_stage2 import PortSiteOutcome, judge_port_sites, port_connection_sites_of_payloads
-from .rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
-from .rules.conditional_and_case_statements.case_items_stage2 import CaseItemsOutcome, case_items_sites_of_payloads, judge_case_items_sites
-from .rules.operators_and_expressions.div_mod_stage2 import DivModOutcome, div_mod_sites_of_payloads, judge_div_mod_sites
-from .rules.arrays_and_indexing.part_select_width_stage2 import PartSelectWidthOutcome, judge_part_select_width_sites, part_select_width_sites_of_payloads
-from .rules.arrays_and_indexing.select_stage2 import SelectOutcome, judge_select_sites, select_sites_of_payloads
-from .rules.width_and_signedness.shift_stage2 import ShiftOutcome, judge_shift_sites, shift_sites_of_payloads
-from .source_keys.keys import normal_path
-from .vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
+from ..rules.width_and_signedness.call_argument_stage2 import CallArgumentOutcome, call_argument_sites_of_payloads, judge_call_argument_sites
+from ..rules.width_and_signedness.port_connection_stage2 import PortSiteOutcome, judge_port_sites, port_connection_sites_of_payloads
+from ..rules.arrays_and_indexing.index_stage2 import IndexOutcome, index_sites_of_payloads, judge_index_sites
+from ..rules.conditional_and_case_statements.case_items_stage2 import CaseItemsOutcome, case_items_sites_of_payloads, judge_case_items_sites
+from ..rules.operators_and_expressions.div_mod_stage2 import DivModOutcome, div_mod_sites_of_payloads, judge_div_mod_sites
+from ..rules.arrays_and_indexing.part_select_width_stage2 import PartSelectWidthOutcome, judge_part_select_width_sites, part_select_width_sites_of_payloads
+from ..rules.arrays_and_indexing.select_stage2 import SelectOutcome, judge_select_sites, select_sites_of_payloads
+from ..rules.width_and_signedness.shift_stage2 import ShiftOutcome, judge_shift_sites, shift_sites_of_payloads
+from ..source_keys.keys import normal_path
+from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from .workers import WorkerResult
 
 

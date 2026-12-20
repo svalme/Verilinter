@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.store import keys as store_keys
 from src.pkg.store.keys import FileHashCache, file_sha256
 from tests.support.designs import files_including_header

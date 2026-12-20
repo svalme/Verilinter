@@ -11,8 +11,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .parser.parse import file_uses_default_nettype_none, parse_file
-from .walk.walker import Walker
+from ..parser.parse import file_uses_default_nettype_none, parse_file
+from ..walk.walker import Walker
 
 
 @dataclass(frozen=True)

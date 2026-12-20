@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.analysis.transfers.leaf_facts import LeafFact
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.rules.stage2 import combination_facts
 from src.pkg.rules.stage2.combination_facts import leaf_key
 from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed

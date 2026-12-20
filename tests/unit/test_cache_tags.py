@@ -48,7 +48,7 @@ def test_a_copy_of_the_registry_is_returned(clean_registry: dict[str, str]) -> N
 
 
 def test_every_tag_of_the_package_has_one_owner_and_no_colon() -> None:
-    import src.pkg.engine  # noqa: F401  (importing the engine imports every module that registers a tag)
+    import src.pkg.pipeline.engine  # noqa: F401  (importing the engine imports every module that registers a tag)
 
     owners = registered_tags()
 

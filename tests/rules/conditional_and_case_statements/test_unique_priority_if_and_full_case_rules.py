@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 
 
 IF_CODE = "UNIQUE_PRIORITY_IF_WITHOUT_ELSE"

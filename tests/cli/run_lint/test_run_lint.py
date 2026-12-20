@@ -2,7 +2,7 @@
 from pathlib import Path
 import pytest
 import src.run_lint as run_lint_module
-from src.pkg.pipeline_parts import PipelineParts
+from src.pkg.pipeline.parts import PipelineParts
 from src.pkg.parser.parse import parse_file
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.run_lint import collect_paths, main, run

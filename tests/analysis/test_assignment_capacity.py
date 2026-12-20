@@ -144,9 +144,9 @@ def test_a_site_with_a_cast_survives_its_stored_form(tmp_path: Path) -> None:
 
 def _reporting_lines(text: str) -> list[int]:
     from src.pkg.parser.parse import parse_text
-    from src.pkg.pipeline_assignments import judge_text_assignments
+    from src.pkg.pipeline.stage2 import judge_text_assignments
     from src.pkg.rules.width_and_signedness.assignment_stage2 import AssignmentRule
-    from src.pkg.workers import lint_single_tree
+    from src.pkg.pipeline.workers import lint_single_tree
 
     text = text.strip() + "\n"
     result = lint_single_tree("case.sv", parse_text(text, name="case.sv"), collect_width_sites=True)
@@ -193,9 +193,9 @@ module top;
   child #(.W(4)) u_large (.x(p), .y(q), .o(r2));
 endmodule"""
     from src.pkg.parser.parse import parse_text
-    from src.pkg.pipeline_assignments import judge_text_assignments
+    from src.pkg.pipeline.stage2 import judge_text_assignments
     from src.pkg.rules.width_and_signedness.assignment_stage2 import AssignmentRule
-    from src.pkg.workers import lint_single_tree
+    from src.pkg.pipeline.workers import lint_single_tree
 
     result = lint_single_tree("case.sv", parse_text(text + "\n", name="case.sv"), collect_width_sites=True)
     (outcome,) = [o for o in judge_text_assignments({"case.sv": text + "\n"}, [result]).outcomes if o.site.position.line == 2]

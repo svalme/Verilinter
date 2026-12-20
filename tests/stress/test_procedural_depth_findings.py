@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.termination import terminates_within
 
 HEADER = "`timescale 1ns/1ps\n`default_nettype none\n"

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.pass_counting import count_calls
 
 PACKAGE = "package p; localparam int W = 4; endpackage\n"

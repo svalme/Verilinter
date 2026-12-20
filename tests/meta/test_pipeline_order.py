@@ -15,9 +15,9 @@ import pytest
 pytestmark = pytest.mark.meta
 
 PKG = Path(__file__).resolve().parents[2] / "src" / "pkg"
-ENGINE = PKG / "engine.py"
-PIPELINE_MERGE = PKG / "pipeline_merge.py"
-WORKERS = PKG / "workers.py"
+ENGINE = PKG / "pipeline" / "engine.py"
+PIPELINE_MERGE = PKG / "pipeline/merge.py"
+WORKERS = PKG / "pipeline" / "workers.py"
 
 
 def _function(tree: ast.Module, name: str) -> ast.FunctionDef:

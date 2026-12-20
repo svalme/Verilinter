@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 import src.run_lint as run_lint_module
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.parser import parse as parse_module
-from src.pkg.pipeline_parts import DEFAULT_PARTS, PipelineParts
+from src.pkg.pipeline.parts import DEFAULT_PARTS, PipelineParts
 from src.pkg.walk.walker import Walker
 
 SOURCE = "module a(input logic x, output logic y);\n  assign y = x;\nendmodule\n"

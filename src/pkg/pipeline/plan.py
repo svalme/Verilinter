@@ -6,13 +6,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .analysis_store import FileHashCache
+from ..analysis_store import FileHashCache
 from .prescans import file_fingerprint
-from .rules.profiles import rule_selection_for_profile
-from .rules.records_needed import assignment_judgments_needed
-from .vocabulary.findings.rule_selection import RuleSelection
-from .vocabulary.findings.profile import RuleProfile
-from .vocabulary.runs.analysis_need import AnalysisNeed
+from ..rules.profiles import rule_selection_for_profile
+from ..rules.records_needed import assignment_judgments_needed
+from ..vocabulary.findings.rule_selection import RuleSelection
+from ..vocabulary.findings.profile import RuleProfile
+from ..vocabulary.runs.analysis_need import AnalysisNeed
 
 
 @dataclass(frozen=True)

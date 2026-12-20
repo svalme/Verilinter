@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.output import format_text
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 

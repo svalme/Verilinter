@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.parser.node_access import kind_of
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.syntax import is_combinational_style_always_block, syntax_children, syntax_enclosing_module

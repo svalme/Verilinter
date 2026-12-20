@@ -5,26 +5,26 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Sequence
 
-from .analysis_store import FileHashCache
-from .config import OutputFormat
-from .diagnostics import sort_diagnostics
-from .elaboration.limits.report import AnalysisLimits, limits_of
-from .resolvers.capped_generate_writes import modules_with_capped_writes
-from .elaboration.recursion_check import make_path_recursion_check, make_recursion_check
-from .parser.parse import extract_parse_diagnostics
-from .pipeline_assignments import judge_assignments, judge_text_assignments
-from .pipeline_cache import (
+from ..analysis_store import FileHashCache
+from ..config import OutputFormat
+from ..diagnostics import sort_diagnostics
+from ..elaboration.limits.report import AnalysisLimits, limits_of
+from ..resolvers.capped_generate_writes import modules_with_capped_writes
+from ..elaboration.recursion_check import make_path_recursion_check, make_recursion_check
+from ..parser.parse import extract_parse_diagnostics
+from .stage2 import judge_assignments, judge_text_assignments
+from .cache import (
     load_cached_worker_results,
     open_store,
     record_analysis_run,
     store_fresh_worker_results,
 )
-from .pipeline_merge import (
+from .merge import (
     build_cross_file_symbol_table,
     collect_worker_outputs,
     finalize_diagnostics,
 )
-from .pipeline_plan import (
+from .plan import (
     build_rule_selection,
     collect_paths,
     make_registry_fingerprint,
@@ -37,12 +37,12 @@ from .prescans import (
     scan_packages,
     scan_packages_from_trees,
 )
-from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
-from .vocabulary.findings.rule_selection import RuleSelection
-from .semantic.symbol_table import SymbolTable
-from .vocabulary.findings.profile import RuleProfile
-from .pipeline_parts import DEFAULT_PARTS, PipelineParts
-from .vocabulary.runs.analysis_need import AnalysisNeed
+from ..rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
+from ..vocabulary.findings.rule_selection import RuleSelection
+from ..semantic.symbol_table import SymbolTable
+from ..vocabulary.findings.profile import RuleProfile
+from .parts import DEFAULT_PARTS, PipelineParts
+from ..vocabulary.runs.analysis_need import AnalysisNeed
 from .workers import WorkerResult, lint_single_tree, run_workers, worker_result_from_payload
 
 

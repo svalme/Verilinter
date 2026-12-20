@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.designs import (
     module_chain,
     modules_in_one_file,

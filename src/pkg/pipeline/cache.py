@@ -7,9 +7,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from .analysis_store import AnalysisStore, FileHashCache
-from .vocabulary.findings.rule_selection import RuleSelection
-from .semantic.symbol_table import SymbolTable
+from ..analysis_store import AnalysisStore, FileHashCache
+from ..vocabulary.findings.rule_selection import RuleSelection
+from ..semantic.symbol_table import SymbolTable
 from .workers import WorkerResult, warn_store_unavailable, worker_result_from_payload
 
 

@@ -123,7 +123,7 @@ def test_literal_overflow_in_initializers_and_port_defaults():
 
 
 def test_grouped_ansi_types_preserve_direction_and_range_boundaries():
-    from src.pkg.engine import LintPipeline
+    from src.pkg.pipeline.engine import LintPipeline
     from src.pkg.parser.parse import parse_text
 
     tree = parse_text("""

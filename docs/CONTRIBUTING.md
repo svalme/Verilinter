@@ -139,7 +139,7 @@ def port_connection_list(raw: object) -> list[SyntaxNode]:
 
 - Inside `src/pkg/parser/`, compare node kinds strictly using constants imported from `..syntax_kinds` (e.g., `NAMED_PORT_CONNECTION_KIND`).
 - **Never compare kinds via strings** (e.g. `str(node.kind) == "NamedPortConnection"` is strictly prohibited).
-- **Never export or import `syntax_kinds` outside `src/pkg/parser/` and `src/pkg/classifiers/`** (the classifiers are the layer that reads syntax so that rules do not): callers in `src/pkg/handlers/`, `src/pkg/rules/`, or `src/pkg/engine.py` must never import `syntax_kinds` or inspect `raw.kind`. Instead, provide a clean predicate helper (e.g., `is_empty_port_connection(raw)`). This is enforced statically by `tests/meta/test_parser_boundary.py`.
+- **Never export or import `syntax_kinds` outside `src/pkg/parser/` and `src/pkg/classifiers/`** (the classifiers are the layer that reads syntax so that rules do not): callers in `src/pkg/handlers/`, `src/pkg/rules/`, or `src/pkg/pipeline/engine.py` must never import `syntax_kinds` or inspect `raw.kind`. Instead, provide a clean predicate helper (e.g., `is_empty_port_connection(raw)`). This is enforced statically by `tests/meta/test_parser_boundary.py`.
 
 ### 4. Standard Naming Conventions
 

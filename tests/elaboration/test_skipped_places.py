@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from src.pkg.elaboration.limits.skipped_places import places_outside_modules, skipped_places, spelled_outside_places, spelled_places
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.source_keys.keys import ModuleKey, SourceKey
 
 HOLDER = """module holder #(parameter bit EN = 1'b%s) (input logic [3:0] a_i, output logic [3:0] y_o);

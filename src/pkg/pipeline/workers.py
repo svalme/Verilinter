@@ -5,20 +5,20 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
-from .parser.parse import extract_header_dependencies, extract_parse_diagnostics
-from .pipeline_parts import DEFAULT_PARTS, PipelineParts
-from .parser.traversal.traversal_guard import collect_truncations
-from .rules.register_rules import rule_runner, symbol_rule_runner
-from .rules.stage2.site_collector import WidthSiteCollector
-from .vocabulary.findings.rule_selection import RuleSelection
-from .semantic.models import InstanceRecord
-from .resolvers.instance_effects import apply_instance_port_effects, release_walk_state
-from .semantic.module_registry import seed_cross_file_module_ports
-from .semantic.package_registry import seed_cross_file_packages
-from .semantic.symbol_serialization import symbol_to_dict
-from .semantic.symbol_table import SymbolTable
-from .walk.context import Context
-from .handlers.register_handlers import dispatch
+from ..parser.parse import extract_header_dependencies, extract_parse_diagnostics
+from .parts import DEFAULT_PARTS, PipelineParts
+from ..parser.traversal.traversal_guard import collect_truncations
+from ..rules.register_rules import rule_runner, symbol_rule_runner
+from ..rules.stage2.site_collector import WidthSiteCollector
+from ..vocabulary.findings.rule_selection import RuleSelection
+from ..semantic.models import InstanceRecord
+from ..resolvers.instance_effects import apply_instance_port_effects, release_walk_state
+from ..semantic.module_registry import seed_cross_file_module_ports
+from ..semantic.package_registry import seed_cross_file_packages
+from ..semantic.symbol_serialization import symbol_to_dict
+from ..semantic.symbol_table import SymbolTable
+from ..walk.context import Context
+from ..handlers.register_handlers import dispatch
 import inspect
 import sys
 

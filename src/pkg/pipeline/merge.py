@@ -5,12 +5,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
-from .resolvers.connection_records import resolve_connections
-from .semantic.scope import Scope
-from .semantic.symbol_serialization import symbol_from_dict
-from .semantic.symbol_table import SymbolTable
-from .vocabulary.symbols.scope_kind import ScopeKind
+from ..diagnostics import enrich_diagnostics, filter_by_baseline, sort_diagnostics
+from ..resolvers.connection_records import resolve_connections
+from ..semantic.scope import Scope
+from ..semantic.symbol_serialization import symbol_from_dict
+from ..semantic.symbol_table import SymbolTable
+from ..vocabulary.symbols.scope_kind import ScopeKind
 from .workers import WorkerResult
 
 

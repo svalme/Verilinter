@@ -222,7 +222,7 @@ def test_truncation_warning_printed_to_stderr(monkeypatch: pytest.MonkeyPatch, c
 
     def mock_analyze(*args: object, **kwargs: object) -> object:
         res = orig_analyze(*args, **kwargs)
-        from src.pkg.engine import AnalysisResult
+        from src.pkg.pipeline.engine import AnalysisResult
         return AnalysisResult(
             diagnostics=res.diagnostics,
             symbol_table=res.symbol_table,

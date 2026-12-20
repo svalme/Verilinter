@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.designs import nested_temporary_reads
 from tests.support.pass_counting import count_calls_made_by
 

@@ -327,7 +327,7 @@ The instance records (`InstanceRecord`, `PortConnection`, `ParameterOverride`) a
 
 Verilinter employs dependency injection (DI) across its analysis pipeline, walker, and AST handlers to enable isolated testing, mock backends, and decoupled extension:
 
-### A. Pipeline & Storage Dependency Injection (`engine.py`, with `pipeline_plan.py`, `pipeline_cache.py`, `pipeline_merge.py`, `prescans.py`, and `workers.py`)
+### A. Pipeline & Storage Dependency Injection (`pipeline/engine.py`, with `pipeline/plan.py`, `pipeline/cache.py`, `pipeline/merge.py`, `pipeline/prescans.py`, and `pipeline/workers.py`)
 `LintPipeline` accepts optional dependency injection in its constructor:
 - `rule_runner`: Custom or filtered `RuleRunner` instance for syntax AST rules.
 - `symbol_rule_runner`: Custom `SymbolRuleRunner` instance for per-file symbol table rules.

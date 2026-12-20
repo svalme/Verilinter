@@ -4,8 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.engine import analyze
-from src.pkg.prescans import scan_packages
+from src.pkg.pipeline.engine import analyze
+from src.pkg.pipeline.prescans import scan_packages
 from tests.support.pass_counting import count_calls
 
 PARSES = ["slang:fromFile"]

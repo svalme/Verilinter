@@ -19,7 +19,7 @@ from src.pkg.analysis.expressions.width_shapes.model import (
 )
 from src.pkg.parser.parse import parse_file
 from src.pkg.semantic.models.assignment_record import AssignmentKind
-from src.pkg.workers import lint_single_tree, worker_result_from_payload
+from src.pkg.pipeline.workers import lint_single_tree, worker_result_from_payload
 from tests.support.width_site_helpers import leaves_of, sites_of, write
 
 KINDS = """module m;

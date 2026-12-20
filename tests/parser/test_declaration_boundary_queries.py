@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.handlers.declarations import declarator_handler
 from src.pkg.handlers.declarations.declarator_handler import DeclaratorHandler
 from src.pkg.parser._syntax_queries import declarators

@@ -5,7 +5,7 @@ import pytest
 
 from src.pkg.config import config_from_cli, load_config
 from src.pkg.diagnostics import metadata_by_code
-from src.pkg.pipeline_plan import build_rule_selection
+from src.pkg.pipeline.plan import build_rule_selection
 from src.pkg.rules.profiles import available_rule_profiles, parse_rule_profile, rule_selection_for_profile
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from src.pkg.rules.rule_selection import allows_rule

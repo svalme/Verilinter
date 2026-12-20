@@ -11,7 +11,7 @@ from src.pkg.analysis.comparisons.comparison_sites import ComparisonOperator, Co
 from src.pkg.analysis.expressions.width_shapes.model import BinaryShape, BinaryShapeOp, Leaf, UnaryShape, WidthlessLiteral
 from src.pkg.parser.parse import parse_file
 from src.pkg.vocabulary.expressions.operand_kind import OperandKind
-from src.pkg.workers import lint_single_tree, worker_result_from_payload
+from src.pkg.pipeline.workers import lint_single_tree, worker_result_from_payload
 from tests.support.width_site_helpers import comparison_sites_of, sites_of, write
 
 DECLARATIONS = """  localparam P = 3;

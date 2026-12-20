@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.designs import instance_port_connections, package_declarations
 from tests.support.pass_counting import count_calls
 

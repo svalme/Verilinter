@@ -14,7 +14,7 @@ try:
     from src.pkg.cli.reports import build_reports
     from src.pkg.cli.run import main as run_command
     from src.pkg.config import LintConfig
-    from src.pkg.engine import (
+    from src.pkg.pipeline.engine import (
         AnalysisResult,
         WorkerResult,
         analyze,
@@ -30,7 +30,7 @@ except ImportError:
     from pkg.cli.reports import build_reports
     from pkg.cli.run import main as run_command
     from pkg.config import LintConfig
-    from pkg.engine import (
+    from pkg.pipeline.engine import (
         AnalysisResult,
         WorkerResult,
         analyze,

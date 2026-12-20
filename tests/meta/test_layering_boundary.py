@@ -24,14 +24,15 @@ LEAF_FOLDERS = frozenset({"caching", "source_keys", "vocabulary"})
 # appears here; no folder cycle remains. A new pair is new debt.
 FOLDER_DEPENDENCIES = frozenset(
     {
-        ("(root)", "elaboration"), ("(root)", "handlers"), ("(root)", "parser"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"),
-        ("(root)", "store"), ("(root)", "walk"),
+        ("(root)", "elaboration"), ("(root)", "resolvers"), ("(root)", "rules"), ("(root)", "semantic"), ("(root)", "store"),
         ("analysis", "parser"), ("analysis", "semantic"),
         ("classifiers", "analysis"), ("classifiers", "parser"), ("classifiers", "semantic"),
-        ("cli", "elaboration"), ("cli", "rules"),  # the command line (decided): the top layer, above everything it runs; its reports read the limits the elaboration finds and its parser lists the rule profiles
+        ("cli", "elaboration"), ("cli", "pipeline"), ("cli", "rules"),  # the command line (decided): the top layer, above everything it runs; its reports read the limits the elaboration finds and its parser lists the rule profiles
         ("constructs", "analysis"), ("constructs", "parser"),  # the views of language constructs (decided): above `parser` and `analysis`, beneath what reads them
         ("handlers", "analysis"), ("handlers", "classifiers"), ("handlers", "elaboration"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
         ("handlers", "vnodes"), ("handlers", "walk"),
+        ("pipeline", "elaboration"), ("pipeline", "handlers"), ("pipeline", "parser"), ("pipeline", "resolvers"), ("pipeline", "rules"), ("pipeline", "semantic"),
+        ("pipeline", "store"), ("pipeline", "walk"),  # the pipeline (decided): the orchestration layer, above the folders whose passes it runs
         ("resolvers", "analysis"), ("resolvers", "parser"), ("resolvers", "semantic"),
         ("rules", "analysis"), ("rules", "classifiers"), ("rules", "constructs"), ("rules", "elaboration"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
         ("rules", "walk"),
@@ -123,7 +124,7 @@ class _Imports(ast.NodeVisitor):
 
 
 def _scan() -> _Imports:
-    total = _Imports(SRC_ROOT / "engine.py")
+    total = _Imports(SRC_ROOT / "pipeline" / "engine.py")
     for path in sorted(SRC_ROOT.rglob("*.py")):
         if "__pycache__" in path.parts:
             continue

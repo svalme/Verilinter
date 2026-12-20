@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.analysis.expressions.symbol_resolution import resolve_symbol_in_scope
 from src.pkg.walk.context import Context
 from tests.support.termination import terminates_within

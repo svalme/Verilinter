@@ -5,8 +5,8 @@ from pathlib import Path
 
 from src.pkg.analysis.shifts.shift_sites import ShiftWidthSite
 from src.pkg.parser.parse import parse_text
-from src.pkg.pipeline_assignments import judge_text_assignments
-from src.pkg.workers import lint_single_tree
+from src.pkg.pipeline.stage2 import judge_text_assignments
+from src.pkg.pipeline.workers import lint_single_tree
 from tests.support.width_site_helpers import shift_sites_of, write
 
 

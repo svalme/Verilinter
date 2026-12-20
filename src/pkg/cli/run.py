@@ -12,7 +12,7 @@ from typing import Any
 
 from ..config import LintConfig, OutputFormat
 from ..diagnostics import write_baseline
-from ..engine import AnalysisResult, collect_paths
+from ..pipeline.engine import AnalysisResult, collect_paths
 from ..output import format_summary, render_diagnostics
 from ..version import tool_version
 from .config_args import resolve_config

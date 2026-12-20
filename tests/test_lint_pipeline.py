@@ -12,8 +12,8 @@ from src.pkg.vocabulary.symbols.binding_style import InstanceOverrideStyle
 from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.parser.parse import parse_text
 
-from src.pkg.engine import LintPipeline
-from src.pkg.workers import (
+from src.pkg.pipeline.engine import LintPipeline
+from src.pkg.pipeline.workers import (
     WorkerResult,
     worker_result_from_payload as _worker_result_from_payload,
 )

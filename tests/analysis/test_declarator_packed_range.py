@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.engine import LintPipeline
+from src.pkg.pipeline.engine import LintPipeline
 from src.pkg.parser.parse import parse_text
 
 SOURCE = """

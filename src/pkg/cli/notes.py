@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TextIO
 
-from ..engine import AnalysisResult
+from ..pipeline.engine import AnalysisResult
 
 
 @dataclass

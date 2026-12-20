@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.elaboration import width_walker
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.lint_harness import run_inline_lint_case
 from tests.support.termination import terminates_within
 

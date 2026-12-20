@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from src.pkg.diagnostics import opt_in_codes
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.rules.base_diagnostic import BaseDiagnostic
 from src.pkg.rules.rule_selection import allows_rule
 from src.pkg.vocabulary.findings.category import RuleCategory

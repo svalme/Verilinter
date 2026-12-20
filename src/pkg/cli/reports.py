@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from ..elaboration.limits.report import AnalysisLimits, limits_note, render_limits_report
-from ..engine import AnalysisResult
+from ..pipeline.engine import AnalysisResult
 from ..output import render_connection_report
 from ..vocabulary.runs.analysis_need import AnalysisNeed
 

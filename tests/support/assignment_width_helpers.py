@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.handlers.register_handlers import *
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 

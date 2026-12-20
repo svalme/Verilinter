@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.diagnostics import opt_in_codes
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 from src.pkg.parser.parse import text_uses_default_nettype_none

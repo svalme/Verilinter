@@ -186,7 +186,7 @@ class LintCaseResult:
         )
 
 
-from src.pkg.engine import LintPipeline
+from src.pkg.pipeline.engine import LintPipeline
 
 
 def _run_walked_files(

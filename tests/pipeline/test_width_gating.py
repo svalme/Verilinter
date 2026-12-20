@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 from tests.pipeline.test_pass_counts import _write

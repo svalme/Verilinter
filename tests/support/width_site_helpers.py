@@ -16,7 +16,7 @@ from src.pkg.analysis.shifts.shift_sites import ShiftWidthSite
 from src.pkg.analysis.expressions.width_shapes.model import BinaryShape, ConditionalShape, ExprShape, Leaf, UnaryShape
 from src.pkg.parser.parse import parse_file
 from src.pkg.source_keys.keys import source_key
-from src.pkg.workers import lint_single_tree
+from src.pkg.pipeline.workers import lint_single_tree
 
 
 def write(folder: Path, name: str, text: str) -> Path:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from tests.support.designs import deeply_nested_late_branch_block
 from tests.support.pass_counting import count_calls
 

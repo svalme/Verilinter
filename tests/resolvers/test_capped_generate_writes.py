@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.vocabulary.runs.generate_loop_limits import COMBINATION_LIMIT, ITERATION_LIMIT
 
 PAST_ITERATIONS = ITERATION_LIMIT + 44

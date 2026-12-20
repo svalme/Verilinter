@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 
 RESET_RULES = {
     "ASYNC_RESET_AS_DATA",

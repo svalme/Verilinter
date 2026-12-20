@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from src.pkg.pipeline_plan import plan_width_records
+from src.pkg.pipeline.plan import plan_width_records
 from src.pkg.rules.records_needed import assignment_judgments_needed
 from src.pkg.rules.register_rules import module_rule_runner, rule_runner, symbol_rule_runner
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed
 from tests.support.breadth_catalog import BREADTH_ROOT, parse_breadth_cases
-from src.pkg.engine import analyze
+from src.pkg.pipeline.engine import analyze
 from src.pkg.semantic.scope import UndeclaredRecordRead
 
 pytestmark = pytest.mark.meta
