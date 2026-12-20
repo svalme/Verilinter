@@ -47,7 +47,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('analysis/assignments/assignment_records.py', 'while pending'): (Reason.WORKLIST, 1),
     ('analysis/assignments/real_number_conversions.py', "while i < len(s) and (s[i].isdigit() or s[i] == '.')"): (Reason.SCALAR, 1),
     ('analysis/assignments/temporaries.py', 'while pending'): (Reason.WORKLIST, 1),
-    ('analysis/assignments/temporaries.py', 'while current is not None and seen.first_time(current)'): (Reason.VISITED_ONCE, 2),
+    ('analysis/assignments/temporaries.py', 'while current is not None and seen.first_time(current)'): (Reason.VISITED_ONCE, 1),
     ('analysis/assignments/width_capacity.py', 'while isinstance(pending, BinaryShape) and pending.op in ops'): (Reason.STRUCTURE, 1),
     ('analysis/assignments/width_capacity.py', 'while isinstance(pending, ConditionalShape)'): (Reason.STRUCTURE, 1),
     ('analysis/assignments/wrap_judgment.py', 'while isinstance(pending, BinaryShape) and pending.op in _SUM_OPS'): (Reason.STRUCTURE, 1),

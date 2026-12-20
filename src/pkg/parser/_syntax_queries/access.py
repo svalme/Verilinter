@@ -2,6 +2,7 @@ from ..syntax_kinds import (
     ALWAYS_COMB_BLOCK_KIND,
     ELEMENT_SELECT_KIND,
     FOR_LOOP_STATEMENT_KIND,
+    MODULE_DECLARATION_KIND,
     NONBLOCKING_ASSIGNMENT_KIND,
 )
 from ..traversal.preorder import preorder
@@ -173,6 +174,19 @@ def syntax_enclosing_procedural_block(raw: object, cache: object | None = None) 
         return above if is_procedural_block(above) else block
 
     return chain_value(raw, cache, _PROCEDURAL_BLOCK_ABOVE_TAG, lambda _last: None, step)
+
+
+_MODULE_ABOVE_TAG = cache_tag("module_above", __name__)
+
+
+def syntax_enclosing_module(raw: object, cache: object | None = None) -> object | None:
+    """The nearest module declaration above `raw`, or None. With `cache` each node keeps its answer, so the blocks of
+    one module share the climb."""
+
+    def step(_child: object, above: object, module: object | None) -> object | None:
+        return above if kind_of(above) == MODULE_DECLARATION_KIND else module
+
+    return chain_value(raw, cache, _MODULE_ABOVE_TAG, lambda _last: None, step)
 
 
 def is_nonblocking_assignment_node(raw: object) -> bool:

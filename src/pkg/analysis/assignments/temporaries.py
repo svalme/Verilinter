@@ -19,6 +19,7 @@ from ...parser.syntax import (
     iter_statement_nodes,
     module_port_directions,
     parent_of,
+    syntax_enclosing_module,
     syntax_enclosing_procedural_block,
     syntax_identifier_access_modes,
 )
@@ -65,14 +66,10 @@ def _is_inside(node: SyntaxNode, container: SyntaxNode, cache: NodeCacheLike | N
     return False
 
 
-def _enclosing_module(node: SyntaxNode) -> SyntaxNode | None:
-    current: object | None = node
-    seen = VisitedOnce()
-    while current is not None and seen.first_time(current):
-        if is_module_declaration_node(current):
-            return current  # type: ignore[return-value]
-        current = getattr(current, "parent", None)
-    return None
+def _enclosing_module(node: SyntaxNode, cache: NodeCacheLike | None = None) -> SyntaxNode | None:
+    if is_module_declaration_node(node):
+        return node
+    return syntax_enclosing_module(node, cache)  # type: ignore[return-value]
 
 
 def _unconditional_targets(statement: SyntaxNode, cache: NodeCacheLike | None) -> frozenset[str]:
@@ -131,10 +128,10 @@ def is_block_local_temporary(block: SyntaxNode, name: str, cache: object | None 
 
     `cache` is the module cache or a context that holds one; when provided, the module's ports and identifier
     occurrences are indexed once per module instead of rescanning the module for every candidate variable."""
-    module = _enclosing_module(block)
+    module_cache = extract_module_cache(cache)
+    module = _enclosing_module(block, module_cache)
     if module is None:
         return False
-    module_cache = extract_module_cache(cache)
     if module_cache is not None:
         port_names, occurrences_by_name = _module_identifier_index(module, module_cache)
         if name in port_names:

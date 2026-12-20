@@ -142,11 +142,10 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
             return _finish(None)
         sequential = block.raw
     elif kind_of(block.raw) == ALWAYS_COMB_BLOCK_KIND or is_combinational_style_always_block(block.raw):
-        module = next((n.raw for n in ctx.iter_ancestors()
-                       if kind_of(n.raw) == MODULE_DECLARATION_KIND), None)
         # Direct sibling blocks only; generate-local and function-local
         # symbols must not be conflated with identically named module nets.
-        if module is None or block.raw.parent != module:
+        module = block.raw.parent
+        if kind_of(module) != MODULE_DECLARATION_KIND:
             return _finish(None)
         comb_decls = _block_declarator_names(block.raw, module_cache)
         if state in comb_decls:

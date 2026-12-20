@@ -35,6 +35,7 @@ from .syntax_walks import iter_identifier_nodes
 from ..keywords_and_tokens import is_any_edge_event, is_negedge_event, is_posedge_event
 from ..node_kind_checks import is_block_statement, is_conditional_statement
 from ..conditional_shapes import procedural_block_statement
+from ..enclosing_constructs import enclosing_procedural_block
 from ...node_access import kind_of
 
 
@@ -287,18 +288,16 @@ def enclosing_combinational_style_always_block(ctx: "Context") -> "BaseVNode | N
     block_frame = getattr(ctx, "block_frame", None)
     ctx_data = getattr(ctx, "data", None)
     cached = ctx_data.get("comb_always_block") if isinstance(ctx_data, dict) else None
-    for ancestor in ctx.iter_ancestors():
-        if block_frame is not None and block_frame.block_raw is ancestor.raw:
-            if block_frame.is_comb:
-                return ancestor
-            continue
-        if isinstance(cached, tuple) and len(cached) == 2 and cached[0] is ancestor.raw:
-            if cached[1]:
-                return ancestor
-            continue
-        if is_combinational_style_always_block(ancestor.raw):
-            return ancestor
-    return None
+    # procedural blocks do not nest, so the nearest block is the only one above the position; its answer is kept in
+    # the context, so a use under a deep nest does not climb to the root again
+    ancestor = enclosing_procedural_block(ctx)
+    if ancestor is None:
+        return None
+    if block_frame is not None and block_frame.block_raw is ancestor.raw:
+        return ancestor if block_frame.is_comb else None
+    if isinstance(cached, tuple) and len(cached) == 2 and cached[0] is ancestor.raw:
+        return ancestor if cached[1] else None
+    return ancestor if is_combinational_style_always_block(ancestor.raw) else None
 
 
 def _names_subroutine_call(node: object) -> bool:
