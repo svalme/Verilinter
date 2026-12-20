@@ -6,7 +6,7 @@ from itertools import chain
 from pathlib import Path
 
 from ..analysis_store import AnalysisStore, FileHashCache
-from ..combos_cache import combos_for_set
+from ..combos.cache import combos_for_set
 from ..elaboration.limits.not_elaborated_modules import (
     NotElaborated,
     declared_places,

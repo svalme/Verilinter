@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.combos_cache import CombosResult, ElaborationTier, combos_for_set
+from src.pkg.combos.cache import CombosResult, ElaborationTier, combos_for_set
 from src.pkg.rules.stage2.combination_facts import wanted_of
 from tests.support.width_site_helpers import call_argument_sites_of, port_connection_sites_of, sites_of, write
 

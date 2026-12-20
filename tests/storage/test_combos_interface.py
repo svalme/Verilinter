@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.pkg.combos_cache import ElaborationTier
+from src.pkg.combos.cache import ElaborationTier
 from tests.storage.test_combos_structure import CHILD, FILES as BASE, MID, OTHER, TOP, edit_and_compare
 
 # the replay compiles the callers and what they instantiate; unrelated modules keep that below the share of the set that pays

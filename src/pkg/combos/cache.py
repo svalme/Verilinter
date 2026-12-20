@@ -12,16 +12,16 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from .analysis_store import AnalysisStore
-from .combos_incremental import file_facts, single_file_edit
-from .elaboration.combos.slices import Wanted, decode_slice, encode_slice, modules_by_file
-from .elaboration.elaborated_widths import ElaboratedWidths
-from .elaboration.combos.model import ModuleCombosRecord
-from .elaboration.combos.interface_profile import FileProfile, profile_of
-from .elaboration.width_walker import build_from_trees, parse_set
-from .source_keys.keys import normal_path
-from .store.elaboration_slices import SliceToStore
-from .store.keys import elaboration_keys
+from ..analysis_store import AnalysisStore
+from .incremental import file_facts, single_file_edit
+from ..elaboration.combos.slices import Wanted, decode_slice, encode_slice, modules_by_file
+from ..elaboration.elaborated_widths import ElaboratedWidths
+from ..elaboration.combos.model import ModuleCombosRecord
+from ..elaboration.combos.interface_profile import FileProfile, profile_of
+from ..elaboration.width_walker import build_from_trees, parse_set
+from ..source_keys.keys import normal_path
+from ..store.elaboration_slices import SliceToStore
+from ..store.keys import elaboration_keys
 
 
 class ElaborationTier(StrEnum):

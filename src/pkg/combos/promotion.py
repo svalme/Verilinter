@@ -16,11 +16,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .elaboration.combos.slices import declaring_file
-from .elaboration.combos.interface_profile import FileProfile
-from .elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
-from .elaboration.replay_wrapper import Request, plain_type_spelling
-from .source_keys.keys import ModuleKey
+from ..elaboration.combos.slices import declaring_file
+from ..elaboration.combos.interface_profile import FileProfile
+from ..elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
+from ..elaboration.replay_wrapper import Request, plain_type_spelling
+from ..source_keys.keys import ModuleKey
 
 PROMOTION_MAX_SHARE = 0.5
 """The share of the files of the set that a promoted compile may cover. Above it the compile costs about what the whole run

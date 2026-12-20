@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.combos_cache import combos_for_set
+from src.pkg.combos.cache import combos_for_set
 from src.pkg.elaboration import width_walker
 from src.pkg.elaboration.combos.slices import decode_slice, encode_slice
 from src.pkg.rules.stage2.combination_facts import wanted_of

@@ -22,10 +22,10 @@ None and the caller elaborates the whole run.
 """
 from __future__ import annotations
 
-from .elaboration.combos.slices import declaring_file
-from .elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
-from .elaboration.replay_wrapper import REPLAY_TOP, Request
-from .source_keys.keys import ModuleKey
+from ..elaboration.combos.slices import declaring_file
+from ..elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
+from ..elaboration.replay_wrapper import REPLAY_TOP, Request
+from ..source_keys.keys import ModuleKey
 
 
 def representative_paths(

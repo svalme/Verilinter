@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.combos_cache import CombosResult, ElaborationTier
+from src.pkg.combos.cache import CombosResult, ElaborationTier
 from tests.storage.test_combos_single_file import make, rows, run
 from tests.support.width_site_helpers import write
 

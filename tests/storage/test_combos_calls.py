@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.combos_cache import ElaborationTier
+from src.pkg.combos.cache import ElaborationTier
 from tests.storage.test_combos_single_file import MID, TOP, make, rows, run, write
 
 CHILD = """module child #(parameter int N = 4)(input logic [N-1:0] a, output logic [3:0] c);

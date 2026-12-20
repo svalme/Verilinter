@@ -16,17 +16,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .analysis_store import AnalysisStore
-from .elaboration.combos.slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
-from .elaboration.combos.interface_profile import EditKind, FileProfile, edit_kind, profile_of
-from .elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
-from .combos_interface import interface_roots, parent_requests, replace_parent_combinations
-from .combos_structure import merge_descendants, representative_paths, stored_paths_of_requests
-from .combos_promotion import PROMOTION_MAX_SHARE, Promotion, depth_of, plan, takes_a_value_the_record_lacks
-from .elaboration.replay_wrapper import REPLAY_TOP, Request, plain_type_spelling, replay_tree
-from .elaboration.width_walker import build_from_trees, parse_set, top_bag
-from .source_keys.keys import ModuleKey, normal_path
-from .store.elaboration_slices import SliceToStore, StoredSlice
+from ..analysis_store import AnalysisStore
+from ..elaboration.combos.slices import Wanted, declaring_file, decode_slice, encode_slice, modules_by_file
+from ..elaboration.combos.interface_profile import EditKind, FileProfile, edit_kind, profile_of
+from ..elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
+from .interface import interface_roots, parent_requests, replace_parent_combinations
+from .structure import merge_descendants, representative_paths, stored_paths_of_requests
+from .promotion import PROMOTION_MAX_SHARE, Promotion, depth_of, plan, takes_a_value_the_record_lacks
+from ..elaboration.replay_wrapper import REPLAY_TOP, Request, plain_type_spelling, replay_tree
+from ..elaboration.width_walker import build_from_trees, parse_set, top_bag
+from ..source_keys.keys import ModuleKey, normal_path
+from ..store.elaboration_slices import SliceToStore, StoredSlice
 
 
 @dataclass(frozen=True)
@@ -221,7 +221,7 @@ def _interface_edit(
     defines: list[str] | None,
     wanted: Wanted | None,
 ) -> tuple[ModuleCombosRecord, set[str], list[str]] | None:
-    """Replay the parents of the changed modules under their stored combinations (`combos_interface.py`) and merge what is
+    """Replay the parents of the changed modules under their stored combinations (`combos/interface.py`) and merge what is
     found below them. The merged record, the files whose rows it touched and the files compiled; None when the whole run
     is needed."""
     roots = interface_roots(old, old_by_file, changed)

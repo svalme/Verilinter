@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.pkg.analysis_store import AnalysisStore
-from src.pkg.combos_cache import CombosResult, ElaborationTier
+from src.pkg.combos.cache import CombosResult, ElaborationTier
 from tests.support.pass_counting import count_calls
 from tests.storage.test_combos_single_file import CHILD, FILES, MID, make, rows, run, write
 

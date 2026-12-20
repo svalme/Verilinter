@@ -7,7 +7,7 @@ instead: one generated top module instantiates the parent of each topmost change
 the parent, and the parent's own text gives the changed module what it gave it. A changed module that is a top module is
 replayed itself, with no parameter given. The parent's combination is keyed by values its own parent gives, which an edit of
 another file does not change, so one level up is enough. The merge puts the fresh instances under the stored path of each
-root (`combos_structure.merge_descendants`) and replaces the combination of the parent itself.
+root (`structure.merge_descendants`) and replaces the combination of the parent itself.
 
 Anything the replay cannot place returns None and the caller elaborates the whole run: a parent
 with a parameter or a type its stored combination lacks, a name that leaves the parent, a compile error in a changed file or
@@ -17,11 +17,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .combos_promotion import Promotion, enclosing, instance_index
-from .elaboration.combos.slices import declaring_file
-from .elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
-from .elaboration.replay_wrapper import REPLAY_TOP, Request
-from .source_keys.keys import ModuleKey
+from .promotion import Promotion, enclosing, instance_index
+from ..elaboration.combos.slices import declaring_file
+from ..elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
+from ..elaboration.replay_wrapper import REPLAY_TOP, Request
+from ..source_keys.keys import ModuleKey
 
 
 @dataclass(frozen=True)
