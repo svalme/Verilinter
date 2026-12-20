@@ -95,6 +95,7 @@ rules, handlers and classifiers import from it. It defines nothing; it re-export
 - `node_kind_checks.py`: predicates that ask only the kind of a node (declarations, types, statements, expressions)
 - `keywords_and_tokens.py`: predicates that ask only the kind of a token (loop, case, net-type and assignment keywords)
 - `enclosing_constructs.py`: the nearest enclosing construct of the walk context (`enclosing_X(ctx)`)
+- `syntax_ancestry.py`: what a syntax node sits inside (nearest procedural block, nearest module, for-loop header side), kept per node with `chain_value`
 - `access.py`: how an identifier is used (read, write, both) and the parts of an assignment
 - `shapes.py`, `assignment_expression_position.py`: resolving the target and right-hand side of an assignment, and where an assignment written as an expression sits
 - `case_shapes.py`, `statement_qualifiers.py`, `unique_priority_chain.py`: case statements (items, pragmas) and the `unique`/`priority`/`unique0` qualifiers

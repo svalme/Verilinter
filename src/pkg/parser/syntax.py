@@ -68,13 +68,13 @@ from ._syntax_queries.access import (
     binary_operands,
     contains_descendant,
     identifier_access_modes,
-    is_in_for_loop_header,
     is_nonblocking_assignment_node,
     identifier_is_assignment_lhs,
     unary_write_operand,
     iter_identifier_reads,
 )
 from ._syntax_queries.enclosing_constructs import (
+    is_in_for_loop_header,
     enclosing_assignment_expression,
     enclosing_case_statement,
     enclosing_continuous_assign,
@@ -381,7 +381,8 @@ from ._syntax_queries.system_tasks import (
     system_task_name,
 )
 
-from ._syntax_queries.access import syntax_enclosing_module, syntax_enclosing_procedural_block, syntax_identifier_access_modes, syntax_in_for_loop_header
+from ._syntax_queries.access import syntax_identifier_access_modes
+from ._syntax_queries.syntax_ancestry import syntax_enclosing_module, syntax_enclosing_procedural_block, syntax_in_for_loop_header
 from ._syntax_queries.call_context import call_context
 from ._syntax_queries.call_arguments import (
     argument_expression,

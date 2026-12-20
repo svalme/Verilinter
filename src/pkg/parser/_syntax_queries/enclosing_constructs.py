@@ -16,7 +16,9 @@ from ..syntax_kinds import (
     TASK_DECLARATION_KIND,
 )
 from .instantiation import is_port_connection_node
+from .syntax_ancestry import syntax_in_for_loop_header
 from ..node_access import kind_of
+from ..types import SyntaxNode
 
 
 def enclosing_procedural_block(ctx: "Context") -> "BaseVNode | None":
@@ -107,3 +109,15 @@ def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
 
 def enclosing_conditional_statement(ctx: "Context") -> "BaseVNode | None":
     return ctx.nearest("conditional_statement", lambda ancestor: is_conditional_statement(ancestor.raw))
+
+
+def is_in_for_loop_header(raw: object, ctx: "Context") -> bool:
+    """True if `raw` sits in the init/stop/iteration clauses of its nearest
+    enclosing `for` loop, not in the loop's body statement. A token has no parent link of its own, so it is
+    answered from the syntax node that holds it."""
+    if isinstance(raw, SyntaxNode):
+        return syntax_in_for_loop_header(raw, ctx)
+    holder = next((ancestor.raw for ancestor in ctx.iter_ancestors() if isinstance(ancestor.raw, SyntaxNode)), None)
+    if holder is None:
+        return False
+    return kind_of(holder) == FOR_LOOP_STATEMENT_KIND or syntax_in_for_loop_header(holder, ctx)

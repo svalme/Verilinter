@@ -37,7 +37,8 @@ STATUSES = {"owner", "memoized", "constant", "to fix", "unclassified"}
 # file -> (number of sites, status)
 ANCESTOR_WALKS_BY_FILE: dict[str, tuple[int, str]] = {
     "walk/context.py": (7, "owner"),
-    "parser/_syntax_queries/access.py": (2, "owner"),
+    "parser/_syntax_queries/access.py": (1, "owner"),
+    "parser/_syntax_queries/enclosing_constructs.py": (1, "constant"),
     "rules/combinational_logic/no_nonblocking_comb.py": (1, "constant"),
     "classifiers/assignment_triggers.py": (1, "unclassified"),
     "classifiers/reset_uses.py": (3, "unclassified"),
