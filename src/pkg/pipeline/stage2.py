@@ -1,4 +1,7 @@
-"""Stage 2 of the assignment width rules, run for one file set: the verdict of every assignment site in every instance."""
+"""Stage 2 of the width and case rules, run for one file set: the verdict of every collected site in every instance.
+
+The site families are assignments, comparisons, shifts, indexes, selects, part widths, divisions and modulos, case items,
+port connections and call arguments."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -45,7 +48,7 @@ from .workers import WorkerResult
 
 @dataclass(frozen=True)
 class AssignmentJudgments:
-    """The outcomes of the width sites of a file set (the assignments, the shifts, the case items and the comparisons), and the user's spelling of each file
+    """The outcomes of the Stage 2 sites of a file set (one field for each site family), and the user's spelling of each file
     path (a site names its file by the normalized path)."""
 
     outcomes: list[SiteOutcome]

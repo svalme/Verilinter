@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from ..parser.syntax import CasePragma, case_statement_style, StatementQualifier, case_item_expressions, case_statement_items, case_statement_unique_or_priority, has_default_case_item, is_case_statement
-from ..analysis.structures.case_coverage import case_keyword_token, case_selector_expression, case_statement_pragmas
-from ..analysis.structures.case_patterns import has_casex_casez_wildcard_case_item
+from ..analysis.case_coverage.case_statement_parts import case_keyword_token, case_selector_expression, case_statement_pragmas
+from ..analysis.case_coverage.case_wildcard_items import has_casex_casez_wildcard_case_item
 from ..parser.types import SyntaxNode, SyntaxTree
 from ..vocabulary.expressions.case_style import CaseStyle
 
