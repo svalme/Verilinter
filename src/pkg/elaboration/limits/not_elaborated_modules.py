@@ -4,7 +4,7 @@ A module that no instantiation reaches is a top and is elaborated by itself, unl
 gives the parameter a value and the body is never built. A module that is instantiated only where the design does not elaborate
 the instantiation (a generate branch the parameters switch off, or a module that is itself not elaborated) is not a top and has
 no instance. In both cases the rules that judge each instance have nothing to say about it. These modules are listed in the
-analysis limits report (`limits/report.py`) with the reason, so the gap is visible and not a silent skip.
+analysis limits report (`cli/limits_text.py`) with the reason, so the gap is visible and not a silent skip.
 """
 from __future__ import annotations
 

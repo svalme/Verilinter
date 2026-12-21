@@ -8,7 +8,7 @@ from typing import Any, Sequence
 from ..analysis_store import FileHashCache
 from ..config import OutputFormat
 from ..diagnostics import sort_diagnostics
-from ..elaboration.limits.report import AnalysisLimits, limits_of
+from ..elaboration.limits.analysis_limits import AnalysisLimits, limits_of
 from ..resolvers.capped_generate_writes import modules_with_capped_writes
 from ..elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from ..parser.parse import extract_parse_diagnostics

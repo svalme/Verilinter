@@ -8,7 +8,7 @@ is visible and not a silent skip.
 A site outside every module (in a package, an interface or a class) has no module whose instances could judge it. Its judgment has
 the status `no_module`; `places_outside_modules` collects those places, which the report lists as a kind of its own.
 
-The places are listed in the analysis limits report (`limits/report.py`), not among the findings. A module with no elaborated
+The places are listed in the analysis limits report (`cli/limits_text.py`), not among the findings. A module with no elaborated
 instance at all is listed there as its own kind of gap, and so is a module whose walk the cap cut short; neither is counted here.
 """
 from __future__ import annotations

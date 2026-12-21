@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import uuid
 
-from src.pkg.elaboration.limits.report import AnalysisLimits
+from src.pkg.elaboration.limits.analysis_limits import AnalysisLimits
 from src.pkg.parser.parse import parse_file, parse_text
 from src.pkg.parser.types import SyntaxTree
 

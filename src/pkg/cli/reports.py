@@ -9,7 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from ..elaboration.limits.report import AnalysisLimits, limits_note, render_limits_report
+from ..elaboration.limits.analysis_limits import AnalysisLimits
+from .limits_text import limits_note, render_limits_report
 from ..pipeline.engine import AnalysisResult
 from ..output import render_connection_report
 from ..vocabulary.runs.analysis_need import AnalysisNeed

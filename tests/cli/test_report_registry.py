@@ -10,7 +10,7 @@ import pytest
 from src.pkg.cli.notes import Notes, truncation_notes
 from src.pkg.cli.reports import build_reports, report_named
 from src.pkg.cli.run import main
-from src.pkg.elaboration.limits.report import AnalysisLimits
+from src.pkg.elaboration.limits.analysis_limits import AnalysisLimits
 from src.pkg.semantic.symbol_table import SymbolTable
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from src.pkg.vocabulary.runs.analysis_need import AnalysisNeed

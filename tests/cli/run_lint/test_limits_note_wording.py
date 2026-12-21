@@ -12,7 +12,8 @@ import re
 
 import pytest
 
-from src.pkg.elaboration.limits.report import AnalysisLimits, limits_note
+from src.pkg.cli.limits_text import limits_note
+from src.pkg.elaboration.limits.analysis_limits import AnalysisLimits
 from src.pkg.vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 
 # (unelaborated, parameter limit, generate-loop limit, inactive branches, outside modules), the count of each kind, the line the run writes
