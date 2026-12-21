@@ -188,6 +188,7 @@ from .connectivity_and_hierarchy.instance_connections.no_mixed_port_connection_s
 from .parameters_and_generate_logic.no_ordered_parameter_overrides import NoOrderedParameterOverridesRule
 from .connectivity_and_hierarchy.instance_connections.no_ordered_port_connections import NoOrderedPortConnectionsRule
 from .width_and_signedness.call_argument_stage2_rules import (
+    CallArgumentArithmeticTruncationStage2Rule,
     CallArgumentSignednessMismatchStage2Rule,
     CallArgumentTruncationStage2Rule,
     CallArgumentWidthMismatchStage2Rule,
@@ -401,6 +402,7 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     PortConnectionArithmeticTruncationStage2Rule,
     CallArgumentWidthMismatchStage2Rule,
     CallArgumentTruncationStage2Rule,
+    CallArgumentArithmeticTruncationStage2Rule,
     CallArgumentSignednessMismatchStage2Rule,
     ImplicitPortTypeMismatchStage2Rule,
     UnknownNamedPortConnectionRule,

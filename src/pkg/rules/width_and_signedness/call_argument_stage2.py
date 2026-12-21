@@ -43,12 +43,15 @@ class CallArgumentRule(StrEnum):
     WIDTH_MISMATCH = "CALL_ARGUMENT_WIDTH_MISMATCH"
     TRUNCATION = "CALL_ARGUMENT_TRUNCATION"
     SIGNEDNESS_MISMATCH = "CALL_ARGUMENT_SIGNEDNESS_MISMATCH"
+    ARITHMETIC_TRUNCATION = "CALL_ARGUMENT_ARITHMETIC_TRUNCATION"
 
     def reports(self, judgment: CallArgumentJudgment) -> bool:
         if self is CallArgumentRule.WIDTH_MISMATCH:
             return judgment.width is not None
         if self is CallArgumentRule.TRUNCATION:
             return judgment.truncates
+        if self is CallArgumentRule.ARITHMETIC_TRUNCATION:
+            return judgment.capacity is not None
         return judgment.signedness is not None
 
 

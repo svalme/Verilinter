@@ -53,6 +53,19 @@ class CallArgumentTruncationStage2Rule(_CallArgumentStage2Rule):
     overlaps_with = ("CALL_ARGUMENT_WIDTH_MISMATCH",)
 
 
+class CallArgumentArithmeticTruncationStage2Rule(_CallArgumentStage2Rule):
+    """Flags an input argument whose sum or product can fill more bits than the formal holds, in an elaborated instance.
+
+    The argument is sized at the formal, so `CALL_ARGUMENT_WIDTH_MISMATCH` sees no difference for `f(a * b)` with 4-bit operands
+    and a 4-bit formal, but the upper bits of the product are lost (the same capacity policy as `ARITHMETIC_RESULT_TRUNCATION`,
+    with the formal as the target). A signedness cast around the arithmetic leaves its bits as they are; a size cast is a boundary.
+    Only an input is judged: an output or inout actual is a variable, not an expression."""
+
+    code = "CALL_ARGUMENT_ARITHMETIC_TRUNCATION"
+    rule = CallArgumentRule.ARITHMETIC_TRUNCATION
+    message = "Arithmetic result of a call argument is wider than its formal, causing implicit truncation"
+
+
 class CallArgumentSignednessMismatchStage2Rule(_CallArgumentStage2Rule):
     """Flags an argument of a function or task call whose signedness differs from its formal's in an elaborated instance.
 

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from ...vocabulary.symbols.port_direction import PortDirection
 from ..transfers.leaf_facts import LeafFacts, constant_of, shape_width
-from ..transfers.transfer_verdicts import transfer_signedness_verdict, transfer_width_verdict
+from ..transfers.transfer_verdicts import capacity_verdict, transfer_signedness_verdict, transfer_width_verdict
 from ..expressions.site_guards import guard_blocks
 from ..expressions.width_shapes.constants import shape_constant, taken_arms
 from ..expressions.width_shapes.evaluation import ShapeWidth
@@ -41,11 +41,14 @@ class CallArgumentJudgment:
     `width` is `(formal width, actual width)` and `signedness` is `(formal signed, actual signed)`, whichever way the value
     goes. `truncates` is set when bits are lost where the value is passed: an input whose actual is wider than the formal (and is
     not a constant that fits it), an output whose formal is wider than the actual, and an inout whose widths differ, because one
-    of its two copies narrows. All three empty: the argument is fine in this instance, or it is one the rules do not judge."""
+    of its two copies narrows. `capacity` is `(formal width, arithmetic capacity of the argument)` for an expression passed to an
+    input, which is sized at the formal, so a sum or a product can fill more bits than the formal holds although no operand is wider.
+    All four empty: the argument is fine in this instance, or it is one the rules do not judge."""
 
     width: tuple[int, int] | None = None
     signedness: tuple[bool, bool] | None = None
     truncates: bool = False
+    capacity: tuple[int, int] | None = None
 
 
 def judge_call_argument(site: CallArgumentSite, formal: FormalFacts, facts: LeafFacts) -> CallArgumentJudgment | None:
@@ -70,10 +73,13 @@ def judge_call_argument(site: CallArgumentSite, formal: FormalFacts, facts: Leaf
     width = None
     truncates = False
     signedness = None
+    capacity = None
     if into_formal:
         width = transfer_width_verdict(taken, formal.width, taken_actual, site.has_explicit_signedness_cast)
         fits = _fits(shape_constant(taken, constants), formal.width)
         truncates = width is not None and width[1] > width[0] and not fits
+        if formal.direction is PortDirection.INPUT:
+            capacity = capacity_verdict(site.capacity_shape, formal.width, taken_actual.lower_bound, facts)
         if not (site.has_explicit_signedness_cast or site.is_sign_neutral):
             signedness = transfer_signedness_verdict(formal.signed, actual.signed, site.expr, constants)
     if out_of_formal and taken_actual.width is not None:
@@ -84,7 +90,7 @@ def judge_call_argument(site: CallArgumentSite, formal: FormalFacts, facts: Leaf
         if signedness is None and not site.is_concatenation:
             back = transfer_signedness_verdict(actual.signed, formal.signed, None, constants)
             signedness = None if back is None else (back[1], back[0])
-    return CallArgumentJudgment(width, signedness, truncates)
+    return CallArgumentJudgment(width, signedness, truncates, capacity)
 
 
 def _fits(value: int | None, target_width: int) -> bool:
