@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.model import ExprShape, Leaf, leaf_from_payload, shape_from_payload, shape_to_payload
 from ..expressions.width_shapes.leaves import leaves_of
 
 
@@ -46,7 +46,7 @@ class DivModSite:
             "module": None if self.module is None else module_to_payload(self.module),
             "operator_offset": self.operator_offset,
             "divisor": shape_to_payload(self.divisor),
-            "text": [self.text.path, list(self.text.span), self.text.call_site and list(self.text.call_site)],
+            "text": shape_to_payload(self.text),
         }
 
     @classmethod
@@ -57,8 +57,7 @@ class DivModSite:
                 raise ValueError("not a division site")
             module = payload["module"]
             offset = payload["operator_offset"]
-            path, span, call_site = payload["text"]
-            text = Leaf(str(path), (int(span[0]), int(span[1])), False, None if call_site is None else (str(call_site[0]), int(call_site[1])))
+            text = leaf_from_payload(payload["text"])
             return cls(
                 position_from_payload(payload),
                 None if module is None else module_from_payload(module),

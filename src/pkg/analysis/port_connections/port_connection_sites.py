@@ -14,20 +14,11 @@ from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...vocabulary.symbols.binding_style import BindingStyle
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.model import ExprShape, Leaf, leaf_from_payload, shape_from_payload, shape_to_payload
 from ..expressions.width_shapes.leaves import leaves_of
 
 # The styles of a connection that has a site: a wildcard has one for the whole instance.
 SITE_STYLES = frozenset({BindingStyle.NAMED, BindingStyle.ORDERED, BindingStyle.WILDCARD})
-
-
-def _leaf_payload(leaf: Leaf) -> list:
-    return [leaf.path, list(leaf.span), leaf.call_site and list(leaf.call_site)]
-
-
-def _leaf_from_payload(payload: list) -> Leaf:
-    path, span, call_site = payload
-    return Leaf(str(path), (int(span[0]), int(span[1])), True, None if call_site is None else (str(call_site[0]), int(call_site[1])))
 
 
 @dataclass(frozen=True)
@@ -82,7 +73,7 @@ class PortConnectionSite:
             "family": WidthSiteFamily.PORT_CONNECTION,
             **position_to_payload(self.position),
             "module": None if self.module is None else module_to_payload(self.module),
-            "instance": _leaf_payload(self.instance),
+            "instance": shape_to_payload(self.instance),
             "instance_name": self.instance_name,
             "child_name": self.child_name,
             "style": str(self.style),
@@ -114,7 +105,7 @@ class PortConnectionSite:
             return cls(
                 position_from_payload(payload),
                 None if module is None else module_from_payload(module),
-                _leaf_from_payload(payload["instance"]),
+                leaf_from_payload(payload["instance"]),
                 str(payload["instance_name"]),
                 None if payload["child_name"] is None else str(payload["child_name"]),
                 style,

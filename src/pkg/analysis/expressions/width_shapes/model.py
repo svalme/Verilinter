@@ -200,3 +200,11 @@ def shape_from_payload(payload: dict, depth: int = 0) -> ExprShape:
         )
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"width shape payload is malformed: {error}") from error
+
+
+def leaf_from_payload(payload: dict) -> Leaf:
+    """Rebuild a leaf from `shape_to_payload` data. Raises ValueError when the payload is another shape."""
+    leaf = shape_from_payload(payload)
+    if not isinstance(leaf, Leaf):
+        raise ValueError("the payload is not a leaf")
+    return leaf

@@ -20,7 +20,7 @@ from ...source_keys.keys import ModuleKey, SourcePosition
 from ...source_keys.payloads import module_from_payload, module_to_payload, position_from_payload, position_to_payload
 from ...vocabulary.expressions.case_style import CaseStyle
 from ..assignments.width_sites import WidthSiteFamily
-from ..expressions.width_shapes.model import ExprShape, Leaf, shape_from_payload, shape_to_payload
+from ..expressions.width_shapes.model import ExprShape, Leaf, leaf_from_payload, shape_from_payload, shape_to_payload
 from ..expressions.width_shapes.leaves import leaves_of
 
 
@@ -111,35 +111,26 @@ class CaseItemsSite:
             raise ValueError(f"case items site payload is malformed: {error}") from error
 
 
-def _leaf_payload(leaf: Leaf) -> list:
-    return [leaf.path, list(leaf.span), leaf.call_site and list(leaf.call_site), leaf.is_name]
-
-
-def _leaf_from_payload(payload: list) -> Leaf:
-    path, span, call_site, is_name = payload
-    return Leaf(str(path), (int(span[0]), int(span[1])), bool(is_name), None if call_site is None else (str(call_site[0]), int(call_site[1])))
-
-
 def _item_payload(item: CaseItem) -> dict:
     if isinstance(item, PatternItem):
-        return {"form": "pattern", "text": _leaf_payload(item.text), "width": item.width, "bits": item.bits}
+        return {"form": "pattern", "text": shape_to_payload(item.text), "width": item.width, "bits": item.bits}
     if isinstance(item, ValueItem):
         return {
             "form": "value",
-            "text": _leaf_payload(item.text),
+            "text": shape_to_payload(item.text),
             "shape": shape_to_payload(item.shape),
-            "names": [_leaf_payload(name) for name in item.names],
+            "names": [shape_to_payload(name) for name in item.names],
         }
-    return {"form": "range", "text": _leaf_payload(item.text), "low": shape_to_payload(item.low), "high": shape_to_payload(item.high)}
+    return {"form": "range", "text": shape_to_payload(item.text), "low": shape_to_payload(item.low), "high": shape_to_payload(item.high)}
 
 
 def _item_from_payload(payload: dict) -> CaseItem:
-    text = _leaf_from_payload(payload["text"])
+    text = leaf_from_payload(payload["text"])
     form = payload["form"]
     if form == "pattern":
         return PatternItem(text, int(payload["width"]), str(payload["bits"]))
     if form == "value":
-        return ValueItem(text, shape_from_payload(payload["shape"]), tuple(_leaf_from_payload(name) for name in payload["names"]))
+        return ValueItem(text, shape_from_payload(payload["shape"]), tuple(leaf_from_payload(name) for name in payload["names"]))
     if form == "range":
         return RangeItem(text, shape_from_payload(payload["low"]), shape_from_payload(payload["high"]))
     raise ValueError(f"unknown case item form {form!r}")
