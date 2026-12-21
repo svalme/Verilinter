@@ -4,30 +4,30 @@ The families are assignments, comparisons, shifts, indexes, selects, part widths
 port connections and call arguments. Each is collected only when a rule that needs it is selected."""
 from __future__ import annotations
 
-from ...analysis.assignments.assignment_records import assignment_record
-from ...analysis.expressions.site_guards import guards_above
-from ...analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
-from ...analysis.comparisons.comparison_sites import ComparisonWidthSite
-from ...analysis.indexing.index_sites import IndexWidthSite
-from ...analysis.case_coverage.case_items import CaseItemsSite
-from ...analysis.operators.div_mod_sites import DivModSite
-from ...analysis.call_arguments.call_argument_sites import CallArgumentSite
-from ...analysis.port_connections.port_connection_sites import PortConnectionSite
-from ...analysis.indexing.part_select_width_sites import PartSelectWidthSite
-from ...analysis.indexing.select_sites import SelectWidthSite
-from ...analysis.shifts.shift_sites import ShiftWidthSite
-from ...parser.syntax import comparison_operands, is_case_statement
-from ...parser.syntax import is_divide_or_mod_expression, is_hierarchy_instantiation, is_indexed_part_select, is_invocation_expression, is_shift_expression
-from ...source_keys.keys import ModuleKey, module_key
-from ..arrays_and_indexing.index_site_collection import index_width_site
-from ..conditional_and_case_statements.case_item_site_collection import case_items_site
-from ..operators_and_expressions.div_mod_site_collection import div_mod_site
-from ..arrays_and_indexing.part_select_width_collection import part_select_width_site
-from ..arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
-from ..width_and_signedness.comparison_site_collection import comparison_width_site
-from ..width_and_signedness.call_argument_site_collection import call_argument_sites
-from ..width_and_signedness.port_connection_site_collection import port_connection_sites
-from ..width_and_signedness.shift_site_collection import shift_width_site
+from ..analysis.assignments.assignment_records import assignment_record
+from ..analysis.expressions.site_guards import guards_above
+from ..analysis.assignments.width_sites import AssignmentWidthSite, assignment_width_site
+from ..analysis.comparisons.comparison_sites import ComparisonWidthSite
+from ..analysis.indexing.index_sites import IndexWidthSite
+from ..analysis.case_coverage.case_items import CaseItemsSite
+from ..analysis.operators.div_mod_sites import DivModSite
+from ..analysis.call_arguments.call_argument_sites import CallArgumentSite
+from ..analysis.port_connections.port_connection_sites import PortConnectionSite
+from ..analysis.indexing.part_select_width_sites import PartSelectWidthSite
+from ..analysis.indexing.select_sites import SelectWidthSite
+from ..analysis.shifts.shift_sites import ShiftWidthSite
+from ..parser.syntax import comparison_operands, is_case_statement
+from ..parser.syntax import is_divide_or_mod_expression, is_hierarchy_instantiation, is_indexed_part_select, is_invocation_expression, is_shift_expression
+from ..source_keys.keys import ModuleKey, module_key
+from ..rules.arrays_and_indexing.index_site_collection import index_width_site
+from ..rules.conditional_and_case_statements.case_item_site_collection import case_items_site
+from ..rules.operators_and_expressions.div_mod_site_collection import div_mod_site
+from ..rules.arrays_and_indexing.part_select_width_collection import part_select_width_site
+from ..rules.arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
+from ..rules.width_and_signedness.comparison_site_collection import comparison_width_site
+from ..rules.width_and_signedness.call_argument_site_collection import call_argument_sites
+from ..rules.width_and_signedness.port_connection_site_collection import port_connection_sites
+from ..rules.width_and_signedness.shift_site_collection import shift_width_site
 
 
 class WidthSiteCollector:

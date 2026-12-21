@@ -32,7 +32,7 @@ FOLDER_DEPENDENCIES = frozenset(
         ("constructs", "analysis"), ("constructs", "parser"),  # the views of language constructs (decided): above `parser` and `analysis`, beneath what reads them
         ("handlers", "analysis"), ("handlers", "classifiers"), ("handlers", "elaboration"), ("handlers", "parser"), ("handlers", "resolvers"), ("handlers", "semantic"),
         ("handlers", "vnodes"), ("handlers", "walk"),
-        ("pipeline", "combos"), ("pipeline", "elaboration"), ("pipeline", "handlers"), ("pipeline", "parser"), ("pipeline", "resolvers"), ("pipeline", "rules"), ("pipeline", "semantic"),
+        ("pipeline", "analysis"), ("pipeline", "combos"), ("pipeline", "elaboration"), ("pipeline", "handlers"), ("pipeline", "parser"), ("pipeline", "resolvers"), ("pipeline", "rules"), ("pipeline", "semantic"),
         ("pipeline", "store"), ("pipeline", "walk"),  # the pipeline (decided): the orchestration layer, above the folders whose passes it runs
         ("resolvers", "analysis"), ("resolvers", "parser"), ("resolvers", "semantic"),
         ("rules", "analysis"), ("rules", "classifiers"), ("rules", "constructs"), ("rules", "elaboration"), ("rules", "parser"), ("rules", "resolvers"), ("rules", "semantic"), ("rules", "vnodes"),
