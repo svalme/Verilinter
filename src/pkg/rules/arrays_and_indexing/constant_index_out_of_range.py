@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ..stage2.stage2_width_rule import Stage2WidthRule
 from .select_stage2 import SelectVerdict
@@ -19,7 +20,7 @@ class ConstantIndexOutOfRangeRule(Stage2WidthRule):
     message = "Constant bit-select or part-select index is out of the signal's declared range"
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[SelectVerdict, ...]]]:
-        for outcome in judgments.select_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.SELECT):
             failing = outcome.failing
             if failing:
                 yield outcome.site.position, failing

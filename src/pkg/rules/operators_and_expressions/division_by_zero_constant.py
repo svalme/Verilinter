@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.claim import Claim
 from ..stage2.stage2_width_rule import Stage2WidthRule
@@ -20,7 +21,7 @@ class DivisionByZeroConstantRule(Stage2WidthRule):
     message = "Division or modulo by a constant zero divisor"
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[DivModVerdict, ...]]]:
-        for outcome in judgments.div_mod_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.DIV_MOD):
             failing = outcome.failing
             if failing:
                 yield outcome.site.position, failing

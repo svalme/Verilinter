@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis.comparisons.comparison_sites import ComparisonOperator, ComparisonWidthSite
 from src.pkg.analysis.expressions.width_shapes.model import BinaryShape, BinaryShapeOp, Leaf, UnaryShape, WidthlessLiteral
 from src.pkg.parser.parse import parse_file
@@ -140,7 +141,7 @@ def test_sites_are_in_source_order(tmp_path: Path) -> None:
 
 def test_a_site_survives_its_stored_form(tmp_path: Path) -> None:
     path = write(tmp_path, "c.sv", f"module m;\n{DECLARATIONS}  assign f = (r + 4'd1) < P;\nendmodule\n")
-    result = lint_single_tree(str(path), parse_file(path), collect_comparison_sites=True)
+    result = lint_single_tree(str(path), parse_file(path), site_families={WidthSiteFamily.COMPARISON})
     stored = worker_result_from_payload(json.loads(json.dumps(asdict(result), default=str)))
     (site,) = [ComparisonWidthSite.from_payload(payload) for payload in stored.width_sites]
     (original,) = comparison_sites_of(path)
@@ -149,14 +150,14 @@ def test_a_site_survives_its_stored_form(tmp_path: Path) -> None:
 
 def test_no_comparison_site_is_recorded_unless_asked(tmp_path: Path) -> None:
     path = write(tmp_path, "c.sv", f"module m;\n{DECLARATIONS}  assign f = r < w;\nendmodule\n")
-    result = lint_single_tree(str(path), parse_file(path), collect_width_sites=True)
+    result = lint_single_tree(str(path), parse_file(path), site_families={WidthSiteFamily.ASSIGNMENT})
     assert all(payload["family"] != "comparison" for payload in result.width_sites)
 
 
 def test_assignment_sites_are_the_same_with_and_without_comparison_sites(tmp_path: Path) -> None:
     path = write(tmp_path, "c.sv", f"module m;\n{DECLARATIONS}  assign f = r < w;\n  logic [3:0] c;\n  assign c = w;\nendmodule\n")
     tree = parse_file(path)
-    plain = lint_single_tree(str(path), tree, collect_width_sites=True).width_sites
-    both = lint_single_tree(str(path), parse_file(path), collect_width_sites=True, collect_comparison_sites=True).width_sites
+    plain = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.ASSIGNMENT}).width_sites
+    both = lint_single_tree(str(path), parse_file(path), site_families={WidthSiteFamily.ASSIGNMENT, WidthSiteFamily.COMPARISON}).width_sites
     assert [payload for payload in both if payload["family"] == "assignment"] == plain
     assert len(sites_of(path)) == 2

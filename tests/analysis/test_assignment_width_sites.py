@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.expressions.width_shapes.builder import build_shape
 from src.pkg.analysis.expressions.width_shapes.model import (
@@ -159,7 +160,7 @@ def test_a_site_with_an_unknown_side_is_still_recorded(tmp_path: Path) -> None:
 def test_sites_survive_the_stored_form_of_a_worker_result(tmp_path: Path) -> None:
     path = write(tmp_path, "kinds.sv", KINDS)
     tree = parse_file(path)
-    result = lint_single_tree(str(path), tree, collect_width_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.ASSIGNMENT})
     stored = json.loads(json.dumps(asdict(result), default=str))
     assert worker_result_from_payload(stored).width_sites == result.width_sites
     assert [AssignmentWidthSite.from_payload(p) for p in stored["width_sites"]] == sites_of(path)

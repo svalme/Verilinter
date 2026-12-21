@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis.indexing.index_sites import IndexWidthSite
 from src.pkg.parser.parse import parse_text
 from src.pkg.pipeline.stage2 import judge_text_assignments
@@ -12,8 +13,8 @@ from tests.support.width_site_helpers import index_sites_of, write
 
 def _outcomes(text: str):
     text = text.strip() + "\n"
-    result = lint_single_tree("case.sv", parse_text(text, name="case.sv"), collect_index_sites=True)
-    return judge_text_assignments({"case.sv": text}, [result]).index_outcomes
+    result = lint_single_tree("case.sv", parse_text(text, name="case.sv"), site_families={WidthSiteFamily.INDEX})
+    return judge_text_assignments({"case.sv": text}, [result]).outcomes_of(WidthSiteFamily.INDEX)
 
 
 def _reporting_lines(text: str) -> list[int]:
@@ -43,7 +44,7 @@ def test_a_site_is_rebuilt_from_its_payload(tmp_path: Path) -> None:
 
 def test_index_sites_are_not_collected_unless_asked(tmp_path: Path) -> None:
     path = write(tmp_path, "s.sv", _module("assign o = mem[i];"))
-    payloads = lint_single_tree(str(path), parse_text(path.read_text()), collect_width_sites=True).width_sites
+    payloads = lint_single_tree(str(path), parse_text(path.read_text()), site_families={WidthSiteFamily.ASSIGNMENT}).width_sites
     assert [payload["family"] for payload in payloads] == ["assignment"]
 
 

@@ -11,6 +11,7 @@ from abc import abstractmethod
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from .call_argument_stage2 import CallArgumentRule, CallArgumentVerdict
 from ..stage2.stage2_width_rule import Stage2WidthRule
@@ -22,7 +23,7 @@ class _CallArgumentStage2Rule(Stage2WidthRule):
     def rule(self) -> CallArgumentRule: ...
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[CallArgumentVerdict, ...]]]:
-        for outcome in judgments.call_argument_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.CALL_ARGUMENT):
             failing = outcome.failing(self.rule)
             if failing:
                 yield outcome.site.position, failing

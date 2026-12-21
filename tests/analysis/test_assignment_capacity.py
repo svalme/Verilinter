@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis.transfers.width_capacity import evaluate_capacity, evaluate_simple_width
 from src.pkg.analysis.expressions.width_shapes.model import (
     BinaryShape,
@@ -149,8 +150,8 @@ def _reporting_lines(text: str) -> list[int]:
     from src.pkg.pipeline.workers import lint_single_tree
 
     text = text.strip() + "\n"
-    result = lint_single_tree("case.sv", parse_text(text, name="case.sv"), collect_width_sites=True)
-    outcomes = judge_text_assignments({"case.sv": text}, [result]).outcomes
+    result = lint_single_tree("case.sv", parse_text(text, name="case.sv"), site_families={WidthSiteFamily.ASSIGNMENT})
+    outcomes = judge_text_assignments({"case.sv": text}, [result]).outcomes_of(WidthSiteFamily.ASSIGNMENT)
     return sorted(o.site.position.line for o in outcomes if o.failing(AssignmentRule.ARITHMETIC_TRUNCATION))
 
 
@@ -197,8 +198,8 @@ endmodule"""
     from src.pkg.rules.width_and_signedness.assignment_stage2 import AssignmentRule
     from src.pkg.pipeline.workers import lint_single_tree
 
-    result = lint_single_tree("case.sv", parse_text(text + "\n", name="case.sv"), collect_width_sites=True)
-    (outcome,) = [o for o in judge_text_assignments({"case.sv": text + "\n"}, [result]).outcomes if o.site.position.line == 2]
+    result = lint_single_tree("case.sv", parse_text(text + "\n", name="case.sv"), site_families={WidthSiteFamily.ASSIGNMENT})
+    (outcome,) = [o for o in judge_text_assignments({"case.sv": text + "\n"}, [result]).outcomes_of(WidthSiteFamily.ASSIGNMENT) if o.site.position.line == 2]
     failing = outcome.failing(AssignmentRule.ARITHMETIC_TRUNCATION)
     assert [dict(v.params) for v in failing] == [{"W": "4"}]
 

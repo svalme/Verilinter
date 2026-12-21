@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis_store import AnalysisStore
 from src.pkg.combos.cache import combos_for_set
 from src.pkg.elaboration import width_walker
@@ -33,7 +34,7 @@ endmodule
 
 
 def _sites(path: Path) -> list:
-    return sites_of_payloads(lint_single_tree(str(path), parse_file(path), collect_width_sites=True).width_sites)
+    return sites_of_payloads(lint_single_tree(str(path), parse_file(path), site_families={WidthSiteFamily.ASSIGNMENT}).width_sites)
 
 
 def _digest(path: Path) -> str:

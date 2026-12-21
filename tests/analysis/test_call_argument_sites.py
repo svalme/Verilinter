@@ -108,7 +108,7 @@ def test_a_payload_of_another_family_is_refused(tmp_path: Path) -> None:
 
 def test_the_argument_key_is_wanted_with_the_leaves_of_its_shape(tmp_path: Path) -> None:
     sites = _sites(tmp_path)
-    wanted = wanted_of([], call_arguments=sites)
+    wanted = wanted_of(sites)
     (module,) = {site.module for site in sites}
     assert all(leaf_key(site.argument) in wanted[module] for site in sites)
     assert all(leaf_key(leaf) in wanted[module] for site in sites for leaf in site.leaves())

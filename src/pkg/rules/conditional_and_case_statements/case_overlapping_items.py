@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ..stage2.stage2_width_rule import Stage2WidthRule
 from .case_items_stage2 import CaseItemsVerdict
@@ -20,7 +21,7 @@ class CaseOverlappingItemsRule(Stage2WidthRule):
     overlaps_with = ("NO_DUPLICATE_CASE_ITEM",)
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[CaseItemsVerdict, ...]]]:
-        for outcome in judgments.case_items_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.CASE_ITEMS):
             failing = outcome.overlaps
             if failing:
                 yield outcome.site.position, failing

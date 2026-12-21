@@ -5,6 +5,7 @@ from abc import abstractmethod
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.confidence import Confidence
 from .comparison_stage2 import ComparisonRule, ComparisonVerdict
@@ -17,7 +18,7 @@ class _ComparisonStage2Rule(Stage2WidthRule):
     def rule(self) -> ComparisonRule: ...
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[ComparisonVerdict, ...]]]:
-        for outcome in judgments.comparison_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.COMPARISON):
             failing = outcome.failing(self.rule)
             if failing:
                 yield outcome.site.position, failing

@@ -12,6 +12,7 @@ from ..elaboration.limits.report import AnalysisLimits, limits_of
 from ..resolvers.capped_generate_writes import modules_with_capped_writes
 from ..elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from ..parser.parse import extract_parse_diagnostics
+from .site_families import ALL_FAMILIES
 from .stage2 import judge_assignments, judge_text_assignments
 from .cache import (
     load_cached_worker_results,
@@ -166,16 +167,7 @@ class LintPipeline:
                     rule_runner_inst=self._rule_runner,
                     symbol_rule_runner_inst=self._symbol_rule_runner,
                     module_ports=module_ports,
-                    collect_width_sites=assignment_sources is not None,
-                    collect_shift_sites=assignment_sources is not None,
-                    collect_comparison_sites=assignment_sources is not None,
-                    collect_index_sites=assignment_sources is not None,
-                    collect_select_sites=assignment_sources is not None,
-                    collect_part_width_sites=assignment_sources is not None,
-                    collect_div_mod_sites=assignment_sources is not None,
-                    collect_case_item_sites=assignment_sources is not None,
-                    collect_port_connection_sites=assignment_sources is not None,
-                    collect_call_argument_sites=assignment_sources is not None,
+                    site_families=ALL_FAMILIES if assignment_sources is not None else frozenset(),
                     parts=self._parts,
                 )
                 if parse_errors and allow_parse_errors:

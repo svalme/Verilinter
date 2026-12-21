@@ -37,7 +37,7 @@ def _outcomes(tmp_path: Path, body: str) -> dict[str, CallArgumentOutcome]:
     """The outcome of each argument of the statements in `body`, by the text of the argument."""
     path = write(tmp_path, "d.sv", DECLS % body)
     sites = call_argument_sites_of(path)
-    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], call_arguments=sites)).combos
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of(sites)).combos
     return {outcome.site.expr_text: outcome for outcome in judge_call_argument_sites(sites, record)}
 
 
@@ -177,7 +177,7 @@ endmodule
 """
     path = write(tmp_path, "d.sv", text)
     sites = call_argument_sites_of(path)
-    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], call_arguments=sites)).combos
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of(sites)).combos
     (outcome,) = judge_call_argument_sites(sites, record)
     assert outcome.status is SiteStatus.JUDGED
     by_params = {verdict.params: verdict for verdict in outcome.verdicts}
@@ -195,6 +195,6 @@ module top; endmodule
 """
     path = write(tmp_path, "d.sv", text)
     sites = call_argument_sites_of(path)
-    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], call_arguments=sites)).combos
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of(sites)).combos
     (outcome,) = judge_call_argument_sites(sites, record)
     assert outcome.status is SiteStatus.NO_MODULE

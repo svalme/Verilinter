@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ..stage2.stage2_width_rule import Stage2WidthRule
 from .index_stage2 import IndexVerdict
@@ -18,7 +19,7 @@ class ArrayIndexWidthTooNarrowRule(Stage2WidthRule):
     message = "Array index is narrower than the array dimension needs"
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[IndexVerdict, ...]]]:
-        for outcome in judgments.index_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.INDEX):
             failing = outcome.failing
             if failing:
                 yield outcome.site.position, failing

@@ -46,7 +46,7 @@ def run(store: AnalysisStore | None, paths: list[Path], defines: list[str] | Non
     sites = [site for path in paths for site in sites_of(path)]
     connections = [site for path in paths for site in port_connection_sites_of(path)]  # the ports of every instance are stored and replayed too
     calls = [site for path in paths for site in call_argument_sites_of(path)]  # the formal of every call argument is stored and replayed too
-    return combos_for_set(store, paths, hashes, [], None, defines, wanted_of(sites, port_connections=connections, call_arguments=calls))
+    return combos_for_set(store, paths, hashes, [], None, defines, wanted_of(sites, connections, calls))
 
 
 def rows(store: AnalysisStore) -> dict[str, tuple[str, str, dict]]:

@@ -11,6 +11,7 @@ from abc import abstractmethod
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.category import RuleCategory
 from ...vocabulary.findings.claim import Claim
@@ -29,7 +30,7 @@ class _PortConnectionStage2Rule(Stage2WidthRule):
     def rule(self) -> PortConnectionRule: ...
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[PortVerdict, ...]]]:
-        for outcome in judgments.port_connection_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.PORT_CONNECTION):
             failing = outcome.failing(self.rule)
             if failing:
                 yield outcome.site.position, failing

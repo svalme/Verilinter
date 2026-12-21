@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pyslang as sl
 
+from src.pkg.analysis.assignments.width_sites import WidthSiteFamily
 from src.pkg.analysis.assignments.width_sites import AssignmentWidthSite
 from src.pkg.analysis.comparisons.comparison_sites import ComparisonWidthSite
 from src.pkg.analysis.case_coverage.case_items import CaseItemsSite
@@ -27,14 +28,14 @@ def write(folder: Path, name: str, text: str) -> Path:
 
 def sites_of(path: Path, include_dirs: list[str] | None = None, collect: bool = True) -> list[AssignmentWidthSite]:
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_width_sites=collect)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.ASSIGNMENT} if collect else frozenset())
     return [AssignmentWidthSite.from_payload(payload) for payload in result.width_sites]
 
 
 def comparison_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[ComparisonWidthSite]:
     """The comparison sites of one file (the assignment sites are not collected)."""
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_comparison_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.COMPARISON})
     return [ComparisonWidthSite.from_payload(payload) for payload in result.width_sites]
 
 
@@ -81,34 +82,34 @@ def leaf_key(leaf: Leaf) -> tuple:
 def shift_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[ShiftWidthSite]:
     """The shift sites of one file (the other families are not collected)."""
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_shift_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.SHIFT})
     return [ShiftWidthSite.from_payload(payload) for payload in result.width_sites]
 
 
 def case_items_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[CaseItemsSite]:
     """The case items sites of one file (the other families are not collected)."""
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_case_item_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.CASE_ITEMS})
     return [CaseItemsSite.from_payload(payload) for payload in result.width_sites]
 
 
 def index_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[IndexWidthSite]:
     """The index sites of one file (the other families are not collected)."""
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_index_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.INDEX})
     return [IndexWidthSite.from_payload(payload) for payload in result.width_sites]
 
 
 def call_argument_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[CallArgumentSite]:
     """The call argument sites of one file (the other families are not collected)."""
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_call_argument_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.CALL_ARGUMENT})
     return [CallArgumentSite.from_payload(payload) for payload in result.width_sites]
 
 
 def port_connection_sites_of(path: Path, include_dirs: list[str] | None = None) -> list[PortConnectionSite]:
     """The port connection sites of one file (the other families are not collected)."""
     tree = parse_file(path, include_dirs=include_dirs)
-    result = lint_single_tree(str(path), tree, collect_port_connection_sites=True)
+    result = lint_single_tree(str(path), tree, site_families={WidthSiteFamily.PORT_CONNECTION})
     return [PortConnectionSite.from_payload(payload) for payload in result.width_sites]
 

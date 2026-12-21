@@ -9,7 +9,9 @@ from ..parser.parse import extract_header_dependencies, extract_parse_diagnostic
 from .parts import DEFAULT_PARTS, PipelineParts
 from ..parser.traversal.traversal_guard import collect_truncations
 from ..rules.register_rules import rule_runner, symbol_rule_runner
+from ..analysis.assignments.width_sites import WidthSiteFamily
 from .site_collector import WidthSiteCollector
+from .site_families import ALL_FAMILIES
 from ..vocabulary.findings.rule_selection import RuleSelection
 from ..semantic.models import InstanceRecord
 from ..resolvers.instance_effects import apply_instance_port_effects, release_walk_state
@@ -72,16 +74,7 @@ def lint_single_tree(
     rule_runner_inst: Any = None,
     symbol_rule_runner_inst: Any = None,
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
-    collect_width_sites: bool = False,
-    collect_comparison_sites: bool = False,
-    collect_shift_sites: bool = False,
-    collect_index_sites: bool = False,
-    collect_select_sites: bool = False,
-    collect_part_width_sites: bool = False,
-    collect_div_mod_sites: bool = False,
-    collect_case_item_sites: bool = False,
-    collect_port_connection_sites: bool = False,
-    collect_call_argument_sites: bool = False,
+    site_families: frozenset[WidthSiteFamily] = frozenset(),
     parts: PipelineParts = DEFAULT_PARTS,
 ) -> WorkerResult:
     _rule_runner = rule_runner_inst or rule_runner
@@ -92,20 +85,7 @@ def lint_single_tree(
     walker = parts.walker(dispatch)
     ast_diagnostics: list[dict[str, Any]] = []
 
-    site_collector = (
-        WidthSiteCollector(assignments=collect_width_sites, comparisons=collect_comparison_sites,
-            shifts=collect_shift_sites,
-            indexes=collect_index_sites,
-            selects=collect_select_sites,
-            part_widths=collect_part_width_sites,
-            div_mods=collect_div_mod_sites,
-            case_items=collect_case_item_sites,
-            port_connections=collect_port_connection_sites,
-            call_arguments=collect_call_argument_sites,
-        )
-        if collect_width_sites or collect_comparison_sites or collect_shift_sites or collect_index_sites or collect_select_sites or collect_part_width_sites or collect_div_mod_sites or collect_case_item_sites or collect_port_connection_sites or collect_call_argument_sites
-        else None
-    )
+    site_collector = WidthSiteCollector(site_families) if site_families else None
 
     def on_node(vnode: object, node_ctx: object) -> None:
         ast_diagnostics.extend(_rule_runner.check(vnode, node_ctx, rule_selection))
@@ -195,16 +175,7 @@ def _lint_single_file(
         rule_runner_inst=rule_runner_inst,
         symbol_rule_runner_inst=symbol_rule_runner_inst,
         module_ports=module_ports,
-        collect_width_sites=collect_sites,
-        collect_shift_sites=collect_sites,
-        collect_comparison_sites=collect_sites,
-        collect_index_sites=collect_sites,
-        collect_select_sites=collect_sites,
-        collect_part_width_sites=collect_sites,
-        collect_div_mod_sites=collect_sites,
-        collect_case_item_sites=collect_sites,
-        collect_port_connection_sites=collect_sites,
-        collect_call_argument_sites=collect_sites,
+        site_families=ALL_FAMILIES if collect_sites else frozenset(),
         parts=parts,
     )
 

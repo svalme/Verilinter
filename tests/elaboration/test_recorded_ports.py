@@ -106,7 +106,7 @@ def test_the_ports_survive_the_stored_form(tmp_path: Path) -> None:
 def test_only_the_instances_a_site_names_are_stored_when_the_sites_are_known(tmp_path: Path) -> None:
     path, record = _record(tmp_path)
     sites = port_connection_sites_of(path)
-    wanted = wanted_of([], port_connections=[site for site in sites if site.instance_name == "u0"])
+    wanted = wanted_of([site for site in sites if site.instance_name == "u0"])
     (top,) = [key for key in record.modules if key.name == "top"]
     payload, _hash = encode_slice({top: record.modules[top]}, wanted)
     stored = [entry[-2:] for combo in payload["modules"][0]["combos"] for entries in combo.get("ports", {}).values() for entry in entries]
@@ -215,7 +215,7 @@ def test_an_output_connected_to_an_element_of_an_array_records_the_element_once(
     text = chr(10).join(["module child(output logic [3:0] y);", "endmodule", "module top;", "  logic [3:0] m [4];", "  child u (.y(m[1]));", "endmodule", ""])
     path = write(tmp_path, "e.sv", text)
     sites = port_connection_sites_of(path)
-    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], port_connections=sites)).combos
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of(sites)).combos
     (found,) = [found for key, found in record.modules.items() if key.name == "top"]
     (combination,) = found.combinations
     (site,) = sites

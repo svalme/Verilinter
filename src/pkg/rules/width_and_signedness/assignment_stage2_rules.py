@@ -5,6 +5,7 @@ from abc import abstractmethod
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from .assignment_stage2 import AssignmentRule, InstanceVerdict
 from ..stage2.stage2_width_rule import Stage2WidthRule
@@ -16,7 +17,7 @@ class _AssignmentStage2Rule(Stage2WidthRule):
     def rule(self) -> AssignmentRule: ...
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[InstanceVerdict, ...]]]:
-        for outcome in judgments.outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.ASSIGNMENT):
             failing = outcome.failing(self.rule)
             if failing:
                 yield outcome.site.position, failing

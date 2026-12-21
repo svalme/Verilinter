@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from ...vocabulary.findings.profile import RuleProfile
 from ..stage2.stage2_width_rule import Stage2WidthRule
@@ -27,7 +28,7 @@ class FullParallelCaseNotHeldRule(Stage2WidthRule):
     default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET)
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[CaseItemsVerdict, ...]]]:
-        for outcome in judgments.case_items_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.CASE_ITEMS):
             failing: list[CaseItemsVerdict] = []
             if outcome.site.parallel_case:
                 failing.extend(outcome.overlaps)

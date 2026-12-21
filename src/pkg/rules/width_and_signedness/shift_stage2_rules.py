@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...source_keys.keys import SourcePosition
 from .shift_stage2 import ShiftVerdict
 from ..stage2.stage2_width_rule import Stage2WidthRule
@@ -18,7 +19,7 @@ class ShiftAmountOutOfRangeStage2Rule(Stage2WidthRule):
     message = "Constant shift amount is negative or exceeds the shifted operand's declared width"
 
     def failures(self, judgments: Any) -> Iterable[tuple[SourcePosition, tuple[ShiftVerdict, ...]]]:
-        for outcome in judgments.shift_outcomes:
+        for outcome in judgments.outcomes_of(WidthSiteFamily.SHIFT):
             failing = outcome.failing
             if failing:
                 yield outcome.site.position, failing

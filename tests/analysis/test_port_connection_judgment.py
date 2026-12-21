@@ -19,7 +19,7 @@ def _verdicts(tmp_path: Path, top: str, child: str = CHILD) -> dict[str, list]:
     """The judgments of each connection, by `instance.port` (or `instance.#index`, `instance.*`)."""
     path = write(tmp_path, "d.sv", child + top)
     sites = port_connection_sites_of(path)
-    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], port_connections=sites)).combos
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of(sites)).combos
     found: dict[str, list] = {}
     for outcome in judge_port_sites(sites, record):
         site = outcome.site
@@ -99,7 +99,7 @@ def test_a_site_in_a_module_nothing_instantiates_has_no_verdict_and_a_dead_branc
     top = _top("  if (0) begin : g\n    child u (.a(w8), .s(s4), .y(o4), .io(io4));\n  end")
     path = write(tmp_path, "d.sv", CHILD + top)
     sites = port_connection_sites_of(path)
-    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of([], port_connections=sites)).combos
+    record = build_elaborated_widths([path], with_combos=True, wanted=wanted_of(sites)).combos
     assert all(outcome.status is not SiteStatus.JUDGED or not outcome.verdicts for outcome in judge_port_sites(sites, record))
 
 
