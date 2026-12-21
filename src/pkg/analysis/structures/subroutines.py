@@ -1,3 +1,4 @@
+"""Facts of function and task declarations: their names, whether a function returns a value, and the direction of each formal argument."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

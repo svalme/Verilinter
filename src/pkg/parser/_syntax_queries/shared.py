@@ -1,3 +1,4 @@
+"""Helpers for any syntax node: its source text, location and children, a short snippet of it, the name of an identifier, and whether two expressions are the same."""
 from ..types import RawNode, SyntaxNode, SyntaxTree, Token
 from ..traversal.visited_once import VisitedOnce
 from ..node_access import kind_of

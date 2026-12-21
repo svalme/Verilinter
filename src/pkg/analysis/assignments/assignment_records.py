@@ -1,3 +1,7 @@
+"""The record of an assignment node: its kind, its targets and right side, and the driver and statement it belongs to.
+
+`AssignmentView` is the view callers read. A record is built once for each assignment node and kept in the module cache.
+"""
 from dataclasses import dataclass
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put

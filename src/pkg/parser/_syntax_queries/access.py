@@ -1,3 +1,7 @@
+"""How an identifier is used by the statement around it: written, read or both, and the left and right side of an assignment.
+
+The walk-time forms read the context; the `syntax_` forms climb the syntax only and keep their answer in the cache.
+"""
 from ..syntax_kinds import (
     ALWAYS_COMB_BLOCK_KIND,
     ELEMENT_SELECT_KIND,

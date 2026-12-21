@@ -187,6 +187,8 @@ Place every new or moved file in the folder or subfolder that fits its theme, an
 
 A Python module stays under 700 lines (`tests/meta/test_file_size_limits.py`); the only exemption is a constants table (`parser/syntax_kinds.py`). A module that holds several concerns is split by concern, and related modules are grouped in a folder with an `__init__.py`: `parser/_syntax_queries/expressions/` (operand shapes, the one symbol lookup, constant evaluation, select widths, width estimators), `parser/_syntax_queries/procedural/` (block walking, sensitivity and reset, branches), `parser/_syntax_queries/generate/`. Keep one lookup mechanism per concern in one module (`analysis/expressions/symbol_resolution.py`) so a helper cannot reach for another; `tests/meta/test_name_lookup_boundary.py` lists the files allowed to call a name lookup.
 
+A module in `parser/` or `analysis/` opens with a docstring that says what it is for (`tests/meta/test_module_docstrings.py`). The docstring is how the next change decides whether a function belongs there.
+
 ### Predicates Live With What They Ask About
 
 A predicate (`is_...`, `has_...`) answers one yes or no question about one kind of thing, and lives where that thing is dealt with, not where it is first needed:

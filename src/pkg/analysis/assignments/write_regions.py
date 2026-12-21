@@ -1,3 +1,8 @@
+"""The part of a variable that a write covers, from the selects and `.member` names written on its target.
+
+What the walk does not recognise ends it and leaves a larger part of the variable, so a rule never claims two writes are apart
+when it cannot tell.
+"""
 from ...parser.syntax import SelectShape, element_select_index_or_range, identifier_name, node_syntax_children
 from ..expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.syntax_kinds import DOT_TOKEN_KIND, IDENTIFIER_NAME_KIND, SCOPED_NAME_KIND

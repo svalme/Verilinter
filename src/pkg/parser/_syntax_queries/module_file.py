@@ -1,3 +1,4 @@
+"""Module declarations as they sit in a file: their names, the first and the extra ones, the match with the file name, and the timescale or time unit in effect before a module."""
 from pathlib import PurePath
 
 from ..syntax_kinds import (

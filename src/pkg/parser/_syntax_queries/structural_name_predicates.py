@@ -1,3 +1,4 @@
+"""Whether an identifier names a signal or only fills a structural position: the target of a bind or a defparam, a subroutine prototype name, a type reference, a callee and similar."""
 from ..syntax_kinds import (
     BIND_DIRECTIVE_KIND,
     COVER_CROSS_KIND,

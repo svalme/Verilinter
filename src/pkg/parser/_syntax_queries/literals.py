@@ -1,3 +1,4 @@
+"""Facts of literals read from their syntax: an unsized literal used as a value, a sized literal that overflows its width, `x` and `z` digits and wildcard text, and the integer value and width of a literal."""
 from ..syntax_kinds import (
     CASEX_KEYWORD_TOKEN_KIND,
     CASEZ_KEYWORD_TOKEN_KIND,

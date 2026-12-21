@@ -1,3 +1,7 @@
+"""Parsing a file or a text into a syntax tree, and what is read from the tree or the text itself.
+
+That is the parse errors as diagnostics, the files an `include` names, and whether the `default_nettype none` directive is in effect.
+"""
 import hashlib
 from collections.abc import Callable
 from pathlib import Path

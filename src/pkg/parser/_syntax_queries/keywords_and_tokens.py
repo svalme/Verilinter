@@ -1,3 +1,4 @@
+"""Predicates on the kind of a token: the assignment operators, the case, loop, wait and event keywords, and the like."""
 from ..node_access import kind_of
 from ..syntax_kinds import (
     ASSIGN_DEASSIGN_TOKEN_KINDS,

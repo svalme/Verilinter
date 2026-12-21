@@ -1,3 +1,4 @@
+"""Names that reach through a scope: member selectors, hierarchical paths, package-qualified names and package imports."""
 from ..syntax_kinds import (
     ASSIGNMENT_PATTERN_ITEM_KIND,
     DOT_TOKEN_KIND,

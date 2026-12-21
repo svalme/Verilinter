@@ -1,3 +1,7 @@
+"""Predicates that ask only the kind of a node (an initial block, a function declaration, a case statement, a shift).
+
+A question that reads more than the kind belongs to the module of the shape it describes (see `tests/meta/test_predicate_placement.py`).
+"""
 from ..node_access import kind_of
 from ..syntax_kinds import (
     ALIAS_STATEMENT_KIND,
