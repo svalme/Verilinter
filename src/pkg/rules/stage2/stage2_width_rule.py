@@ -45,7 +45,7 @@ class Stage2WidthRule(BaseSymbolRule):
             return []
         found: dict[tuple[str, int, int], dict[str, Any]] = {}
         for position, failing in self.failures(judgments):
-            diagnostic = self._finding(position, judgments.file_of(position.path))
+            diagnostic = self._finding(position, judgments.finding_file_of(position.path))
             body = diagnostic.get("expansion", {})
             where = (
                 diagnostic["file"],

@@ -115,6 +115,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('parser/_syntax_queries/structural_name_predicates.py', 'while node is not None and kind_of(node) == SCOPED_NAME_KIND and seen.first_time(node)'): (Reason.VISITED_ONCE, 1),
     ('parser/_syntax_queries/unique_priority_chain.py', 'while isinstance(node, SyntaxNode) and seen.first_time(node)'): (Reason.VISITED_ONCE, 1),
     ('parser/parse.py', 'while tok is not None and kind_of(tok) != end_of_file'): (Reason.STRUCTURE, 1),
+    ('parser/parse.py', 'while source_manager.isIncludedFileLoc(location)'): (Reason.STRUCTURE, 1),
     ('source_keys/keys.py', 'while manager.isMacroLoc(location)'): (Reason.STRUCTURE, 2),
     ('parser/traversal/iterative_recursion.py', 'while True'): (Reason.WORKLIST, 1),
     ('parser/traversal/preorder.py', 'while pending'): (Reason.WORKLIST, 1),

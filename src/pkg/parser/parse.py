@@ -151,6 +151,22 @@ def file_uses_default_nettype_none(path: str | Path) -> bool:
         return False
 
 
+def spelled_file_name(tree: SyntaxTree, default_file: str) -> str:
+    """The name the parser gives the file `tree` was read from: the name every finding of the file carries. The parser spells
+    a path relative to the working directory (`..\a.sv`, or the path itself when no relative path reaches it), whatever way the
+    user wrote it. A file that starts with an include names the included file at its first token, so the name is that of the
+    file the include was written in. `default_file` is returned when the tree has no name for the file."""
+    try:
+        source_manager = tree.sourceManager
+        location = tree.root.sourceRange.start
+        while source_manager.isIncludedFileLoc(location):  # each step goes to the file that wrote the include, which ends at the file read
+            location = source_manager.getIncludedFrom(location.buffer)
+        name = str(source_manager.getFileName(location))
+    except Exception:
+        return default_file
+    return name if name and name != "source" else default_file
+
+
 def extract_parse_diagnostics(tree: SyntaxTree, default_file: str) -> list[dict[str, Any]]:
     """Extract real syntax and parse errors from a SyntaxTree into standard
     diagnostic dictionaries with code 'PARSER_ERROR' and severity 'error'."""

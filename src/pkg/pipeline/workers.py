@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
-from ..parser.parse import extract_header_dependencies, extract_parse_diagnostics
+from ..parser.parse import extract_header_dependencies, extract_parse_diagnostics, spelled_file_name
 from .parts import DEFAULT_PARTS, PipelineParts
 from ..parser.traversal.traversal_guard import collect_truncations
 from ..rules.register_rules import rule_runner, symbol_rule_runner
@@ -62,6 +62,7 @@ class WorkerResult:
     header_dependencies: list[dict[str, str]] = field(default_factory=list)
     truncations: list[dict[str, Any]] = field(default_factory=list)
     width_sites: list[dict[str, Any]] = field(default_factory=list)  # the width-check sites of the file, judged later
+    file_name: str = ""  # the file as the parser spells it, as the findings of the file do; empty in a result stored before it was kept
 
 
 def lint_single_tree(
@@ -133,6 +134,7 @@ def lint_single_tree(
         header_dependencies=header_dependencies or [],
         truncations=truncations,
         width_sites=[] if site_collector is None else site_collector.payloads(),
+        file_name=spelled_file_name(tree, file_name),
     )
 
 
@@ -260,6 +262,7 @@ def worker_result_from_payload(payload: dict[str, Any]) -> WorkerResult:
         header_dependencies=list(payload.get("header_dependencies", [])),
         truncations=list(payload.get("truncations", [])),
         width_sites=list(payload.get("width_sites", [])),
+        file_name=str(payload.get("file_name", "")),
     )
 
 

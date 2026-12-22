@@ -36,8 +36,9 @@ from .workers import WorkerResult
 
 @dataclass(frozen=True)
 class Stage2Judgments:
-    """The outcomes of the Stage 2 sites of a file set, one list for each site family, and the user's spelling of each file
-    path (a site names its file by the normalized path)."""
+    """The outcomes of the Stage 2 sites of a file set, one list for each site family, and two spellings of each file path (a
+    site names its file by the normalized path): `paths` is the user's, for the analysis limits report, and `finding_files`
+    is the parser's, which every other finding of the file carries."""
 
     paths: dict[str, str]
     outcomes: dict[WidthSiteFamily, list] = field(default_factory=dict)
@@ -49,6 +50,8 @@ class Stage2Judgments:
     skipped_places: frozenset[SkippedPlace] = frozenset()
     # the places of the sites outside every module (a package, an interface, a class), as (path, line)
     outside_places: frozenset[PlaceOutsideModule] = frozenset()
+    # the file as the parser spells it, by normalized path; a file with no entry is spelled as the user gave it
+    finding_files: dict[str, str] = field(default_factory=dict)
 
     def outcomes_of(self, family: WidthSiteFamily) -> list:
         """The outcomes of one family, none when no site of it was collected."""
@@ -56,6 +59,10 @@ class Stage2Judgments:
 
     def file_of(self, site_path: str) -> str:
         return self.paths.get(site_path, site_path)
+
+    def finding_file_of(self, site_path: str) -> str:
+        """The file spelled as the other findings of it are, for a finding of Stage 2."""
+        return self.finding_files.get(site_path) or self.file_of(site_path)
 
     def skipped_places_spelled(self) -> tuple[SkippedPlace, ...]:
         """The skipped places with each file spelled as the user gave it, in a fixed order."""
@@ -88,7 +95,9 @@ class _FamilySites:
         """The module each site is in."""
         return [site.module for family in self.sites.values() for site in family]
 
-    def judge(self, record, spelled: dict[str, str], results: list[WorkerResult]) -> "Stage2Judgments":
+    def judge(
+        self, record, spelled: dict[str, str], results: list[WorkerResult], finding_files: dict[str, str] | None = None
+    ) -> "Stage2Judgments":
         site_modules = self.site_modules()
         missing = unelaborated_modules(site_modules, record)
         unbuilt = unbuilt_modules(site_modules, record)
@@ -103,6 +112,7 @@ class _FamilySites:
             | not_elaborated_modules(unbuilt, places, ConstantUnknownReason.NO_INSTANCE),
             skipped_places(every_outcome, record),
             places_outside_modules(every_outcome),
+            finding_files or {},
         )
 
 
@@ -127,13 +137,16 @@ def judge_assignments(
     use_cache: bool,
     walk_without_sites: bool = False,
 ) -> Stage2Judgments:
-    """Judge the sites the workers collected against the combinations of the whole set. With `walk_without_sites` the set is
-    walked even when no site was collected, for the elaboration limit it reports."""
+    """Judge the sites the workers collected against the combinations of the whole set. `results` has one result for each of
+    `paths`, in the same order. A finding of Stage 2 names its file as the parser spelled it in the file's own result, as every other
+    finding of it does; the analysis limits report spells it as the user gave it. With `walk_without_sites` the set is walked even when no site was collected, for the
+    elaboration limit it reports."""
     spelled = {normal_path(path): str(path) for path in paths}
+    finding_files = {normal_path(path): result.file_name for path, result in zip(paths, results, strict=True) if result.file_name}
     found = _FamilySites.of(results)
     if found.empty and not walk_without_sites:
         return Stage2Judgments(spelled)
     hashes = {str(path): hash_cache.sha256(path) for path in paths}
     headers = [dependency for result in results for dependency in result.header_dependencies]
     combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, found.wanted(), use_cache)
-    return found.judge(combos.record, spelled, results)
+    return found.judge(combos.record, spelled, results, finding_files)
