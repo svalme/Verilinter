@@ -28,6 +28,10 @@ class IndexSelect:
     index: ExprShape
     names_parameter: bool  # the declared dimensions name something, so their sizes can change from one instance to another
 
+    def leaves(self) -> list[Leaf]:
+        """Every leaf the judgment of this select looks up: the leaves of its index."""
+        return leaves_of(self.index)
+
 
 @dataclass(frozen=True)
 class IndexWidthSite:
@@ -44,7 +48,7 @@ class IndexWidthSite:
 
     def leaves(self) -> list[Leaf]:
         """Every leaf the judgment of the site looks up: the leaves of the index of each select."""
-        return [leaf for select in self.selects for leaf in leaves_of(select.index)]
+        return [leaf for select in self.selects for leaf in select.leaves()]
 
     def to_payload(self) -> dict:
         return {

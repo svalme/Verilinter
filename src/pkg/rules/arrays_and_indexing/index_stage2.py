@@ -11,7 +11,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
-from ...analysis.expressions.width_shapes.leaves import leaves_of
 from ...analysis.indexing.index_judgment import IndexJudgment, judge_index
 from ...analysis.indexing.index_sites import IndexWidthSite
 from ...elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
@@ -75,7 +74,7 @@ def _known_selects(site: IndexWidthSite, found: ModuleCombinations) -> IndexWidt
     kept = tuple(
         select
         for select in site.selects
-        if not select.names_parameter and all(leaf_key(leaf) in found.parameter_free for leaf in leaves_of(select.index))
+        if not select.names_parameter and all(leaf_key(leaf) in found.parameter_free for leaf in select.leaves())
     )
     return replace(site, selects=kept)
 
