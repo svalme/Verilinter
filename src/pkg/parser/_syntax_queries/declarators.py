@@ -2,6 +2,7 @@
 localparam), direction, packed/unpacked dimensions, bit width, signedness,
 and clocking-declaration signal extraction."""
 
+from dataclasses import dataclass
 from typing import Iterator
 
 from ..node_access import kind_of
@@ -33,11 +34,13 @@ from .port_direction import port_direction_of_token
 from ..traversal.preorder import preorder
 from ..types import SyntaxNode, SyntaxTree
 from .shared import identifier_name, node_location, raw_node_children, source_text_for_node, token_location
-from ...caching.node_cache import memoized_node_query
+from ...caching.node_cache import MISSING, extract_module_cache, memoized_node_query, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
 
 _ANSI_PORT_ITEMS_TAG = cache_tag("ansi_port_items", __name__)
 _PORT_DATA_TYPE_TAG = cache_tag("port_data_type", __name__)
+_PORT_INHERITANCE_TAG = cache_tag("ansi_port_inheritance", __name__)
+_PORT_INHERITANCE_LIST_TAG = cache_tag("ansi_port_inheritance_list", __name__)
 
 
 
@@ -151,55 +154,83 @@ def _ansi_port_list_items(list_node: object, ctx: object = None) -> list[object]
 
 
 
+def _ansi_port_carries_kind(port: object) -> bool:
+    """Whether an ANSI port's header states a direction, a net type, a `var` keyword or a data type of its own. A port that
+    states none of them takes the ones of the nearest earlier port that does."""
+    header = getattr(port, "header", None)
+    data_type = getattr(header, "dataType", None)
+    return (
+        _explicit_port_direction(port) is not None
+        or kind_of(data_type) != IMPLICIT_TYPE_KIND
+        or bool(getattr(data_type, "dimensions", ()))
+        or bool(getattr(getattr(data_type, "signing", None), "valueText", ""))
+        or any(getattr(getattr(header, field, None), "valueText", "") for field in ("netType", "varKeyword"))
+    )
+
+
+@dataclass(frozen=True)
+class PortInheritance:
+    """The earlier ports of an ANSI port list that a port takes what it omits from: the nearest one with a direction keyword,
+    and the nearest one that states a direction, a net type, a `var` keyword or a data type. None when no port before it does."""
+
+    direction_from: object | None
+    kind_from: object | None
+
+
+@memoized_node_query(tag=_PORT_INHERITANCE_LIST_TAG, node_arg="list_node", ctx_arg="ctx")
+def _record_port_inheritance(list_node: object, ctx: object = None) -> tuple[tuple[object, PortInheritance], ...]:
+    """What each port of an ANSI port list inherits from, for every port of it, from one pass over the list. With a module
+    cache the answer of each port is kept under the port itself, so asking for a port is a lookup. Asking for each port by a
+    scan of the ports before it costs `n` squared for a list of `n` ports."""
+    cache = extract_module_cache(ctx) if ctx is not None else None
+    found: list[tuple[object, PortInheritance]] = []
+    direction_from: object | None = None
+    kind_from: object | None = None
+    for port in _ansi_port_list_items(list_node, ctx):
+        inheritance = PortInheritance(direction_from, kind_from)
+        found.append((port, inheritance))
+        node_cache_put(cache, _PORT_INHERITANCE_TAG, port, inheritance)
+        if _explicit_port_direction(port) is not None:
+            direction_from = port
+        if _ansi_port_carries_kind(port):
+            kind_from = port
+    return tuple(found)
+
+
+def _port_inheritance(raw: object, ctx: object = None) -> PortInheritance | None:
+    """What the ANSI port `raw` inherits from, or None when `raw` is not a port of an ANSI port list. Without a module cache the
+    list is passed over again for each port."""
+    parent = getattr(raw, "parent", None)
+    if parent is None:
+        return None
+    ports = _record_port_inheritance(parent, ctx)
+    known = node_cache_get(extract_module_cache(ctx) if ctx is not None else None, _PORT_INHERITANCE_TAG, raw)
+    if known is not MISSING:
+        return known  # type: ignore[return-value]
+    return next((inheritance for port, inheritance in ports if port is raw), None)
+
+
 def _inherited_port_direction(raw: object, ctx: object = None) -> PortDirection | None:
     """A port that omits its own direction keyword (`input clk, wen,` -- `wen`
     has no keyword of its own) inherits the *previous* port's direction in the
     same ANSI port list. pyslang models this literally: `wen`'s own
     `ImplicitAnsiPortSyntax.header.direction` is an empty token, not a copy of
-    `clk`'s. This scans
-    backward through the enclosing port list's ordered items for the nearest
-    preceding one that does carry an explicit direction."""
-    parent = getattr(raw, "parent", None)
-    if parent is None:
-        return None
-    siblings = _ansi_port_list_items(parent, ctx)
-    try:
-        index = next(i for i, sibling in enumerate(siblings) if sibling is raw)
-    except StopIteration:
-        return None
-    for sibling in reversed(siblings[:index]):
-        direction = _explicit_port_direction(sibling)
-        if direction is not None:
-            return direction
-    return None
+    `clk`'s. The direction is the one of the nearest preceding port that does
+    carry an explicit direction."""
+    inheritance = _port_inheritance(raw, ctx)
+    return None if inheritance is None or inheritance.direction_from is None else _explicit_port_direction(inheritance.direction_from)
 
 
 @memoized_node_query(tag=_PORT_DATA_TYPE_TAG, node_arg="raw", ctx_arg="ctx")
 def _effective_port_data_type(raw: object, ctx: object = None) -> object:
     """Inherit omitted ANSI types, stopping at direction/type boundaries."""
-    def explicit(port: object) -> bool:
-        header = getattr(port, "header", None)
-        data_type = getattr(header, "dataType", None)
-        return (
-            _explicit_port_direction(port) is not None
-            or kind_of(data_type) != IMPLICIT_TYPE_KIND
-            or bool(getattr(data_type, "dimensions", ()))
-            or bool(getattr(getattr(data_type, "signing", None), "valueText", ""))
-            or any(getattr(getattr(header, field, None), "valueText", "")
-                   for field in ("netType", "varKeyword"))
-        )
-
     own_type = getattr(getattr(raw, "header", None), "dataType", None)
-    result = own_type
-    if kind_of(raw) in ANSI_PORT_KINDS and not explicit(raw):
-        inherited = own_type
-        for sibling in _ansi_port_list_items(getattr(raw, "parent", None), ctx):
-            if explicit(sibling):
-                inherited = getattr(getattr(sibling, "header", None), "dataType", None)
-            if sibling == raw:
-                result = inherited
-                break
-    return result
+    if kind_of(raw) not in ANSI_PORT_KINDS or _ansi_port_carries_kind(raw):
+        return own_type
+    inheritance = _port_inheritance(raw, ctx)
+    if inheritance is None or inheritance.kind_from is None:
+        return own_type
+    return getattr(getattr(inheritance.kind_from, "header", None), "dataType", None)
 
 
 

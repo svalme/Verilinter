@@ -62,11 +62,12 @@ def module_port_directions(module: object) -> list[tuple[str, str | None]]:
     for a port with no direction keyword (an interface port)."""
     ports: list[tuple[str, str | None]] = []
     header_ports = getattr(getattr(module, "header", None), "ports", None)
-    for item in _ansi_port_list_items(header_ports):
+    cache: dict = {}  # holds what each port inherits for the one pass over the list
+    for item in _ansi_port_list_items(header_ports, cache):
         if kind_of(getattr(item, "header", None)) == INTERFACE_PORT_HEADER_KIND:
             direction = None
         else:
-            direction = _explicit_port_direction(item) or _inherited_port_direction(item)
+            direction = _explicit_port_direction(item) or _inherited_port_direction(item, cache)
         ports.extend((name, direction) for name in _declarator_names(item))
     if ports:
         return ports

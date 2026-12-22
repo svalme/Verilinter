@@ -24,7 +24,7 @@ from ..syntax_kinds import (
 )
 from ...vocabulary.symbols.port_direction import PortDirection
 from ...vocabulary.symbols.storage_kind import StorageKind
-from .declarators import _ansi_port_list_items, _explicit_port_direction, _inherited_port_direction
+from .declarators import _ansi_port_carries_kind, _explicit_port_direction, _inherited_port_direction, _port_inheritance
 from ..node_access import kind_of
 
 if TYPE_CHECKING:
@@ -47,29 +47,14 @@ def declarator_storage_kind(ctx: "Context") -> StorageKind | None:
     return None
 
 
-def _carries_kind(port: object) -> bool:
-    """Whether a port's header states a direction, a net type, a `var` keyword or a data type of its own."""
-    header = getattr(port, "header", None)
-    data_type = getattr(header, "dataType", None)
-    return (
-        _explicit_port_direction(port) is not None
-        or kind_of(data_type) != IMPLICIT_TYPE_KIND
-        or bool(getattr(data_type, "dimensions", ()))
-        or bool(getattr(getattr(data_type, "signing", None), "valueText", ""))
-        or any(getattr(getattr(header, name, None), "valueText", "") for name in ("netType", "varKeyword"))
-    )
-
-
 def _port_storage_kind(port: object, ctx: "Context") -> StorageKind | None:
     """A port that omits its own direction and type (`input logic a, b`: `b`) takes them from the nearest
     earlier port that states them."""
     source = port
-    if kind_of(port) in ANSI_PORT_KINDS and not _carries_kind(port):
-        for sibling in _ansi_port_list_items(getattr(port, "parent", None), ctx):
-            if sibling is port:
-                break
-            if _carries_kind(sibling):
-                source = sibling
+    if kind_of(port) in ANSI_PORT_KINDS and not _ansi_port_carries_kind(port):
+        inheritance = _port_inheritance(port, ctx)
+        if inheritance is not None and inheritance.kind_from is not None:
+            source = inheritance.kind_from
     header = getattr(source, "header", None)
     header_kind = kind_of(header)
     if header_kind == NET_PORT_HEADER_KIND:
