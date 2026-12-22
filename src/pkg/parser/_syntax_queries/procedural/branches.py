@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from ...traversal.visited_once import VisitedOnce
 from ..node_chain import chain_value
+from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
 from ....caching.tags import cache_tag
 from ...syntax_kinds import CASE_ITEM_KINDS, CASE_STATEMENT_KIND, EXPRESSION_STATEMENT_KIND, DEFAULT_CASE_ITEM_KIND
 from ...traversal.preorder import preorder
@@ -147,9 +148,28 @@ def _required_branches(construct: object) -> set[int] | None:
 
 
 _SIGNATURE_TAG = cache_tag("branch_signature", __name__)
+_CASE_ITEM_INDEX_TAG = cache_tag("case_item_index", __name__)
 
 
-def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple[tuple[str, int], object] | None:
+def _case_item_index(item: object, construct: object, cache: NodeCacheLike | None) -> int:
+    """The place of `item` among the items of `construct`, or -1 when it is not one of them.
+
+    With a cache the first question about a case numbers every item of it, so each later question is a lookup and a case of
+    `n` items costs `n` steps instead of `n` squared. Without one the items are scanned for each question."""
+    items = getattr(construct, "items", ())
+    if cache is None:
+        return next((index for index, candidate in enumerate(items) if candidate is item), -1)
+    known = node_cache_get(cache, _CASE_ITEM_INDEX_TAG, item)
+    if known is MISSING:
+        for index, candidate in enumerate(items):
+            node_cache_put(cache, _CASE_ITEM_INDEX_TAG, candidate, index)
+        known = node_cache_get(cache, _CASE_ITEM_INDEX_TAG, item)
+    return -1 if known is MISSING else int(known)
+
+
+def _branch_link(
+    node: object, parent: object, tree: SyntaxTree | None, cache: NodeCacheLike | None = None
+) -> tuple[tuple[str, int], object] | None:
     """What the step from `node` up to its `parent` adds to a branch signature: `((construct identity, branch taken),
     the construct)` when the step leaves a branch of an enclosing construct, else None."""
 
@@ -170,8 +190,7 @@ def _branch_link(node: object, parent: object, tree: SyntaxTree | None) -> tuple
             if construct is not None and (
                 kind_of(construct) == CASE_STATEMENT_KIND or is_case_generate_node(construct)
             ):
-                items = getattr(construct, "items", ())
-                branch_idx = next((i for i, it in enumerate(items) if it is parent), -1)
+                branch_idx = _case_item_index(parent, construct, cache)
                 if branch_idx >= 0:
                     return (_construct_identity(construct, tree), branch_idx), construct
     return None
@@ -214,10 +233,11 @@ def branch_exclusivity_signature(
         return ()
 
     tag = f"{_SIGNATURE_TAG}:{'registered' if construct_registry is not None else 'plain'}"
+    module_cache = extract_module_cache(cache) if cache is not None else None
     created: list[tuple[str, object, BranchSignature]] = []  # (identity, construct, signature above it), outermost first
 
     def step(child: object, parent: object, signature: BranchSignature) -> BranchSignature:
-        link = _branch_link(child, parent, tree)
+        link = _branch_link(child, parent, tree, module_cache)
         if link is None:
             return signature
         (identity, branch), construct = link
