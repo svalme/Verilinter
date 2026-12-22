@@ -119,3 +119,33 @@ module top;
     end
   end
 endmodule
+
+// breadth: reports | A call to a function cannot wait, so a forever loop that only calls a function never gives up control.
+// pair: callee-function-versus-task
+module top;
+  int count;
+  function automatic void bump();
+    count = count + 1;
+  endfunction
+  initial forever bump();
+endmodule
+
+// breadth: clean | A call to a task may wait, so a forever loop that calls a task is not reported.
+// pair: callee-function-versus-task
+module top;
+  int count;
+  task automatic bump();
+    #1 count = count + 1;
+  endtask
+  initial forever bump();
+endmodule
+
+// breadth: clean | A package-qualified call is not resolved here, so it is assumed able to wait.
+package pk;
+  task automatic wait_a_bit();
+    #1;
+  endtask
+endpackage
+module top;
+  initial forever pk::wait_a_bit();
+endmodule

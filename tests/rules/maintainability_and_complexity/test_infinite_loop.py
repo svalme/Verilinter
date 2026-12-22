@@ -318,6 +318,22 @@ class TestInfiniteLoopRule:
         )
         assert len(diagnostics) == 1
 
+    def test_allows_loop_calling_a_package_qualified_name(self) -> None:
+        # The callee is not looked up in the enclosing scopes, so it is assumed able to wait.
+        diagnostics = _diagnostics(
+            """
+            package pk;
+              task automatic wait_a_bit();
+                #1;
+              endtask
+            endpackage
+            module top;
+              initial forever pk::wait_a_bit();
+            endmodule
+            """
+        )
+        assert len(diagnostics) == 0
+
     def test_flags_loop_calling_only_system_display(self) -> None:
         diagnostics = _diagnostics(
             """

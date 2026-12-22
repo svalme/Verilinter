@@ -57,3 +57,24 @@ module top(input logic [1:0] s, output logic y);
     endcase
   end
 endmodule
+
+// breadth: clean | A variable declared inside the block and assigned on every path is not kept between evaluations.
+// pair: block-local-temporary
+module top(input logic a, b, output logic y);
+  always_comb begin
+    logic t;
+    if (a) t = b;
+    else t = 1'b0;
+    y = t;
+  end
+endmodule
+
+// breadth: reports | A variable declared inside the block but assigned on one path only still feeds the output from its old value.
+// pair: block-local-temporary
+module top(input logic a, b, output logic y);
+  always_comb begin
+    logic t;
+    if (a) t = b;
+    y = t;
+  end
+endmodule
