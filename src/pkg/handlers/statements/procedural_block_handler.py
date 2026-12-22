@@ -1,3 +1,4 @@
+from ...caching.node_cache import extract_module_cache
 from ...walk.context import Context, ContextFlag, ProceduralBlockFrame
 from ...semantic.models import ResetStyleEvent
 from ...semantic.scope import enclosing_module_scope
@@ -39,7 +40,7 @@ class ProceduralBlockHandler(SyntaxNodeHandler):
         # times. A deliberate exception to the usual layering
         # standard of not putting handler state behind a fact a rule could derive
         # statelessly -- here it can, but only cheaply if computed once per block.
-        mix_trigger, multi_nb_triggers = procedural_block_assignment_triggers(vnode.raw)
+        mix_trigger, multi_nb_triggers = procedural_block_assignment_triggers(vnode.raw, extract_module_cache(ctx))
         reset = classify_reset(vnode.raw, vnode.tree)
         async_reset_names = reset.evidence if reset.is_async else frozenset()
         block_frame = ProceduralBlockFrame(

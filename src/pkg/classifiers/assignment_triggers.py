@@ -5,8 +5,9 @@ from __future__ import annotations
 from ..parser.syntax_kinds import EXPRESSION_STATEMENT_KIND
 from ..parser.types import SyntaxNode
 from ..parser.traversal.visited_once import VisitedOnce
-from ..parser.syntax import identifier_name, iter_assignment_nodes, same_expression
-from ..analysis.assignments.assignment_records import assignment_view
+from ..caching.node_cache import NodeCacheLike
+from ..parser.syntax import identifier_name, same_expression
+from ..analysis.assignments.block_assignments import block_assignments
 from .assignment_style import AssignmentStyle, classify_assignment_style
 from ..parser.node_access import kind_of
 
@@ -47,9 +48,10 @@ def _is_repeated_sibling_write(
 
 def procedural_block_assignment_triggers(
     block_raw: object,
+    cache: NodeCacheLike | None = None,
 ) -> tuple[SyntaxNode | None, dict[str, SyntaxNode]]:
     """Compute `(mixed_assignment_trigger_node, multiple_nonblocking_write_trigger_nodes)` for a block
-    in a single `iter_assignment_nodes` pass.
+    from the block's assignments (`block_assignments`, found once for every consumer of the block).
 
     The mixed-style trigger is the first assignment whose blocking or non-blocking kind differs from the
     block's first assignment (a compound `x += y` is a blocking assignment); an assignment in a loop header
@@ -68,12 +70,10 @@ def procedural_block_assignment_triggers(
     nb_triggers: dict[str, SyntaxNode] = {}
     seen_targets_by_name: dict[str, list[tuple[object, object]]] = {}
 
-    for node in iter_assignment_nodes(block_raw):
+    for view in block_assignments(block_raw, cache).views:
+        node = view.node
         style = classify_assignment_style(node)
         if not style.is_stated:
-            continue
-        view = assignment_view(node)
-        if view is None:
             continue
         is_nonblocking = style.value is AssignmentStyle.NONBLOCKING
         if first_is_nonblocking is None:

@@ -11,13 +11,12 @@ from ...parser.syntax import (
     identifier_name,
     is_case_statement,
     is_combinational_style_always_block,
-    iter_assignment_nodes,
 )
 from ...parser.syntax_kinds import ALWAYS_COMB_BLOCK_KIND, MODULE_DECLARATION_KIND, NONBLOCKING_ASSIGNMENT_KIND
 from ...parser.traversal.traversal_guard import ast_descendants_iter
 from ...parser.types import DeclaratorNode
 from ...vocabulary.symbols.scope_kind import ScopeKind
-from ..assignments.assignment_records import assignment_target_names, assignment_view
+from ..assignments.block_assignments import block_assignments
 from ...parser.node_access import kind_of
 
 _BLOCK_DECLARATORS_TAG = cache_tag("block_declarators", __name__)
@@ -70,12 +69,11 @@ def _module_member_write_summaries(
         written: set[str] = set()
         nb_targets: set[str] = set()
         nb_rhs: dict[str, set[str]] = {}
-        for a in iter_assignment_nodes(member):
-            view = assignment_view(a)
-            if view is None or not view.target_names:
+        for view in block_assignments(member, module_cache).views:
+            if not view.target_names:
                 continue
             written.update(view.target_names)
-            if is_seq and kind_of(a) == NONBLOCKING_ASSIGNMENT_KIND:
+            if is_seq and kind_of(view.node) == NONBLOCKING_ASSIGNMENT_KIND:
                 nb_targets.update(view.target_names)
                 # The right-hand side names the next state only for a single-target assignment.
                 rhs_id = identifier_name(view.rhs) if len(view.target_names) == 1 else None
@@ -136,9 +134,8 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     sequential = None
     next_state = None
     if edge_count_class(block.raw) is not None:
-        if not any(kind_of(a) == NONBLOCKING_ASSIGNMENT_KIND and
-                   state in assignment_target_names(a)
-                   for a in iter_assignment_nodes(block.raw)):
+        if not any(kind_of(view.node) == NONBLOCKING_ASSIGNMENT_KIND and state in view.target_names
+                   for view in block_assignments(block.raw, module_cache).views):
             return _finish(None)
         sequential = block.raw
     elif kind_of(block.raw) == ALWAYS_COMB_BLOCK_KIND or is_combinational_style_always_block(block.raw):
@@ -160,7 +157,7 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
         seq_summary = writers[0]
         sequential = seq_summary.member
         candidates = set(seq_summary.nonblocking_rhs_by_target.get(state, ()))
-        written = {name for a in iter_assignment_nodes(raw) for name in assignment_target_names(a)}
+        written = block_assignments(raw, module_cache).written_names
         if state in written:
             return _finish(None)
         candidates &= written
