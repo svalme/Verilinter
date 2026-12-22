@@ -1,8 +1,8 @@
 """Builds the select site of a named vector from the walk.
 
-The site holds the leaf of the vector, the number of leading selectors that pick an element of an unpacked array, and the
-shapes of the constant parts of the selectors that index its packed dimensions; the range of each dimension and the values
-come from the elaborated design when the site is judged. A parameter or localparam is not a site: an override can give it a
+The site holds the leaf of the vector, the number of leading selectors that pick an element of an unpacked array with the shape
+of each index, and the shapes of the constant parts of the selectors that index its packed dimensions; the range of each
+dimension, the size of the array and the values come from the elaborated design when the site is judged. A parameter or localparam is not a site: an override can give it a
 value of any width, so no select of it is judged.
 """
 from __future__ import annotations
@@ -11,13 +11,13 @@ from ...analysis.expressions.literal_folding import is_literal_expression
 from ...analysis.expressions.width_shapes.builder import build_shape, leaf_for_range
 from ...analysis.expressions.width_shapes.model import Leaf
 from ...analysis.expressions.site_guards import guards_above
-from ...analysis.indexing.select_sites import SelectSelector, SelectWidthSite
+from ...analysis.indexing.select_sites import ElementSelect, SelectSelector, SelectWidthSite
 from ...parser.syntax import (
     SelectShape,
     element_select_index_or_range,
     identifier_select_base_and_selectors,
 )
-from ...source_keys.keys import ModuleKey, joined_range, node_position
+from ...source_keys.keys import ModuleKey, joined_range, node_position, normal_path
 from ..name_lookup import named_symbol
 from .index_site_collection import is_integer_text
 
@@ -51,11 +51,47 @@ def select_width_site(vnode: object, ctx: object, manager: object, module: Modul
         if operands is not None:
             parts.append(SelectSelector(dimension, shape, operands))
             fixed_bounds = fixed_bounds and _is_literal_selector(shape, payload)
+    elements, elements_fixed = _element_selects(symbol, selectors[:unpacked], manager)
     base = _base_leaf(raw, selectors, unpacked, manager)
     position = node_position(manager, raw)
-    if not parts or base is None or position is None:
+    if not (parts or elements) or base is None or position is None:
         return None
-    return SelectWidthSite(position, module, base, unpacked, tuple(parts), guards_above(ctx, manager), fixed_bounds)
+    fixed_bounds = (fixed_bounds or not parts) and elements_fixed
+    return SelectWidthSite(position, module, base, unpacked, tuple(parts), guards_above(ctx, manager), fixed_bounds, elements)
+
+
+def _element_selects(symbol: object, selectors: list, manager: object) -> tuple[tuple[ElementSelect, ...], bool]:
+    """The bit selects among the leading `selectors` of an unpacked array that have an index shape and a written lowest index,
+    and whether every one of them is made of literals over a declaration made of literals (no configuration makes it valid)."""
+    declarations = getattr(symbol, "declarations", None)
+    location = declarations[0] if declarations else None
+    if not selectors or not location or "file" not in location:
+        return (), True
+    array = (normal_path(location["file"]), int(location.get("line", 0)), int(location.get("col", 0)))
+    texts = symbol.unpacked_dimensions
+    names_parameter = any(not is_integer_text(text) for pair in texts for text in pair)
+    found = []
+    fixed = not names_parameter
+    for dimension, selector in enumerate(selectors):
+        unwrapped = element_select_index_or_range(selector)
+        low = _lowest_index(texts[dimension]) if dimension < len(texts) else None
+        if unwrapped is None or unwrapped[0] is not SelectShape.BIT or low is None:
+            continue
+        index = build_shape(unwrapped[1], manager)
+        if index is not None:
+            found.append(ElementSelect(array, dimension, low, index, names_parameter))
+            fixed = fixed and is_literal_expression(unwrapped[1])
+    return tuple(found), fixed
+
+
+def _lowest_index(pair: tuple[str, str]) -> int | None:
+    """The lowest index a written unpacked dimension has, when its text gives it: two integer bounds give the smaller, and a
+    bound of 0 is the lowest when the other is a name (`[N]` reads as `0` and `N`, `[N-1:0]` as written). Any other form has none."""
+    left, right = pair
+    if is_integer_text(left) and is_integer_text(right):
+        return min(int(left), int(right))
+    known = [int(text) for text in pair if is_integer_text(text)]
+    return 0 if known == [0] else None
 
 
 def _has_literal_bounds(symbol: object) -> bool:

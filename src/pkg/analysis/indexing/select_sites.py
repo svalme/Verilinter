@@ -6,6 +6,10 @@ dimension it indexes and the shapes of its constant parts. The range of each pac
 come from the elaborated design when the site is judged, so a vector whose width names a parameter is judged on each instance.
 
 A selector whose parts have no shape is left out of the site; the others keep their dimension number.
+
+The selectors that pick an element of an unpacked array are kept as `elements`: the array's declarator place, the dimension, the
+lowest index the declaration gives it when that is written (the size comes from the elaborated design) and the shape of the
+index. They are judged against the size the array has in the instance.
 """
 from __future__ import annotations
 
@@ -31,6 +35,17 @@ class SelectSelector:
 
 
 @dataclass(frozen=True)
+class ElementSelect:
+    """One `[...]` that picks an element of an unpacked array with a bit select."""
+
+    array: tuple[str, int, int]  # the normalized path, line and column of the array's declarator
+    dimension: int  # the unpacked dimension it indexes, outermost first
+    low: int  # the lowest index the declaration gives that dimension; the highest is `low` plus the size less one
+    index: ExprShape
+    names_parameter: bool  # the declared dimensions name something, so their sizes can change from one instance to another
+
+
+@dataclass(frozen=True)
 class SelectWidthSite:
     """One select of a named vector, ready to be judged against an elaborated design."""
 
@@ -41,7 +56,8 @@ class SelectWidthSite:
     unpacked: int  # the leading selectors that pick an element of an unpacked array; they are not judged
     selectors: tuple[SelectSelector, ...]
     guards: tuple[SiteGuard, ...] = ()  # the conditions above the select, innermost first
-    fixed_bounds: bool = False  # the vector's declared ranges and every constant part of the selectors are literals: a guard cannot make the index valid
+    fixed_bounds: bool = False  # the declared ranges and every constant part of the selectors are literals: a guard cannot make the index valid
+    elements: tuple[ElementSelect, ...] = ()  # the element selects of the unpacked array, judged against its size in the instance
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
@@ -51,7 +67,8 @@ class SelectWidthSite:
     def leaves(self) -> list[Leaf]:
         """Every leaf the judgment of the site looks up: the vector, the conditions above it and every part of every selector."""
         parts = [leaf for selector in self.selectors for operand in selector.operands for leaf in leaves_of(operand)]
-        return [self.base, *(guard.condition for guard in self.guards), *parts]
+        indexes = [leaf for element in self.elements for leaf in leaves_of(element.index)]
+        return [self.base, *(guard.condition for guard in self.guards), *parts, *indexes]
 
     def to_payload(self) -> dict:
         return {
@@ -62,6 +79,16 @@ class SelectWidthSite:
             "unpacked": self.unpacked,
             "guards": guards_to_payload(self.guards),
             "fixed_bounds": self.fixed_bounds,
+            "elements": [
+                {
+                    "array": list(item.array),
+                    "dimension": item.dimension,
+                    "low": item.low,
+                    "index": shape_to_payload(item.index),
+                    "names_parameter": item.names_parameter,
+                }
+                for item in self.elements
+            ],
             "selectors": [
                 {"dimension": item.dimension, "shape": str(item.shape), "operands": [shape_to_payload(shape) for shape in item.operands]}
                 for item in self.selectors
@@ -80,6 +107,16 @@ class SelectWidthSite:
                 SelectSelector(int(item["dimension"]), SelectShape(item["shape"]), tuple(shape_from_payload(shape) for shape in item["operands"]))
                 for item in payload["selectors"]
             )
+            elements = tuple(
+                ElementSelect(
+                    (str(item["array"][0]), int(item["array"][1]), int(item["array"][2])),
+                    int(item["dimension"]),
+                    int(item["low"]),
+                    shape_from_payload(item["index"]),
+                    bool(item["names_parameter"]),
+                )
+                for item in payload["elements"]
+            )
             return cls(
                 position_from_payload(payload),
                 None if module is None else module_from_payload(module),
@@ -88,6 +125,7 @@ class SelectWidthSite:
                 selectors,
                 guards_from_payload(payload["guards"]),
                 bool(payload["fixed_bounds"]),
+                elements,
             )
         except (KeyError, TypeError, ValueError, IndexError) as error:
             raise ValueError(f"select width site payload is malformed: {error}") from error

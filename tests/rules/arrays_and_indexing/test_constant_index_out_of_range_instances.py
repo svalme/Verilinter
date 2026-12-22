@@ -140,3 +140,36 @@ def test_a_select_in_a_case_item_the_instance_does_not_select_is_judged() -> Non
     )
 
     assert len(_diagnostics(text, CODE)) == 1
+
+
+ARRAY_LEAF = """module leaf #(parameter int N = 8)(input logic [7:0] m [N], output logic [7:0] o);
+  assign o = m[6];
+endmodule
+"""
+
+
+def test_an_element_index_names_the_instance_that_gives_the_small_array() -> None:
+    found = _diagnostics(
+        ARRAY_LEAF + "module top(input logic [7:0] a [4], input logic [7:0] b [8], output logic [7:0] o, output logic [7:0] p);\n"
+        "  leaf #(.N(4)) few (.m(a), .o(o));\n  leaf #(.N(8)) many (.m(b), .o(p));\nendmodule\n",
+        CODE,
+    )
+
+    assert len(found) == 1
+    assert _instances(found[0]) == [({"N": "4"}, ["top.few"])]
+
+
+def test_an_element_index_of_a_module_no_file_instantiates_is_judged_at_its_defaults() -> None:
+    small = ARRAY_LEAF.replace("N = 8", "N = 4")
+
+    assert len(_diagnostics(small, CODE)) == 1
+    assert _diagnostics(ARRAY_LEAF, CODE) == []
+
+
+def test_an_element_index_of_a_range_the_text_does_not_give_a_lowest_index_for_is_not_judged() -> None:
+    text = (
+        "module leaf #(parameter int L = 1)(input logic [7:0] m [L:4], output logic [7:0] o);\n  assign o = m[9];\nendmodule\n"
+        "module top(input logic [7:0] a [1:4], output logic [7:0] o);\n  leaf #(.L(1)) u (.m(a), .o(o));\nendmodule\n"
+    )
+
+    assert _diagnostics(text, CODE) == []

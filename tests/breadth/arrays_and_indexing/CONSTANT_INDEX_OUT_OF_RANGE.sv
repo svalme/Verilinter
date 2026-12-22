@@ -40,10 +40,72 @@ module top(input logic [7:0] r, output logic [3:0] o);
   assign o = r[7:4];
 endmodule
 
-// breadth: gap | An index past the end of an unpacked array dimension is not checked yet.
+// breadth: reports | An element index past the end of an unpacked array.
+// pair: element-index
 module top(output logic [3:0] o);
   logic [3:0] arr [4];
   assign o = arr[4];
+endmodule
+
+// breadth: clean | The same element select with the last element.
+// pair: element-index
+module top(output logic [3:0] o);
+  logic [3:0] arr [4];
+  assign o = arr[3];
+endmodule
+
+// breadth: reports | An element index below the lowest index a written range gives.
+// pair: element-range-low
+module top(output logic [3:0] o);
+  logic [3:0] arr [1:4];
+  assign o = arr[0];
+endmodule
+
+// breadth: clean | The same range with its lowest index.
+// pair: element-range-low
+module top(output logic [3:0] o);
+  logic [3:0] arr [1:4];
+  assign o = arr[1];
+endmodule
+
+// breadth: reports | The index of the second unpacked dimension is checked against that dimension, not the first.
+// pair: element-second-dimension
+module top(output logic [3:0] o);
+  logic [3:0] arr [4][2];
+  assign o = arr[3][2];
+endmodule
+
+// breadth: clean | The same select with an index that fits the second dimension.
+// pair: element-second-dimension
+module top(output logic [3:0] o);
+  logic [3:0] arr [4][2];
+  assign o = arr[3][1];
+endmodule
+
+// breadth: reports | An element index past an array whose size names a parameter, in an instance that gives the smaller size.
+// pair: element-size-from-parameter
+module leaf #(parameter int N = 8)(input logic [7:0] m [N], output logic [7:0] o);
+  assign o = m[6];
+endmodule
+module top(input logic [7:0] a [4], output logic [7:0] o);
+  leaf #(.N(4)) u (.m(a), .o(o));
+endmodule
+
+// breadth: clean | The same element select in an instance that gives a size the index fits in.
+// pair: element-size-from-parameter
+module leaf #(parameter int N = 8)(input logic [7:0] m [N], output logic [7:0] o);
+  assign o = m[6];
+endmodule
+module top(input logic [7:0] a [8], output logic [7:0] o);
+  leaf #(.N(8)) u (.m(a), .o(o));
+endmodule
+
+// breadth: clean | An element select under a condition the instance makes false is not judged there.
+module leaf #(parameter int N = 8)(input logic [7:0] m [N], output logic [7:0] o);
+  assign o = (N > 6) ? m[6] : 8'd0;
+endmodule
+module top(input logic [7:0] a [4], output logic [7:0] o);
+  leaf #(.N(4)) u (.m(a), .o(o));
 endmodule
 
 // breadth: reports | A select past the end of a vector whose width names a parameter, in an instance that gives the narrower width.
@@ -99,14 +161,6 @@ module leaf #(parameter int N = 8)(input logic [N-1:0] v [2], output logic o);
 endmodule
 module top(input logic [3:0] a [2], output logic o);
   leaf #(.N(4)) u (.v(a), .o(o));
-endmodule
-
-// breadth: gap | An element index past the size of an unpacked array that names a parameter is not checked.
-module leaf #(parameter int N = 8)(input logic [7:0] m [N], output logic [7:0] y);
-  assign y = m[6];
-endmodule
-module top(input logic [7:0] a [4], output logic [7:0] y);
-  leaf #(.N(4)) u (.m(a), .y(y));
 endmodule
 
 // breadth: clean | The select sits in the arm of a conditional expression that the instance never takes (the condition is a parameter that is off).

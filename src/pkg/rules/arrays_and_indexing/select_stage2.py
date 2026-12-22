@@ -7,12 +7,12 @@ back on a declared default.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ...analysis.assignments.width_sites import WidthSiteFamily
 from ...analysis.indexing.select_judgment import SelectJudgment, judge_select
 from ...analysis.indexing.select_sites import SelectWidthSite
-from ...elaboration.combos.model import ModuleCombinations, ModuleCombosRecord
+from ...elaboration.combos.model import Combination, ModuleCombinations, ModuleCombosRecord
 from ..width_and_signedness.assignment_stage2 import SiteStatus
 from ..stage2.combination_facts import facts_of, leaf_key, scopes_holding, users_of_combinations
 
@@ -61,14 +61,20 @@ def judge_select_site(site: SelectWidthSite, record: ModuleCombosRecord) -> Sele
         # the walk's cap left the bodies incomplete: the widths and values of the bodies walked stand for the others only
         # when none of them can depend on a parameter
         return SelectOutcome(site, SiteStatus.DEAD)
+    if found.limited:
+        site = replace(site, elements=tuple(element for element in site.elements if not element.names_parameter))
     users = users_of_combinations(found)
     verdicts = []
     for index, combination in sorted(enumerate(found.combinations), key=lambda item: item[1].params):
         for scope in scopes_holding(combination, leaves):
-            judgment = judge_select(site, facts_of(combination, scope))
+            judgment = judge_select(site, facts_of(combination, scope), _sizes_of(combination))
             verdicts.append(SelectVerdict(combination.params, scope, tuple(sorted(users.get(index, ()))), judgment))
     return SelectOutcome(site, SiteStatus.JUDGED if verdicts else SiteStatus.DEAD, tuple(verdicts))
 
 
 def _independent_of_parameters(leaves: list, found: ModuleCombinations) -> bool:
     return all(leaf_key(leaf) in found.parameter_free for leaf in leaves)
+
+
+def _sizes_of(combination: Combination):
+    return combination.arrays.get
