@@ -165,7 +165,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 4 | 4 | 0 | 0 | 3 |
 | `MULTIPLE_NET_DRIVERS` | `combinational_logic` | 4 | 5 | 0 | 0 | 2 |
 | `MULTIPLE_PROCEDURAL_DRIVERS` | `combinational_logic` | 5 | 5 | 0 | 0 | 5 |
-| `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 3 | 0 | 0 | 1 |
+| `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
 | `NO_LATCH_IN_ALWAYS_COMB` | `combinational_logic` | 5 | 3 | 0 | 0 | 2 |
 | `NO_MIXED_ASSIGNMENT_STYLE` | `combinational_logic` | 6 | 10 | 0 | 0 | 6 |
@@ -188,11 +188,11 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_DEFAULT_CASE_STATEMENT` | `conditional_and_case_statements` | 5 | 7 | 0 | 0 | 5 |
 | `NO_DUPLICATE_CASE_ITEM` | `conditional_and_case_statements` | 10 | 6 | 0 | 0 | 5 |
 | `NO_FULL_PARALLEL_CASE` | `conditional_and_case_statements` | 4 | 6 | 0 | 0 | 4 |
-| `NO_INSIDE_OPERATOR` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
-| `NO_PRIORITY_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
+| `NO_INSIDE_OPERATOR` | `conditional_and_case_statements` | 3 | 4 | 0 | 0 | 1 |
+| `NO_PRIORITY_IF` | `conditional_and_case_statements` | 3 | 4 | 0 | 0 | 1 |
 | `NO_UNIQUE0_CASE` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
-| `NO_UNIQUE0_IF` | `conditional_and_case_statements` | 3 | 3 | 0 | 0 | 1 |
-| `NO_UNIQUE_IF` | `conditional_and_case_statements` | 4 | 2 | 0 | 0 | 1 |
+| `NO_UNIQUE0_IF` | `conditional_and_case_statements` | 3 | 4 | 0 | 0 | 1 |
+| `NO_UNIQUE_IF` | `conditional_and_case_statements` | 4 | 3 | 0 | 0 | 1 |
 | `NO_UNIQUE_PRIORITY_CASE` | `conditional_and_case_statements` | 5 | 4 | 0 | 0 | 3 |
 | `UNIQUE_PRIORITY_IF_WITHOUT_ELSE` | `conditional_and_case_statements` | 3 | 4 | 0 | 0 | 2 |
 | `CIRCULAR_MODULE_INSTANTIATION` | `connectivity_and_hierarchy` | 8 | 11 | 0 | 0 | 8 |
@@ -275,11 +275,11 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_CLOCKING_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_CONFIG_DECLARATION` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_DELAY_CONTROL` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
-| `NO_DISABLE_STATEMENT` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_DISABLE_STATEMENT` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_DISPLAY_SYSTEM_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_DO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
 | `NO_DPI_IMPORT_EXPORT` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
-| `NO_EVENT_TRIGGER` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_EVENT_TRIGGER` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_FILE_IO_SYSTEM_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_FINAL_BLOCK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_FORCE_RELEASE` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
@@ -304,7 +304,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `NO_VCD_DUMP_TASK` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_VIRTUAL_INTERFACE` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `NO_WAIT_STATEMENT` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
-| `NO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 2 | 0 | 0 | 1 |
+| `NO_WHILE_LOOP` | `simulation_vs_synthesis` | 4 | 3 | 0 | 0 | 1 |
 | `PROCASSINIT` | `simulation_vs_synthesis` | 7 | 14 | 0 | 0 | 5 |
 | `DUPLICATE_MODULE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |
 | `ONE_MODULE_PER_FILE` | `syntax_and_structure` | 4 | 6 | 0 | 0 | 4 |

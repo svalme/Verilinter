@@ -21,6 +21,7 @@ Every new rule should, unless there is a documented exception:
 - have a clear user-facing `message`
 - be registered in the appropriate registry
 - declare `target_node_types` (imported from `src/pkg/parser/types.py`) when registered with `rule_runner`, so `RuleRunner` indexes the rule by raw syntax or token class rather than evaluating `applies()` on every visited node
+- declare `target_token_kinds` (a named set from `src/pkg/parser/token_rule_kinds.py`) when the rule targets tokens, so the runner asks it only at tokens of those kinds; the set is the kinds the rule's own token test accepts first, and `tests/rules/dispatch/test_token_rule_kinds.py` fails when the rule says yes at a kind it does not name
 - be listed in `RULES.md` in the same change
 - include focused tests
 

@@ -7,6 +7,7 @@ from ...parser.syntax import enclosing_case_statement, is_endcase_token
 from ...analysis.structures.fsm import is_state_register_case
 from ...constructs.case_statement import case_statement_view
 from ...parser.types import Token
+from ...parser import token_rule_kinds
 from ...vnodes.base_vnode import BaseVNode
 from ..base_rule import Rule
 
@@ -31,6 +32,7 @@ class MissingDefaultOnStateCaseRule(Rule):
     default_profiles = (RuleProfile.RTL_STRICT, RuleProfile.SV_RTL_SUBSET, RuleProfile.LEGACY_VERILOG)
     overlaps_with = ("NO_DEFAULT_CASE_STATEMENT",)
     target_node_types = (Token,)
+    target_token_kinds = token_rule_kinds.ENDCASE
 
     def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
         if not is_endcase_token(vnode.raw):

@@ -30,6 +30,11 @@ CONSTRUCT_NODE_RULES = frozenset(
         "NO_DELAY_CONTROL", "NO_DPI_IMPORT_EXPORT", "NO_GENERATE_FOR", "NO_IF_GENERATE", "NO_IMMEDIATE_ASSERTION",
         "NO_LET_DECLARATION", "NO_MODPORT_DECLARATION", "NO_PRIMITIVE_DECLARATION", "NO_PROPERTY_DECLARATION",
         "NO_QUEUE", "NO_RANDSEQUENCE", "NO_SEQUENCE_DECLARATION", "NO_SPECIFY_BLOCK", "NO_VIRTUAL_INTERFACE", "NULLPORT",
+        # Token rules whose token kind exists only for the construct: the keyword is the banned construct, so no neighbor
+        # carries the kind and the rule asks nothing else (the runner asks a token rule only at its kinds).
+        "NO_CASEX_CASEZ", "NO_DEFPARAM", "NO_DO_WHILE_LOOP", "NO_FORCE_RELEASE", "NO_FOREACH_LOOP", "NO_FOREVER_LOOP",
+        "NO_REPEAT_LOOP", "NO_SUPPLY0_SUPPLY1", "NO_SWITCH_PRIMITIVE", "NO_TRANIF_RTRANIF", "NO_TRAN_RTRAN", "NO_TRIREG",
+        "NO_UWIRE", "NO_WAIT_STATEMENT", "NO_WAND_WOR",
     }
 )
 

@@ -72,3 +72,13 @@ module b_rep_count (input logic a, b, output logic y1, y2);
             y2 = 1'b0;
     end
 endmodule
+
+// breadth: clean | A unique case statement is not a unique if statement
+module b_clean_unique_case (input logic [1:0] a, output logic y);
+    always_comb begin
+        unique case (a)
+            2'b00: y = 1'b1;
+            default: y = 1'b0;
+        endcase
+    end
+endmodule

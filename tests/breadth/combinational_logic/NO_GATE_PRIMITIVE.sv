@@ -46,3 +46,8 @@ endmodule
 module m(input in_sig, output out_sig);
   sub_gate u_sub(.a(in_sig), .y(out_sig));
 endmodule
+
+// breadth: clean | The or between events of a sensitivity list is not a gate primitive
+module b_clean_event_or (input logic a, input logic b, output logic y);
+    always @(a or b) y = a & b;
+endmodule

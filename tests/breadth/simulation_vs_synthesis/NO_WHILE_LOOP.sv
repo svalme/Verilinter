@@ -71,3 +71,13 @@ module b_rep_count (output int x, y);
         end
     end
 endmodule
+
+// breadth: clean | The while that ends a do-while statement is part of that statement, not a while loop
+module b_clean_do_while (output int val);
+    always_comb begin
+        val = 0;
+        do begin
+            val++;
+        end while (val < 10);
+    end
+endmodule

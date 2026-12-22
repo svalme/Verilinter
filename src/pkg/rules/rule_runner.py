@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from typing import Any
 
 from ..analysis.structures.generate_branches import in_inactive_generate_branch
+from ..parser.node_access import kind_of
+from ..parser.types import Token
 from ..vnodes.base_vnode import BaseVNode
 from ..vocabulary.findings.rule_selection import RuleSelection
 from ..walk.context import Context
@@ -26,7 +28,7 @@ class RuleRunner:
         self._rules: list[Rule] = []
         self._untargeted_rules: list[Rule] = []
         self._indexed_rules: dict[type, list[Rule]] = defaultdict(list)
-        self._cache: dict[tuple[type, type], list[Rule]] = {}
+        self._cache: dict[tuple, list[Rule]] = {}
         if rules is not None:
             for item in rules:
                 if isinstance(item, type):
@@ -61,9 +63,11 @@ class RuleRunner:
         vnode: BaseVNode,
         selection: RuleSelection | None = None,
     ) -> list[Rule]:
-        raw_type = type(getattr(vnode, "raw", None))
+        raw = getattr(vnode, "raw", None)
+        raw_type = type(raw)
         vnode_type = type(vnode)
-        key = (selection, raw_type, vnode_type)
+        token_kind = kind_of(raw) if raw_type is Token else None  # the kinds a token rule names decide which rules ask
+        key = (selection, raw_type, vnode_type, token_kind)
 
         cached = self._cache.get(key)
         if cached is not None:
@@ -91,6 +95,8 @@ class RuleRunner:
                         applicable.append(rule)
                         seen_ids.add(id(rule))
 
+        if token_kind is not None:
+            applicable = [r for r in applicable if r.target_token_kinds is None or token_kind in r.target_token_kinds]
         self._cache[key] = applicable
         return applicable
 

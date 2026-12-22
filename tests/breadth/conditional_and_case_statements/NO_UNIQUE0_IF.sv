@@ -54,3 +54,13 @@ module m(input a, output reg y);
     else          y = 1'b0;
   end
 endmodule
+
+// breadth: clean | A unique0 case statement is not a unique0 if statement
+module b_clean_unique0_case (input logic [1:0] a, output logic y);
+  always_comb begin
+    unique0 case (a)
+      2'b00: y = 1'b1;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule

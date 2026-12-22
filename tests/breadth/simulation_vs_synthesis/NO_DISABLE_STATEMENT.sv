@@ -60,3 +60,8 @@ module b_rep_count (input logic a, b);
             disable main_blk;
     end
 endmodule
+
+// breadth: clean | The disable of a disable iff clause is part of an assertion, not a disable statement
+module b_clean_disable_iff (input logic clk, input logic rst, input logic a, input logic b);
+    assert property (@(posedge clk) disable iff (rst) a |-> b);
+endmodule

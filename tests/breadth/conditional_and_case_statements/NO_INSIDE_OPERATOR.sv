@@ -48,3 +48,13 @@ module m(input [3:0] s, output reg y);
     endcase
   end
 endmodule
+
+// breadth: clean | The inside of a case inside statement is part of the case, not the inside operator
+module b_clean_case_inside (input logic [3:0] a, output logic y);
+  always_comb begin
+    case (a) inside
+      4'b00??: y = 1'b1;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule

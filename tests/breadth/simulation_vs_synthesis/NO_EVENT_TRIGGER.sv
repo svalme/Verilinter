@@ -54,3 +54,8 @@ module b_rep_count (input logic clk);
         -> e2;
     end
 endmodule
+
+// breadth: clean | The arrow of a logical implication in an expression is not an event trigger
+module b_clean_implication (input logic a, input logic b, output logic y);
+    assign y = a -> b;
+endmodule
