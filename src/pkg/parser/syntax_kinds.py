@@ -618,6 +618,17 @@ MULTIPLE_CONCATENATION_EXPRESSION_KIND = _syntax_kind("MultipleConcatenationExpr
 IDENTIFIER_NAME_KIND = _syntax_kind("IdentifierName")
 STRING_LITERAL_EXPRESSION_KIND = _syntax_kind("StringLiteralExpression")
 IDENTIFIER_SELECT_NAME_KIND = _syntax_kind("IdentifierSelectName")
+# The kinds of node that carry an `initializer` member: a declarator, and the three other kinds that have one.
+INITIALIZER_CARRIER_KINDS = {
+    kind
+    for kind in (
+        _syntax_kind("Declarator"),
+        _syntax_kind("CoverageBins"),
+        _syntax_kind("NewArrayExpression"),
+        _syntax_kind("UdpOutputPortDecl"),
+    )
+    if kind is not None
+}
 ROOT_SCOPE_KIND = _syntax_kind("RootScope")
 ELEMENT_SELECT_EXPRESSION_KIND = _syntax_kind("ElementSelectExpression")
 MEMBER_ACCESS_EXPRESSION_KIND = _syntax_kind("MemberAccessExpression")

@@ -13,6 +13,7 @@ from ..analysis.assignments.assignment_records import assignment_record
 from ..analysis.assignments.width_sites import WidthSiteFamily, assignment_width_site
 from ..analysis.expressions.site_guards import guards_above
 from ..parser.syntax import comparison_operands, is_case_statement
+from ..parser import site_node_kinds as kinds
 from ..parser.syntax import is_divide_or_mod_expression, is_hierarchy_instantiation, is_indexed_part_select, is_invocation_expression, is_shift_expression
 from ..rules.arrays_and_indexing.index_site_collection import index_width_site
 from ..rules.arrays_and_indexing.index_stage2 import index_sites_of_payloads, judge_index_sites
@@ -157,20 +158,43 @@ class SiteFamilySpec:
     sites_at: Callable[[SiteVisit], Iterable[object]]  # the sites at the node of a walk (none for most nodes)
     from_payloads: Callable[[list[dict]], list]  # the sites of this family among the stored payloads
     judge_family: Callable[[list, Any], list]  # the outcomes of the sites against the elaborated combinations
+    # The syntax kinds of the nodes at which `sites_at` can return a site; at a node of any other kind it returns none, so the
+    # collector does not ask. Every kind a family's own test accepts is here: a kind left out is a site lost, and
+    # `tests/pipeline/test_site_collector_kinds.py` compares the collector with one that asks every family at every node.
+    kinds: frozenset[object]
 
 
 # The order is the order of the stored payloads of a file (`WidthSiteFamily`), which the per-file cache keeps.
 SITE_FAMILIES: tuple[SiteFamilySpec, ...] = (
-    SiteFamilySpec(WidthSiteFamily.ASSIGNMENT, _assignments, sites_of_payloads, judge_sites),
-    SiteFamilySpec(WidthSiteFamily.COMPARISON, _comparisons, comparison_sites_of_payloads, judge_comparison_sites),
-    SiteFamilySpec(WidthSiteFamily.SHIFT, _shifts, shift_sites_of_payloads, judge_shift_sites),
-    SiteFamilySpec(WidthSiteFamily.INDEX, _indexes, index_sites_of_payloads, judge_index_sites),
-    SiteFamilySpec(WidthSiteFamily.SELECT, _selects, select_sites_of_payloads, judge_select_sites),
-    SiteFamilySpec(WidthSiteFamily.PART_SELECT_WIDTH, _part_widths, part_select_width_sites_of_payloads, judge_part_select_width_sites),
-    SiteFamilySpec(WidthSiteFamily.DIV_MOD, _div_mods, div_mod_sites_of_payloads, judge_div_mod_sites),
-    SiteFamilySpec(WidthSiteFamily.CASE_ITEMS, _case_items, case_items_sites_of_payloads, judge_case_items_sites),
-    SiteFamilySpec(WidthSiteFamily.PORT_CONNECTION, _port_connections, port_connection_sites_of_payloads, judge_port_sites),
-    SiteFamilySpec(WidthSiteFamily.CALL_ARGUMENT, _call_arguments, call_argument_sites_of_payloads, judge_call_argument_sites),
+    SiteFamilySpec(WidthSiteFamily.ASSIGNMENT, _assignments, sites_of_payloads, judge_sites, kinds.ASSIGNMENT_RECORD_KINDS),
+    SiteFamilySpec(
+        WidthSiteFamily.COMPARISON, _comparisons, comparison_sites_of_payloads, judge_comparison_sites,
+        kinds.COMPARISON_KINDS,
+    ),
+    SiteFamilySpec(WidthSiteFamily.SHIFT, _shifts, shift_sites_of_payloads, judge_shift_sites, kinds.SHIFT_KINDS),
+    SiteFamilySpec(WidthSiteFamily.INDEX, _indexes, index_sites_of_payloads, judge_index_sites, kinds.ASSIGNMENT_RECORD_KINDS),
+    SiteFamilySpec(
+        WidthSiteFamily.SELECT, _selects, select_sites_of_payloads, judge_select_sites, kinds.SELECT_OF_NAME_KINDS
+    ),
+    SiteFamilySpec(
+        WidthSiteFamily.PART_SELECT_WIDTH, _part_widths, part_select_width_sites_of_payloads, judge_part_select_width_sites,
+        kinds.INDEXED_PART_SELECT_KINDS,
+    ),
+    SiteFamilySpec(
+        WidthSiteFamily.DIV_MOD, _div_mods, div_mod_sites_of_payloads, judge_div_mod_sites,
+        kinds.DIVIDE_OR_MOD_KINDS,
+    ),
+    SiteFamilySpec(
+        WidthSiteFamily.CASE_ITEMS, _case_items, case_items_sites_of_payloads, judge_case_items_sites, kinds.CASE_STATEMENT_KINDS
+    ),
+    SiteFamilySpec(
+        WidthSiteFamily.PORT_CONNECTION, _port_connections, port_connection_sites_of_payloads, judge_port_sites,
+        kinds.HIERARCHY_INSTANTIATION_KINDS,
+    ),
+    SiteFamilySpec(
+        WidthSiteFamily.CALL_ARGUMENT, _call_arguments, call_argument_sites_of_payloads, judge_call_argument_sites,
+        kinds.INVOCATION_KINDS,
+    ),
 )
 
 ALL_FAMILIES: frozenset[WidthSiteFamily] = frozenset(spec.family for spec in SITE_FAMILIES)
