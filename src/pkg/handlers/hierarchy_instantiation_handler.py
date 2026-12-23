@@ -9,6 +9,7 @@ from ..semantic.symbol import Symbol
 from ..vocabulary.symbols.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
 from ..parser.syntax import branch_exclusivity_signature, hierarchical_instance_name, hierarchical_instance_list, instantiation_type_name
+from ..analysis.generate.arms import generate_arms_above
 from ..analysis.generate.branches import in_inactive_generate_branch
 from ..parser.types import HierarchicalInstanceNode
 from ..vnodes.syntax_vnode import SyntaxVNode
@@ -85,6 +86,7 @@ class HierarchyInstantiationHandler(SyntaxNodeHandler):
                     # conflict.
                     generate_branch_signature=branch_exclusivity_signature(vnode.raw, vnode.tree, cache=ctx),
                     in_inactive_generate_branch=in_inactive_generate_branch(vnode.raw, ctx.scope(), ctx),
+                    generate_arms=generate_arms_above(vnode.raw, vnode.tree.sourceManager, ctx),
                     scope=ctx.scope(),
                 )
             )

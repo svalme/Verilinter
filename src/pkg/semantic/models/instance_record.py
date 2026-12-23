@@ -4,6 +4,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from ...source_keys.generate_arm import GenerateArm, arm_from_payload, arm_payload
 from ...vocabulary.symbols.binding_style import InstanceConnectionStyle, InstanceOverrideStyle
 from .fields_mapping import FieldsMapping
 from .parameter_override import ParameterOverride
@@ -58,6 +59,10 @@ class InstanceRecord(FieldsMapping):
     generate_branch_signature: tuple[Any, ...] = ()
     # True when the instance sits in a generate branch that the default parameter values switch off.
     in_inactive_generate_branch: bool = False
+    # The arm of each generate loop, `if` and `case` the instance sits in, loops first, innermost first (`analysis/generate/arms.py`).
+    # It depends on the file's text only, so it is kept with the file's result. None marks an arm whose construct has no key. Empty for
+    # an instance outside every generate construct, and for one that was walked from text and not from a file.
+    generate_arms: tuple[GenerateArm | None, ...] = ()
     # Derived once every file is merged (`resolve_connections`): one ConnectionRecord per port. Not a stored
     # field, so it is not serialised, compared or printed.
     connection_records: list[Any] = field(default_factory=list, compare=False, repr=False)
@@ -77,6 +82,7 @@ class InstanceRecord(FieldsMapping):
         "parameter_overrides",
         "generate_branch_signature",
         "in_inactive_generate_branch",
+        "generate_arms",
     )
 
     def to_dict(self) -> dict[str, Any]:
@@ -91,6 +97,7 @@ class InstanceRecord(FieldsMapping):
             "parameter_overrides": [p.to_dict() for p in self.parameter_overrides],
             "generate_branch_signature": self.generate_branch_signature,
             "in_inactive_generate_branch": self.in_inactive_generate_branch,
+            "generate_arms": [arm_payload(arm) for arm in self.generate_arms],
         }
 
     @classmethod
@@ -130,4 +137,5 @@ class InstanceRecord(FieldsMapping):
             parameter_overrides=overrides,
             generate_branch_signature=sig,
             in_inactive_generate_branch=bool(data.get("in_inactive_generate_branch", False)),
+            generate_arms=tuple(arm_from_payload(parts) for parts in data.get("generate_arms", ())),
         )

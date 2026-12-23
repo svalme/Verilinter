@@ -290,7 +290,7 @@ A rule that takes a construct apart for itself reads whatever it needs and drops
 |---|---|---|---|
 | `AssignmentRecord` (`semantic/models/assignment_record.py`) with `AssignmentTarget` | an assignment expression or a declarator initializer | `assignment_record(ctx, vnode)` in `analysis/assignments/assignment_records.py`, kept in the module cache | the width and signedness rules; the use-event extractor takes its driver and statement ids from the same builder |
 | `AssignmentView` | the same construct, from syntax alone | `assignment_view(raw)` | the block-level rules, the FSM scan, the latch rule |
-| `InstanceRecord` (`semantic/models/instance_record.py`) | a module instantiation | `HierarchyInstantiationHandler` | the connection, parameter-override and driver-conflict rules |
+| `InstanceRecord` (`semantic/models/instance_record.py`) | a module instantiation, with the generate arms it sits in (`generate_arms`, named as the compilation names them) | `HierarchyInstantiationHandler` | the connection, parameter-override and driver-conflict rules |
 | `PortConnection`, `ParameterOverride` | one connection or override of an instance | the extractors in `handlers/hierarchy_instantiation/` | through the `InstanceRecord` |
 | `ConnectionRecord` (`semantic/models/connection_record.py`) | one port of an instance and what is connected to it | `resolve_connections` (`resolvers/connection_records.py`), after the merge | the width, signedness, unconnected-port, unknown-port and extra-positional rules; the unread-output, driver-conflict and style rules still pair ports themselves |
 
