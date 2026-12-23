@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...parser.syntax import chain_value, identifier_name, is_case_generate_node, is_if_generate_node, loop_generate_genvar_name
+from ...parser.syntax import Arithmetic, arithmetic_parts, chain_value, identifier_name, is_case_generate_node, is_if_generate_node, loop_generate_genvar_name
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
-from .generate_branches import taken_case_item
+from .branches import taken_case_item
 from ...parser.syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_EXPRESSION_KIND,
@@ -25,7 +25,7 @@ from ...parser.syntax_kinds import (
     SUBTRACT_ASSIGNMENT_KIND,
 )
 from ...parser.traversal.visited_once import VisitedOnce
-from ...vocabulary.runs.generate_loop_limits import COMBINATION_LIMIT, ITERATION_LIMIT
+from ...vocabulary.generate.limits import COMBINATION_LIMIT, ITERATION_LIMIT
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...parser.node_access import kind_of
 
@@ -90,7 +90,7 @@ def _evaluate(expr: object, scope: object, binding: Binding) -> int | None:
     return evaluate_constant_expression(expr, scope=_BoundScope(scope, binding) if binding else scope)
 
 
-def _loop_variable(loop: object) -> str | None:
+def loop_variable(loop: object) -> str | None:
     """The loop's genvar: declared in the header (`genvar i`) or named by `identifier`."""
     declared = loop_generate_genvar_name(loop)
     if declared:
@@ -98,6 +98,43 @@ def _loop_variable(loop: object) -> str | None:
     identifier = getattr(loop, "identifier", None)
     value = getattr(identifier, "value", None)
     return value if isinstance(value, str) and value else None
+
+
+def loop_constant_step(loop: object, name: str, scope: object, outer: Binding) -> int | None:
+    """The amount the genvar changes by on every iteration when that does not depend on its value (`i++`, `i--`,
+    `i += c`, `i -= c`, `i = i + c`, `i = c + i`, `i = i - c`, with `c` constant under `outer`), else None."""
+    step = getattr(loop, "iterationExpr", None)
+    kind = kind_of(step)
+    if kind in (POSTINCREMENT_EXPRESSION_KIND, PREINCREMENT_EXPRESSION_KIND):
+        return 1
+    if kind in (POSTDECREMENT_EXPRESSION_KIND, PREDECREMENT_EXPRESSION_KIND):
+        return -1
+    if kind not in (ASSIGNMENT_EXPRESSION_KIND, ADD_ASSIGNMENT_KIND, SUBTRACT_ASSIGNMENT_KIND):
+        return None
+    if identifier_name(getattr(step, "left", None)) != name:
+        return None
+    right = getattr(step, "right", None)
+    if kind == ASSIGNMENT_EXPRESSION_KIND:
+        parts = arithmetic_parts(right)
+        if parts is None or parts[0] not in (Arithmetic.ADD, Arithmetic.SUBTRACT):
+            return None
+        operator, first, second = parts
+        if identifier_name(first) == name:
+            amount = _evaluate(second, scope, outer)
+            return None if amount is None else (amount if operator is Arithmetic.ADD else -amount)
+        if operator is Arithmetic.ADD and identifier_name(second) == name:
+            return _evaluate(first, scope, outer)
+        return None
+    amount = _evaluate(right, scope, outer)
+    if amount is None:
+        return None
+    return amount if kind == ADD_ASSIGNMENT_KIND else -amount
+
+
+def generate_loop_named(raw: object, genvar: str, cache: object | None = None) -> object | None:
+    """The generate loop around `raw` whose genvar is `genvar` (the innermost when several use the name), or None."""
+    cache = extract_module_cache(cache) if cache is not None else None
+    return next((loop for loop in _generate_chain(raw, cache)[0] if loop_variable(loop) == genvar), None)
 
 
 def _next_value(loop: object, name: str, current: int, scope: object, binding: Binding) -> int | None:
@@ -125,7 +162,7 @@ def _next_value(loop: object, name: str, current: int, scope: object, binding: B
 
 def _iteration_values(loop: object, scope: object, outer: Binding) -> tuple[list[int] | None, bool]:
     """The values of `loop_iteration_values` and whether a None is the iteration cap (and not a bound that is unknown)."""
-    name = _loop_variable(loop)
+    name = loop_variable(loop)
     if name is None:
         return None, False
     value = _evaluate(getattr(loop, "initialExpr", None), scope, outer)
@@ -220,7 +257,7 @@ def _evaluate_chain(chain: _GenerateChain, scope: object) -> GenerateBindings:
     capped: set[str] = set()
     for loop in reversed(loops):
         extended: list[Binding] = []
-        name = _loop_variable(loop)
+        name = loop_variable(loop)
         for binding in bindings:
             values, past_cap = _iteration_values(loop, scope, binding)
             if values is None:
@@ -232,7 +269,7 @@ def _evaluate_chain(chain: _GenerateChain, scope: object) -> GenerateBindings:
                 continue
             extended.extend({**binding, name: value} for value in values)  # type: ignore[dict-item]
             if len(extended) > COMBINATION_LIMIT:
-                return GenerateBindings(None, frozenset(n for n in map(_loop_variable, loops) if n is not None))
+                return GenerateBindings(None, frozenset(n for n in map(loop_variable, loops) if n is not None))
         bindings = extended
 
     selected = [

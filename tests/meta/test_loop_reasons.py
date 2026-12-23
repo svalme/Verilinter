@@ -55,7 +55,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('analysis/expressions/constant_evaluation.py', 'while kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)'): (Reason.VISITED_ONCE, 1),
     ('analysis/expressions/constant_evaluation.py', 'while kind_of(curr) == kind and seen.first_time(curr)'): (Reason.VISITED_ONCE, 1),
     ('analysis/expressions/symbol_resolution.py', 'while current is not None and id(current) not in seen'): (Reason.VISITED_ONCE, 1),
-    ('analysis/structures/generate_loops.py', 'for range(ITERATION_LIMIT)'): (Reason.LIMIT, 1),
+    ('analysis/generate/loops.py', 'for range(ITERATION_LIMIT)'): (Reason.LIMIT, 1),
     ('resolvers/capped_generate_writes.py', 'while pending'): (Reason.WORKLIST, 1),
     ('analysis/structures/loop_variables.py', 'while pending'): (Reason.WORKLIST, 1),
     ('analysis/structures/loop_variables.py', 'while node is not None and seen.first_time(node)'): (Reason.VISITED_ONCE, 1),
@@ -143,7 +143,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
 # The loops whose end is a literal number of rounds, and why each stays.
 LIMIT_LOOPS = {
     # a generate loop past this many iterations is not evaluated and its bindings are unknown; no test reaches the number
-    ("analysis/structures/generate_loops.py", "for range(ITERATION_LIMIT)"),
+    ("analysis/generate/loops.py", "for range(ITERATION_LIMIT)"),
 }
 
 

@@ -9,7 +9,7 @@ from ..semantic.symbol import Symbol
 from ..vocabulary.symbols.symbol_kind import SymbolKind
 from ..semantic.symbol_table import SymbolTable
 from ..parser.syntax import branch_exclusivity_signature, hierarchical_instance_name, hierarchical_instance_list, instantiation_type_name
-from ..analysis.structures.generate_branches import in_inactive_generate_branch
+from ..analysis.generate.branches import in_inactive_generate_branch
 from ..parser.types import HierarchicalInstanceNode
 from ..vnodes.syntax_vnode import SyntaxVNode
 from .identifier_name.symbol_resolver import symbol_named

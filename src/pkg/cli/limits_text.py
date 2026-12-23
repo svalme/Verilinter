@@ -8,7 +8,7 @@ import textwrap
 
 from ..elaboration.limits.analysis_limits import AnalysisLimits, bodies_per_module_limit
 from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..vocabulary.runs.generate_loop_limits import COMBINATION_LIMIT, ITERATION_LIMIT
+from ..vocabulary.generate.limits import COMBINATION_LIMIT, ITERATION_LIMIT
 
 NOTE_WIDTH = 120  # the columns of the note: a longer one continues on the next line, indented under its text
 _GLUE = " "  # keeps a count with its noun on one line while the note is wrapped; it is written as a plain space

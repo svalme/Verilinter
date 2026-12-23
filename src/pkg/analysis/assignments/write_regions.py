@@ -9,7 +9,8 @@ from ...parser.syntax_kinds import DOT_TOKEN_KIND, IDENTIFIER_NAME_KIND, SCOPED_
 from ...parser.traversal.preorder import preorder
 from ...parser.traversal.visited_once import VisitedOnce
 from ...semantic.write_region import CAPPED, FIELD, INDEX, NEVER, RANGE, span_step
-from ..structures.generate_loops import evaluate_under, generate_binding_result
+from ..generate.affine import selector_interval
+from ..generate.loops import evaluate_under, generate_binding_result, generate_loop_named
 from ...parser.node_access import kind_of
 
 
@@ -38,16 +39,36 @@ def _selector_values(selector: object, scope: object, binding: dict[str, int]) -
     return (RANGE, first - second + 1, first)
 
 
-def _uses_capped_genvar(selector: object, capped: frozenset[str]) -> bool:
-    """True when the selector names a genvar whose loop ran past a cap."""
-    return any(
-        kind_of(node) == IDENTIFIER_NAME_KIND and identifier_name(node) in capped
+def _capped_genvars_used(selector: object, capped: frozenset[str]) -> set[str]:
+    """The genvars named by the selector whose loop ran past a cap."""
+    return {
+        name
         for node in preorder(selector, node_syntax_children)
-    )
+        if kind_of(node) == IDENTIFIER_NAME_KIND and (name := identifier_name(node)) in capped
+    }
+
+
+def _capped_selector_step(
+    selector: object, genvar: str, scope: object, bindings: list[dict[str, int]] | None, anchor: object, cache: object | None
+) -> tuple[object, ...] | None:
+    """The step for a selector that reads a genvar whose loop ran past a cap, read from the selector and the loop header
+    (see `generate/affine.py`); None when they cannot be read that way."""
+    loop = generate_loop_named(anchor, genvar, cache)
+    if loop is None:
+        return None
+    intervals = [selector_interval(selector, loop, scope, binding) for binding in (bindings or [{}])]
+    if any(interval is None for interval in intervals):
+        return None
+    return span_step(interval for interval in intervals if interval is not None)
 
 
 def _selector_steps(
-    selectors: object, scope: object, bindings: list[dict[str, int]] | None, capped: frozenset[str] = frozenset()
+    selectors: object,
+    scope: object,
+    bindings: list[dict[str, int]] | None,
+    capped: frozenset[str] = frozenset(),
+    anchor: object = None,
+    cache: object | None = None,
 ) -> list[tuple[object, ...]]:
     """One region step per `[...]` selector, in order. A selector that cannot be read still takes its
     position, so later steps stay aligned with the same dimension in another write. Under several
@@ -56,8 +77,10 @@ def _selector_steps(
     for selector in selectors or ():
         values = [_selector_values(selector, scope, binding) for binding in (bindings or [{}])]
         if any(v is None or v[1] is None or v[2] is None for v in values):
-            if capped and _uses_capped_genvar(selector, capped):
-                steps.append((CAPPED,))  # the cap hid the values: the part written is not known
+            used = _capped_genvars_used(selector, capped) if capped else set()
+            if used:
+                known = _capped_selector_step(selector, next(iter(used)), scope, bindings, anchor, cache) if len(used) == 1 else None
+                steps.append(known or (CAPPED,))  # a cap hid the values, and the header does not give them: the part written is not known
                 continue
             kinds = {v[0] for v in values if v is not None}
             steps.append((INDEX, None) if kinds == {INDEX} else (RANGE, None, None))
@@ -76,7 +99,7 @@ def write_region_of_identifier(raw_identifier: object, scope: object, cache: obj
     bindings = resolved.bindings
     if bindings is not None and not bindings:
         return ((NEVER,),)
-    steps = _selector_steps(getattr(raw_identifier, "selectors", None), scope, bindings, resolved.capped)
+    steps = _selector_steps(getattr(raw_identifier, "selectors", None), scope, bindings, resolved.capped, raw_identifier, cache)
     node = raw_identifier
     seen = VisitedOnce()
     while seen.first_time(node):
@@ -92,6 +115,6 @@ def write_region_of_identifier(raw_identifier: object, scope: object, cache: obj
         if member_name is None:
             break
         steps.append((FIELD, member_name))
-        steps.extend(_selector_steps(getattr(member, "selectors", None), scope, bindings, resolved.capped))
+        steps.extend(_selector_steps(getattr(member, "selectors", None), scope, bindings, resolved.capped, raw_identifier, cache))
         node = parent
     return tuple(steps)

@@ -163,7 +163,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `ASYNC_RESET_XZ_VALUE` | `clock_and_reset` | 5 | 6 | 0 | 0 | 4 |
 | `NO_MIXED_RESET_STYLE` | `clock_and_reset` | 8 | 13 | 3 | 0 | 7 |
 | `COMBINATIONAL_LOOP` | `combinational_logic` | 4 | 4 | 0 | 0 | 3 |
-| `MULTIPLE_NET_DRIVERS` | `combinational_logic` | 4 | 5 | 0 | 0 | 2 |
+| `MULTIPLE_NET_DRIVERS` | `combinational_logic` | 6 | 8 | 1 | 0 | 4 |
 | `MULTIPLE_PROCEDURAL_DRIVERS` | `combinational_logic` | 5 | 5 | 0 | 0 | 5 |
 | `NO_GATE_PRIMITIVE` | `combinational_logic` | 3 | 4 | 0 | 0 | 1 |
 | `NO_INCOMPLETE_SENSITIVITY_LIST` | `combinational_logic` | 7 | 9 | 0 | 0 | 6 |
@@ -343,7 +343,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 730 | 190 |
+| (no category tag) | 732 | 190 |
 
 <!-- END BREADTH COVERAGE -->
 

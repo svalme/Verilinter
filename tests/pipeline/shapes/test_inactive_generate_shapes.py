@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.pkg.analysis.structures.generate_branches import in_inactive_generate_branch
+from src.pkg.analysis.generate.branches import in_inactive_generate_branch
 from src.pkg.parser._syntax_queries.procedural.syntax_walks import node_syntax_children
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.traversal.preorder import preorder

@@ -287,6 +287,7 @@ from ._syntax_queries.literals import (
     is_unsized_literal_in_flagged_value_context,
     sized_literal_overflow,
 )
+from ._syntax_queries.expressions.arithmetic_parts import Arithmetic, arithmetic_parts
 from ._syntax_queries.expressions.comparisons import comparison_operands, is_xz_equality_comparison
 from ._syntax_queries.structural_name_predicates import (
     is_bind_directive_target,
@@ -457,6 +458,8 @@ __all__ = [
     "construct_branch_metadata",
     "clocking_declaration_event",
     "clocking_declaration_signals",
+    "Arithmetic",
+    "arithmetic_parts",
     "comparison_operands",
     "conditional_statement_unique_or_priority",
     "conditional_statement_body",

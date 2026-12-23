@@ -2,7 +2,7 @@
 generate block and not once per write inside it."""
 from __future__ import annotations
 
-from src.pkg.analysis.structures.generate_loops import generate_bindings
+from src.pkg.analysis.generate.loops import generate_bindings
 from src.pkg.parser._syntax_queries.procedural.syntax_walks import node_syntax_children
 from src.pkg.parser.parse import parse_text
 from src.pkg.parser.traversal.preorder import preorder
@@ -60,8 +60,8 @@ def _count(source: str, cache) -> int:
     tree = parse_text(source)
     targets = [node for node in _nodes(tree) if getattr(getattr(node, "kind", None), "name", "") == "IdentifierName"]
     return count_calls(
-        lambda: [generate_bindings(node, None, cache) for node in targets], ["generate_loops.py:_evaluate_chain"]
-    )["generate_loops.py:_evaluate_chain"]
+        lambda: [generate_bindings(node, None, cache) for node in targets], ["loops.py:_evaluate_chain"]
+    )["loops.py:_evaluate_chain"]
 
 
 def test_the_loops_of_one_generate_block_are_evaluated_once_for_all_its_writes() -> None:

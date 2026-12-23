@@ -69,3 +69,55 @@ module top(input a, output wire y, output wire z);
   assign y = w;
   assign z = w;
 endmodule
+
+// breadth: reports | A generate loop that runs past the expansion limit and drives one bit per iteration is read from its header, and an assign to a bit inside that range is reported.
+// pair: loop-past-limit-one-bit-per-iteration
+module top(input a, output wire [299:0] y);
+  for (genvar i = 0; i < 300; i++) begin : g
+    assign y[i] = a;
+  end
+  assign y[299] = a;
+endmodule
+
+// breadth: clean | A generate loop that runs past the expansion limit and drives one bit per iteration does not conflict with an assign to a bit outside the range it covers.
+// pair: loop-past-limit-one-bit-per-iteration
+module top(input a, output wire [399:0] y);
+  for (genvar i = 0; i < 300; i++) begin : g
+    assign y[i] = a;
+  end
+  assign y[399] = a;
+endmodule
+
+// breadth: reports | A loop past the expansion limit that drives a 4-bit slice per iteration, counting down, is read from its header, and an assign to a bit in the last slice is reported.
+// pair: loop-past-limit-slice-per-iteration
+module top(input a, output wire [1199:0] y);
+  for (genvar i = 299; i >= 0; i--) begin : g
+    assign y[4*i +: 4] = {4{a}};
+  end
+  assign y[1199] = a;
+endmodule
+
+// breadth: clean | A loop past the expansion limit that drives a 4-bit slice per iteration does not conflict with an assign to a bit past the last slice.
+// pair: loop-past-limit-slice-per-iteration
+module top(input a, output wire [1399:0] y);
+  for (genvar i = 299; i >= 0; i--) begin : g
+    assign y[4*i +: 4] = {4{a}};
+  end
+  assign y[1399] = a;
+endmodule
+
+// breadth: gap | A loop past the expansion limit that drives every third bit leaves gaps that one interval cannot describe, so an assign to a bit it does drive is not compared.
+module top(input a, output wire [899:0] y);
+  for (genvar i = 0; i < 300; i++) begin : g
+    assign y[3*i] = a;
+  end
+  assign y[3] = a;
+endmodule
+
+// breadth: clean | A loop past the expansion limit that drives every third bit does not conflict with an assign to a bit between the bits it drives.
+module top(input a, output wire [899:0] y);
+  for (genvar i = 0; i < 300; i++) begin : g
+    assign y[3*i] = a;
+  end
+  assign y[4] = a;
+endmodule

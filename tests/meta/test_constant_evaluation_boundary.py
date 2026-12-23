@@ -24,8 +24,8 @@ EVALUATOR = "constant_evaluation"
 
 STRUCTURAL_CALLERS = {
     "analysis/assignments/write_regions.py",
-    "analysis/structures/generate_branches.py",
-    "analysis/structures/generate_loops.py",
+    "analysis/generate/branches.py",
+    "analysis/generate/loops.py",
     "analysis/structures/loop_variables.py",
     "analysis/structures/loops.py",
 }

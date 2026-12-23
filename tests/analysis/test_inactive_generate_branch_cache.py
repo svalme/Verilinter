@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from src.pkg.analysis.expressions.constant_evaluation import evaluate_constant_expression
-from src.pkg.analysis.structures.generate_branches import in_inactive_generate_branch, taken_case_item
+from src.pkg.analysis.generate.branches import in_inactive_generate_branch, taken_case_item
 from src.pkg.parser._syntax_queries.node_kind_checks import is_case_generate_node, is_if_generate_node
 from src.pkg.parser._syntax_queries.procedural.syntax_walks import node_syntax_children
 from src.pkg.parser.parse import parse_text

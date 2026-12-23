@@ -117,7 +117,8 @@ re-export facade):
 - `analysis/assignments/`: `assignment_records.py` (the assignment record and its target and right-hand side), `write_regions.py` (the regions a write covers), `latch.py`, `temporaries.py`, `real_number_conversions.py`
 - `analysis/expressions/`: `constant_evaluation.py`, `literal_folding.py`, `symbol_resolution.py`, `declarator_constants.py`
 - `analysis/case_coverage/`: `case_statement_parts.py` (the pragmas, keyword and selector of a case statement), `case_wildcard_items.py` (the wildcard items of `casex` and `casez`), `case_bit_patterns.py`, `case_items.py`, `case_items_judgment.py`
-- `analysis/structures/`: `generate_branches.py`, `generate_loops.py`, `loops.py`, `loop_variables.py`, `subroutines.py`, `fsm.py` (the structural state-machine model)
+- `analysis/generate/`: `branches.py` (which branch of an `if` or `case` generate the default parameters select), `loops.py` (the values of the enclosing generate loops)
+- `analysis/structures/`: `loops.py`, `loop_variables.py`, `subroutines.py`, `fsm.py` (the structural state-machine model)
 
 Slang compilation (elaborated widths, recursion checks) lives in `src/pkg/elaboration/`.
 

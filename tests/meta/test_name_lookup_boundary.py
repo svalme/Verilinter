@@ -60,7 +60,7 @@ LOOKUP_FILES: dict[str, Entry] = {
     "pkg/handlers/identifier_name/symbol_resolver.py": _e("handlers", "lookup_hierarchical lookup_package_member", "resolves every identifier occurrence and answers `symbol_named` for the other handlers", "resolver"),
     # parser_queries: syntax query helpers
     "pkg/analysis/expressions/symbol_resolution.py": _e("parser_queries", "lookup lookup_hierarchical lookup_package_member", "the one lookup (scope, package member, or mapping) the constant evaluator and the width estimators use", "resolver"),
-    "pkg/analysis/structures/generate_loops.py": _e("parser_queries", "lookup lookup_hierarchical lookup_package_member", "scope wrapper that binds genvars to their values and forwards every lookup"),
+    "pkg/analysis/generate/loops.py": _e("parser_queries", "lookup lookup_hierarchical lookup_package_member", "scope wrapper that binds genvars to their values and forwards every lookup"),
     "pkg/analysis/assignments/assignment_records.py": _e("parser_queries", "lookup lookup_hierarchical", "the symbol of an assignment target or initializer", "exception"),
     "pkg/analysis/structures/fsm.py": _e("parser_queries", "lookup_hierarchical", "state variables", "exception"),
     # rules

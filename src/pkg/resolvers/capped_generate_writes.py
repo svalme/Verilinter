@@ -2,7 +2,7 @@
 
 The analysis lists the values of the genvars around a statement to know which elements of an array a write reaches. A loop that
 runs more than the iteration limit, or loops around one statement that together take more than the combination limit (both in
-`vocabulary/runs/generate_loop_limits.py`), are not listed, and a selector that uses such a genvar is recorded as "capped" in the
+`vocabulary/generate/limits.py`), are not listed, and a selector that uses such a genvar is recorded as "capped" in the
 region of the write. Only a write whose region was changed by the limit is counted: a loop past the limit that no selector reads
 costs the analysis nothing.
 """

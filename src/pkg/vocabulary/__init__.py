@@ -71,7 +71,7 @@ Each type below is listed with who produces it and who stores or reads it.
 - `analysis_need.AnalysisNeed`: a record or judgment that a caller asks for and no enabled rule declares (the limits report asks
   for the judgments of the whole set). Produced by the reports of `cli/`; passed to `engine.analyze` and read by
   `pipeline/plan.py` (`plan_width_records`).
-- `generate_loop_limits.ITERATION_LIMIT`, `generate_loop_limits.COMBINATION_LIMIT`: how many iterations of a generate loop, and how many
-  values of the loops around one statement, the analysis expands before it stops. Applied by `analysis/structures/generate_loops.py`;
+- `limits.ITERATION_LIMIT`, `limits.COMBINATION_LIMIT` (in `generate/`): how many iterations of a generate loop, and how many
+  values of the loops around one statement, the analysis expands before it stops. Applied by `analysis/generate/loops.py`;
   stated by the limits report of `cli/limits_text.py`.
 """

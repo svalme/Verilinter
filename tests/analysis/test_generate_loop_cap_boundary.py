@@ -14,12 +14,13 @@ from src.pkg.pipeline.engine import analyze
 from src.pkg.vocabulary.findings.rule_selection import RuleSelection
 
 
-def _multiple_driver_lines(path: Path, iterations: int, second_offset: int) -> list[int]:
-    """Two generate loops write bits of one vector; the second starts `second_offset` bits above the first."""
+def _multiple_driver_lines(path: Path, iterations: int, second_offset: int, first_index: str = "i") -> list[int]:
+    """Two generate loops write bits of one vector; the second starts `second_offset` bits above the first. `first_index` is
+    the index the first loop writes, in terms of its genvar `i`."""
     text = (
         "module m (input logic a, b, output logic [1023:0] v);\n"
         f"  for (genvar i = 0; i < {iterations}; i++) begin : g1\n"
-        "    assign v[i] = a;\n"
+        f"    assign v[{first_index}] = a;\n"
         "  end\n"
         f"  for (genvar j = 0; j < {iterations}; j++) begin : g2\n"
         f"    assign v[j + {second_offset}] = b;\n"
@@ -36,10 +37,15 @@ def test_below_the_cap_the_values_decide_disjoint_writers_are_clean_and_overlapp
     assert _multiple_driver_lines(tmp_path / "b.sv", 255, 0) != []
 
 
-def test_writers_in_a_loop_at_the_cap_are_not_judged_whether_they_overlap_or_not(tmp_path: Path) -> None:
-    """The cap hides which bits each iteration writes, so no conflict is claimed (and no warning is given, for now)."""
-    assert _multiple_driver_lines(tmp_path / "c.sv", 256, 0) == []
+def test_writers_in_a_loop_at_the_cap_are_judged_when_the_index_is_a_straight_line_in_the_genvar(tmp_path: Path) -> None:
+    """The header gives the bits each iteration writes (`generate/affine.py`), so the cap hides nothing."""
+    assert _multiple_driver_lines(tmp_path / "c.sv", 256, 0) != []
     assert _multiple_driver_lines(tmp_path / "d.sv", 256, 256) == []
+
+
+def test_writers_in_a_loop_at_the_cap_are_not_judged_when_the_index_is_not_a_straight_line(tmp_path: Path) -> None:
+    """The cap hides which bits each iteration writes, so no conflict is claimed (and no warning is given, for now)."""
+    assert _multiple_driver_lines(tmp_path / "g.sv", 256, 0, first_index="(i * i) % 256") == []
 
 
 def test_a_write_in_a_capped_loop_that_does_not_use_the_genvar_is_still_judged(tmp_path: Path) -> None:
