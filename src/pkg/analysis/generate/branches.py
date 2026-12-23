@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...parser.syntax import chain_value, is_case_generate_node, is_if_generate_node
+from ...parser.syntax import is_case_generate_node, is_if_generate_node
 from ...parser.syntax_kinds import DEFAULT_CASE_ITEM_KIND, STANDARD_CASE_ITEM_KIND
+from .chain import BranchLink, generate_chain
 from ..expressions.constant_evaluation import evaluate_constant_expression
 from ...parser.node_access import kind_of
 
@@ -61,11 +62,13 @@ def in_inactive_generate_branch(raw: object, scope: object, cache: object | None
     elaborated with, so a finding there describes code that does not exist for the default configuration.
     A condition that cannot be evaluated leaves the branch active.
 
-    The answer for a node is the answer for the node above it, or a branch of the construct above it that is switched
-    off, so with a `cache` (the module cache, or a context that holds one) each node on the way up keeps its answer
-    for this `scope` and each condition is evaluated once for it, whatever the number of nodes below it."""
-    tag = _INACTIVE_TAG
+    The branches above `raw` come from the chain of generate constructs it shares with the loop analysis (`chain.py`). The
+    answer for a branch is its own condition or the answer for the branch outside it, so with a `cache` (the module cache, or
+    a context that holds one) each branch keeps its answer for this `scope` and each condition is evaluated once for it,
+    whatever the number of nodes below it."""
     cache = extract_module_cache(cache) if cache is not None else None
+    link = generate_chain(raw, cache).branches
+    tag = _INACTIVE_TAG
     if cache is not None:
         # the answer depends on the scope the conditions are evaluated in: each scope gets its own number in the cache
         number = node_cache_get(cache, _INACTIVE_SCOPE_TAG, scope)
@@ -76,7 +79,17 @@ def in_inactive_generate_branch(raw: object, scope: object, cache: object | None
             node_cache_put(cache, _INACTIVE_SCOPE_TAG, scope, number)
         tag = f"{_INACTIVE_TAG}:{number}"
 
-    def step(child: object, above: object, inactive: bool) -> bool:
-        return inactive or _switched_off(above, child, scope)
-
-    return chain_value(raw, cache, tag, lambda _last: False, step)
+    unknown: list[BranchLink] = []  # the links with no answer yet, innermost first
+    inactive = False
+    while link is not None:
+        kept = node_cache_get(cache, tag, link) if cache is not None else MISSING
+        if kept is not MISSING:
+            inactive = bool(kept)
+            break
+        unknown.append(link)
+        link = link.outer
+    for link in reversed(unknown):
+        inactive = inactive or _switched_off(link.construct, link.branch, scope)
+        if cache is not None:
+            node_cache_put(cache, tag, link, inactive)
+    return inactive

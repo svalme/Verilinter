@@ -55,6 +55,8 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('analysis/expressions/constant_evaluation.py', 'while kind_of(curr) == CONDITIONAL_EXPRESSION_KIND and seen.first_time(curr)'): (Reason.VISITED_ONCE, 1),
     ('analysis/expressions/constant_evaluation.py', 'while kind_of(curr) == kind and seen.first_time(curr)'): (Reason.VISITED_ONCE, 1),
     ('analysis/expressions/symbol_resolution.py', 'while current is not None and id(current) not in seen'): (Reason.VISITED_ONCE, 1),
+    ('analysis/generate/branches.py', 'while link is not None'): (Reason.STRUCTURE, 1),
+    ('analysis/generate/chain.py', 'while link is not None'): (Reason.STRUCTURE, 1),
     ('analysis/generate/loops.py', 'for range(ITERATION_LIMIT)'): (Reason.LIMIT, 1),
     ('resolvers/capped_generate_writes.py', 'while pending'): (Reason.WORKLIST, 1),
     ('analysis/structures/loop_variables.py', 'while pending'): (Reason.WORKLIST, 1),

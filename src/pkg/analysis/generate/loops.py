@@ -10,26 +10,23 @@ from types import SimpleNamespace
 
 from ...caching.node_cache import MISSING, extract_module_cache, node_cache_get, node_cache_put
 from ...caching.tags import cache_tag
-from ...parser.syntax import Arithmetic, arithmetic_parts, chain_value, identifier_name, is_case_generate_node, is_if_generate_node, loop_generate_genvar_name
+from ...parser.syntax import Arithmetic, arithmetic_parts, identifier_name, is_if_generate_node, loop_generate_genvar_name
 from ..expressions.constant_evaluation import evaluate_constant_expression, evaluate_constant_text_expression
 from .branches import taken_case_item
+from .chain import GenerateChain, branch_links, generate_chain
 from ...parser.syntax_kinds import (
     ADD_ASSIGNMENT_KIND,
     ASSIGNMENT_EXPRESSION_KIND,
-    ELSE_CLAUSE_KIND,
-    LOOP_GENERATE_KIND,
     POSTDECREMENT_EXPRESSION_KIND,
     POSTINCREMENT_EXPRESSION_KIND,
     PREDECREMENT_EXPRESSION_KIND,
     PREINCREMENT_EXPRESSION_KIND,
     SUBTRACT_ASSIGNMENT_KIND,
 )
-from ...parser.traversal.visited_once import VisitedOnce
 from ...vocabulary.generate.limits import COMBINATION_LIMIT, ITERATION_LIMIT
 from ...vocabulary.symbols.symbol_kind import SymbolKind
 from ...parser.node_access import kind_of
 
-_CHAIN_TAG = cache_tag("generate_chain", __name__)
 _BINDINGS_TAG = cache_tag("generate_bindings", __name__)
 
 Binding = dict[str, int]
@@ -134,7 +131,7 @@ def loop_constant_step(loop: object, name: str, scope: object, outer: Binding) -
 def generate_loop_named(raw: object, genvar: str, cache: object | None = None) -> object | None:
     """The generate loop around `raw` whose genvar is `genvar` (the innermost when several use the name), or None."""
     cache = extract_module_cache(cache) if cache is not None else None
-    return next((loop for loop in _generate_chain(raw, cache)[0] if loop_variable(loop) == genvar), None)
+    return next((loop for loop in generate_chain(raw, cache).loops if loop_variable(loop) == genvar), None)
 
 
 def _next_value(loop: object, name: str, current: int, scope: object, binding: Binding) -> int | None:
@@ -204,25 +201,6 @@ def _branch_selected(parent: object, child: object, scope: object, binding: Bind
     return selected is None or selected is child
 
 
-_GenerateChain = tuple[tuple[object, ...], tuple[tuple[object, object], ...]]
-
-
-def _generate_chain(raw: object, cache: dict[object, object] | None) -> _GenerateChain:
-    """The generate loops above `raw` (innermost first) and the `if` and `case` generate constructs above it, each with
-    the child on the way down to `raw`. The chain of a node is its own step up in front of its parent's, so with a cache each
-    node on the way up keeps its chain and a node under a deep nest reads the chain of the first ancestor already known;
-    nodes with no generate construct between them share one chain object."""
-
-    def step(child: object, above: object, chain: _GenerateChain) -> _GenerateChain:
-        if kind_of(above) == LOOP_GENERATE_KIND:
-            return ((above,) + chain[0], chain[1])
-        if is_if_generate_node(above) or is_case_generate_node(above):
-            return (chain[0], ((above, child),) + chain[1])
-        return chain
-
-    return chain_value(raw, cache, _CHAIN_TAG, lambda _last: ((), ()), step)
-
-
 def generate_bindings(raw: object, scope: object, cache: object | None = None) -> list[Binding] | None:
     """The `bindings` of `generate_binding_result` (see it)."""
     return generate_binding_result(raw, scope, cache).bindings
@@ -239,7 +217,7 @@ def generate_binding_result(raw: object, scope: object, cache: object | None = N
     constructs and scope, so every write inside one generate block shares one evaluation. The list that comes back is
     shared and must not be changed. `capped` names the genvars whose values were not listed because of a cap."""
     cache = extract_module_cache(cache) if cache is not None else None
-    chain = _generate_chain(raw, cache)
+    chain = generate_chain(raw, cache)
     kept = node_cache_get(cache, _BINDINGS_TAG, chain)
     if kept is not MISSING:
         for kept_scope, kept_bindings in kept:  # type: ignore[union-attr]
@@ -251,8 +229,8 @@ def generate_binding_result(raw: object, scope: object, cache: object | None = N
     return result
 
 
-def _evaluate_chain(chain: _GenerateChain, scope: object) -> GenerateBindings:
-    loops, conditionals = chain[0], chain[1]
+def _evaluate_chain(chain: GenerateChain, scope: object) -> GenerateBindings:
+    loops = chain.loops
     bindings: list[Binding] = [{}]
     capped: set[str] = set()
     for loop in reversed(loops):
@@ -272,10 +250,11 @@ def _evaluate_chain(chain: _GenerateChain, scope: object) -> GenerateBindings:
                 return GenerateBindings(None, frozenset(n for n in map(loop_variable, loops) if n is not None))
         bindings = extended
 
+    links = branch_links(chain)
     selected = [
         binding
         for binding in bindings
-        if all(_branch_selected(parent, branch, scope, binding) for parent, branch in conditionals)
+        if all(_branch_selected(link.construct, link.branch, scope, binding) for link in links)
     ]
     return GenerateBindings(selected, frozenset(capped))
 
