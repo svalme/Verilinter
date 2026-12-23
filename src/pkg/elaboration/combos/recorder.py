@@ -12,6 +12,7 @@ import pyslang as sl
 from ...source_keys.keys import ModuleKey, module_key, source_key
 from ..call_bindings import call_arguments
 from .slices import Wanted
+from ..generate.arms import arm_of_block
 from ..constants.generate_conditions import condition_entries, constant_entry, default_entries
 from ..limits.effects import parameter_free
 from .model import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
@@ -231,6 +232,7 @@ class ComboRecorder:
             if node.kind == sl.SymbolKind.GenerateBlock:
                 self._generates[self._relative(node.hierarchicalPath)] = bool(node.isUninstantiated)
             if node.kind in _GENERATE_KINDS:
+                self._record_generate_arm(node)
                 self._record_generate_condition(node)
             elif node.kind == sl.SymbolKind.InstanceArray and node.name:
                 self._array_sizes[node.hierarchicalPath] = _instances_in(node)
@@ -333,6 +335,17 @@ class ComboRecorder:
         for key, entry in default_entries(parameter, self._manager):
             if self._keep is None or key in self._keep:
                 self._current.add(scope, key, entry)
+
+    def _record_generate_arm(self, block: object) -> None:
+        """Whether the combination elaborates the arm of its construct that `block` is the body of. A loop is a block array with a
+        block for each iteration: the array makes the arm known and an iteration that runs elaborates it."""
+        arm = arm_of_block(block, self._manager)
+        if arm is None:
+            return
+        if block.kind == sl.SymbolKind.GenerateBlockArray:
+            self._current.add_arm(arm, False)
+        else:
+            self._current.add_arm(arm, not block.isUninstantiated)
 
     def _record_generate_condition(self, block: object) -> None:
         """The operands of the condition or the bounds of the generate construct that made `block`. slang keeps no expression

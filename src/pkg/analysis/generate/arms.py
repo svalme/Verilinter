@@ -1,0 +1,44 @@
+"""The arms of generate constructs above a node, named as the compilation names them.
+
+`elaboration/generate/arms.py` names the arm a block symbol is the body of; this module names the same arms from the syntax, so a
+fact that stage 2 recorded for an arm (whether any instance elaborates it) can be read for a node found by stage 1. Both name an
+arm by the key of its construct's text and its position in it (`source_keys/generate_arm.py`)."""
+from __future__ import annotations
+
+from ...parser.syntax import is_if_generate_node
+from ...source_keys.generate_arm import GenerateArm
+from ...source_keys.keys import source_key
+from .chain import branch_links, generate_chain
+
+
+def _arm_number(construct: object, branch: object) -> int | None:
+    """The position of `branch`, the child of `construct` on the way down to a node, among the arms of the construct. None for
+    the `else` that holds another `if` (an `else if`): the compiler makes blocks for the arms of the inner `if` and none for it."""
+    if is_if_generate_node(construct):
+        if branch is getattr(construct, "block", None):
+            return 0
+        if is_if_generate_node(getattr(branch, "clause", None)):
+            return None
+        return 1
+    for index, item in enumerate(getattr(construct, "items", None) or ()):
+        if item is branch:
+            return index
+    return None
+
+
+def generate_arms_above(raw: object, manager: object, cache: object | None = None) -> tuple[GenerateArm | None, ...]:
+    """The arm of each generate loop, `if` and `case` that `raw` sits in, loops first, innermost first. An entry is None where the
+    construct's text has no key (a construct written by two macros): nothing can be said about that arm. An `else` that holds
+    another `if` is left out."""
+    chain = generate_chain(raw, cache)
+    arms: list[GenerateArm | None] = []
+    for loop in chain.loops:
+        key = source_key(manager, loop.sourceRange)
+        arms.append(None if key is None else GenerateArm(key, 0))
+    for link in branch_links(chain):
+        number = _arm_number(link.construct, link.branch)
+        if number is None:
+            continue
+        key = source_key(manager, link.construct.sourceRange)
+        arms.append(None if key is None else GenerateArm(key, number))
+    return tuple(arms)

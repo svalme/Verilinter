@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 
+from ...source_keys.generate_arm import GenerateArm
 from ...source_keys.keys import ModuleKey, SourceKey
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ...vocabulary.symbols.port_direction import PortDirection
@@ -92,6 +93,8 @@ def decode_slice(payload: dict) -> dict[ModuleKey, ModuleCombinations]:
                         combination.arguments.setdefault(scope, {})[(_key_from_payload(key_parts, paths), bool(is_name))] = (
                             None if binding is None else _argument_from_payload(binding)
                         )
+                for *key_parts, arm, elaborated in combo.get("arms", []):
+                    combination.arms[GenerateArm(_key_from_payload(key_parts, paths), int(arm))] = bool(elaborated)
                 for parts in combo.get("rejected", []):
                     combination.rejected_widths.add(_key_from_payload(parts, paths))
                 index_of[params] = len(found.combinations)
@@ -149,6 +152,8 @@ def _combination_payload(combination: Combination, paths: dict[str, int], keep: 
     arguments = _arguments_payload(combination, paths, keep)
     if arguments:
         payload["arguments"] = arguments
+    if combination.arms:
+        payload["arms"] = [[*_key_payload(arm.construct, paths), arm.arm, elaborated] for arm, elaborated in sorted(combination.arms.items(), key=lambda item: (_key_order(item[0].construct), item[0].arm))]
     if combination.rejected_widths:
         payload["rejected"] = [_key_payload(key, paths) for key in sorted(combination.rejected_widths, key=_key_order)]
     return payload

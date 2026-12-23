@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
+from ...source_keys.generate_arm import GenerateArm
 from ...source_keys.keys import ModuleKey, SourceKey
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ...vocabulary.symbols.port_direction import PortDirection
@@ -111,6 +112,16 @@ class Combination:
     # the formal argument each actual argument of a call is passed to, by generate scope and by the key of the actual's text; None
     # when two calls with the same text in one scope (a function body reached with two types) gave different formals
     arguments: dict[str, dict[ExpressionKey, ArgumentBinding | None]] = field(default_factory=dict)
+
+    # each arm of a generate construct the compiler made a block for in this combination, and whether the combination elaborates it
+    # (an arm of an `if` or `case` that its condition switches off, and anything inside one, is made and is not elaborated; a
+    # loop's body is elaborated when it runs at least once). An arm with no entry is one the compiler made no block for, which
+    # says nothing about it.
+    arms: dict[GenerateArm, bool] = field(default_factory=dict)
+
+    def add_arm(self, arm: GenerateArm, elaborated: bool) -> None:
+        """Record an arm. The blocks that share one arm (the iterations of a loop) elaborate it when any of them does."""
+        self.arms[arm] = self.arms.get(arm, False) or elaborated
 
     def add_argument(self, scope: str, key: ExpressionKey, binding: ArgumentBinding) -> None:
         """Record the formal the actual argument at `key` is passed to. Two answers that differ leave None: nothing is known."""
