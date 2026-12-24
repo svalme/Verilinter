@@ -57,7 +57,7 @@ def condition_expressions(symbol: object) -> list[object]:
     """The expressions the generate construct that made `symbol` evaluates, as syntax.
 
     `symbol` is a generate block or the array of a generate loop. A block of an `if` or `else` has the condition of its `if`;
-    a block of a `case` item has the selector; the array of a loop has its initial value, stop condition and step. The blocks
+    a block of a `case` item has the selector and the expressions of every item of the case; the array of a loop has its initial value, stop condition and step. The blocks
     that a loop makes have none: they are the iterations."""
     syntax = symbol.syntax
     if syntax is None:
@@ -78,8 +78,18 @@ def condition_expressions(symbol: object) -> list[object]:
     if parent.kind in (sl.SyntaxKind.StandardCaseItem, sl.SyntaxKind.DefaultCaseItem):
         case = parent.parent
         if case is not None and case.kind == sl.SyntaxKind.CaseGenerate:
-            return [case.condition]
+            return [case.condition, *_item_expressions(case)]
     return []
+
+
+def _item_expressions(case: object) -> list[object]:
+    """The expressions that the items of a generate `case` list, in source order (a `default` item lists none)."""
+    return [
+        expression
+        for item in case.items
+        for expression in getattr(item, "expressions", ())
+        if isinstance(expression, sl.SyntaxNode)  # the commas of the list are tokens
+    ]
 
 
 def _literal_entry(node: object) -> ExpressionEntry | None:

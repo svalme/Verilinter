@@ -187,3 +187,31 @@ module top(input [3:0] sel, output logic y);
     endcase
   end
 endmodule
+
+// breadth: clean | The same constant on two items of a generate case is not reported here: NO_DUPLICATE_CASE_GENERATE_ITEM owns it.
+// pair: case-statement-vs-generate-case
+module top #(parameter int N = 4)(input logic a, output logic y);
+  case (N)
+    4: begin : g1
+      assign y = a;
+    end
+    4: begin : g2
+      assign y = ~a;
+    end
+    default: begin : g3
+      assign y = 1'b0;
+    end
+  endcase
+endmodule
+
+// breadth: reports | The same constant on two items of a case statement in a procedural block is reported.
+// pair: case-statement-vs-generate-case
+module top(input logic [3:0] sel, output logic y);
+  always_comb begin
+    case (sel)
+      4'd4: y = 1'b1;
+      4'd4: y = 1'b0;
+      default: y = 1'b0;
+    endcase
+  end
+endmodule

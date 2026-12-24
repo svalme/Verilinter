@@ -63,6 +63,7 @@ class CaseItemsSite:
     full_case: bool = False  # the case is written with the `full_case` pragma
     parallel_case: bool = False  # the case is written with the `parallel_case` pragma
     selector: ExprShape | None = None  # the selector, kept when the coverage of the items can be judged
+    generate: bool = False  # the items of a generate `case`, not of a case statement
 
     @property
     def order(self) -> tuple[str, int, tuple[str, int, int, int]]:
@@ -81,7 +82,7 @@ class CaseItemsSite:
 
     def to_payload(self) -> dict:
         return {
-            "family": WidthSiteFamily.CASE_ITEMS,
+            "family": WidthSiteFamily.CASE_GENERATE_ITEMS if self.generate else WidthSiteFamily.CASE_ITEMS,
             **position_to_payload(self.position),
             "module": None if self.module is None else module_to_payload(self.module),
             "style": str(self.style),
@@ -95,7 +96,8 @@ class CaseItemsSite:
     def from_payload(cls, payload: dict) -> "CaseItemsSite":
         """Raises ValueError for another family or a malformed payload."""
         try:
-            if WidthSiteFamily(payload["family"]) is not WidthSiteFamily.CASE_ITEMS:
+            family = WidthSiteFamily(payload["family"])
+            if family not in (WidthSiteFamily.CASE_ITEMS, WidthSiteFamily.CASE_GENERATE_ITEMS):
                 raise ValueError("not a case items site")
             module = payload["module"]
             return cls(
@@ -106,6 +108,7 @@ class CaseItemsSite:
                 bool(payload["full_case"]),
                 bool(payload["parallel_case"]),
                 None if payload["selector"] is None else shape_from_payload(payload["selector"]),
+                family is WidthSiteFamily.CASE_GENERATE_ITEMS,
             )
         except (KeyError, TypeError, ValueError, IndexError) as error:
             raise ValueError(f"case items site payload is malformed: {error}") from error

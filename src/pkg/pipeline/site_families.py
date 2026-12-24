@@ -22,6 +22,8 @@ from ..rules.arrays_and_indexing.part_select_width_stage2 import judge_part_sele
 from ..rules.arrays_and_indexing.select_site_collection import is_select_of_name, select_width_site
 from ..rules.arrays_and_indexing.select_stage2 import judge_select_sites, select_sites_of_payloads
 from ..rules.conditional_and_case_statements.case_item_site_collection import case_items_site
+from ..rules.parameters_and_generate_logic.case_generate_items_stage2 import case_generate_sites_of_payloads, judge_case_generate_sites
+from ..rules.parameters_and_generate_logic.case_generate_site_collection import case_generate_items_site
 from ..rules.conditional_and_case_statements.case_items_stage2 import case_items_sites_of_payloads, judge_case_items_sites
 from ..rules.operators_and_expressions.div_mod_site_collection import div_mod_site
 from ..rules.operators_and_expressions.div_mod_stage2 import div_mod_sites_of_payloads, judge_div_mod_sites
@@ -138,6 +140,10 @@ def _case_items(visit: SiteVisit) -> Iterable[object]:
     return _one(case_items_site(visit.vnode, visit.manager, visit.module))
 
 
+def _case_generate_items(visit: SiteVisit) -> Iterable[object]:
+    return _one(case_generate_items_site(visit.vnode, visit.manager, visit.module))
+
+
 def _port_connections(visit: SiteVisit) -> Iterable[object]:
     if not is_hierarchy_instantiation(visit.raw):
         return ()
@@ -194,6 +200,10 @@ SITE_FAMILIES: tuple[SiteFamilySpec, ...] = (
     SiteFamilySpec(
         WidthSiteFamily.CALL_ARGUMENT, _call_arguments, call_argument_sites_of_payloads, judge_call_argument_sites,
         kinds.INVOCATION_KINDS,
+    ),
+    SiteFamilySpec(
+        WidthSiteFamily.CASE_GENERATE_ITEMS, _case_generate_items, case_generate_sites_of_payloads,
+        judge_case_generate_sites, kinds.CASE_GENERATE_KINDS,
     ),
 )
 

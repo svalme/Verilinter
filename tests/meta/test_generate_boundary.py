@@ -44,6 +44,7 @@ CONSTRUCT_KIND_PREDICATES = frozenset(
 
 READERS_OF_THE_CONSTRUCT_KIND = {
     "handlers/statements/type_and_generate_scope_handler.py",  # names the genvar of a loop for its scope
+    "rules/parameters_and_generate_logic/case_generate_site_collection.py",  # the site of a generate case: the rule is about this construct
     "rules/parameters_and_generate_logic/duplicate_generate_block_label.py",  # a label shared by two constructs
     "rules/parameters_and_generate_logic/no_case_generate.py",  # the rule is about this construct
     "rules/parameters_and_generate_logic/no_generate_for.py",

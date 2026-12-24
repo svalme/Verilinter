@@ -71,7 +71,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('classifiers/reset_polarity.py', 'while kind_of(expr) in _NEGATION_KINDS and seen.first_time(expr)'): (Reason.VISITED_ONCE, 1),
     ('classifiers/reset_polarity.py', 'while pending'): (Reason.WORKLIST, 1),
     ('elaboration/constants/declaration.py', 'while pending'): (Reason.WORKLIST, 1),
-    ('elaboration/constants/generate_conditions.py', 'while pending'): (Reason.STRUCTURE, 1),
+    ('elaboration/generate/conditions.py', 'while pending'): (Reason.STRUCTURE, 1),
     ('elaboration/combos/parameter_invariance.py', 'for range(len(dependencies) + 1)'): (Reason.FIXPOINT, 1),
     ('elaboration/combos/parameter_invariance.py', 'for range(bound)'): (Reason.FIXPOINT, 1),
     ('elaboration/combos/parameter_invariance.py', 'for range(len(derived) + 1)'): (Reason.FIXPOINT, 1),

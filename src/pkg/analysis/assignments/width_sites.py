@@ -40,6 +40,7 @@ class WidthSiteFamily(StrEnum):
     CASE_ITEMS = "case_items"
     PORT_CONNECTION = "port_connection"
     CALL_ARGUMENT = "call_argument"
+    CASE_GENERATE_ITEMS = "case_generate_items"
 
 
 @dataclass(frozen=True)

@@ -348,6 +348,7 @@ from ._syntax_queries.statement_qualifiers import (
     conditional_statement_unique_or_priority,
 )
 from ._syntax_queries.case_shapes import (
+    case_generate_keyword_token,
     case_item_clause,
     case_item_expressions,
     case_item_range_bounds,
@@ -446,6 +447,7 @@ __all__ = [
     "branch_exclusivity_signature",
     "case_item_clause",
     "case_item_expressions",
+    "case_generate_keyword_token",
     "case_item_range_bounds",
     "case_statement_style",
     "case_statement_items",

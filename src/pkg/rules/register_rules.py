@@ -22,6 +22,7 @@ from .sequential_logic.multi_clock_procedural_block import MultiClockProceduralB
 from .latches.no_always_latch import NoAlwaysLatchRule
 from .latches.no_latch_in_always_latch import NoLatchInAlwaysLatchRule
 from .parameters_and_generate_logic.no_case_generate import NoCaseGenerateRule
+from .parameters_and_generate_logic.no_duplicate_case_generate_item import NoDuplicateCaseGenerateItemRule
 from .conditional_and_case_statements.no_case_inside import NoCaseInsideRule
 from .assertions_and_verification.no_checker_declaration import NoCheckerDeclarationRule
 from .simulation_vs_synthesis.declarations.no_clocking_declaration import NoClockingDeclarationRule
@@ -386,6 +387,7 @@ MODULE_RULE_CLASSES: tuple[type[Any], ...] = (
     ComparisonAlwaysConstantStage2Rule,
     FullParallelCaseNotHeldRule,
     NoDuplicateCaseItemRule,
+    NoDuplicateCaseGenerateItemRule,
     CaseItemValueUnknownRule,
     CaseOverlappingItemsRule,
     DuplicateModuleDefinitionRule,

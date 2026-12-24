@@ -34,6 +34,11 @@ def case_item_expressions(raw: object) -> list[SyntaxNode]:
     return [item for item in items if isinstance(item, SyntaxNode)]
 
 
+def case_generate_keyword_token(raw: object) -> object | None:
+    """The `case` keyword token of a generate `case`, None for any other node."""
+    return getattr(raw, "keyword", None)
+
+
 def case_item_range_bounds(raw: object) -> tuple[SyntaxNode, SyntaxNode] | None:
     """The low and high bound expressions of a range item (`[a:b]` of a `case ... inside`), or None for any other item expression."""
     if kind_of(raw) != VALUE_RANGE_EXPRESSION_KIND:

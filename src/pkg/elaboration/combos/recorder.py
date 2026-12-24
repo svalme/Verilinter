@@ -13,7 +13,7 @@ from ...source_keys.keys import ModuleKey, module_key, source_key
 from ..call_bindings import call_arguments
 from .slices import Wanted
 from ..generate.arms import arm_of_block
-from ..constants.generate_conditions import condition_entries, constant_entry, default_entries
+from ..generate.conditions import condition_entries, constant_entry, default_entries
 from ..limits.effects import parameter_free
 from .model import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from ..port_bindings import port_bindings
@@ -328,7 +328,7 @@ class ComboRecorder:
 
     def _record_default(self, parameter: object) -> None:
         """The operands of the default of a parameter that an instantiation overrode: slang binds the value it was given and
-        never the default, so they are recorded from the syntax (see `generate_conditions.py`)."""
+        never the default, so they are recorded from the syntax (see `generate/conditions.py`)."""
         scope = self._scope_of_symbol()
         if scope is None:
             return

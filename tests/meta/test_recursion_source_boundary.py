@@ -23,7 +23,7 @@ ELABORATED_WALK_FILES = {
     "elaboration/width_walker.py",
     "elaboration/combos/recorder.py",  # visits no hierarchy itself: the width walk calls it for each node it reaches, bounded there
     "elaboration/recursion_check.py",
-    "elaboration/constants/generate_conditions.py",  # visits no hierarchy: the recorder hands it one generate block, and it reads that block's own syntax
+    "elaboration/generate/conditions.py",  # visits no hierarchy: the recorder hands it one generate block, and it reads that block's own syntax
     "elaboration/generate/arms.py",  # visits no hierarchy: the recorder hands it one generate block, and it reads that block's own syntax
 }
 
