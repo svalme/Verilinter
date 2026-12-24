@@ -12,6 +12,7 @@ from .parts import DEFAULT_PARTS, PipelineParts
 from ..parser.syntax import instantiated_module_names, module_ports_in_file
 from ..store.keys import MODULE_PORT_SCAN_FINGERPRINT, PACKAGE_SCAN_FINGERPRINT
 from ..source_keys.generate_arm import GenerateArm, arm_payload
+from ..vocabulary.generate.shape import ShapeAnswer
 from ..semantic.models.port_direction import stored_port_direction
 from ..semantic.module_registry import fingerprint_module_ports, record_module_ports
 from ..semantic.package_registry import fingerprint_package_registry, record_packages_from_symbol_table
@@ -208,18 +209,22 @@ def file_fingerprint(
     instantiated: list[str],
     width_inputs: object | None = None,
     arm_elaborated: Mapping[GenerateArm, bool] | None = None,
+    shape: ShapeAnswer | None = None,
 ) -> str | None:
     """The cache-key fingerprint of what a file's walk reads from the other files: every package, and the
     ports of the modules the file instantiates. `width_inputs` names what the file's width record reads besides
     the file (the package files by content and the slang version), or is None when the run builds no record.
     `arm_elaborated` is the answer of the compilation for the generate arms of the file's instances where it differs from the default
     parameter values (`arm_pass.py`); it is empty or None for a file that needs none, and then the fingerprint is what it was
-    without it."""
+    without it. `shape` is the module and parameter values the file is walked under (`shape_pass.py`); it is a fifth part of the key,
+    present only for a walk under a shape."""
 
     packages = fingerprint_package_registry(package_registry) if package_registry else None
     ports = fingerprint_module_ports({name: module_ports[name] for name in instantiated if name in (module_ports or {})})
-    if arm_elaborated:
-        arms = sorted(json.dumps([arm_payload(arm), elaborated]) for arm, elaborated in arm_elaborated.items())
+    if arm_elaborated or shape is not None:
+        arms = sorted(json.dumps([arm_payload(arm), elaborated]) for arm, elaborated in (arm_elaborated or {}).items())
+        if shape is not None:
+            return json.dumps([packages, ports, width_inputs, arms, [shape.module, [list(pair) for pair in shape.values]]])
         return json.dumps([packages, ports, width_inputs, arms])
     if packages is None and ports is None and width_inputs is None:
         return None

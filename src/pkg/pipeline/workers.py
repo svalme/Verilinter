@@ -11,6 +11,8 @@ from ..parser.traversal.traversal_guard import collect_truncations
 from ..rules.register_rules import rule_runner, symbol_rule_runner
 from ..analysis.assignments.width_sites import WidthSiteFamily
 from ..analysis.generate.arm_answers import ArmAnswers
+from ..vocabulary.generate.shape import ShapeAnswer
+from .module_extents import module_extents
 from .arm_collector import GenerateArmCollector
 from .site_collector import WidthSiteCollector
 from .site_families import ALL_FAMILIES
@@ -68,6 +70,8 @@ class WorkerResult:
     width_sites: list[dict[str, Any]] = field(default_factory=list)  # the width-check sites of the file, judged later
     # for each arm of each generate construct of the file, `[arm, whether the default parameter values elaborate it]` (`arm_collector.py`)
     generate_arm_defaults: list[list[Any]] = field(default_factory=list)
+    # each module of the file: its lines, type parameters and parameter defaults (`elaboration/combos/extents.py`)
+    module_extents: list[dict[str, Any]] = field(default_factory=list)
     file_name: str = ""  # the file as the parser spells it, as the findings of the file do; empty in a result stored before it was kept
 
 
@@ -84,11 +88,13 @@ def lint_single_tree(
     site_families: frozenset[WidthSiteFamily] = frozenset(),
     parts: PipelineParts = DEFAULT_PARTS,
     arm_elaborated: Mapping[GenerateArm, bool] | None = None,
+    shape: ShapeAnswer | None = None,
 ) -> WorkerResult:
     _rule_runner = rule_runner_inst or rule_runner
     _symbol_rule_runner = symbol_rule_runner_inst or symbol_rule_runner
 
     symbol_table = SymbolTable()
+    symbol_table.shape = shape
     ctx = Context(scope=symbol_table.global_scope)
     walker = parts.walker(dispatch)
     ast_diagnostics: list[dict[str, Any]] = []
@@ -146,6 +152,7 @@ def lint_single_tree(
         truncations=truncations,
         width_sites=[] if site_collector is None else site_collector.payloads(),
         generate_arm_defaults=arm_collector.payloads(),
+        module_extents=module_extents(tree, symbol_table.modules),
         file_name=spelled_file_name(tree, file_name),
     )
 
@@ -163,6 +170,7 @@ def _lint_single_file(
     hash_cache: Any = None,
     parts: PipelineParts = DEFAULT_PARTS,
     arm_elaborated: Mapping[GenerateArm, bool] | None = None,
+    shape: ShapeAnswer | None = None,
 ) -> WorkerResult:
     tree = call_parse_file(parts.parse_file, path, include_dirs=include_dirs, defines=defines)
     header_dependencies = extract_header_dependencies(
@@ -193,6 +201,7 @@ def _lint_single_file(
         site_families=ALL_FAMILIES if collect_sites else frozenset(),
         parts=parts,
         arm_elaborated=arm_elaborated,
+        shape=shape,
     )
 
 
@@ -205,6 +214,7 @@ def _lint_in_pool(
     module_ports: dict[str, list[dict[str, Any]]] | None,
     collect_sites: bool,
     arm_elaborated: Mapping[GenerateArm, bool] | None,
+    shape: ShapeAnswer | None,
 ) -> WorkerResult:
     """The call a pool worker makes: the default runners and parts, so only plain data crosses the process boundary."""
     return _lint_single_file(
@@ -216,6 +226,7 @@ def _lint_in_pool(
         module_ports=module_ports,
         collect_sites=collect_sites,
         arm_elaborated=arm_elaborated,
+        shape=shape,
     )
 
 
@@ -233,11 +244,14 @@ def run_workers(
     hash_cache: Any = None,
     parts: PipelineParts = DEFAULT_PARTS,
     arm_elaborated: Sequence[Mapping[GenerateArm, bool] | None] | None = None,
+    shapes: Sequence[ShapeAnswer | None] | None = None,
 ) -> list[WorkerResult]:
     """One result for each path, in order. `arm_elaborated` holds, for each path, the arms the compilation elaborated or did not
-    where that differs from the default parameter values (None for a file that needs no change); see `arm_pass.py`."""
+    where that differs from the default parameter values (None for a file that needs no change); see `arm_pass.py`. `shapes` holds,
+    for each path, the parameter values of one module to walk it under, or None; see `shape_pass.py`."""
     ordered_paths = [str(path) for path in paths]
     arms_of = list(arm_elaborated) if arm_elaborated is not None else [None] * len(ordered_paths)
+    shapes_of = list(shapes) if shapes is not None else [None] * len(ordered_paths)
 
     if jobs == 1 or rule_runner_inst is not None or symbol_rule_runner_inst is not None or parts != DEFAULT_PARTS:
         return [
@@ -254,8 +268,9 @@ def run_workers(
                 hash_cache=hash_cache,
                 parts=parts,
                 arm_elaborated=arms,
+                shape=shape,
             )
-            for path, arms in zip(ordered_paths, arms_of, strict=True)
+            for path, arms, shape in zip(ordered_paths, arms_of, shapes_of, strict=True)
         ]
 
     try:
@@ -271,6 +286,7 @@ def run_workers(
                     [module_ports] * len(ordered_paths),
                     [collect_sites] * len(ordered_paths),
                     arms_of,
+                    shapes_of,
                 )
             )
     except (OSError, PermissionError):
@@ -285,8 +301,9 @@ def run_workers(
                 collect_sites=collect_sites,
                 hash_cache=hash_cache,
                 arm_elaborated=arms,
+                shape=shape,
             )
-            for path, arms in zip(ordered_paths, arms_of, strict=True)
+            for path, arms, shape in zip(ordered_paths, arms_of, shapes_of, strict=True)
         ]
 
 
@@ -305,6 +322,7 @@ def worker_result_from_payload(payload: dict[str, Any]) -> WorkerResult:
         truncations=list(payload.get("truncations", [])),
         width_sites=list(payload.get("width_sites", [])),
         generate_arm_defaults=list(payload.get("generate_arm_defaults", [])),
+        module_extents=list(payload.get("module_extents", [])),
         file_name=str(payload.get("file_name", "")),
     )
 

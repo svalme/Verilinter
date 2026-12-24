@@ -125,6 +125,7 @@ LOOPS: dict[tuple[str, str], tuple[Reason, int]] = {
     ('combos/incremental.py', 'while queue'): (Reason.WORKLIST, 1),
     ('combos/incremental.py', 'for range(1, depth_of(old) + 1)'): (Reason.STRUCTURE, 1),
     ('pipeline/prescans.py', 'while True'): (Reason.SCALAR, 1),
+    ('pipeline/shape_pass.py', 'while pending'): (Reason.WORKLIST, 1),
     ('resolvers/hierarchical_resolver.py', 'while scope is not None and seen.first_time(scope)'): (Reason.VISITED_ONCE, 1),
     ('resolvers/hierarchical_resolver.py', 'while pending'): (Reason.WORKLIST, 1),
     ('rules/combinational_logic/combinational_loop.py', 'while pending'): (Reason.WORKLIST, 1),

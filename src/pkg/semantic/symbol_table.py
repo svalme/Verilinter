@@ -11,6 +11,7 @@ from .scope import Scope
 from .stage2_records import Stage2Records
 from .symbol import Symbol
 from .walk_metadata import WalkMetadata
+from ..vocabulary.generate.shape import ShapeAnswer
 from ..vocabulary.symbols.scope_kind import ScopeKind
 
 if TYPE_CHECKING:
@@ -40,6 +41,7 @@ class SymbolTable:
         self.packages: dict[str, list[Scope]] = {}  # package name -> all scopes defining it, across files
         self.global_scope: Scope = Scope(kind=ScopeKind.GLOBAL)
         self.global_scope.packages = self.packages
+        self.shape: ShapeAnswer | None = None  # set before a walk of one module under the parameter values of one combination
         self.arm_answers: object | None = None  # set before a walk that is given the compilation's answer for generate arms
         self.scopes: list[Scope] = [self.global_scope]  # registry - all scopes ever created
         self._scope_stack: list[Scope] = [self.global_scope]  # traversal stack

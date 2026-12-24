@@ -88,8 +88,8 @@ def test_an_arm_the_parent_switches_off_takes_the_driver_of_its_instance_away(tm
 def test_an_instance_the_two_answers_agree_on_is_not_walked_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = write(tmp_path, "t.sv", AGREES)
     walked: list[int] = []
-    original = arm_pass.load_cached_worker_results
-    monkeypatch.setattr(arm_pass, "load_cached_worker_results", lambda *a, **k: walked.append(1) or original(*a, **k))
+    original = arm_pass.walk_again
+    monkeypatch.setattr(arm_pass, "walk_again", lambda *a, **k: walked.append(1) or original(*a, **k))
     result = analyze([path], jobs=1, use_cache=False)
     assert walked == []
     assert _instance(result, "u").in_inactive_generate_branch is False
@@ -154,10 +154,15 @@ def test_the_fingerprint_follows_the_answer_for_each_arm() -> None:
 
 
 def _walks(monkeypatch: pytest.MonkeyPatch, paths: list[Path], store: Path | None = None) -> int:
-    """The number of files the workers walked in one run."""
+    """The number of files the workers walked in one run, not counting the walks of one module under another combination's
+    parameter values (`test_parameter_shapes.py` counts those)."""
     walked: list[str] = []
     original = workers.lint_single_tree
-    monkeypatch.setattr(workers, "lint_single_tree", lambda file_name, *a, **k: walked.append(file_name) or original(file_name, *a, **k))
+    monkeypatch.setattr(
+        workers,
+        "lint_single_tree",
+        lambda file_name, *a, **k: (walked.append(file_name) if k.get("shape") is None else None) or original(file_name, *a, **k),
+    )
     analyze(paths, jobs=1, use_cache=store is not None, store_path=store)
     return len(walked)
 

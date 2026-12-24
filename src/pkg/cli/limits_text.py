@@ -8,7 +8,7 @@ import textwrap
 
 from ..elaboration.limits.analysis_limits import AnalysisLimits, bodies_per_module_limit
 from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
-from ..vocabulary.generate.limits import COMBINATION_LIMIT, ITERATION_LIMIT
+from ..vocabulary.generate.limits import COMBINATION_LIMIT, ITERATION_LIMIT, SHAPE_LIMIT
 
 NOTE_WIDTH = 120  # the columns of the note: a longer one continues on the next line, indented under its text
 _GLUE = " "  # keeps a count with its noun on one line while the note is wrapped; it is written as a plain space
@@ -27,6 +27,7 @@ def limits_note(limits: AnalysisLimits) -> str:
             _unit(len(limits.unelaborated_modules), "{count}\xa0unelaborated {noun}", "module"),
             _unit(len(limits.capped_modules), "parameter combinations in {count_noun} (per-module limit)", "module"),
             _unit(len(limits.capped_loops), "generate loops in {count_noun} (expansion limit)", "module"),
+            _unit(len(limits.default_only_modules), "parameter combinations not walked in {count_noun}", "module"),
             _unit(len(modules_with_gaps), "inactive branches in {count_noun}", "module"),
             _unit(len(files_outside), "code outside modules in {count_noun}", "file"),
         )
@@ -37,6 +38,12 @@ def limits_note(limits: AnalysisLimits) -> str:
     wrapped = textwrap.fill(text, width=NOTE_WIDTH, subsequent_indent=" " * len("note: "), break_on_hyphens=False)
     return wrapped.replace(_GLUE, " ") + "\n"
 
+
+_DEFAULT_ONLY_CAUSE = {
+    "too_many": "{count} parameter combinations, more than {limit} are not walked",
+    "not_integer": "a parameter value of {count} combinations is not an integer; the others were walked",
+    "compilation_capped": "the compilation stopped at the per-module parameter limit; the {count} combinations it listed were walked",
+}
 
 _NOT_ELABORATED_CAUSE = {
     ConstantUnknownReason.NO_ELABORATED_INSTANCE: "instantiated only in places no instance elaborates",
@@ -88,6 +95,16 @@ def render_limits_report(limits: AnalysisLimits) -> str:
             "the same array, so a conflict between them is not reported.\n"
         )
         out.extend(f"  {path}:{line}:{column} module '{name}'\n" for name, path, line, column in limits.capped_loops)
+    if limits.default_only_modules:
+        out.append(
+            f"\nModules checked with their default parameter values only ({len(limits.default_only_modules)}): the checks that follow "
+            "parameter values (signal widths, loop counts, branch conditions) ran for the defaults and not for the values other "
+            "instances give, so a finding that needs those values is not reported there.\n"
+        )
+        out.extend(
+            f"  {path}:{line} module '{name}' ({_DEFAULT_ONLY_CAUSE[reason].format(count=count, limit=SHAPE_LIMIT)})\n"
+            for name, path, line, reason, count in limits.default_only_modules
+        )
     if limits.skipped_places:
         modules = {(module, path) for module, path, _ in limits.skipped_places}
         out.append(

@@ -14,6 +14,7 @@ from ..elaboration.recursion_check import make_path_recursion_check, make_recurs
 from ..parser.parse import extract_parse_diagnostics
 from .site_families import ALL_FAMILIES
 from .arm_pass import apply_compilation_arms, sits_in_generate_arm
+from .shape_pass import apply_shapes, has_parameterized_module
 from .stage2 import judge_assignments, judge_text_assignments, wanted_by_sites
 from .cache import (
     load_cached_worker_results,
@@ -83,11 +84,12 @@ def run(
     ).diagnostics
 
 
-def _limits_of_run(judgments: object | None, symbol_table: SymbolTable) -> AnalysisLimits:
+def _limits_of_run(judgments: object | None, symbol_table: SymbolTable, shape_limits: tuple = ()) -> AnalysisLimits:
     """The gaps of the judgments of the whole set, and the modules of the symbols whose generate loops ran past a limit."""
     limits = limits_of(judgments)
     spelled = judgments.file_of if judgments is not None else str
-    return replace(limits, capped_loops=modules_with_capped_writes(symbol_table, spelled))
+    default_only = tuple(sorted((l.module, l.file, l.line, l.reason, l.combinations) for l in shape_limits))
+    return replace(limits, capped_loops=modules_with_capped_writes(symbol_table, spelled), default_only_modules=default_only)
 
 
 class LintPipeline:
@@ -299,7 +301,7 @@ class LintPipeline:
 
         results = [cached.results_by_path[str(path)] for path in paths]
 
-        def run_again(again_paths: list[Path], arms: list) -> list[WorkerResult]:
+        def run_again(again_paths: list[Path], arms: list, shapes: list) -> list[WorkerResult]:
             return run_workers(
                 again_paths,
                 jobs,
@@ -314,11 +316,14 @@ class LintPipeline:
                 hash_cache=hash_cache,
                 parts=self._parts,
                 arm_elaborated=arms,
+                shapes=shapes,
             )
 
         combos = None
         file_records = cached.file_records
-        if elaborated_widths and active_symbol_runner.rules_for(resolved_selection) and sits_in_generate_arm(results):
+        shape_limits: tuple = ()
+        compiles = elaborated_widths and active_symbol_runner.rules_for(resolved_selection)
+        if compiles and sits_in_generate_arm(results):
             armed = apply_compilation_arms(
                 results=results,
                 file_records=file_records,
@@ -334,6 +339,23 @@ class LintPipeline:
                 wanted=wanted_by_sites(results) if width_plan.judge_assignments else None,
             )
             results, store, combos = armed.results, armed.store, armed.combos
+        if compiles and has_parameterized_module(results):
+            shaped = apply_shapes(
+                results=results,
+                file_records=file_records,
+                store=store,
+                paths=paths,
+                run_workers=run_again,
+                fingerprint_for=fingerprint_for,
+                hash_cache=hash_cache,
+                resolved_selection=resolved_selection,
+                include_dirs=include_dirs,
+                defines=normalized_defines,
+                use_cache=use_cache,
+                wanted=wanted_by_sites(results) if width_plan.judge_assignments else None,
+                combos=combos,
+            )
+            results, store, combos, shape_limits = shaped.results, shaped.store, shaped.combos, shaped.limits
         diagnostics, truncations = collect_worker_outputs(results)
 
         judgments = (
@@ -380,7 +402,7 @@ class LintPipeline:
             else None,
             truncations=truncations,
             suppressed_by_baseline=suppressed_by_baseline,
-            limits=_limits_of_run(judgments, cross_file_symbol_table),
+            limits=_limits_of_run(judgments, cross_file_symbol_table, shape_limits),
         )
 
 

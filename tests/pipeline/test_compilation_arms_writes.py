@@ -4,8 +4,8 @@ The walk unrolls a generate loop and selects a generate `if` from the default va
 overrides a parameter so that the compilation does not elaborate the arm, the write inside it does not happen in the design, and
 the file is walked again without it (`pipeline/arm_pass.py`). The tests write real files, because an arm is named by the file's path.
 
-An arm the compilation elaborates and the default values do not is a different question: the walk would have to know how many times
-a loop runs and with which values. It is not answered here, and the cases below that show it are marked."""
+An arm the compilation elaborates and the default values do not is answered by walking the module under the values of the
+instance (`pipeline/shape_pass.py`); the case below shows it."""
 from __future__ import annotations
 
 import json
@@ -67,11 +67,10 @@ def test_a_branch_the_parent_keeps_on_still_conflicts(tmp_path: Path) -> None:
     assert _conflicts(tmp_path, BRANCH, default=4, override=1) == 1
 
 
-def test_an_arm_that_runs_in_the_design_and_not_by_default_is_not_yet_written(tmp_path: Path) -> None:
-    """The remaining gap: the design drives `o[1]` twice and nothing is reported, because the walk does not know how often the
-    loop runs. The count that this case asserts is the gap, not the wanted answer."""
-    assert _conflicts(tmp_path, LOOP, default=0, override=4) == 0
-    assert _conflicts(tmp_path, BRANCH, default=0, override=4) == 0
+def test_an_arm_that_runs_in_the_design_and_not_by_default_writes(tmp_path: Path) -> None:
+    """The design drives `o[1]` twice: the module is walked again under the values its instance gives (`test_parameter_shapes.py`)."""
+    assert _conflicts(tmp_path, LOOP, default=0, override=4) == 1
+    assert _conflicts(tmp_path, BRANCH, default=0, override=4) == 1
 
 
 def _defaults(tmp_path: Path, text: str) -> dict[tuple[str, int], bool]:

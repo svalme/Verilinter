@@ -25,10 +25,9 @@ from ..elaboration.combos.model import ModuleCombosRecord
 from ..elaboration.combos.slices import Wanted
 from ..source_keys.generate_arm import GenerateArm, arm_from_payload
 from ..vocabulary.findings.rule_selection import RuleSelection
-from .cache import load_cached_worker_results, store_fresh_worker_results
+from .walk_again import Answer, RunWorkers, walk_again
 from .workers import WorkerResult
 
-RunWorkers = Callable[[list[Path], list[Mapping[GenerateArm, bool] | None]], list[WorkerResult]]
 FingerprintFor = Callable[..., str | None]
 
 
@@ -97,36 +96,21 @@ def apply_compilation_arms(
     if not again:
         return ArmPassResult(results, store, combos)
 
-    again_paths = [path for path in paths if str(path) in again]
-
-    def fingerprint_of(path: Path) -> str | None:
-        return fingerprint_for(path, again[str(path)])
-
-    batch = load_cached_worker_results(
-        store,
-        again_paths,
+    walked = walk_again(
+        store=store,
+        answers={path: Answer(arms=arms) for path, arms in again.items()},
+        run_workers=run_workers,
+        fingerprint_for=fingerprint_for,
+        hash_cache=hash_cache,
+        resolved_selection=resolved_selection,
+        include_dirs=include_dirs,
+        defines=defines,
         use_cache=use_cache,
-        resolved_selection=resolved_selection,
-        include_dirs=include_dirs,
-        defines=defines,
-        fingerprint_for=fingerprint_of,
-        hash_cache=hash_cache,
     )
-    fresh = run_workers(batch.missed_paths, [again[str(path)] for path in batch.missed_paths]) if batch.missed_paths else []
-    store = store_fresh_worker_results(
-        store,
-        batch.missed_paths,
-        fresh,
-        results_by_path=batch.results_by_path,
-        resolved_selection=resolved_selection,
-        include_dirs=include_dirs,
-        defines=defines,
-        fingerprint_for=fingerprint_of,
-        hash_cache=hash_cache,
-    )
-    missed = {str(path) for path in batch.missed_paths}
+    store = walked.store
     for record in file_records:
-        if record["file_path"] in missed:
+        if record["file_path"] in walked.missed:
             record["cache_hit"] = False
+    batch = walked
     replaced = [batch.results_by_path[str(path)] if str(path) in again else result for path, result in zip(paths, results, strict=True)]
     return ArmPassResult(replaced, store, combos, frozenset(again))

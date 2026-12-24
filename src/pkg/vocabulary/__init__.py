@@ -74,4 +74,8 @@ Each type below is listed with who produces it and who stores or reads it.
 - `limits.ITERATION_LIMIT`, `limits.COMBINATION_LIMIT` (in `generate/`): how many iterations of a generate loop, and how many
   values of the loops around one statement, the analysis expands before it stops. Applied by `analysis/generate/loops.py`;
   stated by the limits report of `cli/limits_text.py`.
+- `shape.ShapeAnswer` (in `generate/`): the integer values of one module's port parameters under one combination of the compilation.
+  Produced by `pipeline/shape_pass.py`; read by the walk (`semantic/shape_values.py`, the declarator handler) and by the cache key of
+  a file's result (`pipeline/prescans.py`).
+  `limits.SHAPE_LIMIT`: how many such combinations of one module the second walk covers before it keeps the default walk.
 """

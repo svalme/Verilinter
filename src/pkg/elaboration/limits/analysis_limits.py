@@ -24,6 +24,7 @@ from .skipped_places import PlaceOutsideModule, SkippedPlace
 
 
 CappedModule = tuple[str, str, int, int]  # the module's name, the file spelled as the user gave it, and the line and column it starts at
+DefaultOnlyModule = tuple[str, str, int, str, int]  # name, file as the user gave it, line, why (`ShapeLimit.reason`), parameter combinations
 
 
 @dataclass(frozen=True)
@@ -35,11 +36,14 @@ class AnalysisLimits:
     capped_loops: tuple[CappedModule, ...] = ()
     skipped_places: tuple[SkippedPlace, ...] = ()
     outside_places: tuple[PlaceOutsideModule, ...] = ()
+    # modules whose parameter combinations were not all walked, so their findings follow the default parameter values (`pipeline/shape_pass.py`)
+    default_only_modules: tuple[DefaultOnlyModule, ...] = ()
 
     @property
     def empty(self) -> bool:
         return not (
             self.unelaborated_modules or self.capped_modules or self.capped_loops or self.skipped_places or self.outside_places
+            or self.default_only_modules
         )
 
 

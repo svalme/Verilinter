@@ -9,6 +9,7 @@ from typing import Any
 from ..analysis_store import FileHashCache
 from .prescans import file_fingerprint
 from ..source_keys.generate_arm import GenerateArm
+from ..vocabulary.generate.shape import ShapeAnswer
 from ..rules.profiles import rule_selection_for_profile
 from ..rules.records_needed import assignment_judgments_needed
 from ..vocabulary.findings.rule_selection import RuleSelection
@@ -121,7 +122,11 @@ def make_registry_fingerprint(
 ) -> Callable[..., str | None]:
     """Build the per-path cache fingerprint callback combining pre-scan registries and width inputs. Called with a file's
     `arm_elaborated` (`arm_pass.py`), it gives the fingerprint of that file's result under it."""
-    def fingerprint_for(path: Path, arm_elaborated: Mapping[GenerateArm, bool] | None = None) -> str | None:
-        return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []), width_key, arm_elaborated)
+    def fingerprint_for(
+        path: Path, arm_elaborated: Mapping[GenerateArm, bool] | None = None, shape: ShapeAnswer | None = None
+    ) -> str | None:
+        return file_fingerprint(
+            package_registry, module_ports, instantiated_by_path.get(str(path), []), width_key, arm_elaborated, shape
+        )
 
     return fingerprint_for
