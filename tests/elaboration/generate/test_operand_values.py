@@ -100,3 +100,16 @@ def test_a_comparison_with_a_select_in_a_generate_condition_is_judged() -> None:
 
 def test_a_comparison_of_equal_widths_in_a_generate_condition_is_not_reported() -> None:
     assert _diagnostics(_module("K[3:0] == 4'd9"), COMPARISON) == []
+
+
+def test_an_operand_written_through_a_macro_has_the_entry_of_its_expansion(tmp_path: Path) -> None:
+    text = "`define LOG_N $clog2(N)\n" + _module("P == `LOG_N")
+    (entries,) = _entries(tmp_path, text, "gc")
+
+    assert ExpressionEntry(32, True, 2, False) in entries.values()
+
+
+def test_a_comparison_with_a_macro_operand_is_judged_with_the_expansion_width(tmp_path: Path) -> None:
+    text = "`define LOG_N $clog2(N)\n" + _module("P == `LOG_N")
+
+    assert len(_diagnostics(text, COMPARISON)) == 1
