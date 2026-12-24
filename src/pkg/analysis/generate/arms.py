@@ -5,6 +5,8 @@ fact that stage 2 recorded for an arm (whether any instance elaborates it) can b
 arm by the key of its construct's text and its position in it (`source_keys/generate_arm.py`)."""
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from ...parser.syntax import is_if_generate_node
 from ...source_keys.generate_arm import GenerateArm
 from ...source_keys.keys import source_key
@@ -42,3 +44,12 @@ def generate_arms_above(raw: object, manager: object, cache: object | None = Non
         key = source_key(manager, link.construct.sourceRange)
         arms.append(None if key is None else GenerateArm(key, number))
     return tuple(arms)
+
+
+def elaborated_by_arms(arms: tuple[GenerateArm | None, ...], elaborated: Mapping[GenerateArm, bool]) -> bool | None:
+    """Whether the compilation elaborates what sits in `arms`, or None when it cannot say: the instance is in no generate construct,
+    an arm has no key, or an arm has no entry in `elaborated`. An arm the compiler elaborates is one in which every arm above it is
+    elaborated too, so the arms of a node are all elaborated exactly when some combination elaborates the node."""
+    if not arms or None in arms or any(arm not in elaborated for arm in arms):
+        return None
+    return all(elaborated[arm] for arm in arms)

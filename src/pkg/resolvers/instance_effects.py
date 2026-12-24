@@ -10,7 +10,11 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from collections.abc import Mapping
+
+from ..analysis.generate.arms import elaborated_by_arms
 from ..semantic.models import InstanceRecord, PortConnection
+from ..source_keys.generate_arm import GenerateArm
 from ..vocabulary.symbols.binding_style import BindingStyle
 from ..vocabulary.symbols.port_direction import DRIVING_DIRECTIONS, PortDirection
 from .module_resolver import ModuleResolver, PortList
@@ -109,13 +113,20 @@ def _symbol_key(instance: InstanceRecord, symbol: Symbol) -> tuple[object, ...]:
     return (instance.parent_module, symbol.name, tuple(sorted((k, str(v)) for k, v in declaration.items())))
 
 
-def apply_instance_port_effects(symbol_table: SymbolTable) -> None:
+def apply_instance_port_effects(symbol_table: SymbolTable, arm_elaborated: Mapping[GenerateArm, bool] | None = None) -> None:
     """Give each signal connected to an output or inout port a write event owned by the instance, and clear
-    the open-driver mark on a signal whose every port connection has a known direction."""
+    the open-driver mark on a signal whose every port connection has a known direction.
+
+    An instance in a generate arm is skipped when the default parameter values switch the arm off. `arm_elaborated` replaces that
+    answer for an instance whose arms it all names: the compilation elaborates the instance, or it does not. The record keeps the
+    answer used."""
     classified: dict[tuple[object, ...], tuple[Symbol, int]] = {}
     output_connections: dict[tuple[object, ...], tuple[Symbol, int]] = {}
     modules = ModuleResolver(symbol_table)
     for instance in symbol_table.instantiations:
+        elaborated = elaborated_by_arms(instance.generate_arms, arm_elaborated) if arm_elaborated else None
+        if elaborated is not None:
+            instance.in_inactive_generate_branch = not elaborated
         if instance.in_inactive_generate_branch:
             continue
         ports = modules.ports(instance.child_module)

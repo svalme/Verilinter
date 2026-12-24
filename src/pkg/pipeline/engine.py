@@ -13,7 +13,8 @@ from ..resolvers.capped_generate_writes import modules_with_capped_writes
 from ..elaboration.recursion_check import make_path_recursion_check, make_recursion_check
 from ..parser.parse import extract_parse_diagnostics
 from .site_families import ALL_FAMILIES
-from .stage2 import judge_assignments, judge_text_assignments
+from .arm_pass import apply_compilation_arms, sits_in_generate_arm
+from .stage2 import judge_assignments, judge_text_assignments, wanted_by_sites
 from .cache import (
     load_cached_worker_results,
     open_store,
@@ -297,11 +298,55 @@ class LintPipeline:
         )
 
         results = [cached.results_by_path[str(path)] for path in paths]
+
+        def run_again(again_paths: list[Path], arms: list) -> list[WorkerResult]:
+            return run_workers(
+                again_paths,
+                jobs,
+                resolved_selection,
+                include_dirs,
+                package_registry,
+                defines=normalized_defines,
+                rule_runner_inst=self._rule_runner,
+                symbol_rule_runner_inst=self._symbol_rule_runner,
+                module_ports=module_ports,
+                collect_sites=width_plan.judge_assignments,
+                hash_cache=hash_cache,
+                parts=self._parts,
+                arm_elaborated=arms,
+            )
+
+        combos = None
+        file_records = cached.file_records
+        if elaborated_widths and active_symbol_runner.rules_for(resolved_selection) and sits_in_generate_arm(results):
+            armed = apply_compilation_arms(
+                results=results,
+                file_records=file_records,
+                store=store,
+                paths=paths,
+                run_workers=run_again,
+                fingerprint_for=fingerprint_for,
+                hash_cache=hash_cache,
+                resolved_selection=resolved_selection,
+                include_dirs=include_dirs,
+                defines=normalized_defines,
+                use_cache=use_cache,
+                wanted=wanted_by_sites(results) if width_plan.judge_assignments else None,
+            )
+            results, store, combos = armed.results, armed.store, armed.combos
         diagnostics, truncations = collect_worker_outputs(results)
 
         judgments = (
             judge_assignments(
-                store, paths, results, hash_cache, include_dirs, normalized_defines, use_cache, walk_without_sites=width_plan.report_limit
+                store,
+                paths,
+                results,
+                hash_cache,
+                include_dirs,
+                normalized_defines,
+                use_cache,
+                walk_without_sites=width_plan.report_limit,
+                combos=combos,
             )
             if width_plan.judge_assignments
             else None
@@ -322,14 +367,15 @@ class LintPipeline:
             jobs=jobs,
             rule_selection=resolved_selection,
             baseline_path=baseline_path,
-            file_records=cached.file_records,
+            file_records=file_records,
             diagnostics=diagnostics,
             symbol_table=cross_file_symbol_table,
         )
+        hits = sum(1 for record in file_records if record["cache_hit"])
         return AnalysisResult(
             diagnostics=diagnostics,
             symbol_table=cross_file_symbol_table,
-            cache_stats={"hits": cached.cache_hits, "misses": len(paths) - cached.cache_hits}
+            cache_stats={"hits": hits, "misses": len(paths) - hits}
             if store is not None
             else None,
             truncations=truncations,

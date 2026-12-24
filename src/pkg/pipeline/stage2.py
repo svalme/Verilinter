@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ..analysis.assignments.width_sites import WidthSiteFamily
 from ..analysis_store import AnalysisStore, FileHashCache
-from ..combos.cache import combos_for_set
+from ..combos.cache import CombosResult, combos_for_set
 from ..elaboration.limits.not_elaborated_modules import (
     NotElaborated,
     declared_places,
@@ -27,6 +27,7 @@ from ..elaboration.limits.skipped_places import (
     spelled_places,
 )
 from ..elaboration.width_walker import build_from_trees, parse_texts
+from ..elaboration.combos.slices import Wanted
 from ..rules.stage2.combination_facts import wanted_of
 from ..source_keys.keys import normal_path
 from ..vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
@@ -116,6 +117,11 @@ class _FamilySites:
         )
 
 
+def wanted_by_sites(results: list[WorkerResult]) -> Wanted:
+    """The expressions the sites of `results` look up in the compilation (none when no site was collected)."""
+    return _FamilySites.of(results).wanted()
+
+
 def judge_text_assignments(sources: dict[str, str], results: list[WorkerResult]) -> Stage2Judgments:
     """The same judgment for in-memory sources (name -> text), as the tests that run a snippet through the walk need."""
     spelled = {normal_path(name): name for name in sources}
@@ -136,17 +142,19 @@ def judge_assignments(
     defines: list[str] | None,
     use_cache: bool,
     walk_without_sites: bool = False,
+    combos: CombosResult | None = None,
 ) -> Stage2Judgments:
     """Judge the sites the workers collected against the combinations of the whole set. `results` has one result for each of
     `paths`, in the same order. A finding of Stage 2 names its file as the parser spelled it in the file's own result, as every other
     finding of it does; the analysis limits report spells it as the user gave it. With `walk_without_sites` the set is walked even when no site was collected, for the
-    elaboration limit it reports."""
+    elaboration limit it reports. `combos` is the compilation of the set when the run already made it (`arm_pass.py`), so it is not made again."""
     spelled = {normal_path(path): str(path) for path in paths}
     finding_files = {normal_path(path): result.file_name for path, result in zip(paths, results, strict=True) if result.file_name}
     found = _FamilySites.of(results)
     if found.empty and not walk_without_sites:
         return Stage2Judgments(spelled)
-    hashes = {str(path): hash_cache.sha256(path) for path in paths}
-    headers = [dependency for result in results for dependency in result.header_dependencies]
-    combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, found.wanted(), use_cache)
+    if combos is None:
+        hashes = {str(path): hash_cache.sha256(path) for path in paths}
+        headers = [dependency for result in results for dependency in result.header_dependencies]
+        combos = combos_for_set(store, paths, hashes, headers, include_dirs, defines, found.wanted(), use_cache)
     return found.judge(combos.record, spelled, results, finding_files)

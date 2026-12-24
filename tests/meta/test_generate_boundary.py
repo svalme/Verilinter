@@ -25,7 +25,9 @@ PACKAGE = "analysis/generate/"
 
 IMPORTERS_OF_THE_PACKAGE = {
     "analysis/assignments/write_regions.py",  # the part of an array a write touches
-    "handlers/hierarchy_instantiation_handler.py",  # an instance in a branch the default parameters switch off
+    "handlers/hierarchy_instantiation_handler.py",  # an instance in a branch the default parameters switch off, and the arms above it
+    "pipeline/arm_pass.py",  # the answer of the compilation for the arms above an instance, against the default parameters' answer
+    "resolvers/instance_effects.py",  # the compilation's answer replaces the default parameters' for an instance whose arms it names
     "rules/rule_runner.py",  # the same question for the rules that skip such a branch
 }
 

@@ -1,13 +1,14 @@
 """Pipeline run planning: input file discovery, rule selection normalization, and width-record planning."""
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from ..analysis_store import FileHashCache
 from .prescans import file_fingerprint
+from ..source_keys.generate_arm import GenerateArm
 from ..rules.profiles import rule_selection_for_profile
 from ..rules.records_needed import assignment_judgments_needed
 from ..vocabulary.findings.rule_selection import RuleSelection
@@ -117,9 +118,10 @@ def make_registry_fingerprint(
     module_ports: dict[str, list[dict[str, Any]]],
     instantiated_by_path: dict[str, list[str]],
     width_key: list[Any] | None,
-) -> Callable[[Path], str | None]:
-    """Build the per-path cache fingerprint callback combining pre-scan registries and width inputs."""
-    def fingerprint_for(path: Path) -> str | None:
-        return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []), width_key)
+) -> Callable[..., str | None]:
+    """Build the per-path cache fingerprint callback combining pre-scan registries and width inputs. Called with a file's
+    `arm_elaborated` (`arm_pass.py`), it gives the fingerprint of that file's result under it."""
+    def fingerprint_for(path: Path, arm_elaborated: Mapping[GenerateArm, bool] | None = None) -> str | None:
+        return file_fingerprint(package_registry, module_ports, instantiated_by_path.get(str(path), []), width_key, arm_elaborated)
 
     return fingerprint_for

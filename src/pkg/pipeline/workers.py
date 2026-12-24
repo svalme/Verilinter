@@ -23,6 +23,8 @@ from ..walk.context import Context
 from ..handlers.register_handlers import dispatch
 import inspect
 import sys
+from collections.abc import Mapping
+from ..source_keys.generate_arm import GenerateArm
 
 
 def call_parse_file(
@@ -77,6 +79,7 @@ def lint_single_tree(
     module_ports: dict[str, list[dict[str, Any]]] | None = None,
     site_families: frozenset[WidthSiteFamily] = frozenset(),
     parts: PipelineParts = DEFAULT_PARTS,
+    arm_elaborated: Mapping[GenerateArm, bool] | None = None,
 ) -> WorkerResult:
     _rule_runner = rule_runner_inst or rule_runner
     _symbol_rule_runner = symbol_rule_runner_inst or symbol_rule_runner
@@ -101,7 +104,7 @@ def lint_single_tree(
     truncations: list[dict[str, Any]] = []
     with collect_truncations(file_name=file_name, tree=tree) as trunc_events:
         walker.walk(tree.root, tree, ctx, symbol_table, on_node=on_node)
-        apply_instance_port_effects(symbol_table)
+        apply_instance_port_effects(symbol_table, arm_elaborated)
         release_walk_state(symbol_table)
         diagnostics = ast_diagnostics + _symbol_rule_runner.run(symbol_table, rule_selection)
         truncations = [e.to_dict() for e in trunc_events]
@@ -150,6 +153,7 @@ def _lint_single_file(
     collect_sites: bool = False,
     hash_cache: Any = None,
     parts: PipelineParts = DEFAULT_PARTS,
+    arm_elaborated: Mapping[GenerateArm, bool] | None = None,
 ) -> WorkerResult:
     tree = call_parse_file(parts.parse_file, path, include_dirs=include_dirs, defines=defines)
     header_dependencies = extract_header_dependencies(
@@ -179,6 +183,30 @@ def _lint_single_file(
         module_ports=module_ports,
         site_families=ALL_FAMILIES if collect_sites else frozenset(),
         parts=parts,
+        arm_elaborated=arm_elaborated,
+    )
+
+
+def _lint_in_pool(
+    path: str,
+    rule_selection: RuleSelection | None,
+    include_dirs: list[str] | None,
+    package_registry: dict[str, list[dict[str, Any]]] | None,
+    defines: Sequence[str] | None,
+    module_ports: dict[str, list[dict[str, Any]]] | None,
+    collect_sites: bool,
+    arm_elaborated: Mapping[GenerateArm, bool] | None,
+) -> WorkerResult:
+    """The call a pool worker makes: the default runners and parts, so only plain data crosses the process boundary."""
+    return _lint_single_file(
+        path,
+        rule_selection,
+        include_dirs,
+        package_registry,
+        defines,
+        module_ports=module_ports,
+        collect_sites=collect_sites,
+        arm_elaborated=arm_elaborated,
     )
 
 
@@ -195,8 +223,12 @@ def run_workers(
     collect_sites: bool = False,
     hash_cache: Any = None,
     parts: PipelineParts = DEFAULT_PARTS,
+    arm_elaborated: Sequence[Mapping[GenerateArm, bool] | None] | None = None,
 ) -> list[WorkerResult]:
+    """One result for each path, in order. `arm_elaborated` holds, for each path, the arms the compilation elaborated or did not
+    where that differs from the default parameter values (None for a file that needs no change); see `arm_pass.py`."""
     ordered_paths = [str(path) for path in paths]
+    arms_of = list(arm_elaborated) if arm_elaborated is not None else [None] * len(ordered_paths)
 
     if jobs == 1 or rule_runner_inst is not None or symbol_rule_runner_inst is not None or parts != DEFAULT_PARTS:
         return [
@@ -212,24 +244,24 @@ def run_workers(
                 collect_sites=collect_sites,
                 hash_cache=hash_cache,
                 parts=parts,
+                arm_elaborated=arms,
             )
-            for path in ordered_paths
+            for path, arms in zip(ordered_paths, arms_of, strict=True)
         ]
 
     try:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
             return list(
                 pool.map(
-                    _lint_single_file,
+                    _lint_in_pool,
                     ordered_paths,
                     [rule_selection] * len(ordered_paths),
                     [include_dirs] * len(ordered_paths),
                     [package_registry] * len(ordered_paths),
                     [defines] * len(ordered_paths),
-                    [None] * len(ordered_paths),
-                    [None] * len(ordered_paths),
                     [module_ports] * len(ordered_paths),
                     [collect_sites] * len(ordered_paths),
+                    arms_of,
                 )
             )
     except (OSError, PermissionError):
@@ -243,8 +275,9 @@ def run_workers(
                 module_ports=module_ports,
                 collect_sites=collect_sites,
                 hash_cache=hash_cache,
+                arm_elaborated=arms,
             )
-            for path in ordered_paths
+            for path, arms in zip(ordered_paths, arms_of, strict=True)
         ]
 
 
