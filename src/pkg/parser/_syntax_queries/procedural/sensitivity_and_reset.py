@@ -286,8 +286,6 @@ def procedural_block_async_reset_signals(raw: object) -> set[str]:
 
 def enclosing_combinational_style_always_block(ctx: "Context") -> "BaseVNode | None":
     block_frame = getattr(ctx, "block_frame", None)
-    ctx_data = getattr(ctx, "data", None)
-    cached = ctx_data.get("comb_always_block") if isinstance(ctx_data, dict) else None
     # procedural blocks do not nest, so the nearest block is the only one above the position; its answer is kept in
     # the context, so a use under a deep nest does not climb to the root again
     ancestor = enclosing_procedural_block(ctx)
@@ -295,8 +293,6 @@ def enclosing_combinational_style_always_block(ctx: "Context") -> "BaseVNode | N
         return None
     if block_frame is not None and block_frame.block_raw is ancestor.raw:
         return ancestor if block_frame.is_comb else None
-    if isinstance(cached, tuple) and len(cached) == 2 and cached[0] is ancestor.raw:
-        return ancestor if cached[1] else None
     return ancestor if is_combinational_style_always_block(ancestor.raw) else None
 
 

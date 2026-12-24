@@ -17,6 +17,7 @@ from .rules.connection_analysis import (
 from .resolvers.module_resolver import ModuleResolver
 from .vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle, InstanceConnectionStyle
 from .semantic.symbol_table import SymbolTable
+from .vocabulary.findings.parser_error import PARSER_ERROR_CODE
 from .vocabulary.findings.severity import Severity
 
 
@@ -71,7 +72,7 @@ def format_summary(
     suppressed: int = 0,
 ) -> str:
     """One-line run summary: tool version, finding counts by severity, files, suppressed, parse failures."""
-    parse_failures = len({d.get("file") for d in diagnostics if d.get("code") == "PARSER_ERROR"})
+    parse_failures = len({d.get("file") for d in diagnostics if d.get("code") == PARSER_ERROR_CODE})
     files_noun = "file" if file_count == 1 else "files"
     parts = [f"Verilinter {version}:"]
     if diagnostics:

@@ -1,6 +1,6 @@
 import pytest
 
-from src.pkg.walk.context import Context, ContextFlag
+from src.pkg.walk.context import Context, ContextFlag, ProceduralBlockFrame
 from src.pkg.vnodes.base_vnode import BaseVNode
 from tests.support.fakes import fake_vnode
 
@@ -114,53 +114,19 @@ class TestContext:
         assert ctx.has(ContextFlag.POSEDGE) is True
         assert ctx.has(ContextFlag.NEGEDGE) is False
 
-    def test_context_initializes_with_empty_data(self, context: Context) -> None:
-        assert context.data == {}
+    def test_a_context_keeps_no_untyped_data_bag(self, context: Context) -> None:
+        assert not hasattr(context, "data")
+        assert not hasattr(context, "with_data")
 
-    def test_with_data_adds_entry(self, context: Context) -> None:
-        new_context = context.with_data("mix_trigger", "sentinel")
-
-        assert new_context.data["mix_trigger"] == "sentinel"
-
-    def test_with_data_preserves_existing_entries(self, context: Context) -> None:
-        ctx = context.with_data("a", 1)
-        new_context = ctx.with_data("b", 2)
-
-        assert new_context.data == {"a": 1, "b": 2}
-
-    def test_with_data_overwrites_same_key(self, context: Context) -> None:
-        ctx = context.with_data("a", 1)
-        new_context = ctx.with_data("a", 2)
-
-        assert new_context.data == {"a": 2}
-
-    def test_with_data_returns_new_context(self, context: Context) -> None:
-        new_context = context.with_data("a", 1)
-
-        assert new_context is not context
-        assert context.data == {}
-
-    def test_push_preserves_data(self, context: Context, mock_vnode: BaseVNode) -> None:
-        ctx = context.with_data("a", 1)
-        new_context = ctx.push(mock_vnode)
-
-        assert new_context.data == {"a": 1}
-
-    def test_data_set_after_push_does_not_leak_back_to_parent(self, context: Context, mock_vnode: BaseVNode) -> None:
-        """Sibling-isolation guard: data set on a context derived from a push()
-        must not be visible on the context it was pushed from, mirroring how the
-        walker never lets a child's context updates leak into later siblings."""
+    def test_a_frame_set_after_push_does_not_leak_back_to_parent(self, context: Context, mock_vnode: BaseVNode) -> None:
+        """Sibling-isolation guard: a frame set on a context derived from a push() must not be visible on the context it
+        was pushed from, mirroring how the walker never lets a child's context updates leak into later siblings."""
         parent = context.push(mock_vnode)
-        child = parent.with_data("a", 1)
+        frame = ProceduralBlockFrame(block_raw=object())
+        child = parent.with_block_frame(frame)
 
-        assert child.data == {"a": 1}
-        assert parent.data == {}
-
-    def test_with_flag_preserves_data(self, context: Context) -> None:
-        ctx = context.with_data("a", 1)
-        new_context = ctx.with_flag(ContextFlag.ALWAYS)
-
-        assert new_context.data == {"a": 1}
+        assert child.block_frame is frame
+        assert parent.block_frame is None
 
     def test_context_chaining(self, context: Context, mock_vnode: BaseVNode) -> None:
         """Test that context operations can be chained."""
@@ -208,7 +174,7 @@ class TestContext:
         not_found_self = ctx.enclosing(lambda v: v is vnode3, include_self=False)
         assert not_found_self is None
 
-    def test_with_module_frame_populates_frame_and_backward_compatible_data(self, context: Context) -> None:
+    def test_with_module_frame_populates_frame(self, context: Context) -> None:
         from src.pkg.walk.context import ModuleFrame
         raw_mod = object()
         frame = ModuleFrame(module_raw=raw_mod, async_reset_signals=frozenset({"rst", "arst"}))
@@ -216,14 +182,13 @@ class TestContext:
         ctx = context.with_node_cache(cache).with_module_frame(frame)
 
         assert ctx.module_frame is frame
-        assert ctx.data["module_async_resets"] == {"rst", "arst"}
+        assert ctx.module_frame.async_reset_signals == {"rst", "arst"}
         # the frame carries no cache: the context's own cache is kept
         assert ctx.node_cache is cache
 
         # Preserved across push
         child = ctx.push(fake_vnode(None))
         assert child.module_frame is frame
-        assert child.data["module_async_resets"] == {"rst", "arst"}
         assert child.node_cache is cache
 
     def test_with_node_cache_propagates_independently_of_module_frame(self, context: Context) -> None:
@@ -234,7 +199,6 @@ class TestContext:
 
         assert ctx.module_frame is None
         assert ctx.node_cache is cache
-        assert "module_cache" not in ctx.data
 
         child = ctx.push(fake_vnode(None)).with_flag(ContextFlag.IN_EXPRESSION)
         assert child.node_cache is cache
@@ -242,7 +206,7 @@ class TestContext:
         cleared = child.with_node_cache(None)
         assert cleared.node_cache is None
 
-    def test_with_block_frame_populates_frame_and_backward_compatible_data(self, context: Context) -> None:
+    def test_with_block_frame_populates_frame(self, context: Context) -> None:
         from src.pkg.walk.context import ProceduralBlockFrame
         raw_block = object()
         mix_trigger = object()
@@ -257,16 +221,15 @@ class TestContext:
         ctx = context.with_block_frame(frame)
 
         assert ctx.block_frame is frame
-        assert ctx.data["mix_trigger"] is mix_trigger
-        assert ctx.data["comb_always_block"] == (raw_block, True)
-        assert ctx.data["block_async_reset_names"] == (raw_block, {"rst_n"})
+        assert ctx.block_frame.mix_trigger is mix_trigger
+        assert ctx.block_frame.is_comb is True
+        assert ctx.block_frame.async_reset_names == {"rst_n"}
 
         # Preserved across push
         child = ctx.push(fake_vnode(None))
         assert child.block_frame is frame
-        assert child.data["mix_trigger"] is mix_trigger
 
-    def test_with_case_frame_populates_frame_and_backward_compatible_data(self, context: Context) -> None:
+    def test_with_case_frame_populates_frame(self, context: Context) -> None:
         from src.pkg.walk.context import CaseStatementFrame
         raw_case = object()
         fake_model = object()
@@ -274,12 +237,11 @@ class TestContext:
         ctx = context.with_case_frame(frame)
 
         assert ctx.case_frame is frame
-        assert ctx.data["fsm_model"] == (raw_case, fake_model)
+        assert ctx.case_frame.fsm_model is fake_model
 
         # Preserved across push
         child = ctx.push(fake_vnode(None))
         assert child.case_frame is frame
-        assert child.data["fsm_model"] == (raw_case, fake_model)
 
 
 def test_a_copy_of_a_context_carries_every_field_the_constructor_takes() -> None:

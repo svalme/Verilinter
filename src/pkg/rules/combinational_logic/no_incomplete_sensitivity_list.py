@@ -30,11 +30,7 @@ class NoIncompleteSensitivityListRule(Rule):
         # Computed once per enclosing block by ProceduralBlockHandler rather
         # than re-derived here per node.
         block_frame = getattr(ctx, "block_frame", None)
-        missing = (
-            block_frame.missing_sensitivity
-            if block_frame is not None
-            else getattr(ctx, "data", {}).get("missing_sensitivity", {})
-        )
+        missing = block_frame.missing_sensitivity if block_frame is not None else {}
         if not any(node is vnode.raw for node in missing.values()):
             return False
         # A parameter, an enum member or a genvar has one value for the whole elaboration, so it cannot change

@@ -2,6 +2,7 @@
 
 Each query takes the walk context by duck typing and asks only for node kinds."""
 from __future__ import annotations
+from ...caching.tags import query_key
 from .node_kind_checks import (
     is_assignment_expression,
     is_case_statement,
@@ -21,27 +22,39 @@ from ..node_access import kind_of
 from ..types import SyntaxNode
 
 
+_PROCEDURAL_BLOCK_QUERY = query_key("procedural_block", __name__)
+_PRIMITIVE_INSTANTIATION_QUERY = query_key("primitive_instantiation", __name__)
+_CONTINUOUS_ASSIGN_QUERY = query_key("continuous_assign", __name__)
+_TASK_DECLARATION_QUERY = query_key("task_declaration", __name__)
+_SUBROUTINE_DECLARATION_QUERY = query_key("subroutine_declaration", __name__)
+_PORT_CONNECTION_QUERY = query_key("port_connection", __name__)
+_FOR_LOOP_IDS_QUERY = query_key("for_loop_ids", __name__)
+_ASSIGNMENT_EXPRESSION_QUERY = query_key("assignment_expression", __name__)
+_CASE_STATEMENT_QUERY = query_key("case_statement", __name__)
+_CONDITIONAL_STATEMENT_QUERY = query_key("conditional_statement", __name__)
+
+
 def enclosing_procedural_block(ctx: "Context") -> "BaseVNode | None":
-    return ctx.nearest("procedural_block", lambda ancestor: is_procedural_block(ancestor.raw))
+    return ctx.nearest(_PROCEDURAL_BLOCK_QUERY, lambda ancestor: is_procedural_block(ancestor.raw))
 
 
 def enclosing_primitive_instantiation(ctx: "Context") -> "BaseVNode | None":
-    return ctx.nearest("primitive_instantiation", lambda ancestor: kind_of(ancestor.raw) == PRIMITIVE_INSTANTIATION_KIND)
+    return ctx.nearest(_PRIMITIVE_INSTANTIATION_QUERY, lambda ancestor: kind_of(ancestor.raw) == PRIMITIVE_INSTANTIATION_KIND)
 
 
 def enclosing_continuous_assign(ctx: "Context") -> "BaseVNode | None":
-    return ctx.nearest("continuous_assign", lambda ancestor: is_continuous_assign(ancestor.raw))
+    return ctx.nearest(_CONTINUOUS_ASSIGN_QUERY, lambda ancestor: is_continuous_assign(ancestor.raw))
 
 
 def enclosing_task_declaration(ctx: "Context") -> "BaseVNode | None":
     """The nearest task declaration around the current position, or `None`. Writes inside a task body belong to
     the task, whichever process calls it."""
-    return ctx.nearest("task_declaration", lambda ancestor: kind_of(ancestor.raw) == TASK_DECLARATION_KIND)
+    return ctx.nearest(_TASK_DECLARATION_QUERY, lambda ancestor: kind_of(ancestor.raw) == TASK_DECLARATION_KIND)
 
 
 def enclosing_subroutine_declaration(ctx: "Context") -> "BaseVNode | None":
     return ctx.nearest(
-        "subroutine_declaration",
+        _SUBROUTINE_DECLARATION_QUERY,
         lambda ancestor: kind_of(ancestor.raw) in (TASK_DECLARATION_KIND, FUNCTION_DECLARATION_KIND),
     )
 
@@ -57,7 +70,7 @@ def enclosing_port_connection(ctx: "Context") -> "BaseVNode | None":
     as meaningful would misreport a net genuinely driven by the instance's
     output port as never written.
     """
-    return ctx.nearest("port_connection", lambda ancestor: is_port_connection_node(ancestor.raw))
+    return ctx.nearest(_PORT_CONNECTION_QUERY, lambda ancestor: is_port_connection_node(ancestor.raw))
 
 
 def enclosing_for_loop_ids(ctx: "Context") -> tuple[str, ...]:
@@ -84,7 +97,7 @@ def enclosing_for_loop_ids(ctx: "Context") -> tuple[str, ...]:
         loc = ancestor.location
         return f"loop:{loc.get('file', '')}:{loc['line']}:{loc['col']}"
 
-    return ctx.collect("for_loop_ids", loop_id)  # type: ignore[return-value]
+    return ctx.collect(_FOR_LOOP_IDS_QUERY, loop_id)  # type: ignore[return-value]
 
 
 def enclosing_assignment_expression(ctx: "Context") -> "BaseVNode | None":
@@ -100,15 +113,15 @@ def enclosing_assignment_expression(ctx: "Context") -> "BaseVNode | None":
     because both sit somewhere in the same block (block-level granularity
     fabricates false dependency cycles).
     """
-    return ctx.nearest("assignment_expression", lambda ancestor: is_assignment_expression(ancestor.raw))
+    return ctx.nearest(_ASSIGNMENT_EXPRESSION_QUERY, lambda ancestor: is_assignment_expression(ancestor.raw))
 
 
 def enclosing_case_statement(ctx: "Context") -> "BaseVNode | None":
-    return ctx.nearest("case_statement", lambda ancestor: is_case_statement(ancestor.raw))
+    return ctx.nearest(_CASE_STATEMENT_QUERY, lambda ancestor: is_case_statement(ancestor.raw))
 
 
 def enclosing_conditional_statement(ctx: "Context") -> "BaseVNode | None":
-    return ctx.nearest("conditional_statement", lambda ancestor: is_conditional_statement(ancestor.raw))
+    return ctx.nearest(_CONDITIONAL_STATEMENT_QUERY, lambda ancestor: is_conditional_statement(ancestor.raw))
 
 
 def is_in_for_loop_header(raw: object, ctx: "Context") -> bool:

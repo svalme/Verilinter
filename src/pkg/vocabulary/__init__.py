@@ -21,6 +21,8 @@ Each type below is listed with who produces it and who stores or reads it.
   written to every diagnostic.
 - `severity.Severity`: how serious a finding is reported to be. Produced by the rule metadata, the parser and the
   configuration overrides; stored in every diagnostic and in the store's history table.
+- `parser_error.PARSER_ERROR_CODE`: the code of the finding for a file the parser cannot read. Produced by `parser/parse.py`;
+  the metadata of `diagnostics.py` is keyed by it; read by `cli/run.py` (the exit status) and `output.py` (the summary).
 - `confidence.Confidence`: how sure the tool is that a finding is right. Produced by the rule metadata; stored in every
   diagnostic.
 - `claim.Claim`: what a rule says about the code it reports (a defect, a risk, a convention, or that the tool could

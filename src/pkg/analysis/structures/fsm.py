@@ -110,12 +110,6 @@ def state_machine_model(raw: object, ctx: "Context") -> FsmModel | None:
     if case_frame is not None and case_frame.case_raw is raw:
         return case_frame.fsm_model
 
-    ctx_data = getattr(ctx, "data", None)
-    if isinstance(ctx_data, dict):
-        cached_fsm = ctx_data.get("fsm_model")
-        if isinstance(cached_fsm, tuple) and len(cached_fsm) == 2 and cached_fsm[0] is raw:
-            return cached_fsm[1]
-
     module_cache = extract_module_cache(ctx)
 
     if module_cache is not None:

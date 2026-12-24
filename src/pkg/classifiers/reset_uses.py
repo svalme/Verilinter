@@ -47,13 +47,8 @@ def is_within_async_reset_conditional(ctx: "Context") -> bool:
     if block_frame is not None and block_frame.block_raw is block.raw:
         reset_names = block_frame.async_reset_names
     else:
-        ctx_data = getattr(ctx, "data", None)
-        cached_resets = ctx_data.get("block_async_reset_names") if isinstance(ctx_data, dict) else None
-        if isinstance(cached_resets, tuple) and len(cached_resets) == 2 and cached_resets[0] is block.raw:
-            reset_names = cached_resets[1]
-        else:
-            reset = classify_reset(block.raw)
-            reset_names = reset.evidence if reset.is_async else frozenset()
+        reset = classify_reset(block.raw)
+        reset_names = reset.evidence if reset.is_async else frozenset()
     if not reset_names:
         return False
 
@@ -86,10 +81,7 @@ def is_async_reset_read_as_data(vnode: "BaseVNode", ctx: "Context") -> bool:
             return False
 
     module_frame = getattr(ctx, "module_frame", None)
-    if module_frame is not None:
-        async_resets = module_frame.async_reset_signals
-    else:
-        async_resets = ctx.data.get("module_async_resets") if hasattr(ctx, "data") else None
+    async_resets = module_frame.async_reset_signals if module_frame is not None else None
     if not async_resets or name not in async_resets:
         return False
 

@@ -130,8 +130,8 @@ class TestNoMixedAssignmentStyleRule:
         assert len(diagnostics) == 1
 
     def test_mixed_block_does_not_leak_into_sibling_clean_block(self) -> None:
-        """Regression guard for the ProceduralBlockHandler-computed ctx.data
-        optimization: each procedural block's
+        """Regression guard for the ProceduralBlockHandler-computed block
+        frame: each procedural block's
         mix-trigger fact must not leak into a sibling block's diagnostics."""
         diagnostics = _diagnostics(
             """

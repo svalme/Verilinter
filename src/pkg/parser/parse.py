@@ -11,6 +11,7 @@ import pyslang as sl
 
 from .syntax_kinds import DEFAULT_NETTYPE_DIRECTIVE_KIND
 from ..vocabulary.findings.category import RuleCategory
+from ..vocabulary.findings.parser_error import PARSER_ERROR_CODE
 from ..vocabulary.findings.severity import Severity
 from .types import SyntaxNode, SyntaxTree
 from ._syntax_queries.package_scoping import tree_has_package_declaration
@@ -207,7 +208,7 @@ def extract_parse_diagnostics(tree: SyntaxTree, default_file: str) -> list[dict[
 
         errors.append(
             {
-                "code": "PARSER_ERROR",
+                "code": PARSER_ERROR_CODE,
                 "message": f"syntax error: {msg}",
                 "file": file_name,
                 "line": line,

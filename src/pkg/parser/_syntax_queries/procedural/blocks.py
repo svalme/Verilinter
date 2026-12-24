@@ -1,5 +1,6 @@
 """Walking a procedural block: the identifiers it reads and how deeply statements nest."""
 from __future__ import annotations
+from ....caching.tags import query_key
 
 from collections.abc import Iterator
 from ...syntax_kinds import (
@@ -22,6 +23,9 @@ from ..node_kind_checks import (
 )
 from ..conditional_shapes import is_else_if_continuation
 from ...node_access import kind_of
+
+
+_PROCEDURAL_NESTING_DEPTH_QUERY = query_key("procedural_nesting_depth", __name__)
 
 
 def block_declares_names(raw: object) -> bool:
@@ -114,7 +118,7 @@ def procedural_nesting_depth(ctx: "Context") -> int:
     it. Loop statements are deliberately not counted -- `DEEPLY_NESTED_BLOCK`
     only tracks begin/end and if/case nesting, not loop-body nesting.
     """
-    return ctx.fold("procedural_nesting_depth", _nesting_step, 0, include_self=False)
+    return ctx.fold(_PROCEDURAL_NESTING_DEPTH_QUERY, _nesting_step, 0, include_self=False)
 
 
 def _nesting_step(vnode: object, depth_above: int) -> int:

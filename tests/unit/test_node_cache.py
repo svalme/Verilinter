@@ -210,7 +210,7 @@ def test_a_context_carries_the_container_cache_only_as_node_cache() -> None:
     ctx = Context(scope=None).with_node_cache(cache).with_module_frame(ModuleFrame(module_raw=object()))
 
     assert "cache" not in {field.name for field in dataclasses.fields(ModuleFrame)}
-    assert "module_cache" not in ctx.data
+    assert not hasattr(ctx, "data")
     assert extract_module_cache(ctx) is cache
     assert extract_module_cache(OnlyData()) is None
     assert extract_module_cache(OnlyFrame()) is None

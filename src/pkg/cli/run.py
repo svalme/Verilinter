@@ -15,6 +15,8 @@ from ..diagnostics import write_baseline
 from ..pipeline.engine import AnalysisResult, collect_paths
 from ..output import format_summary, render_diagnostics
 from ..version import tool_version
+from ..vocabulary.findings.parser_error import PARSER_ERROR_CODE
+from ..vocabulary.findings.severity import Severity
 from .config_args import resolve_config
 from .notes import Notes, truncation_notes
 from .arguments import build_lint_parser, build_store_parser
@@ -57,7 +59,7 @@ def main(argv: Sequence[str] | None, analyze: Analyze) -> int:
     notes = Notes(always=truncation_notes(analysis, config.verbose))
     notes.write_always(sys.stderr)
 
-    has_parser_errors = any(d.get("code") == "PARSER_ERROR" for d in analysis.diagnostics)
+    has_parser_errors = any(d.get("code") == PARSER_ERROR_CODE for d in analysis.diagnostics)
     if args.write_baseline:
         if has_parser_errors:
             print("Error: cannot write baseline when files have parse errors", file=sys.stderr)
@@ -119,8 +121,8 @@ def _normal_run_notes(analysis: AnalysisResult, config: LintConfig, reports: Seq
 def _exit_code(analysis: AnalysisResult, config: LintConfig, has_parser_errors: bool) -> int:
     if config.exit_zero:
         return 0
-    has_errors = has_parser_errors or any(d.get("severity") == "error" for d in analysis.diagnostics)
-    has_warnings = has_errors or any(d.get("severity") == "warning" for d in analysis.diagnostics)
+    has_errors = has_parser_errors or any(d.get("severity") == Severity.ERROR for d in analysis.diagnostics)
+    has_warnings = has_errors or any(d.get("severity") == Severity.WARNING for d in analysis.diagnostics)
     if config.fail_on_warning and has_warnings:
         return 1
     if config.fail_on_error and has_errors:

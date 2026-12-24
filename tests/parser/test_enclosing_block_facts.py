@@ -70,15 +70,9 @@ endmodule
 
 def _old_comb_climb(ctx: object):
     block_frame = getattr(ctx, "block_frame", None)
-    ctx_data = getattr(ctx, "data", None)
-    cached = ctx_data.get("comb_always_block") if isinstance(ctx_data, dict) else None
     for ancestor in ctx.iter_ancestors():
         if block_frame is not None and block_frame.block_raw is ancestor.raw:
             if block_frame.is_comb:
-                return ancestor
-            continue
-        if isinstance(cached, tuple) and len(cached) == 2 and cached[0] is ancestor.raw:
-            if cached[1]:
                 return ancestor
             continue
         if is_combinational_style_always_block(ancestor.raw):

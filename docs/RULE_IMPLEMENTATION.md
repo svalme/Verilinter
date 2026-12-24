@@ -185,7 +185,7 @@ instead of repeating `isinstance(..., (...))` tuples across non-parser files.
 Do not add handler state for a fact that is only needed by one syntax rule if the
 same fact can be derived statelessly from `vnode.raw` and `ctx.stack`.
 
-Use `Context.data` only for cheap traversal-scoped memoization when a syntax fact
+Use a field of a context frame (`ProceduralBlockFrame`, `CaseStatementFrame`, `ModuleFrame`) for cheap traversal-scoped memoization when a syntax fact
 is still local to the current block/ancestor chain but would be too expensive to
 recompute from scratch at every matching descendant node.
 
@@ -367,8 +367,8 @@ rule runs later over those facts.
 | `NO_UNDRIVEN_OUTPUT_PORT` | Shared-analysis / semantic | Yes | Yes | Declaration/write/use accumulation, plus port direction classification | Uses shared port-direction data rather than re-deriving it in the rule. |
 | `NO_WRITE_ONLY_INPUT_PORT` | Shared-analysis / semantic | No (reused) | No (reused) | Declaration/write/use accumulation, plus `Symbol.port_direction` | Good example of a second consumer of an existing shared fact. |
 | `CIRCULAR_MODULE_INSTANTIATION` | Shared-analysis / semantic, cross-file | Yes | Yes | `SymbolTable.instantiation_edges` | Needs explicit module-to-module edge tracking, not just flat reference collection. |
-| `NO_INCOMPLETE_SENSITIVITY_LIST` | Syntax with helper logic and handler caching | Yes | No | `procedural_block_sensitivity_names`, `iter_identifier_reads`, cached in `Context.data` | The fact is syntax-local, but caching it once per procedural block avoids repeated subtree walks. |
-| `NO_MIXED_ASSIGNMENT_STYLE` | Syntax with helper logic and handler caching | Yes | No | `mixed_assignment_trigger_node`, cached in `Context.data` | Same caching shape as `NO_INCOMPLETE_SENSITIVITY_LIST`: syntax-local fact, computed once per block. |
+| `NO_INCOMPLETE_SENSITIVITY_LIST` | Syntax with helper logic and handler caching | Yes | No | `procedural_block_sensitivity_names`, `iter_identifier_reads`, kept on the block frame | The fact is syntax-local, but caching it once per procedural block avoids repeated subtree walks. |
+| `NO_MIXED_ASSIGNMENT_STYLE` | Syntax with helper logic and handler caching | Yes | No | `mixed_assignment_trigger_node`, kept on the block frame | Same caching shape as `NO_INCOMPLETE_SENSITIVITY_LIST`: syntax-local fact, computed once per block. |
 | `NO_GATE_PRIMITIVE` | Simple syntax (token-based, context-gated) | No | No | Token matching plus `enclosing_primitive_instantiation(ctx)` | Keyword tokens such as `or` need positive gating so non-primitive contexts are not misclassified. |
 | `NO_DELAY_CONTROL` | Simple syntax | No | No | Raw node-kind matching | Covers classic `#delay` forms without broadening into unrelated timing-control constructs. |
 | `NO_PRIMITIVE_DECLARATION` / `UNDEFINED_MODULE` | Shared-analysis / semantic | Yes | Yes | `SymbolTable.primitives` | UDP declarations and UDP instances need shared tracking so they are not misread as undefined modules. |
@@ -464,7 +464,7 @@ Before adding rule-specific state to a handler, ask:
 If yes, it is probably a semantic-model or shared-analysis addition, not just a one-off rule hack.
 
 If the fact is still syntax-local but expensive to recompute repeatedly inside one
-block, prefer parser helpers plus `Context.data` over pushing it into the semantic
+block, prefer parser helpers plus a context frame field over pushing it into the semantic
 model.
 
 ## Policy Category vs Implementation Shape
@@ -528,9 +528,9 @@ known and unknown operands, both HDL dialects, and explicit cast boundaries.
 
 FSM rules should consume `state_machine_model` instead of independently
 guessing a state/next-state relationship. `ModuleDeclarationHandler` attaches a
-per-module `module_cache` on `Context.data` (read and written only through `node_cache_get`/`node_cache_put`; see `CONTRIBUTING.md`, "Memoizing Results Per Syntax Node"), and `CaseStatementHandler`
+per-module `module_cache` on the context (`node_cache`; read and written only through `node_cache_get`/`node_cache_put`; see `CONTRIBUTING.md`, "Memoizing Results Per Syntax Node"), and `CaseStatementHandler`
 computes `FsmModel` once per `CaseStatementNode` (attaching it to
-`ctx.data["fsm_model"]` and `module_scope.fsm_models`) so all FSM rules share a
+`ctx.case_frame.fsm_model` and `module_scope.fsm_models`) so all FSM rules share a
 single evaluation without re-walking `module.members`. Its transitions are
 structural: unknown destinations and conditional guards require further
 analysis before issuing reachability or trap-state diagnostics.

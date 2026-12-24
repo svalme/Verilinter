@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from src.pkg.caching import tags
-from src.pkg.caching.tags import cache_tag, registered_tags
+from src.pkg.caching.tags import cache_tag, query_key, registered_query_keys, registered_tags
 
 
 @pytest.fixture
@@ -54,3 +54,27 @@ def test_every_tag_of_the_package_has_one_owner_and_no_colon() -> None:
 
     assert len(owners) >= 18
     assert all(name and ":" not in name for name in owners)
+
+
+@pytest.fixture
+def clean_query_registry(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    owners: dict[str, str] = {}
+    monkeypatch.setattr(tags, "_QUERY_OWNERS", owners)
+    return owners
+
+
+def test_a_context_query_key_has_one_owner(clean_query_registry: dict[str, str]) -> None:
+    assert query_key("nearest_block", "pkg.module_a") == "nearest_block"
+    assert query_key("nearest_block", "pkg.module_a") == "nearest_block"
+    assert registered_query_keys() == {"nearest_block": "pkg.module_a"}
+
+    with pytest.raises(ValueError, match="belongs to pkg.module_a"):
+        query_key("nearest_block", "pkg.module_b")
+
+
+def test_a_context_query_key_and_a_cache_tag_of_one_name_do_not_collide(
+    clean_registry: dict[str, str], clean_query_registry: dict[str, str]
+) -> None:
+    cache_tag("write_anchors", "pkg.module_a")
+
+    assert query_key("write_anchors", "pkg.module_b") == "write_anchors"

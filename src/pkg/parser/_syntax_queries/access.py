@@ -12,7 +12,7 @@ from ..syntax_kinds import (
 from ..traversal.preorder import preorder
 from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode, ProceduralBlockNode
-from ...caching.tags import cache_tag
+from ...caching.tags import cache_tag, query_key
 from .node_chain import chain_value
 from .shared import identifier_name
 from .node_kind_checks import (
@@ -25,6 +25,9 @@ from .node_kind_checks import (
 from collections.abc import Iterable, Iterator
 from .procedural.syntax_walks import node_syntax_children, syntax_children
 from ..node_access import kind_of
+
+
+_WRITE_ANCHORS_QUERY = query_key("write_anchors", __name__)
 
 
 def contains_descendant(root: SyntaxNode, target: SyntaxNode) -> bool:
@@ -137,7 +140,7 @@ def identifier_access_modes(ctx: "Context", raw_identifier: SyntaxNode) -> tuple
         left, operand = assignment_left(own.raw), unary_write_operand(own.raw)
         if left is not None or operand is not None:
             anchors.append((own.raw, raw_identifier, left, operand))
-    anchors.extend(ctx.collect_above("write_anchors", _write_anchor))  # type: ignore[arg-type]
+    anchors.extend(ctx.collect_above(_WRITE_ANCHORS_QUERY, _write_anchor))  # type: ignore[arg-type]
     return _access_modes_from_anchors(anchors, raw_identifier)
 
 

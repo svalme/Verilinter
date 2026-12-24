@@ -20,8 +20,5 @@ class NoMultipleNonblockingWritesRule(Rule):
             return False
 
         block_frame = getattr(ctx, "block_frame", None)
-        if block_frame is not None:
-            triggers = block_frame.multiple_nonblocking_write_triggers
-        else:
-            triggers = getattr(ctx, "data", {}).get("multiple_nonblocking_write_triggers", {})
+        triggers = block_frame.multiple_nonblocking_write_triggers if block_frame is not None else {}
         return vnode.raw in triggers.values()

@@ -67,7 +67,6 @@ class Context:
         *,
         _parent: "Context | None" = None,
         _vnode: BaseVNode | None = None,
-        data: dict[str, Any] | None = None,
         module_frame: ModuleFrame | None = None,
         block_frame: ProceduralBlockFrame | None = None,
         case_frame: CaseStatementFrame | None = None,
@@ -78,7 +77,6 @@ class Context:
         self._memo: dict[str, object] | None = None  # answers of `nearest` and `collect`, by key
         self.flags = flags if flags is not None else set()
         self._scope = scope
-        self.data = data if data is not None else {}
         self.module_frame = (
             module_frame
             if module_frame is not None
@@ -257,7 +255,6 @@ class Context:
         fields: dict[str, Any] = {
             "flags": self.flags,
             "scope": self._scope,
-            "data": self.data,
             "_parent": self._parent,
             "_vnode": self._vnode,
             "module_frame": self.module_frame,
@@ -280,36 +277,17 @@ class Context:
     def with_scope(self, scope: Scope) -> "Context":
         return self._replace(scope=scope)
 
-    def with_data(self, key: str, value: Any) -> "Context":
-        return self._replace(data={**self.data, key: value})
-
     def with_node_cache(self, cache: NodeCacheLike | None) -> "Context":
         return self._replace(node_cache=cache)
 
     def with_module_frame(self, frame: ModuleFrame | None) -> "Context":
-        new_data = {
-            **self.data,
-            "module_async_resets": set(frame.async_reset_signals) if frame else set(),
-        }
-        return self._replace(data=new_data, module_frame=frame)
+        return self._replace(module_frame=frame)
 
     def with_block_frame(self, frame: ProceduralBlockFrame | None) -> "Context":
-        new_data = {
-            **self.data,
-            "missing_sensitivity": frame.missing_sensitivity if frame else {},
-            "mix_trigger": frame.mix_trigger if frame else None,
-            "multiple_nonblocking_write_triggers": frame.multiple_nonblocking_write_triggers if frame else {},
-            "comb_always_block": (frame.block_raw, frame.is_comb) if frame else None,
-            "block_async_reset_names": (frame.block_raw, set(frame.async_reset_names)) if frame else None,
-        }
-        return self._replace(data=new_data, block_frame=frame)
+        return self._replace(block_frame=frame)
 
     def with_case_frame(self, frame: CaseStatementFrame | None) -> "Context":
-        new_data = {
-            **self.data,
-            "fsm_model": (frame.case_raw, frame.fsm_model) if frame else None,
-        }
-        return self._replace(data=new_data, case_frame=frame)
+        return self._replace(case_frame=frame)
 
     def scope(self) -> Scope:
         if self._scope is None:

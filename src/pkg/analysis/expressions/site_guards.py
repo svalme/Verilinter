@@ -5,6 +5,7 @@ instance, so the site only records the condition as a leaf and the arm it is in.
 read the guards the same way, through the walk's own memo (`Context.collect_above`), so no extra walk is made for them.
 """
 from __future__ import annotations
+from ...caching.tags import query_key
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -12,6 +13,9 @@ from dataclasses import dataclass
 from ...parser.syntax import guarded_arm, plain_condition, short_circuit_guard
 from .width_shapes.builder import condition_leaf
 from .width_shapes.model import Leaf, shape_from_payload, shape_to_payload
+
+
+_SITE_GUARDS_QUERY = query_key("site_guards", __name__)
 
 
 @dataclass(frozen=True)
@@ -60,4 +64,4 @@ def guards_above(ctx: object, manager: object) -> tuple[SiteGuard, ...]:
         leaf = condition_leaf(condition, manager)
         return None if leaf is None else SiteGuard(leaf, arm)
 
-    return ctx.collect_above("site_guards", guard_of)
+    return ctx.collect_above(_SITE_GUARDS_QUERY, guard_of)

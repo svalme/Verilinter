@@ -10,6 +10,7 @@ from .rules.register_rules import module_rule_runner, rule_runner, symbol_rule_r
 from .vocabulary.findings.claim import Claim
 from .vocabulary.findings.category import RuleCategory
 from .vocabulary.findings.confidence import Confidence
+from .vocabulary.findings.parser_error import PARSER_ERROR_CODE
 from .vocabulary.findings.severity import Severity
 
 Diagnostic = dict[str, Any]
@@ -35,8 +36,8 @@ def default_severity_of(rule: BaseDiagnostic) -> Severity:
 
 def metadata_by_code() -> dict[str, RuleMetadata]:
     metadata: dict[str, RuleMetadata] = {
-        "PARSER_ERROR": RuleMetadata(
-            code="PARSER_ERROR",
+        PARSER_ERROR_CODE: RuleMetadata(
+            code=PARSER_ERROR_CODE,
             category=RuleCategory.SYNTAX_AND_STRUCTURE,
             default_severity=Severity.ERROR,
             message="Syntax error or parser failure reported by the parser.",

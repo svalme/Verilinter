@@ -11,6 +11,8 @@ SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "pkg"
 
 # function -> position of its tag argument (a keyword `tag` is also read)
 TAG_ARGUMENT = {"node_cache_get": 1, "node_cache_put": 1, "chain_value": 2, "memoized_node_query": 0}
+# the questions a walk context keeps for its ancestors: the key is the first argument
+CONTEXT_QUERIES = {"nearest", "collect", "collect_above", "fold"}
 # the module that defines the cache functions and passes a tag it was given
 EXEMPT = {"caching/node_cache.py"}
 
@@ -78,3 +80,36 @@ def test_the_check_accepts_a_registered_tag_and_a_suffix_built_from_one() -> Non
 
     assert _calls_with_bare_tags(tree) == []
     assert _tag_constants_with_strings(tree) == []
+
+
+def _context_queries_with_bare_keys(tree: ast.Module) -> list[int]:
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in CONTEXT_QUERIES
+        and node.args
+        and _is_bare_string(node.args[0])
+    ]
+
+
+def test_no_context_query_key_is_a_bare_string() -> None:
+    found: list[str] = []
+    for path in sorted(SRC_ROOT.rglob("*.py")):
+        relative = path.relative_to(SRC_ROOT).as_posix()
+        if "__pycache__" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        found += [f"{relative}:{line} passes a string as a context query key" for line in _context_queries_with_bare_keys(tree)]
+
+    assert not found, (
+        "Create a context query key with `query_key(name, __name__)` from `caching/tags.py`, so that no other module can "
+        "use the same name:\n" + "\n".join(found)
+    )
+
+
+def test_the_check_finds_a_bare_string_context_query_key() -> None:
+    tree = ast.parse('ctx.nearest("a_key", test)\nctx.fold(KEY, step, 0)\n')
+
+    assert _context_queries_with_bare_keys(tree) == [1]
