@@ -325,7 +325,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `CALL_ARGUMENT_WIDTH_MISMATCH` | `width_and_signedness` | 13 | 17 | 0 | 0 | 13 |
 | `COMPARISON_ALWAYS_CONSTANT` | `width_and_signedness` | 23 | 25 | 0 | 0 | 21 |
 | `COMPARISON_SIGNEDNESS_MISMATCH` | `width_and_signedness` | 31 | 30 | 0 | 0 | 24 |
-| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 37 | 32 | 0 | 0 | 27 |
+| `COMPARISON_WIDTH_MISMATCH` | `width_and_signedness` | 38 | 33 | 0 | 0 | 28 |
 | `EXPLICIT_XZ_LITERAL` | `width_and_signedness` | 10 | 8 | 0 | 1 | 5 |
 | `IMPLICIT_PORT_TYPE_MISMATCH` | `width_and_signedness` | 9 | 12 | 1 | 0 | 9 |
 | `LITERAL_WIDTH_OVERFLOW` | `width_and_signedness` | 11 | 8 | 1 | 0 | 5 |
@@ -344,7 +344,7 @@ Rules with a breadth file (generated; regenerate with `UPDATE_EXPECTED=1 pytest 
 | `assign/compare` | 0 | 0 |
 | `written/expanded` | 0 | 0 |
 | `implied/silent` | 1 | 1 |
-| (no category tag) | 738 | 191 |
+| (no category tag) | 739 | 191 |
 
 <!-- END BREADTH COVERAGE -->
 

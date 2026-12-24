@@ -16,12 +16,15 @@ combination (which gives every parameter its value) would not match the whole ru
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pyslang as sl
 
 from ...source_keys.keys import SourceKey, source_key
 from ...vocabulary.expressions.constant_unknown_reason import ConstantUnknownReason
 from ..combos.model import ExpressionEntry
 from ..symbol_origin import origin_of
+from .operand_values import OperandEvaluator
 from ..type_origin import TypeOrigin
 
 _INTEGER_BASES = {"b": 2, "o": 8, "d": 10, "h": 16}
@@ -92,6 +95,15 @@ def _item_expressions(case: object) -> list[object]:
     ]
 
 
+def _is_evaluable_operand(node: object) -> bool:
+    """Whether `node` is an expression the compiler can be asked about: not the name of a called function, and not a bare name or
+    a literal (those have their own entries)."""
+    if not isinstance(node, sl.ExpressionSyntax) or node.kind == sl.SyntaxKind.SystemName:
+        return False
+    parent = node.parent
+    return parent is None or parent.kind != sl.SyntaxKind.InvocationExpression
+
+
 def _literal_entry(node: object) -> ExpressionEntry | None:
     """The entry of a sized based literal such as `8'd3` or `4'sb1010`: its size, its sign and its value."""
     size, base, digits = str(node.size.valueText), str(node.base.valueText).lower().lstrip("'"), str(node.value.valueText)
@@ -130,28 +142,55 @@ def _name_entry(name: str, scope: object, loop_variable: str | None) -> Expressi
     return constant_entry(declared.bitWidth, bool(declared.isSigned), found.value, from_value)
 
 
-def condition_entries(symbol: object, manager: sl.SourceManager) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
-    """The keys and entries of the operands of the generate construct that made `symbol`, in source order."""
+def condition_entries(
+    symbol: object,
+    manager: sl.SourceManager,
+    evaluator: OperandEvaluator | None = None,
+    wanted: Callable[[tuple[SourceKey, bool]], bool] | None = None,
+) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
+    """The keys and entries of the operands of the generate construct that made `symbol`, in source order. With an `evaluator`
+    an operand that is not a bare name or a literal has the entry the compiler gives it, when `wanted` (a reader looks it up)
+    says its key is needed; the compiler is not asked about the others."""
     loop_variable = None
     if symbol.kind == sl.SymbolKind.GenerateBlockArray and symbol.syntax is not None:
         loop_variable = str(symbol.syntax.identifier.valueText)
-    return _entries_of(condition_expressions(symbol), symbol.parentScope, loop_variable, manager)
+    loop_scope = None  # the first iteration: the genvar is visible there
+    if loop_variable is not None:
+        loop_scope = next((member for member in symbol if member.kind == sl.SymbolKind.GenerateBlock), None)
+    return _entries_of(condition_expressions(symbol), symbol.parentScope, loop_variable, manager, evaluator, loop_scope, wanted)
 
 
-def default_entries(parameter: object, manager: sl.SourceManager) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
+def default_entries(
+    parameter: object,
+    manager: sl.SourceManager,
+    evaluator: OperandEvaluator | None = None,
+    wanted: Callable[[tuple[SourceKey, bool]], bool] | None = None,
+) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
     """The keys and entries of the operands of the default value written in the declaration of `parameter`."""
     syntax = parameter.syntax
     initializer = getattr(syntax, "initializer", None)
     expression = getattr(initializer, "expr", None)
     if expression is None:
         return []
-    return _entries_of([expression], parameter.parentScope, None, manager)
+    return _entries_of([expression], parameter.parentScope, None, manager, evaluator, None, wanted)
 
 
 def _entries_of(
-    expressions: list[object], scope: object, loop_variable: str | None, manager: sl.SourceManager
+    expressions: list[object],
+    scope: object,
+    loop_variable: str | None,
+    manager: sl.SourceManager,
+    evaluator: OperandEvaluator | None = None,
+    loop_scope: object | None = None,
+    wanted: Callable[[tuple[SourceKey, bool]], bool] | None = None,
 ) -> list[tuple[tuple[SourceKey, bool], ExpressionEntry]]:
     found: list[tuple[tuple[SourceKey, bool], ExpressionEntry]] = []
+
+    def is_genvar(name: str) -> bool:
+        if name == loop_variable:
+            return True
+        symbol = scope.lookupName(name)
+        return symbol is not None and symbol.kind == sl.SymbolKind.Genvar
 
     def visit(node: object) -> None:
         kind = node.kind
@@ -168,6 +207,12 @@ def _entries_of(
             digits = str(node.literal.valueText).replace("_", "")
             entry = ExpressionEntry(32, True, int(digits), False) if digits.isdigit() else None  # an unsized decimal literal is a signed 32-bit integer
             is_name = False
+        elif evaluator is not None and _is_evaluable_operand(node):
+            is_name = node.kind == sl.SyntaxKind.ScopedName  # `pkg::K` is one named value
+            key = source_key(manager, node.sourceRange)
+            if key is None or (wanted is not None and not wanted((key, is_name))):
+                return
+            entry = evaluator.entry_of(node, scope, is_genvar, loop_scope)
         else:
             return
         key = source_key(manager, node.sourceRange)

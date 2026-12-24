@@ -125,7 +125,7 @@ endmodule
     assert entries[":N"][2] == 2
 
 
-def test_a_package_constant_and_a_called_function_have_no_entry(tmp_path: Path) -> None:
+def test_a_package_constant_and_a_called_function_have_the_entry_the_compiler_gives(tmp_path: Path) -> None:
     text = """package pk;
   localparam int K = 2;
 endpackage
@@ -142,7 +142,9 @@ endmodule
     (entries,) = _entries(tmp_path, text, "gp")
 
     assert ":N" in entries  # the bare name
-    assert not any("pk::K" in name or "$clog2" in name for name in entries)
+    assert entries[":pk::K"] == ExpressionEntry(32, True, 2, False)
+    assert entries[":$clog2(N)"] == ExpressionEntry(32, True, 1, False)
+    assert not any(name.endswith(":$clog2") for name in entries)  # the name of the called function is no operand
 
 
 def test_a_hex_literal_and_a_literal_with_an_unknown_digit_in_a_generate_condition(tmp_path: Path) -> None:
@@ -188,12 +190,13 @@ def test_the_default_of_a_parameter_that_is_not_overridden_is_recorded_as_before
 
 
 def test_the_names_and_literals_of_an_overridden_default_equal_those_the_default_gives(tmp_path: Path) -> None:
-    """The bare names and literals of a default do not depend on whether the instance wrote the parameter. A larger operand
-    (`D > 4`) is recorded when the default is used and not when it is overridden: slang binds the default only then."""
+    """The operands of a default do not depend on whether the instance wrote the parameter: slang binds the default only when
+    the instance leaves the parameter out, so the recorder builds the bare names and literals from the syntax and asks the compiler
+    for a larger operand (`D > 4`) in both cases."""
     (tmp_path / "given").mkdir()
     (tmp_path / "taken").mkdir()
     (given,) = _entries(tmp_path / "given", DEFAULTED.replace(".D(6)", ".D(8)"), "df")
     (taken,) = _entries(tmp_path / "taken", DEFAULTED.replace("df #(.D(6), .K(1'b1)) u", "df u"), "df")
 
     assert {name: entry for name, entry in given.items() if name in (":D", ":4")} == {name: entry for name, entry in taken.items() if name in (":D", ":4")}
-    assert ":D > 4" in taken and ":D > 4" not in given
+    assert ":D > 4" in taken and ":D > 4" in given

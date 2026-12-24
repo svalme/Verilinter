@@ -14,6 +14,7 @@ from ..call_bindings import call_arguments
 from .slices import Wanted
 from ..generate.arms import arm_of_block
 from ..generate.conditions import condition_entries, constant_entry, default_entries
+from ..generate.operand_values import OperandEvaluator
 from ..limits.effects import parameter_free
 from .model import Combination, ExpressionEntry, ExpressionKey, ModuleCombinations, ModuleCombosRecord
 from ..port_bindings import port_bindings
@@ -98,6 +99,7 @@ class ComboRecorder:
         self._wanted = wanted  # the expressions to record for each module; None records every one
         self._keep: set[ExpressionKey] | None = None  # those of the module being walked
         self._manager = manager
+        self._operands = OperandEvaluator()  # asks the compiler about the operands of a generate construct that slang keeps no expression for
         self._modules: dict[tuple[int, int], ModuleKey | None] = {}  # definition location -> module key
         self._combinations: dict[tuple[ModuleKey, tuple], int] = {}
         self._current: Combination | None = None
@@ -332,7 +334,7 @@ class ComboRecorder:
         scope = self._scope_of_symbol()
         if scope is None:
             return
-        for key, entry in default_entries(parameter, self._manager):
+        for key, entry in default_entries(parameter, self._manager, self._operands, self._wants):
             if self._keep is None or key in self._keep:
                 self._current.add(scope, key, entry)
 
@@ -363,9 +365,13 @@ class ComboRecorder:
         scope = self._scope_enclosing(block)
         if scope is None:
             return
-        for key, entry in condition_entries(block, self._manager):
+        for key, entry in condition_entries(block, self._manager, self._operands, self._wants):
             if self._keep is None or key in self._keep:
                 self._current.add(scope, key, entry)
+
+    def _wants(self, key: ExpressionKey) -> bool:
+        """Whether a reader looks up the expression under `key` in the module being walked."""
+        return self._keep is None or key in self._keep
 
     def _scope_enclosing(self, block: object) -> str | None:
         """The generate scope that holds the construct `block` belongs to, "" when it is in none, None when that scope is

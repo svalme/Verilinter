@@ -459,3 +459,23 @@ module top #(parameter logic [3:0] P = 4'd1)(output logic y);
     assign y = 1'b0;
   end
 endmodule
+
+// breadth: reports | A system call compared with a narrower parameter in a generate condition is a mismatch.
+// pair: generate-condition-call
+module top #(parameter logic [3:0] P = 4'd3, parameter int N = 4)(output logic y);
+  if (P == $clog2(N)) begin : gen
+    assign y = 1'b1;
+  end else begin : alt
+    assign y = 1'b0;
+  end
+endmodule
+
+// breadth: clean | A system call compared with an operand of the same width in a generate condition is not a mismatch.
+// pair: generate-condition-call
+module top #(parameter int P = 2, parameter int N = 4)(output logic y);
+  if (P == $clog2(N)) begin : gen
+    assign y = 1'b1;
+  end else begin : alt
+    assign y = 1'b0;
+  end
+endmodule
