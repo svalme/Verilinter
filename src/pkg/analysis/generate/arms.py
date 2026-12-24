@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from ...parser.syntax import is_if_generate_node
+from ...parser.syntax import is_case_generate_node, is_if_generate_node, is_loop_generate_node
 from ...source_keys.generate_arm import GenerateArm
 from ...source_keys.keys import source_key
 from .chain import branch_links, generate_chain
@@ -26,6 +26,26 @@ def _arm_number(construct: object, branch: object) -> int | None:
         if item is branch:
             return index
     return None
+
+
+def arms_of_construct(construct: object) -> list[tuple[int, object]]:
+    """The arms of a generate `if`, `case` or loop as (arm number, the node that holds it), numbered as `_arm_number` numbers them.
+    An `else` that holds another `if` is left out; anything else gives none."""
+    if is_if_generate_node(construct):
+        arms: list[tuple[int, object]] = []
+        block = getattr(construct, "block", None)
+        if block is not None:
+            arms.append((0, block))
+        clause = getattr(construct, "elseClause", None)
+        if clause is not None and not is_if_generate_node(getattr(clause, "clause", None)):
+            arms.append((1, clause))
+        return arms
+    if is_loop_generate_node(construct):
+        block = getattr(construct, "block", None)
+        return [] if block is None else [(0, block)]
+    if is_case_generate_node(construct):
+        return list(enumerate(getattr(construct, "items", None) or ()))
+    return []
 
 
 def generate_arms_above(raw: object, manager: object, cache: object | None = None) -> tuple[GenerateArm | None, ...]:

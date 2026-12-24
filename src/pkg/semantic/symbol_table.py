@@ -40,6 +40,7 @@ class SymbolTable:
         self.packages: dict[str, list[Scope]] = {}  # package name -> all scopes defining it, across files
         self.global_scope: Scope = Scope(kind=ScopeKind.GLOBAL)
         self.global_scope.packages = self.packages
+        self.arm_answers: object | None = None  # set before a walk that is given the compilation's answer for generate arms
         self.scopes: list[Scope] = [self.global_scope]  # registry - all scopes ever created
         self._scope_stack: list[Scope] = [self.global_scope]  # traversal stack
         self.modules: dict[str, list[Scope]] = {}  # module name -> all scopes defining it, across files
@@ -221,6 +222,7 @@ class SymbolTable:
         scope = Scope(kind=kind, name=name, location=location)
         scope.file = self.walk.current_file
         scope.packages = self.packages
+        scope.arm_answers = self.arm_answers
         scope.set_parent(parent)
         self.scopes.append(scope)
         self._scope_stack.append(scope)

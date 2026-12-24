@@ -10,6 +10,8 @@ from .parts import DEFAULT_PARTS, PipelineParts
 from ..parser.traversal.traversal_guard import collect_truncations
 from ..rules.register_rules import rule_runner, symbol_rule_runner
 from ..analysis.assignments.width_sites import WidthSiteFamily
+from ..analysis.generate.arm_answers import ArmAnswers
+from .arm_collector import GenerateArmCollector
 from .site_collector import WidthSiteCollector
 from .site_families import ALL_FAMILIES
 from ..vocabulary.findings.rule_selection import RuleSelection
@@ -64,6 +66,8 @@ class WorkerResult:
     header_dependencies: list[dict[str, str]] = field(default_factory=list)
     truncations: list[dict[str, Any]] = field(default_factory=list)
     width_sites: list[dict[str, Any]] = field(default_factory=list)  # the width-check sites of the file, judged later
+    # for each arm of each generate construct of the file, `[arm, whether the default parameter values elaborate it]` (`arm_collector.py`)
+    generate_arm_defaults: list[list[Any]] = field(default_factory=list)
     file_name: str = ""  # the file as the parser spells it, as the findings of the file do; empty in a result stored before it was kept
 
 
@@ -90,11 +94,15 @@ def lint_single_tree(
     ast_diagnostics: list[dict[str, Any]] = []
 
     site_collector = WidthSiteCollector(site_families) if site_families else None
+    arm_collector = GenerateArmCollector()
+    if arm_elaborated:
+        symbol_table.arm_answers = ArmAnswers(tree.sourceManager, dict(arm_elaborated))
 
     def on_node(vnode: object, node_ctx: object) -> None:
         ast_diagnostics.extend(_rule_runner.check(vnode, node_ctx, rule_selection))
         if site_collector is not None:
             site_collector.observe(vnode, node_ctx)
+        arm_collector.observe(vnode, node_ctx)
 
     symbol_table.set_current_file(file_name)
     symbol_table.set_current_file_default_nettype_none(default_nettype_none)
@@ -104,7 +112,7 @@ def lint_single_tree(
     truncations: list[dict[str, Any]] = []
     with collect_truncations(file_name=file_name, tree=tree) as trunc_events:
         walker.walk(tree.root, tree, ctx, symbol_table, on_node=on_node)
-        apply_instance_port_effects(symbol_table, arm_elaborated)
+        apply_instance_port_effects(symbol_table, {**arm_collector.defaults, **arm_elaborated} if arm_elaborated else None)
         release_walk_state(symbol_table)
         diagnostics = ast_diagnostics + _symbol_rule_runner.run(symbol_table, rule_selection)
         truncations = [e.to_dict() for e in trunc_events]
@@ -137,6 +145,7 @@ def lint_single_tree(
         header_dependencies=header_dependencies or [],
         truncations=truncations,
         width_sites=[] if site_collector is None else site_collector.payloads(),
+        generate_arm_defaults=arm_collector.payloads(),
         file_name=spelled_file_name(tree, file_name),
     )
 
@@ -295,6 +304,7 @@ def worker_result_from_payload(payload: dict[str, Any]) -> WorkerResult:
         header_dependencies=list(payload.get("header_dependencies", [])),
         truncations=list(payload.get("truncations", [])),
         width_sites=list(payload.get("width_sites", [])),
+        generate_arm_defaults=list(payload.get("generate_arm_defaults", [])),
         file_name=str(payload.get("file_name", "")),
     )
 

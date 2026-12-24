@@ -31,6 +31,9 @@ class Scope:
         # built outside a symbol table.
         self.packages: dict[str, list[Scope]] | None = None
         self.fsm_models: list[object] = []
+        # The compilation's answer for the generate arms of the file being walked again (`analysis/generate/arm_answers.py`), shared by
+        # reference from the symbol table. None for a file walked from the default parameter values alone.
+        self.arm_answers: object | None = None
         # A module scope: the names an instance may override, in declaration order, read from the module's syntax
         # (`overridable_parameter_names`). None for a scope that is not a module or was built without that record.
         self.overridable_parameters: tuple[str, ...] | None = None

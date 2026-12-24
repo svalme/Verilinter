@@ -10,6 +10,7 @@ from ...parser.traversal.preorder import preorder
 from ...parser.traversal.visited_once import VisitedOnce
 from ...semantic.write_region import CAPPED, FIELD, INDEX, NEVER, RANGE, span_step
 from ..generate.affine import selector_interval
+from ..generate.arm_answers import in_arm_the_compilation_skips
 from ..generate.loops import evaluate_under, generate_binding_result, generate_loop_named
 from ...parser.node_access import kind_of
 
@@ -95,6 +96,8 @@ def write_region_of_identifier(raw_identifier: object, scope: object, cache: obj
     Takes the selectors on the name itself, then each `.member` and the member's own selectors while the
     name is the left side of a dotted name. Anything it does not recognise ends the walk, which leaves a
     shorter region and so a larger part of the symbol."""
+    if in_arm_the_compilation_skips(raw_identifier, getattr(scope, "arm_answers", None), cache):
+        return ((NEVER,),)
     resolved = generate_binding_result(raw_identifier, scope, cache)
     bindings = resolved.bindings
     if bindings is not None and not bindings:
