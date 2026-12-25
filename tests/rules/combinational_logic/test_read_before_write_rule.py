@@ -1,3 +1,4 @@
+from src.pkg.semantic.driver_id import BlockDriverId
 from src.pkg.vocabulary.symbols.port_direction import PortDirection
 from src.pkg.parser.parse import parse_text
 import pytest
@@ -155,8 +156,8 @@ class TestReadBeforeWriteRule:
         st = SymbolTable()
         sym = Symbol(name="x", kind="variable")
         sym.add_declaration({"line": 2, "col": 8})
-        sym.add_use({"line": 4, "col": 5}, read=True, driver_id="comb_block")
-        sym.add_use({"line": 5, "col": 5}, write=True, driver_id="comb_block")
+        sym.add_use({"line": 4, "col": 5}, read=True, driver_id=BlockDriverId("comb_block", "", 0, 0))
+        sym.add_use({"line": 5, "col": 5}, write=True, driver_id=BlockDriverId("comb_block", "", 0, 0))
         st.global_scope.define(sym)
 
         diagnostics = rule.run(st)

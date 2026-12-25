@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from ....parser.syntax import is_mutually_exclusive_branch_pair
 from ....resolvers.driver_resolver import DriverResolver
-from ....resolvers.instance_effects import instance_driver_parts
+from ....semantic.driver_id import InstanceDriverId
 from ....semantic.scope import Scope, enclosing_module_scope
 from ....semantic.symbol import UseEvent
 from ....vocabulary.symbols.symbol_kind import SymbolKind
@@ -56,18 +56,17 @@ def instance_output_conflicts(symbol_table: SymbolTable) -> list[InstanceConflic
             other_writes = drivers.other_writes(sym)
             if not instance_writes or not other_writes:
                 continue
-            reported: set[str] = set()
+            reported: set[InstanceDriverId] = set()
             for event in instance_writes:
-                driver_id = str(event.get("driver_id"))
-                if driver_id in reported:
+                driver_id = event.get("driver_id")
+                if not isinstance(driver_id, InstanceDriverId) or driver_id in reported:
                     continue
                 coexisting = [other for other in other_writes if _overlap(event, other)]
                 if not coexisting:
                     continue
                 reported.add(driver_id)
-                instance_name, port_name = instance_driver_parts(driver_id)
                 message = (
-                    f"Instance '{instance_name}' drives output port '{port_name}' "
+                    f"Instance '{driver_id.instance_name}' drives output port '{driver_id.port_name}' "
                     f"onto '{sym.name}', which is also written elsewhere in module "
                     f"'{_module_name(sym.scope)}' -- possible multi-driver conflict"
                 )
@@ -89,7 +88,11 @@ def multiple_instance_conflicts(symbol_table: SymbolTable) -> list[InstanceConfl
         for sym in scope.symbols.values():
             if not sym.is_explicit_kind(SymbolKind.VARIABLE):
                 continue
-            drivers = {driver.id: driver.events[0] for driver in resolver.drivers(sym, instance=True)}
+            drivers = {
+                driver.id: driver.events[0]
+                for driver in resolver.drivers(sym, instance=True)
+                if isinstance(driver.id, InstanceDriverId)
+            }
             if len(drivers) < 2:
                 continue
             ordered = list(drivers.items())
@@ -104,12 +107,11 @@ def multiple_instance_conflicts(symbol_table: SymbolTable) -> list[InstanceConfl
                 )
                 if prior is None:
                     continue
-                instance_name, port_name = instance_driver_parts(driver_id)
-                first_name, first_port = instance_driver_parts(prior[0])
+                first = prior[0]
                 message = (
-                    f"Instance '{instance_name}' drives output port '{port_name}' "
+                    f"Instance '{driver_id.instance_name}' drives output port '{driver_id.port_name}' "
                     f"onto '{sym.name}', which is also driven by instance "
-                    f"'{first_name}' port '{first_port}' in module "
+                    f"'{first.instance_name}' port '{first.port_name}' in module "
                     f"'{_module_name(sym.scope)}' -- possible multi-driver conflict"
                 )
                 ruled_out = not resolver.resolves_drivers(sym, prior[0], driver_id)

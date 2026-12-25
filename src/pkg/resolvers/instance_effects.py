@@ -13,6 +13,7 @@ from typing import NamedTuple
 from collections.abc import Mapping
 
 from ..analysis.generate.arms import elaborated_by_arms
+from ..semantic.driver_id import InstanceDriverId
 from ..semantic.models import InstanceRecord, PortConnection
 from ..source_keys.generate_arm import GenerateArm
 from ..vocabulary.symbols.binding_style import BindingStyle
@@ -24,26 +25,16 @@ from ..semantic.symbol_table import SymbolTable
 from ..semantic.write_region import WriteRegion
 from ..analysis.assignments.assignment_records import assignment_targets
 
-INSTANCE_DRIVER_PREFIX = "instance:"
-
-
-def instance_driver_id(instance: InstanceRecord, port_name: str) -> str:
-    """The driver id of the write an instance's output port makes: `instance:<file>:<line>:<col>:<name>:<port>`."""
+def instance_driver_id(instance: InstanceRecord, port_name: str) -> InstanceDriverId:
+    """The driver id of the write an instance's output port makes."""
     location = instance.location or {}
-    return (
-        f"{INSTANCE_DRIVER_PREFIX}{location.get('file', '')}:{location.get('line', 0)}:{location.get('col', 0)}"
-        f":{instance.instance_name}:{port_name}"
+    return InstanceDriverId(
+        file=location.get("file", ""),
+        line=location.get("line", 0),
+        col=location.get("col", 0),
+        instance_name=instance.instance_name,
+        port_name=port_name,
     )
-
-
-def is_instance_driver_id(driver_id: object) -> bool:
-    return isinstance(driver_id, str) and driver_id.startswith(INSTANCE_DRIVER_PREFIX)
-
-
-def instance_driver_parts(driver_id: str) -> tuple[str, str]:
-    """`(instance name, port name)` of an instance driver id."""
-    parts = driver_id.rsplit(":", 2)
-    return (parts[-2], parts[-1]) if len(parts) == 3 else ("", "")
 
 
 class _Connected(NamedTuple):

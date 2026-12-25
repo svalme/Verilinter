@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.pkg.semantic.driver_id import BlockDriverId
 from unittest.mock import MagicMock, Mock
 import pytest
 
@@ -232,7 +233,7 @@ class TestUseEventContext:
         ctx_info = UseEventContext(
             is_read=True,
             is_write=False,
-            driver_id="always:test.sv:10:5",
+            driver_id=BlockDriverId("always", "test.sv", 10, 5),
             driver_location={"file": "test.sv", "line": 10, "col": 5},
             branch_signature=(("if", 1),),
             statement_id="stmt:test.sv:12:1",
@@ -245,7 +246,7 @@ class TestUseEventContext:
         assert kwargs == {
             "read": True,
             "write": False,
-            "driver_id": "always:test.sv:10:5",
+            "driver_id": BlockDriverId("always", "test.sv", 10, 5),
             "driver_location": {"file": "test.sv", "line": 10, "col": 5},
             "branch_signature": (("if", 1),),
             "statement_id": "stmt:test.sv:12:1",

@@ -1,6 +1,7 @@
 """The driver resolver: how a symbol's write events group into drivers, and what it must not merge."""
 from __future__ import annotations
 
+from src.pkg.semantic.driver_id import BlockDriverId, InstanceDriverId
 from src.pkg.resolvers.driver_resolver import (
     DriverResolver,
     clocking_driver_id,
@@ -9,14 +10,13 @@ from src.pkg.resolvers.driver_resolver import (
     read_events,
     write_events,
 )
-from src.pkg.resolvers.instance_effects import INSTANCE_DRIVER_PREFIX
 from src.pkg.semantic.driver_kind import DriverKind
 from src.pkg.semantic.symbol import Symbol
 from src.pkg.semantic.symbol_table import SymbolTable
 
-BLOCK_A = "SyntaxKind.AlwaysBlock:f.sv:3:1"
-BLOCK_B = "SyntaxKind.ContinuousAssign:f.sv:9:1"
-INSTANCE = f"{INSTANCE_DRIVER_PREFIX}f.sv:12:1:u0:q"
+BLOCK_A = BlockDriverId("SyntaxKind.AlwaysBlock", "f.sv", 3, 1)
+BLOCK_B = BlockDriverId("SyntaxKind.ContinuousAssign", "f.sv", 9, 1)
+INSTANCE = InstanceDriverId("f.sv", 12, 1, "u0", "q")
 
 
 def _loc(line: int) -> dict:

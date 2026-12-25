@@ -8,6 +8,7 @@ from ...vocabulary.findings.category import RuleCategory
 from ...parser.syntax import is_mutually_exclusive_branch_pair
 from ..base_symbol_rule import BaseSymbolRule
 from ...resolvers.driver_resolver import DriverResolver
+from ...semantic.driver_id import DriverId
 from ...semantic.symbol_table import SymbolTable
 from ...vocabulary.findings.location import Location
 
@@ -26,7 +27,7 @@ class _Edge:
     write_name: str
     write_loc: Location
     loop_ids: tuple[str, ...]
-    driver_id: str
+    driver_id: DriverId
     write_statement_id: str | None
     read_defined_by: str | None
     branches: tuple[BranchSignature, BranchSignature]
@@ -44,7 +45,7 @@ class CombinationalLoopRule(BaseSymbolRule):
 
         for scope in symbol_table.scopes:
             Event = tuple[str, Location, str | None, tuple[str, ...], BranchSignature]
-            buckets: dict[str, dict[str, list[Event]]] = {}
+            buckets: dict[DriverId, dict[str, list[Event]]] = {}
             for symbol in scope.symbols.values():
                 for driver_id, event in resolver.combinational_events(symbol):
                     bucket = buckets.setdefault(driver_id, {"reads": [], "writes": []})

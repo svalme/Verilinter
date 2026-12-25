@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 from ..vocabulary.symbols.symbol_kind import SymbolKind
+from .driver_id import DriverId
 from .write_region import WriteRegion
 
 if TYPE_CHECKING:
@@ -17,7 +18,7 @@ class UseEvent(TypedDict):
     location: Location | None
     read: bool
     write: bool
-    driver_id: NotRequired[str]
+    driver_id: NotRequired[DriverId]
     driver_location: NotRequired[Location | None]
     branch_signature: NotRequired[tuple[tuple[str, int], ...]]
     statement_id: NotRequired[str]
@@ -79,7 +80,7 @@ class Symbol:
         loc: Location | None,
         read: bool = False,
         write: bool = False,
-        driver_id: str | None = None,
+        driver_id: DriverId | None = None,
         driver_location: Location | None = None,
         branch_signature: tuple[tuple[str, int], ...] | None = None,
         statement_id: str | None = None,

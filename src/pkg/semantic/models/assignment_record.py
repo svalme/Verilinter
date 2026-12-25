@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
+from ..driver_id import DriverId
 from .assignment_target import AssignmentTarget
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ class AssignmentRecord:
     kind: AssignmentKind
     targets: tuple[AssignmentTarget, ...]
     rhs: object | None
-    driver_id: str | None
+    driver_id: DriverId | None
     driver_location: Location | None
     statement_id: str
     location: Location | None

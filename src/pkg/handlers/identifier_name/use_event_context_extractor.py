@@ -8,6 +8,7 @@ from ...analysis.assignments.assignment_records import statement_id_of
 from ...analysis.assignments.write_regions import write_region_of_identifier
 from ...analysis.structures.subroutines import subroutine_formal_direction
 
+from ...semantic.driver_id import DriverId
 from ...vocabulary.symbols.port_direction import PortDirection
 from .driver_registration import register_driver_block
 
@@ -23,7 +24,7 @@ class UseEventContext:
 
     is_read: bool
     is_write: bool
-    driver_id: str | None
+    driver_id: DriverId | None
     driver_location: dict[str, Any] | None
     branch_signature: tuple[tuple[str, int], ...] | None
     statement_id: str | None

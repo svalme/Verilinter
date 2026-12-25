@@ -1,3 +1,4 @@
+from src.pkg.semantic.driver_id import BlockDriverId
 from src.pkg.parser.parse import parse_text
 import pytest
 
@@ -82,13 +83,13 @@ class TestNoMultipleDriversRule:
         sym.add_use(
             {"line": 4, "col": 5},
             write=True,
-            driver_id="always:a.sv:3:3",
+            driver_id=BlockDriverId("always", "a.sv", 3, 3),
             driver_location={"line": 3, "col": 3, "file": "a.sv"},
         )
         sym.add_use(
             {"line": 7, "col": 5},
             write=True,
-            driver_id="always:a.sv:6:3",
+            driver_id=BlockDriverId("always", "a.sv", 6, 3),
             driver_location={"line": 6, "col": 3, "file": "a.sv"},
         )
         st.global_scope.define(sym)
@@ -108,13 +109,13 @@ class TestNoMultipleDriversRule:
         sym.add_use(
             {"line": 4, "col": 5},
             write=True,
-            driver_id="always:a.sv:3:3",
+            driver_id=BlockDriverId("always", "a.sv", 3, 3),
             driver_location={"line": 3, "col": 3, "file": "a.sv"},
         )
         sym.add_use(
             {"line": 5, "col": 5},
             write=True,
-            driver_id="always:a.sv:3:3",
+            driver_id=BlockDriverId("always", "a.sv", 3, 3),
             driver_location={"line": 3, "col": 3, "file": "a.sv"},
         )
         st.global_scope.define(sym)

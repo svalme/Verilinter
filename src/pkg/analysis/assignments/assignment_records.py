@@ -17,6 +17,7 @@ from ...parser.syntax_kinds import (
 from ...parser.traversal.preorder import preorder
 from ...parser.traversal.visited_once import VisitedOnce
 from ...parser.types import ProceduralBlockNode, SyntaxNode
+from ...semantic.driver_id import BlockDriverId
 from ...semantic.models.assignment_record import AssignmentKind, AssignmentRecord
 from ...semantic.models.assignment_target import AssignmentTarget
 from .write_regions import write_region_of_identifier
@@ -25,10 +26,15 @@ from ...parser.node_access import kind_of
 _RECORD_CACHE_TAG = cache_tag("assignment_record", __name__)
 
 
-def driver_id_of(driver_block: object) -> str:
+def driver_id_of(driver_block: object) -> BlockDriverId:
     """The id a use event records for the procedural block or continuous assign that owns a write."""
     location = driver_block.location  # type: ignore[attr-defined]
-    return f"{driver_block.kind}:{location.get('file', '')}:{location['line']}:{location['col']}"  # type: ignore[attr-defined]
+    return BlockDriverId(
+        syntax_kind=str(driver_block.kind),  # type: ignore[attr-defined]
+        file=location.get("file", ""),
+        line=location["line"],
+        col=location["col"],
+    )
 
 
 def statement_id_of(location: dict) -> str:

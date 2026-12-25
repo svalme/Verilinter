@@ -7,9 +7,11 @@ Scalars pass through; lists keep their dict elements as dicts and turn pair elem
 """
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from ..vocabulary.symbols.storage_kind import StorageKind
+from .driver_id import BlockDriverId, ClockingDriverId, DriverId, DriverIdKind, InstanceDriverId
 from .models.port_direction import stored_port_direction
 from .symbol import Symbol, UseEvent
 from .write_region import normalize_region
@@ -53,6 +55,35 @@ def _load_item(item: Any) -> Any:
     return item
 
 
+def driver_id_to_payload(driver_id: DriverId) -> dict[str, Any]:
+    """The stored form of a driver id: its fields and the kind of id under `type`."""
+    if isinstance(driver_id, BlockDriverId):
+        return {"type": DriverIdKind.BLOCK, **asdict(driver_id)}
+    if isinstance(driver_id, InstanceDriverId):
+        return {"type": DriverIdKind.INSTANCE, **asdict(driver_id)}
+    return {"type": DriverIdKind.CLOCKING, **asdict(driver_id)}
+
+
+def driver_id_from_payload(payload: dict[str, Any]) -> DriverId:
+    """The driver id a stored payload holds; an unknown `type` raises, so a store of another layout fails loudly."""
+    fields = {name: value for name, value in payload.items() if name != "type"}
+    match DriverIdKind(payload["type"]):
+        case DriverIdKind.BLOCK:
+            return BlockDriverId(**fields)
+        case DriverIdKind.INSTANCE:
+            return InstanceDriverId(**fields)
+        case DriverIdKind.CLOCKING:
+            return ClockingDriverId(**fields)
+
+
+def _event_payload(event: UseEvent) -> dict[str, Any]:
+    payload: dict[str, Any] = dict(event)
+    driver_id = event.get("driver_id")
+    if driver_id is not None:
+        payload["driver_id"] = driver_id_to_payload(driver_id)
+    return payload
+
+
 def use_event_from_dict(data: dict[str, Any]) -> UseEvent:
     """Reconstruct one `UseEvent` from its serialized dict, re-tupling
     `branch_signature`/`loop_ids` -- a JSON round-trip (the SQLite cache path)
@@ -64,7 +95,7 @@ def use_event_from_dict(data: dict[str, Any]) -> UseEvent:
     }
     driver_id = data.get("driver_id")
     if driver_id is not None:
-        event["driver_id"] = str(driver_id)
+        event["driver_id"] = driver_id_from_payload(driver_id)
     driver_location = data.get("driver_location")
     if driver_location is not None:
         event["driver_location"] = driver_location
@@ -93,7 +124,7 @@ def symbol_to_dict(symbol: Symbol) -> dict[str, Any]:
     for attribute in _ATTRIBUTES:
         value = getattr(symbol, attribute)
         if attribute == "use_events":
-            data[attribute] = [dict(event) for event in value]
+            data[attribute] = [_event_payload(event) for event in value]
         elif isinstance(value, list):
             data[attribute] = [_dump_item(item) for item in value]
         else:

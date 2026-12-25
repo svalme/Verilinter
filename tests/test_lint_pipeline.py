@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.pkg.semantic.driver_id import BlockDriverId
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -177,7 +178,7 @@ class TestLintPipeline:
             loc={"line": 3, "col": 5, "file": "top.sv"},
             read=True,
             write=True,
-            driver_id="block:1",
+            driver_id=BlockDriverId("block", "", 1, 1),
             driver_location={"line": 2, "col": 1, "file": "top.sv"},
             branch_signature=(("if_stmt:1", 0), ("case_stmt:2", 1)),
             statement_id="stmt:1",

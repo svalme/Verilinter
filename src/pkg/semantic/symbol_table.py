@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
+from .driver_id import DriverId
 from .driver_registry import DriverRegistry
 from .hierarchy_registry import HierarchyRegistry
 from .package_resolver import PackageResolver
@@ -103,19 +104,19 @@ class SymbolTable:
     # ------------------------------------------------------------------
 
     @property
-    def driver_kinds(self) -> dict[str, DriverKind]:
+    def driver_kinds(self) -> dict[DriverId, DriverKind]:
         return self.drivers.driver_kinds
 
     @driver_kinds.setter
-    def driver_kinds(self, value: dict[str, DriverKind]) -> None:
+    def driver_kinds(self, value: dict[DriverId, DriverKind]) -> None:
         self.drivers.driver_kinds = value
 
     @property
-    def checked_always_drivers(self) -> set[str]:
+    def checked_always_drivers(self) -> set[DriverId]:
         return self.drivers.checked_always_drivers
 
     @checked_always_drivers.setter
-    def checked_always_drivers(self, value: set[str]) -> None:
+    def checked_always_drivers(self, value: set[DriverId]) -> None:
         self.drivers.checked_always_drivers = value
 
     @property
@@ -126,16 +127,16 @@ class SymbolTable:
     def branch_constructs(self, value: dict[str, tuple[set[int] | None, tuple[tuple[str, int], ...]]]) -> None:
         self.drivers.branch_constructs = value
 
-    def record_driver_kind(self, driver_id: str, kind: DriverKind) -> None:
+    def record_driver_kind(self, driver_id: DriverId, kind: DriverKind) -> None:
         self.drivers.record_driver_kind(driver_id, kind)
 
-    def record_checked_always_driver(self, driver_id: str) -> None:
+    def record_checked_always_driver(self, driver_id: DriverId) -> None:
         self.drivers.record_checked_always_driver(driver_id)
 
-    def is_checked_always_driver(self, driver_id: str | None) -> bool:
+    def is_checked_always_driver(self, driver_id: DriverId | None) -> bool:
         return self.drivers.is_checked_always_driver(driver_id)
 
-    def driver_kind(self, driver_id: str | None) -> DriverKind | None:
+    def driver_kind(self, driver_id: DriverId | None) -> DriverKind | None:
         return self.drivers.driver_kind(driver_id)
 
     def register_branch_construct(

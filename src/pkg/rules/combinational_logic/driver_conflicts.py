@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from enum import Enum
 
 from ...parser.syntax import is_mutually_exclusive_branch_pair
-from ...resolvers.driver_resolver import DriverResolver, is_clocking_driver_id
+from ...resolvers.driver_resolver import DriverResolver
+from ...semantic.driver_id import ClockingDriverId, DriverId
 from ...semantic.driver_kind import DriverKind
 from ...semantic.symbol import Symbol, UseEvent
 from ...vocabulary.symbols.symbol_kind import SymbolKind
@@ -67,7 +68,7 @@ def driver_conflicts(symbol_table: SymbolTable) -> list[DriverConflict]:
     return found
 
 
-def _conflict_kind(sym: Symbol, first_id: str, other_id: str, resolver: DriverResolver) -> ConflictKind:
+def _conflict_kind(sym: Symbol, first_id: DriverId, other_id: DriverId, resolver: DriverResolver) -> ConflictKind:
     """`RESOLVED` when both drivers are continuous and the signal is not known to be a variable (a net resolves its
     drivers). `UNORDERED` when both drivers are plain procedural blocks (an `initial` block or an `always` block that is not
     `always_comb`, `always_ff` or `always_latch`): the language allows them to write one variable and gives the
@@ -82,7 +83,7 @@ def _conflict_kind(sym: Symbol, first_id: str, other_id: str, resolver: DriverRe
     return ConflictKind.UNORDERED
 
 
-def _driver_pair_is_legal(sym: Symbol, first_id: str, other_id: str, resolver: DriverResolver) -> bool:
+def _driver_pair_is_legal(sym: Symbol, first_id: DriverId, other_id: DriverId, resolver: DriverResolver) -> bool:
     """Whether a pair of drivers is legal because of what one of them is, a task body or a clocking block output.
 
     A clocking block output conflicts only with a continuous assignment to a variable: two clocking blocks
@@ -95,7 +96,7 @@ def _driver_pair_is_legal(sym: Symbol, first_id: str, other_id: str, resolver: D
         # only with a continuous assignment (a mixture the language rules out wherever the write sits).
         counterpart = resolver.kind_of(other_id if first_task else first_id)
         return counterpart is None or not counterpart.is_continuous
-    first_clocking, other_clocking = is_clocking_driver_id(first_id), is_clocking_driver_id(other_id)
+    first_clocking, other_clocking = isinstance(first_id, ClockingDriverId), isinstance(other_id, ClockingDriverId)
     if not (first_clocking or other_clocking):
         return False
     if first_clocking and other_clocking:

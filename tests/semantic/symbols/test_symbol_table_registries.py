@@ -1,6 +1,7 @@
 """Unit tests for SymbolTable's composed sub-registries: HierarchyRegistry, DriverRegistry, and WalkMetadata."""
 from __future__ import annotations
 
+from src.pkg.semantic.driver_id import BlockDriverId
 import pytest
 
 from src.pkg.semantic.driver_kind import DriverKind
@@ -33,13 +34,13 @@ def test_hierarchy_registry_tracks_references_edges_and_instances() -> None:
 
 def test_driver_registry_tracks_kinds_checked_always_and_branch_constructs() -> None:
     registry = DriverRegistry()
-    registry.record_driver_kind("drv:1", DriverKind.SEQUENTIAL)
-    registry.record_checked_always_driver("drv:1")
+    registry.record_driver_kind(BlockDriverId("drv", "", 1, 1), DriverKind.SEQUENTIAL)
+    registry.record_checked_always_driver(BlockDriverId("drv", "", 1, 1))
     registry.register_branch_construct("if:1", {0, 1}, (("top", 0),))
 
-    assert registry.driver_kind("drv:1") is DriverKind.SEQUENTIAL
+    assert registry.driver_kind(BlockDriverId("drv", "", 1, 1)) is DriverKind.SEQUENTIAL
     assert registry.driver_kind(None) is None
-    assert registry.is_checked_always_driver("drv:1") is True
+    assert registry.is_checked_always_driver(BlockDriverId("drv", "", 1, 1)) is True
     assert registry.is_checked_always_driver("drv:2") is False
     assert registry.is_checked_always_driver(None) is False
     assert registry.branch_constructs["if:1"] == ({0, 1}, (("top", 0),))
@@ -81,7 +82,7 @@ def test_symbol_table_delegates_to_injected_sub_registries() -> None:
 
     loc = {"file": "top.sv", "line": 1, "col": 1}
     table.register_module_reference("sub", loc)
-    table.record_driver_kind("d1", DriverKind.COMBINATIONAL)
+    table.record_driver_kind(BlockDriverId("d1", "", 1, 1), DriverKind.COMBINATIONAL)
     table.set_current_file("top.sv")
     table.pending_hierarchical_uses = []
 
@@ -89,6 +90,6 @@ def test_symbol_table_delegates_to_injected_sub_registries() -> None:
     assert table.drivers is drivers
     assert table.walk is walk
     assert hierarchy.module_references == [("sub", loc)]
-    assert drivers.driver_kind("d1") is DriverKind.COMBINATIONAL
+    assert drivers.driver_kind(BlockDriverId("d1", "", 1, 1)) is DriverKind.COMBINATIONAL
     assert walk.current_file == "top.sv"
     assert table.pending_hierarchical_uses is walk.pending_hierarchical_uses

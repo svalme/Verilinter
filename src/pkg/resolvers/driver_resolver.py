@@ -8,24 +8,17 @@ from ..vocabulary.symbols.storage_kind import StorageKind
 from ..vocabulary.findings.location import Location
 from ..semantic.driver_evidence import DriverEvidence
 from ..semantic.driver_kind import DriverKind
-from .instance_effects import is_instance_driver_id
+from ..semantic.driver_id import ClockingDriverId, DriverId, InstanceDriverId
 from ..semantic.symbol import Symbol, UseEvent
 
 if TYPE_CHECKING:
     from ..semantic.symbol_table import SymbolTable
 
 
-CLOCKING_DRIVER_PREFIX = "clocking:"
-
-
-def clocking_driver_id(location: Location | None) -> str:
+def clocking_driver_id(location: Location | None) -> ClockingDriverId:
     """The driver id of a clocking block declared at `location`: its outputs write the signals it names."""
     loc = location or {}
-    return f"{CLOCKING_DRIVER_PREFIX}{loc.get('file', '')}:{loc.get('line', 0)}:{loc.get('col', 0)}"
-
-
-def is_clocking_driver_id(driver_id: object) -> bool:
-    return isinstance(driver_id, str) and driver_id.startswith(CLOCKING_DRIVER_PREFIX)
+    return ClockingDriverId(file=loc.get("file", ""), line=loc.get("line", 0), col=loc.get("col", 0))
 
 
 @dataclass(frozen=True)
@@ -33,13 +26,13 @@ class Driver:
     """One driver of a symbol: the procedural block, continuous assign or instance port that owns a set of
     writes. `location` is where the driver sits (from its first write that records one)."""
 
-    id: str
+    id: DriverId
     location: Location | None
     events: tuple[UseEvent, ...]
 
     @property
     def is_instance(self) -> bool:
-        return is_instance_driver_id(self.id)
+        return isinstance(self.id, InstanceDriverId)
 
 
 def write_events(symbol: Symbol) -> list[UseEvent]:
@@ -97,7 +90,7 @@ def has_sequential_driver(symbol: Symbol, symbol_table: SymbolTable | None = Non
             return True
         driver_id = event.get("driver_id")
         if driver_id is not None:
-            if is_clocking_driver_id(driver_id):
+            if isinstance(driver_id, ClockingDriverId):
                 return True
             if symbol_table is not None and symbol_table.driver_kind(driver_id) is DriverKind.SEQUENTIAL:
                 return True
@@ -130,22 +123,22 @@ class DriverResolver:
         return read_events(symbol)
 
     def instance_writes(self, symbol: Symbol) -> list[UseEvent]:
-        return [event for event in write_events(symbol) if is_instance_driver_id(event.get("driver_id"))]
+        return [event for event in write_events(symbol) if isinstance(event.get("driver_id"), InstanceDriverId)]
 
     def other_writes(self, symbol: Symbol) -> list[UseEvent]:
-        return [event for event in write_events(symbol) if not is_instance_driver_id(event.get("driver_id"))]
+        return [event for event in write_events(symbol) if not isinstance(event.get("driver_id"), InstanceDriverId)]
 
-    def kind_of(self, driver_id: str | None) -> DriverKind | None:
+    def kind_of(self, driver_id: DriverId | None) -> DriverKind | None:
         """What owns the writes of a driver id, or None for a driver that is not a continuous assign or a
         procedural block (an instance port, a clocking block) and for an id the walk did not record."""
         return self._table.driver_kind(driver_id)
 
-    def is_checked_always(self, driver_id: str | None) -> bool:
+    def is_checked_always(self, driver_id: DriverId | None) -> bool:
         """True when the driver is an `always_comb`, `always_ff` or `always_latch` block, whose keyword states that
         no other process writes its targets."""
         return self._table.is_checked_always_driver(driver_id)
 
-    def resolves_drivers(self, symbol: Symbol, first_id: str | None, other_id: str | None) -> bool:
+    def resolves_drivers(self, symbol: Symbol, first_id: DriverId | None, other_id: DriverId | None) -> bool:
         """True when the language accepts both drivers on the signal: both drive continuously (a continuous assign
         or an instance port) and the signal is not known to be a variable. A net resolves its continuous drivers;
         a variable accepts one continuous driver and no other writer. A procedural write beside another driver is
@@ -155,16 +148,16 @@ class DriverResolver:
             return False
         return all(self._drives_continuously(driver_id) for driver_id in (first_id, other_id))
 
-    def _drives_continuously(self, driver_id: str | None) -> bool:
-        if is_instance_driver_id(driver_id):
+    def _drives_continuously(self, driver_id: DriverId | None) -> bool:
+        if isinstance(driver_id, InstanceDriverId):
             return True
         kind = self._table.driver_kind(driver_id)
         return kind is not None and kind.is_continuous
 
-    def combinational_events(self, symbol: Symbol) -> list[tuple[str, UseEvent]]:
+    def combinational_events(self, symbol: Symbol) -> list[tuple[DriverId, UseEvent]]:
         """`(driver id, event)` for each read or write of the symbol made by combinational logic: a continuous
         assign or a level-sensitive block."""
-        found: list[tuple[str, UseEvent]] = []
+        found: list[tuple[DriverId, UseEvent]] = []
         for event in symbol.use_events:
             driver_id = event.get("driver_id")
             kind = self._table.driver_kind(driver_id)
@@ -175,8 +168,8 @@ class DriverResolver:
     def drivers(self, symbol: Symbol, *, instance: bool | None = None, located: bool = False) -> list[Driver]:
         """The drivers of the symbol. `instance` keeps only instance drivers (True) or only the others
         (False); `located` leaves out a write that records no driver location."""
-        events_by_id: dict[str, list[UseEvent]] = {}
-        locations: dict[str, Location | None] = {}
+        events_by_id: dict[DriverId, list[UseEvent]] = {}
+        locations: dict[DriverId, Location | None] = {}
         for event in write_events(symbol):
             driver_id = event.get("driver_id")
             if driver_id is None:
@@ -184,7 +177,7 @@ class DriverResolver:
             driver_location = event.get("driver_location")
             if located and driver_location is None:
                 continue
-            if instance is not None and is_instance_driver_id(driver_id) is not instance:
+            if instance is not None and isinstance(driver_id, InstanceDriverId) is not instance:
                 continue
             events_by_id.setdefault(driver_id, []).append(event)
             if locations.get(driver_id) is None:
