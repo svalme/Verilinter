@@ -41,14 +41,14 @@ def build_connection_records(symbol_table: SymbolTable, instance: InstanceRecord
     ports = _child_ports(symbol_table, instance)
     records: list[ConnectionRecord] = []
 
-    named = [conn for conn in instance.connections if conn.get("kind") == BindingStyle.NAMED]
-    ordered = [conn for conn in instance.connections if conn.get("kind") in POSITIONAL_STYLES]
+    named = [conn for conn in instance.connections if conn.kind == BindingStyle.NAMED]
+    ordered = [conn for conn in instance.connections if conn.kind in POSITIONAL_STYLES]
     use_named = instance.connection_style is InstanceConnectionStyle.NAMED
-    wildcard = any(conn.get("kind") == BindingStyle.WILDCARD for conn in instance.connections)
+    wildcard = any(conn.kind == BindingStyle.WILDCARD for conn in instance.connections)
 
     if ports is None:
         for conn in named:
-            records.append(_record(instance, conn.get("port_name"), None, conn, False, child_known=False))
+            records.append(_record(instance, conn.port_name, None, conn, False, child_known=False))
         for conn in ordered:
             records.append(_record(instance, None, None, conn, False, child_known=False))
         return records
@@ -56,7 +56,7 @@ def build_connection_records(symbol_table: SymbolTable, instance: InstanceRecord
     if use_named:
         by_port: dict[str, list[PortConnection]] = {}
         for conn in named:
-            by_port.setdefault(str(conn.get("port_name")), []).append(conn)
+            by_port.setdefault(str(conn.port_name), []).append(conn)
         for port in ports:
             matched = by_port.pop(port.name, [])
             if not matched:

@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
 
 from ..parser.syntax import is_mutually_exclusive_branch_pair
 from .name_lookup import named_symbol
-from ..semantic.models import ConnectionRecord, InstanceRecord, ParameterOverride, PortConnection
-from ..vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle
+from ..semantic.models import ConnectionRecord, InstanceRecord, PortConnection
 from ..vocabulary.symbols.port_direction import DRIVING_DIRECTIONS, PortDirection
 from ..resolvers.instance_ports import (
     named_parameter_overrides,
@@ -17,32 +15,32 @@ from ..resolvers.connection_records import connection_records_of
 from ..semantic.symbol_table import SymbolTable
 
 
-def ordered_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection | dict[str, object]]:
+def ordered_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection]:
     return [
         conn
         for conn in instantiation.get("connections", [])
-        if isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") in POSITIONAL_STYLES
+        if conn.is_positional
     ]
 
 
-def named_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection | dict[str, object]]:
+def named_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection]:
     return [
         conn
         for conn in instantiation.get("connections", [])
-        if isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == BindingStyle.NAMED
+        if conn.is_named
     ]
 
 
 def has_wildcard_port_connections(instantiation: InstanceRecord | dict[str, object]) -> bool:
     return any(
-        isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == BindingStyle.WILDCARD
+        conn.is_wildcard
         for conn in instantiation.get("connections", [])
     )
 
 
 def has_ordered_port_connections(instantiation: InstanceRecord | dict[str, object]) -> bool:
     return any(
-        isinstance(conn, (PortConnection, Mapping, dict)) and conn.get("kind") == BindingStyle.ORDERED
+        conn.is_ordered
         for conn in instantiation.get("connections", [])
     )
 
@@ -51,7 +49,7 @@ def duplicate_named_port_names(instantiation: dict[str, object]) -> list[str]:
     duplicates: list[str] = []
     seen: set[str] = set()
     for conn in named_connections(instantiation):
-        port_name = conn.get("port_name")
+        port_name = conn.port_name
         if not isinstance(port_name, str):
             continue
         if port_name in seen and port_name not in duplicates:
@@ -69,9 +67,9 @@ def unknown_named_port_names(
     unknown: list[str] = []
     for record in connection_records_of(symbol_table, instantiation):
         conn = record.connection
-        if not record.child_known or conn is None or record.port is not None or conn.get("kind") != BindingStyle.NAMED:
+        if not record.child_known or conn is None or record.port is not None or not conn.is_named:
             continue
-        port_name = conn.get("port_name")
+        port_name = conn.port_name
         if isinstance(port_name, str) and port_name not in unknown:
             unknown.append(port_name)
     return unknown
@@ -88,13 +86,13 @@ def extra_ordered_connections(
         if record.child_known
         and record.port is None
         and record.connection is not None
-        and record.connection.get("kind") in POSITIONAL_STYLES
+        and record.connection.is_positional
     ]
 
 
 def has_ordered_parameter_overrides(instantiation: InstanceRecord | dict[str, object]) -> bool:
     return any(
-        isinstance(override, (ParameterOverride, Mapping, dict)) and override.get("kind") == BindingStyle.ORDERED
+        override.is_ordered
         for override in instantiation.get("parameter_overrides", [])
     )
 
@@ -103,7 +101,7 @@ def duplicate_named_parameter_override_names(instantiation: dict[str, object]) -
     duplicates: list[str] = []
     seen: set[str] = set()
     for override in named_parameter_overrides(instantiation):
-        name = override.get("param_name")
+        name = override.param_name
         if not isinstance(name, str):
             continue
         if name in seen and name not in duplicates:
@@ -124,7 +122,7 @@ def unknown_named_parameter_override_names(
     valid = {param.name for param in modules.parameters(child_module, include_types=True)}
     unknown: list[str] = []
     for override in named_parameter_overrides(instantiation):
-        name = override.get("param_name")
+        name = override.param_name
         if not isinstance(name, str):
             continue
         if name not in valid and name not in unknown:
@@ -168,12 +166,12 @@ def _default_value_is_connected(record: ConnectionRecord) -> bool:
     if record.direction is not PortDirection.INPUT or not getattr(record.port, "has_declaration_initializer", False):
         return False
     conn = record.connection
-    return conn is None or conn.get("kind") == BindingStyle.EMPTY
+    return conn is None or conn.is_empty
 
 
-def _is_left_open(conn: Mapping[str, object]) -> bool:
+def _is_left_open(conn: PortConnection) -> bool:
     """A connection with no expression: a positional empty slot, or a named `.p()`."""
-    return conn.get("kind") == BindingStyle.EMPTY or conn.get("expr_text") is None
+    return conn.is_empty or conn.expr_text is None
 
 
 def unread_instance_output_details(
@@ -187,9 +185,9 @@ def unread_instance_output_details(
 
     for record in connection_records_of(symbol_table, instantiation):
         port, conn = record.port, record.connection
-        if port is None or port.port_direction is not PortDirection.OUTPUT or conn is None or conn.get("kind") == BindingStyle.EMPTY:
+        if port is None or port.port_direction is not PortDirection.OUTPUT or conn is None or conn.is_empty:
             continue
-        expr_name = conn.get("expr_name")
+        expr_name = conn.expr_name
         if not isinstance(expr_name, str):
             continue
         symbol = named_symbol(parent_scope, expr_name)
@@ -227,8 +225,7 @@ def signal_names_connected_to_instances(symbol_table: SymbolTable, parent_module
         if inst.get("parent_module") != parent_module:
             continue
         for conn in inst.get("connections", []):
-            if isinstance(conn, (PortConnection, Mapping, dict)):
-                expr_name = conn.get("expr_name")
-                if isinstance(expr_name, str):
-                    names.add(expr_name)
+            expr_name = conn.expr_name
+            if isinstance(expr_name, str):
+                names.add(expr_name)
     return names

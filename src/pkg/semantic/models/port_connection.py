@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from ...vocabulary.symbols.binding_style import BindingStyle
+from ...vocabulary.symbols.binding_style import POSITIONAL_STYLES, BindingStyle
 from .fields_mapping import FieldsMapping
 
 
@@ -35,6 +35,27 @@ class PortConnection(FieldsMapping):
         "expr_name",
         "is_shorthand",
     )
+
+    @property
+    def is_named(self) -> bool:
+        return self.kind == BindingStyle.NAMED
+
+    @property
+    def is_positional(self) -> bool:
+        """Written by position: an ordered expression or an empty slot of the port list."""
+        return self.kind in POSITIONAL_STYLES
+
+    @property
+    def is_ordered(self) -> bool:
+        return self.kind == BindingStyle.ORDERED
+
+    @property
+    def is_wildcard(self) -> bool:
+        return self.kind == BindingStyle.WILDCARD
+
+    @property
+    def is_empty(self) -> bool:
+        return self.kind == BindingStyle.EMPTY
 
     def to_dict(self) -> dict[str, Any]:
         return {

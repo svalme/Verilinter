@@ -24,6 +24,10 @@ class ParameterOverride(FieldsMapping):
 
     _FIELDS = ("kind", "location", "param_name", "expr_text")
 
+    @property
+    def is_ordered(self) -> bool:
+        return self.kind == BindingStyle.ORDERED
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "kind": str(self.kind),

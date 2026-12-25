@@ -72,13 +72,13 @@ def _connected_signals(instance: InstanceRecord, ports: PortList, scope: Scope) 
     supplies a signal of the port's own name for each port the list does not mention; `listed` is False for
     those, since the walk saw no identifier for them."""
     found: list[_Connected] = []
-    named = {str(conn.get("port_name")) for conn in instance.connections if conn.get("kind") == BindingStyle.NAMED}
+    named = {str(conn.port_name) for conn in instance.connections if conn.kind == BindingStyle.NAMED}
     directions = dict(ports)
     ordered_index = 0
     for conn in instance.connections:
-        kind = conn.get("kind")
+        kind = conn.kind
         if kind == BindingStyle.NAMED:
-            port_name = str(conn.get("port_name"))
+            port_name = str(conn.port_name)
             direction = directions.get(port_name)
         elif kind == BindingStyle.ORDERED:
             port_name = ports[ordered_index][0] if ordered_index < len(ports) else None
@@ -93,7 +93,7 @@ def _connected_signals(instance: InstanceRecord, ports: PortList, scope: Scope) 
         else:
             continue
         found.extend(
-            _Connected(symbol, region, direction, True, port_name, conn.get("location"))
+            _Connected(symbol, region, direction, True, port_name, conn.location)
             for symbol, region in _expression_targets(conn, scope)
         )
     return found
