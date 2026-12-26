@@ -4,10 +4,12 @@ The walk-time forms read the context; the `syntax_` forms climb the syntax only 
 """
 from ..syntax_kinds import (
     ALWAYS_COMB_BLOCK_KIND,
+    ASSIGNMENT_KINDS,
     ELEMENT_SELECT_KIND,
     FOR_LOOP_STATEMENT_KIND,
     MODULE_DECLARATION_KIND,
     NONBLOCKING_ASSIGNMENT_KIND,
+    READ_WRITE_UNARY_KINDS,
 )
 from ..traversal.preorder import preorder
 from ..traversal.visited_once import VisitedOnce
@@ -40,6 +42,19 @@ def assignment_left(raw: object) -> SyntaxNode | None:
         return None
     left = getattr(raw, "left", None)
     return left if isinstance(left, SyntaxNode) else None
+
+
+def write_parts(raw: object) -> tuple[SyntaxNode | None, SyntaxNode | None]:
+    """`(assignment_left(raw), unary_write_operand(raw))` with the kind of `raw` read once, for a walk that asks of each
+    ancestor whether it is an assignment or a read-write unary expression and finds neither at nearly all of them."""
+    kind = kind_of(raw)
+    if kind in ASSIGNMENT_KINDS:
+        left = getattr(raw, "left", None)
+        return (left if isinstance(left, SyntaxNode) else None), None
+    if kind in READ_WRITE_UNARY_KINDS:
+        operand = getattr(raw, "operand", None)
+        return None, (operand if isinstance(operand, SyntaxNode) else None)
+    return None, None
 
 
 def binary_operands(raw: object) -> tuple[SyntaxNode, SyntaxNode] | None:
@@ -114,8 +129,7 @@ def _identifier_access_modes_over_ancestors(
 ) -> tuple[bool, bool]:
     anchors: list[_WriteAnchor] = []
     for idx, ancestor in enumerate(raw_ancestors):
-        left = assignment_left(ancestor)
-        operand = unary_write_operand(ancestor)
+        left, operand = write_parts(ancestor)
         if left is not None or operand is not None:
             anchors.append((ancestor, raw_ancestors[idx - 1] if idx > 0 else raw_identifier, left, operand))
     return _access_modes_from_anchors(anchors, raw_identifier)
@@ -123,8 +137,7 @@ def _identifier_access_modes_over_ancestors(
 
 def _write_anchor(ancestor: "BaseVNode", child: "BaseVNode") -> _WriteAnchor | None:
     """The anchor of an ancestor vnode, or None when it is neither an assignment nor a read-write unary expression."""
-    left = assignment_left(ancestor.raw)
-    operand = unary_write_operand(ancestor.raw)
+    left, operand = write_parts(ancestor.raw)
     if left is None and operand is None:
         return None
     return ancestor.raw, child.raw, left, operand
@@ -137,7 +150,7 @@ def identifier_access_modes(ctx: "Context", raw_identifier: SyntaxNode) -> tuple
     anchors: list[_WriteAnchor] = []
     own = next(ctx.iter_ancestors(), None)
     if own is not None:
-        left, operand = assignment_left(own.raw), unary_write_operand(own.raw)
+        left, operand = write_parts(own.raw)
         if left is not None or operand is not None:
             anchors.append((own.raw, raw_identifier, left, operand))
     anchors.extend(ctx.collect_above(_WRITE_ANCHORS_QUERY, _write_anchor))  # type: ignore[arg-type]
@@ -151,7 +164,7 @@ _AnchorsAbove = "tuple[_WriteAnchor, object] | None"
 
 
 def _anchors_above_step(child: object, above: object, anchors: _AnchorsAbove) -> _AnchorsAbove:
-    left, operand = assignment_left(above), unary_write_operand(above)
+    left, operand = write_parts(above)
     if left is None and operand is None:
         return anchors
     return (above, child, left, operand), anchors  # type: ignore[return-value]
