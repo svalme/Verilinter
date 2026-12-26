@@ -6,7 +6,8 @@ answers with the compilation's, so a file with an arm the two judge differently 
 from __future__ import annotations
 
 from ..analysis.generate.arm_answers import arm_defaults
-from ..analysis.generate.arms import arms_of_construct
+from ..analysis.generate.arms import ARM_CONSTRUCT_KINDS, arms_of_construct
+from ..parser.node_access import kind_of
 from ..source_keys.generate_arm import GenerateArm, arm_payload
 
 
@@ -17,7 +18,7 @@ class GenerateArmCollector:
         self._active: dict[GenerateArm, bool] = {}
 
     def observe(self, vnode: object, ctx: object) -> None:
-        if not arms_of_construct(vnode.raw):
+        if kind_of(vnode.raw) not in ARM_CONSTRUCT_KINDS or not arms_of_construct(vnode.raw):
             return
         for arm, active in arm_defaults(vnode.raw, ctx.scope(), vnode.tree.sourceManager, ctx):
             self._active[arm] = self._active.get(arm, False) or active

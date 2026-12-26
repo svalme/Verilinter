@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from ...parser.syntax import is_case_generate_node, is_if_generate_node, is_loop_generate_node
+from ...parser.syntax_kinds import CASE_GENERATE_KIND, IF_GENERATE_KIND, LOOP_GENERATE_KIND
 from ...source_keys.generate_arm import GenerateArm
 from ...source_keys.keys import source_key
 from .chain import branch_links, generate_chain
@@ -26,6 +27,11 @@ def _arm_number(construct: object, branch: object) -> int | None:
         if item is branch:
             return index
     return None
+
+
+# The syntax kinds of the nodes `arms_of_construct` can give arms for; a node of any other kind has none, so a caller that sees
+# every node of a walk reads the kind once and asks only here.
+ARM_CONSTRUCT_KINDS = frozenset({IF_GENERATE_KIND, CASE_GENERATE_KIND, LOOP_GENERATE_KIND})
 
 
 def arms_of_construct(construct: object) -> list[tuple[int, object]]:
