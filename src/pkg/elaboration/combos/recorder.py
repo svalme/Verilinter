@@ -112,6 +112,16 @@ class ComboRecorder:
         self._worked_out = False
         self._context: object | None = None
         self._context_for: object | None = None
+        # the packed ranges of each type read so far: the same few types name thousands of expressions, and reading a type's
+        # dimensions asks the compiler each time. The type is the key, so it stays alive as long as its entry.
+        self._ranges_by_type: dict[object, tuple[tuple[int, int], ...]] = {}
+
+    def _ranges_of(self, node_type: object) -> tuple[tuple[int, int], ...]:
+        """The packed dimensions of `node_type` (see `_packed_ranges`), read from the compiler once for each type."""
+        found = self._ranges_by_type.get(node_type)
+        if found is None:
+            found = self._ranges_by_type[node_type] = _packed_ranges(node_type)
+        return found
 
     def _outside_body(self, node: object) -> bool:
         """Whether a hierarchical name reaches something outside the instance being recorded. A name that goes down into
@@ -271,7 +281,7 @@ class ComboRecorder:
         if self._keep is not None and (key, is_name) not in self._keep:
             return
         from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
-        ranges = _packed_ranges(node_type) if _has_ranges(node) else ()
+        ranges = self._ranges_of(node_type) if _has_ranges(node) else ()
         entry = constant_entry(node_type.bitWidth, bool(node_type.isSigned), _value_of(node, self._context_of_symbol()), from_value, ranges)
         scope = self._scope_of_symbol()
         if scope is None:
@@ -304,7 +314,7 @@ class ComboRecorder:
 
         def entry_of(node: object) -> ExpressionEntry:
             from_value = node.kind == sl.ExpressionKind.NamedValue and origin_of(node.symbol) is TypeOrigin.FROM_VALUE
-            ranges = _packed_ranges(node.type) if _has_ranges(node) else ()
+            ranges = self._ranges_of(node.type) if _has_ranges(node) else ()
             return constant_entry(node.type.bitWidth, bool(node.type.isSigned), _value_of(node, context), from_value, ranges)
 
         self._current.add_ports(scope, (key, True), port_bindings(instance, child, entry_of, self._array_size_of(instance)))
