@@ -7,28 +7,16 @@ the report of the body cap in `cli/limits_text.py`."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
-import os
 from pathlib import Path
 
 import pyslang as sl
 
+from ..source_keys.keys import normal_path
 from .limits.effects import LimitEffects
 from .combos.model import ModuleCombosRecord
 from .type_origin import TypeOrigin
 
 SpanKey = tuple[str, int, int]
-
-
-@lru_cache(maxsize=8192)
-def _normal_text(path: str) -> str:
-    # realpath, so one file has one name however it was reached (a link, a path relative to the working directory);
-    # cached because the question is asked for every expression
-    return os.path.normcase(os.path.realpath(path))
-
-
-def _normal_path(path: str | Path) -> str:
-    return _normal_text(str(path))
 
 
 DeclarationKey = tuple[str, int, int]  # path, line and column of a declarator
@@ -106,7 +94,7 @@ class ElaboratedWidths:
         no top-level module instantiates)."""
         if not location or "file" not in location:
             return None
-        key = (_normal_path(location["file"]), location.get("line", 0), location.get("col", 0))
+        key = (normal_path(location["file"]), location.get("line", 0), location.get("col", 0))
         found = self._arrays.get(key)
         if found is None:
             return None
@@ -118,7 +106,7 @@ class ElaboratedWidths:
         self.limited_modules.add((name, path, line, column))
 
     def widths_at(self, path: str | Path, start: int, end: int) -> ElaboratedWidth | None:
-        span = (_normal_path(path), start, end)
+        span = (normal_path(path), start, end)
         # A name inside a member access or select reports the range of the whole access, so a
         # non-name node on the same span is the expression itself and wins over the name.
         key = (span, False) if (span, False) in self._widths else (span, True)
@@ -144,7 +132,7 @@ class ElaboratedWidths:
         manager = getattr(tree, "sourceManager", None)
         if span is None or manager is None or span.start == sl.SourceLocation.NoLocation:
             return False
-        key_span = (_normal_path(manager.getFileName(span.start)), span.start.offset, span.end.offset)
+        key_span = (normal_path(manager.getFileName(span.start)), span.start.offset, span.end.offset)
         key = (key_span, False) if (key_span, False) in self._widths else (key_span, True)
         return self.limit_effects.affects_expression(key, key_span)
 

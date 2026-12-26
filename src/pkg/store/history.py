@@ -183,7 +183,7 @@ class RunHistory:
                     module_ordinal += 1
 
             for inst_ordinal, inst in enumerate(symbol_table.instantiations):
-                loc = dict(inst.get("location") or {})
+                loc = dict(inst.location or {})
                 conn.execute(
                     """
                     INSERT INTO analysis_run_instantiations(
@@ -194,16 +194,16 @@ class RunHistory:
                     (
                         run_id,
                         inst_ordinal,
-                        inst.get("parent_module"),
-                        inst.get("child_module"),
-                        inst.get("instance_name"),
+                        inst.parent_module,
+                        inst.child_module,
+                        inst.instance_name,
                         loc.get("file"),
                         int(loc.get("line", 0)),
                         int(loc.get("col", 0)),
-                        inst.get("connection_style"),
+                        inst.connection_style,
                     ),
                 )
-                for conn_ordinal, connection in enumerate(inst.get("connections", [])):
+                for conn_ordinal, connection in enumerate(inst.connections):
                     conn_loc = dict(connection.get("location") or {})
                     conn.execute(
                         """

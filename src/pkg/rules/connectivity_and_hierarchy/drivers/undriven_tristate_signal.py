@@ -21,11 +21,12 @@ class UndrivenTristateSignalRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []
         resolver = DriverResolver(symbol_table)
+        connected_by_module = signal_names_connected_to_instances(symbol_table)
 
         for scope in symbol_table.scopes:
             if scope.kind != ScopeKind.MODULE or not scope.name:
                 continue
-            connected_names = signal_names_connected_to_instances(symbol_table, scope.name)
+            connected_names = connected_by_module.get(scope.name, set())
 
             for sym in scope.symbols.values():
                 if sym.kind is not SymbolKind.VARIABLE or sym.is_port:

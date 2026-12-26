@@ -21,9 +21,9 @@ class NoUnconnectedInstancePortsRule(BaseSymbolRule):
             names = unconnected_port_names(symbol_table, inst)
             if not names:
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' of module '{inst.get('child_module')}' "
+                f"Instance '{inst.instance_name}' of module '{inst.child_module}' "
                 f"leaves ports unconnected: {', '.join(names)}"
             )
             diagnostics.append(self.report_at(loc, message))

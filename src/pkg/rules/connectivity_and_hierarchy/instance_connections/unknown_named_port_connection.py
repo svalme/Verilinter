@@ -20,10 +20,10 @@ class UnknownNamedPortConnectionRule(BaseSymbolRule):
             unknown = unknown_named_port_names(symbol_table, inst)
             if not unknown:
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' names ports that do not exist on "
-                f"module '{inst.get('child_module')}': {', '.join(unknown)}"
+                f"Instance '{inst.instance_name}' names ports that do not exist on "
+                f"module '{inst.child_module}': {', '.join(unknown)}"
             )
             diagnostics.append(self.report_at(loc, message))
         return diagnostics

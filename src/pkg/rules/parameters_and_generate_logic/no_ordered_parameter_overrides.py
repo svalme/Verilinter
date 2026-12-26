@@ -19,9 +19,9 @@ class NoOrderedParameterOverridesRule(BaseSymbolRule):
         for inst in symbol_table.instantiations:
             if not has_ordered_parameter_overrides(inst):
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' uses ordered parameter overrides; "
+                f"Instance '{inst.instance_name}' uses ordered parameter overrides; "
                 "prefer explicit named parameter bindings"
             )
             diagnostics.append(self.report_at(loc, message))

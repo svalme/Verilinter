@@ -202,20 +202,20 @@ def render_connection_report(symbol_table: SymbolTable) -> str:
     for inst in sorted(
         symbol_table.instantiations,
         key=lambda item: (
-            str(item.get("parent_module") or ""),
-            str(item.get("child_module") or ""),
-            str(item.get("instance_name") or ""),
+            str(item.parent_module or ""),
+            str(item.child_module or ""),
+            str(item.instance_name or ""),
         ),
     ):
-        parent = str(inst.get("parent_module") or "<unknown>")
-        child = str(inst.get("child_module") or "<unknown>")
-        instance_name = str(inst.get("instance_name") or "<unnamed>")
-        style = InstanceConnectionStyle(inst.get("connection_style") or InstanceConnectionStyle.EMPTY)
+        parent = str(inst.parent_module or "<unknown>")
+        child = str(inst.child_module or "<unknown>")
+        instance_name = str(inst.instance_name or "<unnamed>")
+        style = InstanceConnectionStyle(inst.connection_style or InstanceConnectionStyle.EMPTY)
         lines.append(f"{parent} -> {child} ({instance_name}) [{style}]")
 
         child_port_list = modules.port_symbols(child) or []
-        named_ports = {conn.port_name: conn for conn in inst.get("connections", []) if conn.kind == BindingStyle.NAMED}
-        ordered_connections = [conn for conn in inst.get("connections", []) if conn.kind in POSITIONAL_STYLES]
+        named_ports = {conn.port_name: conn for conn in inst.connections if conn.kind == BindingStyle.NAMED}
+        ordered_connections = [conn for conn in inst.connections if conn.kind in POSITIONAL_STYLES]
         wildcard_present = has_wildcard_port_connections(inst)
 
         if wildcard_present:

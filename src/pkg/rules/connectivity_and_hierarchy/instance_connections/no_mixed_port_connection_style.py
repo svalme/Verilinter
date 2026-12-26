@@ -17,11 +17,11 @@ class NoMixedPortConnectionStyleRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []
         for inst in symbol_table.instantiations:
-            if inst.get("connection_style") is not InstanceConnectionStyle.MIXED:
+            if inst.connection_style is not InstanceConnectionStyle.MIXED:
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' mixes named and ordered port connections"
+                f"Instance '{inst.instance_name}' mixes named and ordered port connections"
             )
             diagnostics.append(self.report_at(loc, message))
         return diagnostics

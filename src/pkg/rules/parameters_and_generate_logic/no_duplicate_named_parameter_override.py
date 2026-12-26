@@ -20,9 +20,9 @@ class NoDuplicateNamedParameterOverrideRule(BaseSymbolRule):
             duplicates = duplicate_named_parameter_override_names(inst)
             if not duplicates:
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' duplicates named parameter overrides: "
+                f"Instance '{inst.instance_name}' duplicates named parameter overrides: "
                 f"{', '.join(duplicates)}"
             )
             diagnostics.append(self.report_at(loc, message))

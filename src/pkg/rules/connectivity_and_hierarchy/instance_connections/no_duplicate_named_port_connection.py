@@ -20,9 +20,9 @@ class NoDuplicateNamedPortConnectionRule(BaseSymbolRule):
             duplicates = duplicate_named_port_names(inst)
             if not duplicates:
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' duplicates named port connections: "
+                f"Instance '{inst.instance_name}' duplicates named port connections: "
                 f"{', '.join(duplicates)}"
             )
             diagnostics.append(self.report_at(loc, message))

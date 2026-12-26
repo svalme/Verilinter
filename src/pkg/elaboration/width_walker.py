@@ -12,8 +12,8 @@ import pyslang as sl
 
 from .combos.recorder import ComboRecorder
 from .combos.slices import Wanted
-from .elaborated_widths import ElaboratedWidths, _normal_path
-from ..source_keys.keys import source_key
+from ..source_keys.keys import normal_path, source_key
+from .elaborated_widths import ElaboratedWidths
 from .combos.model import ModuleCombinations, ModuleCombosRecord
 from .limits.effects import names_something, parameter_free
 from .combos.parameter_invariance import DefinitionKey, ParameterFlow, definition_key
@@ -224,7 +224,7 @@ class _WidthWalker:
         expansion, so the answer is worked out once per buffer."""
         path = self._buffer_paths.get(location.buffer)
         if path is None:
-            path = "" if manager.isMacroLoc(location) else _normal_path(manager.getFileName(location))
+            path = "" if manager.isMacroLoc(location) else normal_path(manager.getFileName(location))
             self._buffer_paths[location.buffer] = path
         return path
 
@@ -348,7 +348,7 @@ def _errors_in(compilation: "sl.Compilation", manager: sl.SourceManager, paths: 
         location = diagnostic.location
         if manager.isMacroLoc(location):
             location = manager.getFullyOriginalLoc(location)
-        if _normal_path(manager.getFileName(location)) in paths:
+        if normal_path(manager.getFileName(location)) in paths:
             count += 1
     return count
 
@@ -416,7 +416,7 @@ def build_from_trees(
     if with_combos and not with_expressions:
         raise ValueError("combinations are made of expressions: with_combos needs with_expressions")
     record = ElaboratedWidths()
-    normalized_only = _normal_path(only_path) if only_path is not None else None
+    normalized_only = normal_path(only_path) if only_path is not None else None
     compilation = sl.Compilation(bag)
     for tree in trees:
         compilation.addSyntaxTree(tree)

@@ -17,11 +17,11 @@ class NoMixedParameterOverrideStyleRule(BaseSymbolRule):
     def run(self, symbol_table: SymbolTable) -> list[dict[str, Any]]:
         diagnostics: list[dict[str, Any]] = []
         for inst in symbol_table.instantiations:
-            if inst.get("parameter_override_style") is not InstanceOverrideStyle.MIXED:
+            if inst.parameter_override_style is not InstanceOverrideStyle.MIXED:
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' mixes named and ordered parameter overrides"
+                f"Instance '{inst.instance_name}' mixes named and ordered parameter overrides"
             )
             diagnostics.append(self.report_at(loc, message))
         return diagnostics

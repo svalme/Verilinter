@@ -15,37 +15,37 @@ from ..resolvers.connection_records import connection_records_of
 from ..semantic.symbol_table import SymbolTable
 
 
-def ordered_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection]:
+def ordered_connections(instantiation: InstanceRecord) -> list[PortConnection]:
     return [
         conn
-        for conn in instantiation.get("connections", [])
+        for conn in instantiation.connections
         if conn.is_positional
     ]
 
 
-def named_connections(instantiation: InstanceRecord | dict[str, object]) -> list[PortConnection]:
+def named_connections(instantiation: InstanceRecord) -> list[PortConnection]:
     return [
         conn
-        for conn in instantiation.get("connections", [])
+        for conn in instantiation.connections
         if conn.is_named
     ]
 
 
-def has_wildcard_port_connections(instantiation: InstanceRecord | dict[str, object]) -> bool:
+def has_wildcard_port_connections(instantiation: InstanceRecord) -> bool:
     return any(
         conn.is_wildcard
-        for conn in instantiation.get("connections", [])
+        for conn in instantiation.connections
     )
 
 
-def has_ordered_port_connections(instantiation: InstanceRecord | dict[str, object]) -> bool:
+def has_ordered_port_connections(instantiation: InstanceRecord) -> bool:
     return any(
         conn.is_ordered
-        for conn in instantiation.get("connections", [])
+        for conn in instantiation.connections
     )
 
 
-def duplicate_named_port_names(instantiation: dict[str, object]) -> list[str]:
+def duplicate_named_port_names(instantiation: InstanceRecord) -> list[str]:
     duplicates: list[str] = []
     seen: set[str] = set()
     for conn in named_connections(instantiation):
@@ -60,7 +60,7 @@ def duplicate_named_port_names(instantiation: dict[str, object]) -> list[str]:
 
 def unknown_named_port_names(
     symbol_table: SymbolTable,
-    instantiation: dict[str, object],
+    instantiation: InstanceRecord,
 ) -> list[str]:
     """The named connections whose port the child module does not have. A child declared in no input file
     is UNDEFINED_MODULE's concern, so it gives none."""
@@ -77,7 +77,7 @@ def unknown_named_port_names(
 
 def extra_ordered_connections(
     symbol_table: SymbolTable,
-    instantiation: dict[str, object],
+    instantiation: InstanceRecord,
 ) -> list[PortConnection]:
     """The trailing positional connections beyond the child module's declared port count."""
     return [
@@ -90,14 +90,14 @@ def extra_ordered_connections(
     ]
 
 
-def has_ordered_parameter_overrides(instantiation: InstanceRecord | dict[str, object]) -> bool:
+def has_ordered_parameter_overrides(instantiation: InstanceRecord) -> bool:
     return any(
         override.is_ordered
-        for override in instantiation.get("parameter_overrides", [])
+        for override in instantiation.parameter_overrides
     )
 
 
-def duplicate_named_parameter_override_names(instantiation: dict[str, object]) -> list[str]:
+def duplicate_named_parameter_override_names(instantiation: InstanceRecord) -> list[str]:
     duplicates: list[str] = []
     seen: set[str] = set()
     for override in named_parameter_overrides(instantiation):
@@ -112,10 +112,10 @@ def duplicate_named_parameter_override_names(instantiation: dict[str, object]) -
 
 def unknown_named_parameter_override_names(
     symbol_table: SymbolTable,
-    instantiation: dict[str, object],
+    instantiation: InstanceRecord,
 ) -> list[str]:
     modules = ModuleResolver(symbol_table)
-    child_module = instantiation.get("child_module")
+    child_module = instantiation.child_module
     if modules.scope(child_module) is None:
         return []
     # A `parameter type t` name is overridable like a value parameter.
@@ -130,14 +130,14 @@ def unknown_named_parameter_override_names(
     return unknown
 
 
-def child_port_count(symbol_table: SymbolTable, instantiation: dict[str, object]) -> int:
+def child_port_count(symbol_table: SymbolTable, instantiation: InstanceRecord) -> int:
     """How many ports the child module declares (0 when it is declared in no input file)."""
     return sum(1 for record in connection_records_of(symbol_table, instantiation) if record.port is not None)
 
 
 def unconnected_port_names(
     symbol_table: SymbolTable,
-    instantiation: dict[str, object],
+    instantiation: InstanceRecord,
 ) -> list[str]:
     """The ports the instance leaves open: not listed, or listed with nothing in the parentheses. A port a
     `.*` connection may supply by name is not reported, and neither is an input port with a declared default
@@ -176,10 +176,10 @@ def _is_left_open(conn: PortConnection) -> bool:
 
 def unread_instance_output_details(
     symbol_table: SymbolTable,
-    instantiation: dict[str, object],
+    instantiation: InstanceRecord,
 ) -> list[tuple[str, str]]:
     details: list[tuple[str, str]] = []
-    parent_scope = ModuleResolver(symbol_table).scope(instantiation.get("parent_module"))
+    parent_scope = ModuleResolver(symbol_table).scope(instantiation.parent_module)
     if parent_scope is None:
         return details
 
@@ -208,9 +208,9 @@ def unread_instance_output_details(
     return details
 
 
-def signal_names_connected_to_instances(symbol_table: SymbolTable, parent_module: object) -> set[str]:
-    """Return every simple-identifier signal name referenced in any port
-    connection of an instantiation whose parent module is `parent_module`.
+def signal_names_connected_to_instances(symbol_table: SymbolTable) -> dict[object, set[str]]:
+    """Return, for each parent module, every simple-identifier signal name referenced in any port
+    connection of an instantiation in that module. One pass over the instantiations serves every module.
 
     Needed because a port-connection expression is never walked by
     `IdentifierNameHandler` at all (see `instance_output_driver_conflicts`'s
@@ -220,12 +220,11 @@ def signal_names_connected_to_instances(symbol_table: SymbolTable, parent_module
     exclude a signal that something outside this module could legitimately
     drive or pull.
     """
-    names: set[str] = set()
+    names_by_module: dict[object, set[str]] = {}
     for inst in symbol_table.instantiations:
-        if inst.get("parent_module") != parent_module:
-            continue
-        for conn in inst.get("connections", []):
+        names = names_by_module.setdefault(inst.parent_module, set())
+        for conn in inst.connections:
             expr_name = conn.expr_name
             if isinstance(expr_name, str):
                 names.add(expr_name)
-    return names
+    return names_by_module

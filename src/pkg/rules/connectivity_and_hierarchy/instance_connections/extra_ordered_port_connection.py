@@ -21,10 +21,10 @@ class ExtraOrderedPortConnectionRule(BaseSymbolRule):
             if not extras:
                 continue
             port_count = child_port_count(symbol_table, inst)
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' provides {len(extras)} more positional "
-                f"connection(s) than module '{inst.get('child_module')}' has ports ({port_count})"
+                f"Instance '{inst.instance_name}' provides {len(extras)} more positional "
+                f"connection(s) than module '{inst.child_module}' has ports ({port_count})"
             )
             diagnostics.append(self.report_at(loc, message))
         return diagnostics

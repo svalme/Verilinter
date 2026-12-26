@@ -19,9 +19,9 @@ class NoOrderedPortConnectionsRule(BaseSymbolRule):
         for inst in symbol_table.instantiations:
             if not has_ordered_port_connections(inst):
                 continue
-            loc = dict(inst.get("location") or {})
+            loc = dict(inst.location or {})
             message = (
-                f"Instance '{inst.get('instance_name')}' uses ordered port connections; "
+                f"Instance '{inst.instance_name}' uses ordered port connections; "
                 "prefer explicit named port bindings"
             )
             diagnostics.append(self.report_at(loc, message))
