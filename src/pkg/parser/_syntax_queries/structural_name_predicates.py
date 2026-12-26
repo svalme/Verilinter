@@ -55,6 +55,8 @@ def _is_scoped_name_target(raw: object, owner_kind: object, field: str = "name")
     if not isinstance(raw, SyntaxNode):
         return False
     node = getattr(raw, "parent", None)
+    if kind_of(node) != SCOPED_NAME_KIND:  # not a segment of a path: no chain to climb, so no record of visited nodes
+        return kind_of(node) == owner_kind and getattr(node, field, None) is raw
     seen = VisitedOnce()
     while node is not None and kind_of(node) == SCOPED_NAME_KIND and seen.first_time(node):
         parent = getattr(node, "parent", None)

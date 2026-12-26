@@ -33,9 +33,15 @@ def conditional_arms(expr: object) -> tuple[object, object] | None:
     return unwrap_parentheses(getattr(expr, "left", None)), unwrap_parentheses(getattr(expr, "right", None))
 
 
+_WRAPPER_KINDS = frozenset({PARENTHESIZED_EXPRESSION_KIND, SIMPLE_PROPERTY_EXPR_KIND, SIMPLE_SEQUENCE_EXPR_KIND})
+
+
 def unwrap_parentheses(expr: object) -> object:
     """Recursively strip `ParenthesizedExpressionSyntax`, `SimplePropertyExprSyntax`,
-    and `SimpleSequenceExprSyntax` wrappers down to the underlying expression."""
+    and `SimpleSequenceExprSyntax` wrappers down to the underlying expression. An expression that is not wrapped, nearly
+    every one asked about, is returned after one kind read, with no record of visited nodes built."""
+    if expr is None or kind_of(expr) not in _WRAPPER_KINDS:
+        return expr
     seen = VisitedOnce()
     while expr is not None and seen.first_time(expr):
         kind = kind_of(expr)
