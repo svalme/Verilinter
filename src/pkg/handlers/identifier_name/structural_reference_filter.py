@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
+from ...parser.node_access import kind_of
 from ...parser.syntax import (
+    PREDICATE_PARENT_KINDS,
     is_bare_subroutine_call_statement,
     is_bind_directive_target,
     is_cover_cross_item,
@@ -15,6 +17,7 @@ from ...parser.syntax import (
     is_scoped_name_qualifier,
     is_subroutine_prototype_name,
     is_type_query_argument,
+    parent_of,
 )
 
 # Every check here recognizes an IdentifierNameSyntax-shaped node that names a
@@ -59,6 +62,13 @@ class StructuralReferenceFilter:
             if predicates is not None
             else DEFAULT_STRUCTURAL_NAME_PREDICATES
         )
+        # the predicates to try under each parent kind, in the order of the list; any other kind tries only those with no kinds
+        self._otherwise = tuple(p for p in self._predicates if p not in PREDICATE_PARENT_KINDS)
+        known_kinds = set().union(*(PREDICATE_PARENT_KINDS[p] for p in self._predicates if p in PREDICATE_PARENT_KINDS))
+        self._for_parent_kind = {
+            kind: tuple(p for p in self._predicates if p not in PREDICATE_PARENT_KINDS or kind in PREDICATE_PARENT_KINDS[p])
+            for kind in known_kinds
+        }
 
     @property
     def predicates(self) -> tuple[Callable[[object], bool], ...]:
@@ -67,6 +77,7 @@ class StructuralReferenceFilter:
     def is_structural_reference(self, raw: object, cache: object | None = None) -> bool:
         """True when any predicate recognizes `raw`; `cache` is the context (or module cache) the predicates in
         `_TAKES_CACHE` keep their climbs in."""
-        return any(
-            predicate(raw, cache) if predicate in _TAKES_CACHE else predicate(raw) for predicate in self._predicates
-        )
+        for predicate in self._for_parent_kind.get(kind_of(parent_of(raw)), self._otherwise):
+            if predicate(raw, cache) if predicate in _TAKES_CACHE else predicate(raw):
+                return True
+        return False

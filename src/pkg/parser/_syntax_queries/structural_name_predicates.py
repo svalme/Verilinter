@@ -1,5 +1,8 @@
 """Whether an identifier names a signal or only fills a structural position: the target of a bind or a defparam, a subroutine prototype name, a type reference, a callee and similar."""
+from collections.abc import Callable
+
 from ..syntax_kinds import (
+    ASSIGNMENT_PATTERN_ITEM_KIND,
     BIND_DIRECTIVE_KIND,
     COVER_CROSS_KIND,
     DEFPARAM_ASSIGNMENT_KIND,
@@ -14,6 +17,7 @@ from ..syntax_kinds import (
 from ..traversal.visited_once import VisitedOnce
 from ..types import SyntaxNode
 from .call_context import call_context
+from .package_scoping import is_member_selector, is_scoped_name_qualifier
 from .shared import identifier_name
 from ..node_access import kind_of
 
@@ -176,3 +180,22 @@ def is_type_query_argument(raw: object, cache: object | None = None) -> bool:
 
         callee_name = identifier_name(left)
     return callee_name in TYPE_QUERY_SYSTEM_FUNCTIONS
+
+
+# The kinds of parent node under which each structural-name predicate can say yes: every one of them reads the parent of the identifier
+# (a chain of `a.b.c` or `pkg::name` segments counts as the scoped-name kind) and answers no under any other kind. A predicate
+# that is not listed here, as one given to the filter by a caller, is tried for every identifier. `is_type_query_argument` is
+# not listed: it asks about the call around the identifier, at any depth.
+PREDICATE_PARENT_KINDS: dict[Callable[..., bool], frozenset[object]] = {
+    is_bind_directive_target: frozenset({BIND_DIRECTIVE_KIND}),
+    is_subroutine_prototype_name: frozenset({FUNCTION_PROTOTYPE_KIND}),
+    is_defparam_target: frozenset({SCOPED_NAME_KIND, DEFPARAM_ASSIGNMENT_KIND}),
+    is_disable_statement_target: frozenset({SCOPED_NAME_KIND, DISABLE_STATEMENT_KIND}),
+    is_named_type_reference: frozenset({SCOPED_NAME_KIND, NAMED_TYPE_KIND}),
+    is_invocation_callee: frozenset({SCOPED_NAME_KIND, INVOCATION_EXPRESSION_KIND}),
+    is_bare_subroutine_call_statement: frozenset({EXPRESSION_STATEMENT_KIND}),
+    is_cover_cross_item: frozenset({COVER_CROSS_KIND}),
+    is_extends_clause_base_name: frozenset({SCOPED_NAME_KIND, EXTENDS_CLAUSE_KIND}),
+    is_scoped_name_qualifier: frozenset({SCOPED_NAME_KIND}),
+    is_member_selector: frozenset({SCOPED_NAME_KIND, ASSIGNMENT_PATTERN_ITEM_KIND}),
+}
