@@ -1,6 +1,8 @@
 """Generate-block shape queries: labeled/unlabeled `begin...end` bodies of
 if/loop/case-generate branches, and label redefinition between generate constructs."""
 
+from ....caching.node_cache import MISSING, NodeCacheLike, extract_module_cache, node_cache_get, node_cache_put
+from ....caching.tags import cache_tag
 from ...traversal.visited_once import VisitedOnce
 from ...syntax_kinds import (
     GENERATE_BLOCK_KIND,
@@ -9,6 +11,10 @@ from ...syntax_kinds import (
 )
 from ..node_kind_checks import is_case_generate_node, is_if_generate_node, is_loop_generate_node
 from ...node_access import kind_of
+
+
+_REDEFINITIONS_TAG = cache_tag("generate_scope_redefinitions", __name__)
+_REDEFINED_TAG = cache_tag("generate_label_redefined", __name__)
 
 
 def is_generate_block_node(raw: object) -> bool:
@@ -81,10 +87,9 @@ def generate_construct_labels(raw: object) -> set[str]:
     return {label for label in found if label is not None}
 
 
-def _scope_constructs(raw: object) -> list[object] | None:
-    """The generate constructs written directly in the scope that holds `raw`, in source order, or None when
-    `raw` is not itself one of them (a branch block, or the `else if` of a chain). A `generate ... endgenerate`
-    region adds its members to the scope that holds it."""
+def _scope_of(raw: object) -> object | None:
+    """The scope that holds the generate construct `raw`, or None when `raw` is not itself one of them (a branch block,
+    or the `else if` of a chain). A `generate ... endgenerate` region adds its members to the scope that holds it."""
 
     parent = getattr(raw, "parent", None)
     if getattr(parent, "members", None) is None:
@@ -93,6 +98,12 @@ def _scope_constructs(raw: object) -> list[object] | None:
     seen = VisitedOnce()
     while kind_of(scope) == GENERATE_REGION_KIND and seen.first_time(scope):
         scope = getattr(scope, "parent", None)
+    return scope
+
+
+def _scope_constructs(scope: object) -> list[object]:
+    """The generate constructs written directly in `scope`, in source order, the members of its generate regions included."""
+
     members: list[object] = []
     for member in getattr(scope, "members", None) or ():
         if kind_of(member) == GENERATE_REGION_KIND:
@@ -102,7 +113,20 @@ def _scope_constructs(raw: object) -> list[object] | None:
     return members
 
 
-def generate_label_redefined(raw: object) -> bool:
+def _record_redefinitions(scope: object, cache: NodeCacheLike) -> None:
+    """Store, under each generate construct of `scope`, whether an earlier construct of the scope shares a label with it. One
+    pass over the constructs with the labels used so far, so a scope with many constructs costs one pass and not one pass
+    for each construct."""
+
+    used: set[str] = set()
+    for member in _scope_constructs(scope):
+        labels = generate_construct_labels(member)
+        node_cache_put(cache, _REDEFINED_TAG, member, bool(labels & used))
+        used |= labels
+    node_cache_put(cache, _REDEFINITIONS_TAG, scope, True)
+
+
+def generate_label_redefined(raw: object, cache: object | None = None) -> bool:
     """True if `raw` is a generate construct (an `if`, `case` or loop generate, or a bare generate block) that
     gives a block an explicit label an earlier generate construct in the same scope already uses.
 
@@ -114,7 +138,17 @@ def generate_label_redefined(raw: object) -> bool:
     labels = generate_construct_labels(raw)
     if not labels:
         return False
-    for member in _scope_constructs(raw) or ():
+    scope = _scope_of(raw)
+    if scope is None:
+        return False
+    table = extract_module_cache(cache)
+    if table is not None:
+        if node_cache_get(table, _REDEFINITIONS_TAG, scope) is MISSING:
+            _record_redefinitions(scope, table)
+        recorded = node_cache_get(table, _REDEFINED_TAG, raw)
+        if recorded is not MISSING:
+            return recorded is True
+    for member in _scope_constructs(scope):
         if member is raw:
             return False
         if labels & generate_construct_labels(member):

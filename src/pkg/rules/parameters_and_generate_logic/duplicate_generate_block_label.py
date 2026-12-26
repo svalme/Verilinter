@@ -26,5 +26,5 @@ class DuplicateGenerateBlockLabelRule(Rule):
     default_profiles = (RuleProfile.LEGACY_VERILOG,)
     target_node_types = (IfGenerateNode, CaseGenerateNode, LoopGenerateNode, GenerateBlockNode)
 
-    def applies(self, vnode: BaseVNode, _ctx: "Context") -> bool:
-        return generate_label_redefined(vnode.raw)
+    def applies(self, vnode: BaseVNode, ctx: "Context") -> bool:
+        return generate_label_redefined(vnode.raw, ctx)
