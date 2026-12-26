@@ -20,7 +20,7 @@ def case_item_of(expression: object, style: CaseStyle, manager: object) -> CaseI
         return None
     pattern = literal_pattern(unwrapped)
     if pattern is not None:
-        return PatternItem(text, *pattern)
+        return PatternItem(text, pattern.width, pattern.bits)
     shape = build_shape(unwrapped, manager)
     names = [leaf_for_range(node.sourceRange, True, manager) for node in iter_name_nodes(unwrapped)]
     if shape is None or any(name is None for name in names):

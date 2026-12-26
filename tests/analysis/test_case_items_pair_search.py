@@ -8,21 +8,24 @@ import random
 
 import pytest
 
+from src.pkg.analysis.case_coverage.case_bit_patterns import Pattern
 from src.pkg.analysis.case_coverage.case_items_judgment import (
     _WILDCARDS,
     Resolved,
+    ValueRange,
     _duplicate_and_overlapping,
-    _is_range,
     _overlap,
 )
+from src.pkg.vocabulary.expressions.case_bit import CaseBit
 from src.pkg.vocabulary.expressions.case_style import CaseStyle
 
 
-def _every_pair(resolved: list[Resolved], wildcards: str) -> tuple[bool, bool]:
+def _every_pair(resolved: list[Resolved], wildcards: frozenset[CaseBit]) -> tuple[bool, bool]:
     duplicate = overlapping = False
     for index, later in enumerate(resolved):
         for earlier in resolved[:index]:
-            same = earlier == later if _is_range(earlier) or _is_range(later) else _padded_equal(earlier, later)
+            ranges = isinstance(earlier, ValueRange) or isinstance(later, ValueRange)
+            same = earlier == later if ranges else _padded_equal(earlier, later)
             if same:
                 duplicate = overlapping = True
             elif _overlap(earlier, later, wildcards):
@@ -31,16 +34,16 @@ def _every_pair(resolved: list[Resolved], wildcards: str) -> tuple[bool, bool]:
 
 
 def _padded_equal(first: Resolved, second: Resolved) -> bool:
-    width = max(first[0], second[0])
-    return "0" * (width - first[0]) + first[1] == "0" * (width - second[0]) + second[1]
+    width = max(first.width, second.width)
+    return first.padded(width) == second.padded(width)
 
 
 def _random_item(rng: random.Random, alphabet: str) -> Resolved:
     if rng.random() < 0.2:
         low = rng.randrange(0, 12)
-        return low, low + rng.randrange(0, 6)
+        return ValueRange(low, low + rng.randrange(0, 6))
     width = rng.randrange(1, 5)
-    return width, "".join(rng.choice(alphabet) for _ in range(width))
+    return Pattern(width, "".join(rng.choice(alphabet) for _ in range(width)))
 
 
 @pytest.mark.parametrize("style", list(CaseStyle))
@@ -53,11 +56,11 @@ def test_the_search_agrees_with_the_comparison_of_every_pair(style: CaseStyle) -
 
 
 def test_equal_values_of_different_widths_are_the_same_value() -> None:
-    assert _duplicate_and_overlapping([(2, "01"), (4, "0001")], "") == (True, True)
+    assert _duplicate_and_overlapping([Pattern(2, "01"), Pattern(4, "0001")], frozenset()) == (True, True)
 
 
 def test_a_wildcard_item_is_compared_with_the_items_before_and_after_it() -> None:
     wildcards = _WILDCARDS[CaseStyle.CASEZ]
-    assert _duplicate_and_overlapping([(3, "101"), (3, "1?1")], wildcards) == (False, True)
-    assert _duplicate_and_overlapping([(3, "1?1"), (3, "101")], wildcards) == (False, True)
-    assert _duplicate_and_overlapping([(3, "1?1"), (3, "000")], wildcards) == (False, False)
+    assert _duplicate_and_overlapping([Pattern(3, "101"), Pattern(3, "1?1")], wildcards) == (False, True)
+    assert _duplicate_and_overlapping([Pattern(3, "1?1"), Pattern(3, "101")], wildcards) == (False, True)
+    assert _duplicate_and_overlapping([Pattern(3, "1?1"), Pattern(3, "000")], wildcards) == (False, False)

@@ -40,6 +40,7 @@ Each type below is listed with who produces it and who stores or reads it.
 - `operand_kind.OperandKind`: whether a comparison operand is a literal, a named constant, a width-bounded value or a
   computed one. Produced by `rules/width_and_signedness/operand.py` (`classify_operand`); stored on the comparison width
   sites of `analysis/comparisons/`; read by the comparison rules.
+- `case_bit.CaseBit`: one bit of a case item written as a literal (`0`, `1`, `x`, `z`, `?`).
 - `case_style.CaseStyle`: how a case statement compares an item with the selector (`case`, `casez`, `casex`, `case inside`).
   Produced by `rules/conditional_and_case_statements/case_item_site_collection.py`; stored on the case item sites of
   `analysis/case_coverage/`; read by their judgment.
