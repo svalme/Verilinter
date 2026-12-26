@@ -49,14 +49,44 @@ def judge_case_items(site: CaseItemsSite, facts: LeafFacts) -> CaseItemsJudgment
     unknown = sum(1 for item in site.items if _has_unfoldable_value(item, facts))
     if len(resolved) < 2 and not_full is None and not unknown:
         return None
-    duplicate = overlapping = False
-    for index, later in enumerate(resolved):
-        for earlier in resolved[:index]:
-            if _same(earlier, later):
-                duplicate = overlapping = True
-            elif _overlap(earlier, later, wildcards):
-                overlapping = True
+    duplicate, overlapping = _duplicate_and_overlapping(resolved, wildcards)
     return CaseItemsJudgment(duplicate, overlapping, not_full, unknown)
+
+
+def _duplicate_and_overlapping(resolved: list[Resolved], wildcards: str) -> tuple[bool, bool]:
+    """Whether two items are the same value, and whether two items match a common value (the same value is one).
+
+    Two items that name a single value (no wildcard bit, not a range) match a common value exactly when they are the same
+    value, so those are found with one pass over a table of the values. Only an item with a wildcard bit or a range is
+    compared with the others, one by one, so the work follows the number of items and not the number of pairs of items."""
+    width = max((item[0] for item in resolved if not _is_range(item)), default=0)
+    seen: set[object] = set()
+    duplicate = False
+    for item in resolved:
+        key = item if _is_range(item) else _value_key(item, width)
+        if key in seen:
+            duplicate = True
+            break
+        seen.add(key)
+    if duplicate:
+        return True, True
+    for index, item in enumerate(resolved):
+        if _is_single_value(item, wildcards):
+            continue
+        for other_index, other in enumerate(resolved):
+            if other_index != index and (other_index < index or _is_single_value(other, wildcards)) and _overlap(item, other, wildcards):
+                return False, True
+    return False, False
+
+
+def _is_single_value(item: Resolved, wildcards: str) -> bool:
+    """A pattern with no wildcard bit: it matches one value."""
+    return not _is_range(item) and not any(bit in wildcards for bit in item[1])
+
+
+def _value_key(pattern: Pattern, width: int) -> str:
+    """The bits of `pattern` padded with zeros on the left to `width`, so two patterns are the same value exactly when their keys are equal."""
+    return "0" * (width - pattern[0]) + pattern[1]
 
 
 def _has_unfoldable_value(item: CaseItem, facts: LeafFacts) -> bool:
@@ -117,17 +147,6 @@ def _resolve(item: CaseItem, constant_of) -> Resolved | None:
 
 def _is_range(item: Resolved) -> bool:
     return isinstance(item[1], int)
-
-
-def _same(first: Resolved, second: Resolved) -> bool:
-    if _is_range(first) or _is_range(second):
-        return first == second
-    return _padded(first, second)[0] == _padded(first, second)[1]
-
-
-def _padded(first: Pattern, second: Pattern) -> tuple[str, str]:
-    width = max(first[0], second[0])
-    return "0" * (width - first[0]) + first[1], "0" * (width - second[0]) + second[1]
 
 
 def _overlap(first: Resolved, second: Resolved, wildcards: str) -> bool:
