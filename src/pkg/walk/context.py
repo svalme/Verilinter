@@ -4,7 +4,9 @@ from enum import Enum, auto
 from typing import Any, Callable
 from ..caching.node_cache import NodeCacheLike
 from ..vnodes.base_vnode import BaseVNode
+from ..semantic.driver_id import BlockDriverId
 from ..semantic.scope import Scope
+from ..vocabulary.findings.location import Location
 
 _UNSET: Any = object()
 
@@ -14,6 +16,11 @@ class ModuleFrame:
     """Strongly typed contextual data for an enclosing module declaration."""
     module_raw: object
     async_reset_signals: frozenset[str] = frozenset()
+    # What a use event records for each driver block of the module, kept so that a block with many identifier uses is
+    # registered once (`handlers/identifier_name/driver_registration.py`). Filled during the walk; not compared or shown.
+    driver_registrations: dict[BaseVNode, tuple[BlockDriverId, Location]] = field(
+        default_factory=dict, compare=False, repr=False
+    )
 
 
 @dataclass(frozen=True)

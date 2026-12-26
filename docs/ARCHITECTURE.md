@@ -362,7 +362,7 @@ Complex AST handlers decompose disparate concerns into injectable strategy subco
   - `ParameterOverrideExtractor`: Extracts parameter overrides and computes style, accepting an injectable constant `evaluator`.
 ### D. Typed Context Frames & Ancestor Traversal (`walk/context.py`)
 `Context` encapsulates immutable traversal state and provides typed context frames to eliminate untyped string-keyed dictionary communication between handlers and rules:
-- **`ModuleFrame`**: Captures enclosing module raw AST, asynchronous reset signals, and module-level AST query caches (`cache: dict[object, object]`).
+- **`ModuleFrame`**: Captures the enclosing module's raw AST, its asynchronous reset signals, and the registration of each driver block (`driver_registrations`: the id, location and kind a use event records for a block, worked out once for the block and read by its other identifier uses).
 - **`ProceduralBlockFrame`**: Captures enclosing procedural block AST, precomputed sensitivity violations (`missing_sensitivity`), mixed-assignment triggers (`mix_trigger`), non-blocking write triggers, combinational classification (`is_comb`), and block-level asynchronous reset names (`async_reset_names`).
 - **`CaseStatementFrame`**: Captures enclosing case statement AST and precomputed FSM transition models (`fsm_model`).
 - **`iter_ancestors(include_self=True)`**: Traverses parent pointers directly from innermost to outermost, eliminating $O(D)$ list allocations and reversals while enforcing cycle immunity and `< 256` depth bounds.

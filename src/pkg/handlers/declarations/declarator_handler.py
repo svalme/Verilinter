@@ -52,7 +52,7 @@ class DeclaratorHandler(SyntaxNodeHandler):
             driver_id = None
             driver_location = None
             if driver_block is not None:
-                driver_id, driver_location = register_driver_block(driver_block, symbol_table)
+                driver_id, driver_location = register_driver_block(driver_block, symbol_table, ctx)
             symbol.add_use(
                 vnode.location,
                 write=True,

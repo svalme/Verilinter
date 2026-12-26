@@ -81,7 +81,7 @@ class UseEventContextExtractor:
         driver_id = None
         driver_location = None
         if driver_block is not None:
-            driver_id, driver_location = register_driver_block(driver_block, symbol_table)
+            driver_id, driver_location = register_driver_block(driver_block, symbol_table, ctx)
 
         branch_signature = branch_exclusivity_signature(
             vnode.raw, vnode.tree, construct_registry=symbol_table.branch_constructs, cache=ctx
